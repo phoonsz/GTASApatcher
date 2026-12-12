@@ -1,0 +1,17 @@
+# the user's own files and everything built: never committed
+app/patches/
+app/EBOOTs/
+app/gamefiles/
+app/resigner/
+app/EBOOT.BIN
+app/EBOOT.ELF
+app/settings.json
+app/*.log
+__pycache__/
+*.pyc
+_build/
+dist/
+*.exe
+*.elf
+*.bin
+*.self

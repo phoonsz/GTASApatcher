@@ -1,14 +1,37 @@
-# sa_patches
+# SA_Patcher — San Andreas PS3 EBOOT patcher
 
-Patches for **SA_Patcher** (GTA San Andreas PS3, BLUS31584): the program downloads this folder at start-up and builds a
-signed EBOOT.BIN from the user's own original EBOOT.
+**English** · [Português](README.pt-BR.md)
 
-- `NN_<id>.json`: one patch each (name, `version`, summary, needs / conflicts, scripts and their arguments).
-- `ghidra/scripts/`: the patch scripts (Python; they edit the decrypted EBOOT).
-- `frozen/`: recorded result of the grass patches, so no game files are needed.
-- `toolcache/`: recorded assembler output, so no compiler is needed.
-- `slots.json`: fixed code address of each script in the new code segment.
-- `manifest.json`: every file with its SHA-1 and every patch's version. SA_Patcher compares it with its local copy and
-  downloads only what changed.
+A fan project that brings the PS2 look and missing features back to GTA San Andreas on PS3 (BLUS31584). You pick
+patches; the program applies them to **your own** copy of the game's executable and writes a new one.
 
-No game files are stored here. Each user supplies their own EBOOT.BIN.
+- Simple view: what each patch fixes or adds, and what it can make worse (in red).
+- Detailed view: the addresses it changes, what its scripts do, links to the code and how you can help.
+- English and Portuguese.
+
+## What is in this repository
+
+| Folder | What |
+|---|---|
+| `app/` | the program (Python, tkinter) |
+| `*.json`, `ghidra/`, `frozen/`, `toolcache/`, `slots.json`, `manifest.json` | the patches the program downloads |
+| `tools/` | helper scripts to prepare the grass files from your own game |
+| `docs/` | the tutorial |
+
+## What is **not** here, on purpose
+
+No game executable, no game files, no artwork from the game, no signing tool and no keys. You provide your own; see the
+[tutorial](docs/TUTORIAL.md). The developer does not supply them, does not say where to get them and takes no
+responsibility for their use.
+
+## Run
+
+```
+python -m pip install pillow
+python app/app.pyw
+```
+
+Pillow is only needed for the header picture and the icon. See [CONTRIBUTING](CONTRIBUTING.md) to help.
+
+Not affiliated with or endorsed by Rockstar Games, Take-Two Interactive or Sony. "Grand Theft Auto" and "PlayStation"
+are trademarks of their owners. Use at your own risk; keep a backup of your original files.

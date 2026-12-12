@@ -8,6 +8,9 @@
 //! Read from its VU1 program (0x5d2600), per plant: colour = lit * min(1, (I + VarI * rand) / 256), drawn 1x (not
 //! doubled); alpha = plants.dat A * fade, in the GS scale where 128 is opaque; the lean is added to the vertex before
 //! the scale, so it is scaled by SclXY too.
+//! 2026-12-11 (v17): the PS2 VU1 program literally (ghidra/GRASS-PS2-PIPELINE.md sections 1-6): its random stream
+//! (the VU's R register, seeded per plant record), its plant spread (sqrt), its draw order (list order, no sort), its
+//! culling (the camera frustum against the triangle's sphere only: no budget, no per-plant cone test, no 1 m gap).
 #![no_std]
 
 // Filled by the patch script: per surface in plants.dat.
@@ -32,10 +35,7 @@ const GS_TO_PS3: f32 = 1.0;
 const WORLD_GAIN: [f32; 3] = [1.0, 1.0, 1.0];
 const TIME_MS: u32 = 0xa77df0; // game time in milliseconds
 const WINDINESS: u32 = 0xc09768; // the weather's wind
-const MAX_SORTED: usize = 1024;
 const PER_FRAME: u32 = 4000; // safety limit only
-/// m^2 of grass cards per frame, nearest first (tri_cost); farther triangles are left out
-const BUDGET: f32 = 1500.0;
 const FADE_NEAR2: f32 = 5.0 * 5.0;
 const FADE_FAR2: f32 = 78.0 * 78.0;
 const AMBIENT: u32 = 0xa7756c; // time cycle ambient colour, three floats (getters 0x37ecf4..)
@@ -96,15 +96,75 @@ unsafe fn emit<const N: usize>(print: u64, tag: u32, values: [u32; N]) {
     call2(print, GAME_TOC, text as u64, at as u64 + 1);
 }
 
-struct Random(u32);
+/// The VU's random register R (PS2 VU1 program 0x5d2600, rule as in PCSX2): `rinit` with the record's seed, then every
+/// `rnext` shifts it left with the feedback bits 4 and 22; a draw is the float R (1..2) minus 1.
+struct Lfsr(u32);
 
-impl Random {
-    /// 0 .. 1
+impl Lfsr {
+    #[inline(always)]
+    fn new(seed: u32) -> Lfsr {
+        Lfsr(0x3f80_0000 | (seed & 0x7f_ffff))
+    }
+    #[inline(always)]
+    fn step(&mut self) {
+        let r = self.0;
+        let r = (r << 1) ^ ((r >> 4) & 1) ^ ((r >> 22) & 1);
+        self.0 = (r & 0x7f_ffff) | 0x3f80_0000;
+    }
+    /// n steps at once: the register is linear over GF(2) in its 23 low bits, so n steps = a fixed 23x23 bit matrix
+    /// (JUMP_n, built at compile time from `step`); gives exactly the same value as n single steps.
+    #[inline(always)]
+    fn jump(&mut self, table: &[u32; 23]) {
+        let s = self.0 & 0x7f_ffff;
+        let mut out = 0u32;
+        for j in 0..23 {
+            out ^= table[j] & 0u32.wrapping_sub((s >> j) & 1);
+        }
+        self.0 = out | 0x3f80_0000;
+    }
+    /// the next draw, 0 .. 1
     #[inline(always)]
     fn next(&mut self) -> f32 {
-        self.0 = self.0.wrapping_mul(1664525).wrapping_add(1013904223);
-        (self.0 >> 16) as i32 as f32 * (1.0 / 65536.0)
+        self.step();
+        f32::from_bits(self.0) - 1.0
     }
+}
+
+const fn lfsr_step(s: u32) -> u32 {
+    ((s << 1) ^ ((s >> 4) & 1) ^ ((s >> 22) & 1)) & 0x7f_ffff
+}
+
+const fn jump_table(n: u32) -> [u32; 23] {
+    let mut t = [0u32; 23];
+    let mut j = 0;
+    while j < 23 {
+        let mut s = 1u32 << j;
+        let mut k = 0;
+        while k < n {
+            s = lfsr_step(s);
+            k += 1;
+        }
+        t[j] = s;
+        j += 1;
+    }
+    t
+}
+
+static JUMP_2: [u32; 23] = jump_table(2);
+static JUMP_4: [u32; 23] = jump_table(4);
+static JUMP_5: [u32; 23] = jump_table(5);
+static JUMP_VERTEX_REST: [u32; 23] = jump_table(274 - 18);
+
+#[inline(always)]
+fn sqrt(x: f32) -> f32 {
+    if x <= 0.0 {
+        return 0.0;
+    }
+    let mut y = f32::from_bits((x.to_bits() >> 1) + 0x1fbd_1df5);
+    for _ in 0..4 {
+        y = 0.5 * (y + x / y);
+    }
+    y
 }
 
 #[inline(always)]
@@ -122,42 +182,28 @@ unsafe fn squared_distance(tri: u32) -> f32 {
     far
 }
 
-/// False when the triangle's sphere is behind the camera or far to the side of it.
+/// The PS2 test (0x489870): the triangle's sphere (centre tri+0x24, radius tri+0x30) against the camera's near, far and
+/// four side planes. Here the PS3 camera's own planes (RwCamera + 0x98, 6 x (normal, distance, 4 bytes); the PS3's
+/// RwCameraFrustumTestSphere 0x5d29c reads the same): outside when dot(centre, normal) - distance > radius.
 #[inline(always)]
-unsafe fn in_view(tri: u32) -> bool {
+unsafe fn in_frustum(tri: u32) -> bool {
     let globals: u32 = rd(RW_GLOBALS);
     let camera: u32 = if globals == 0 { 0 } else { rd(globals) };
-    let frame: u32 = if camera == 0 { 0 } else { rd(camera + 4) };
-    if frame == 0 {
+    if camera == 0 {
         return true;
     }
-    let (mut along, mut far) = (0.0f32, 0.0f32);
-    for axis in 0..3 {
-        let d = rd::<f32>(tri + 0x24 + 4 * axis) - rd::<f32>(frame + 0x80 + 4 * axis);
-        along += d * rd::<f32>(frame + 0x70 + 4 * axis);
-        far += d * d;
+    let radius = rd::<f32>(tri + 0x30);
+    for plane in 0..6u32 {
+        let at = camera + 0x98 + 20 * plane;
+        let mut dot = -rd::<f32>(at + 12);
+        for axis in 0..3u32 {
+            dot += rd::<f32>(tri + 0x24 + 4 * axis) * rd::<f32>(at + 4 * axis);
+        }
+        if dot > radius {
+            return false;
+        }
     }
-    let reach = along + rd::<f32>(tri + 0x30);
-    reach > 0.0 && reach * reach > 0.16 * far
-}
-
-/// in_view for one plant: its root `at` and a radius
-#[inline(always)]
-unsafe fn plant_in_view(at: &[f32; 3], radius: f32) -> bool {
-    let globals: u32 = rd(RW_GLOBALS);
-    let camera: u32 = if globals == 0 { 0 } else { rd(globals) };
-    let frame: u32 = if camera == 0 { 0 } else { rd(camera + 4) };
-    if frame == 0 {
-        return true;
-    }
-    let (mut along, mut far) = (0.0f32, 0.0f32);
-    for axis in 0..3 {
-        let d = *at.get_unchecked(axis) - rd::<f32>(frame + 0x80 + 4 * axis as u32);
-        along += d * rd::<f32>(frame + 0x70 + 4 * axis as u32);
-        far += d * d;
-    }
-    let reach = along + radius;
-    reach > 0.0 && reach * reach > 0.16 * far
+    true
 }
 
 /// 0 by day, 1 by night, an hour of dusk and dawn between (CCustomBuildingRenderer::UpdateDayNightBalanceParam).
@@ -236,13 +282,37 @@ struct Batch {
     verts: u32,
 }
 
+/// 2026-12-11 (v19): drawn with the game's vertex-array calls (as its building and car pipelines do) instead of RwIm3D:
+/// the mobile Im3D submit node (0x6a70c) sends every INDEX as three immediate-mode calls (colour, uv, position), about
+/// 150 calls per plant. Same vertices, indices, texture, states and shader choice (ArrayState::SetupDrawState picks the
+/// shader from the attributes, as emu_glEnd 0x2c61c does for Im3D); the render queue copies the data (RQVertexBuffer::Set).
+const GL_MATRIX_MODE: u64 = 0x32eb0;
+const ARRAYS_RESET: u64 = 0x36554;
+const ARRAYS_INDICES: u64 = 0x36588;
+const ARRAYS_VERTEX: u64 = 0x365d8;
+const ARRAYS_ATTRIB: u64 = 0x36634;
+const ARRAYS_DRAW: u64 = 0x379ec;
+
+#[inline(always)]
+unsafe fn call5(code: u64, toc: u64, a: u64, b: u64, c: u64, d: u64, e: u64) -> u64 {
+    let descriptor: [u64; 3] = [code, toc, 0];
+    let f: extern "C" fn(u64, u64, u64, u64, u64) -> u64 = core::mem::transmute(core::hint::black_box(&descriptor).as_ptr());
+    f(a, b, c, d, e)
+}
+
 #[inline(always)]
 unsafe fn flush(batch: &mut Batch) {
     if batch.verts > 0 && batch.raster != 0 {
         call2(SET_RENDER_STATE, GAME_TOC, 1, batch.raster as u64);
-        if !NO_SUBMIT && call4(IM3D_TRANSFORM, GAME_TOC, VB as u64, batch.verts as u64, 0, IM3D_FLAGS) as u32 != 0 {
-            call4(IM3D_INDEXED, GAME_TOC, TRILIST, INDICES.as_ptr() as u64, (batch.verts / 32 * 48) as u64, 0);
-            call4(IM3D_END, GAME_TOC, 0, 0, 0, 0);
+        if !NO_SUBMIT {
+            call2(GL_MATRIX_MODE, GAME_TOC, 0x1700, 0);
+            call2(ARRAYS_RESET, GAME_TOC, 0, 0);
+            call4(ARRAYS_INDICES, GAME_TOC, INDICES.as_ptr() as u64, 0x1403, (batch.verts / 32 * 48) as u64, 0);
+            call4(ARRAYS_VERTEX, GAME_TOC, VB as u64, (batch.verts * 36) as u64, batch.verts as u64, 36);
+            call5(ARRAYS_ATTRIB, GAME_TOC, 0, 3, 0x1406, 0, 0); // position, 3 floats
+            call5(ARRAYS_ATTRIB, GAME_TOC, 3, 4, 0x1401, 1, 0x18); // colour, 4 bytes 0..1
+            call5(ARRAYS_ATTRIB, GAME_TOC, 1, 2, 0x1406, 0, 0x1c); // uv, 2 floats
+            call2(ARRAYS_DRAW, GAME_TOC, 4, 0); // GL_TRIANGLES
         }
     }
     batch.verts = 0;
@@ -283,8 +353,103 @@ unsafe fn atlas_raster() -> u32 {
     raster_of(ATLAS_MODEL)
 }
 
-/// The plants of one kind on one collision triangle, into the batch (same positions, sizes, wind and colours as the
-/// PS2: the random numbers are drawn in the same order as before).
+/// One plant, as the VU1 vertex stage (L136) builds it: `a`, `b` from the placement, `r1`, `r3`, `r2` its own draws.
+struct Spot {
+    a: f32,
+    b: f32,
+}
+
+/// What one record (one kind on one triangle) needs while its plants are drawn.
+struct Record<'a> {
+    tri: u32,
+    plant: &'a Plant,
+    shape: &'a Model,
+    rgb: [f32; 3],
+    opacity: f32,
+    wind: f32,
+}
+
+/// The vertex stage for the queued plants, in queue order: 274 draws each, of which draw 6 = r1 (width), 12 = r3
+/// (height), 18 = r2 (bend).
+#[inline(always)]
+unsafe fn vertex_stage(rec: &Record, queue: &[Spot; 16], n: usize, random: &mut Lfsr, batch: &mut Batch, drawn: &mut u32) {
+    for j in 0..n {
+        random.jump(&JUMP_5);
+        let r1 = random.next();
+        random.jump(&JUMP_5);
+        let r3 = random.next();
+        random.jump(&JUMP_5);
+        let r2 = random.next();
+        random.jump(&JUMP_VERTEX_REST);
+        draw_plant(rec, queue.get_unchecked(j), r1, r3, r2, batch, drawn);
+    }
+}
+
+#[inline(always)]
+unsafe fn draw_plant(rec: &Record, q: &Spot, r1: f32, r3: f32, r2: f32, batch: &mut Batch, drawn: &mut u32) {
+    if *drawn >= 2 * PER_FRAME {
+        return;
+    }
+    let plant = rec.plant;
+    // position: (1 - sqrt b) v0 + a sqrt b v1 + (1 - a) sqrt b v2
+    let sb = sqrt(q.b);
+    let (w0, w1, w2) = (1.0 - sb, q.a * sb, (1.0 - q.a) * sb);
+    let mut at = [0.0f32; 3];
+    let mut near = 0.0f32;
+    for axis in 0..3u32 {
+        let p = w0 * rd::<f32>(rec.tri + 4 * axis) + w1 * rd::<f32>(rec.tri + 0xc + 4 * axis) + w2 * rd::<f32>(rec.tri + 0x18 + 4 * axis);
+        *at.get_unchecked_mut(axis as usize) = p;
+        let d = p - rd::<f32>(CAMERA + 4 * axis);
+        near += d * d;
+    }
+    // fade 5 m .. 78 m, linear in the squared distance; alpha = plants.dat A * fade (GS: 128 = 1)
+    let fade = (FADE_FAR2 - near) / (FADE_FAR2 - FADE_NEAR2);
+    let fade = if fade > 1.0 { 1.0 } else if fade < 0.0 { 0.0 } else { fade };
+    let alpha = rec.opacity * fade;
+    let alpha = if alpha >= 255.0 { 255 } else { alpha as i32 as u32 };
+    if alpha == 0 {
+        return; // nothing visible (the PS2 still sends it, fully transparent)
+    }
+    // intensity: the SAME draw a as the position
+    let k = (plant.intensity as i32 as f32 + plant.intensity_var as i32 as f32 * q.a) * (1.0 / 256.0);
+    let k = if k > 1.0 { 1.0 } else { k };
+    let xy = plant.scale_xy + r1 * plant.var_xy;
+    let z = plant.scale_z + r3 * plant.var_z;
+    let bend = rec.wind * plant.bend * (1.0 + plant.bend_var * (2.0 * r2 - 1.0));
+    let shape = rec.shape;
+    let bright = |v: f32, gain: f32| {
+        let v = v * k * GS_TO_PS3 * shape.gain * gain;
+        if v >= 255.0 { 255 } else { v as i32 as u32 }
+    };
+    let colour = bright(rec.rgb[0], WORLD_GAIN[0]) << 24 | bright(rec.rgb[1], WORLD_GAIN[1]) << 16
+        | bright(rec.rgb[2], WORLD_GAIN[2]) << 8 | alpha;
+    if batch.verts + 32 > PLANTS_PER_FLUSH * 32 {
+        flush(batch);
+    }
+    // DEGENERATE (diagnostic): every vertex at the plant's root -> same CPU and submit work, no pixels drawn
+    let (xy, z) = if DEGENERATE { (0.0, 0.0) } else { (xy, z) };
+    // vertex = root + ((mx + mz bend) sxy, (my + mz bend) sxy, mz sz)
+    let lean = bend * xy;
+    let first = batch.verts;
+    for v in 0..32usize {
+        let p = shape.verts.get_unchecked(v);
+        let out = VB + 36 * (first + v as u32);
+        let (px, py, pz) = (*p.get_unchecked(0), *p.get_unchecked(1), *p.get_unchecked(2));
+        wr(out, *at.get_unchecked(0) + px * xy + pz * lean);
+        wr(out + 4, *at.get_unchecked(1) + py * xy + pz * lean);
+        wr(out + 8, *at.get_unchecked(2) + pz * z);
+        wr(out + 12, 0.0);
+        wr(out + 16, 0.0);
+        wr(out + 20, 1.0);
+        core::ptr::write_volatile((out + 0x18) as usize as *mut u32, colour);
+        wr(out + 0x1c, (shape.slot + *p.get_unchecked(3)) * 0.5);
+        wr(out + 0x20, (shape.band + *p.get_unchecked(4)) * 0.25);
+    }
+    batch.verts += 32;
+    *drawn += 1;
+}
+
+/// The plants of one kind on one collision triangle (one PS2 plant record), in the PS2's order and random stream.
 #[inline(always)]
 unsafe fn emit_kind(tri: u32, kind: u32, batch: &mut Batch, drawn: &mut u32) {
     let Some(surface) = entry(rd::<u8>(tri + 0x46)) else { return };
@@ -293,102 +458,64 @@ unsafe fn emit_kind(tri: u32, kind: u32, batch: &mut Batch, drawn: &mut u32) {
         return;
     }
     let Some(shape) = model(plant.model) else { return };
-    // collision face light: low nibble by day, high nibble by night, at most 127 (PS2 0x489dd4: nibble * 0.5 / 15 * 255)
+    // collision face light: low nibble by day, high nibble by night (PS2 0x489dd4: nibble * 0.5 / 15 * 255)
     let face = rd::<u8>(tri + 0x47);
     let night = night_balance();
     let light = (((face >> 4) as i32 as f32 * night + (face & 15) as i32 as f32 * (1.0 - night)) * 8.5) as i32 as u32;
     let add = [ambient(0), ambient(1), ambient(2)];
-    let wind = ps2_wind();
-    // as on the PC: rounded up to the next multiple of 8
+    let rec = Record {
+        tri,
+        plant,
+        shape,
+        rgb: [shade(plant.rgb[0], add[0], light), shade(plant.rgb[1], add[1], light), shade(plant.rgb[2], add[2], light)],
+        // plants.dat opacity, from the GS scale (128 opaque) to the 255 of the material
+        opacity: plant.alpha as i32 as f32 * (255.0 / 128.0) * SOLIDITY,
+        wind: ps2_wind(),
+    };
+    // rounded up to the next multiple of 8 (0x48cc80)
     let count = (rd::<u16>(tri + 0x40 + 2 * kind) as u32 + 8) & !7;
-    let mut random = Random(rd::<u32>(tri + 0x34 + 4 * kind) ^ tri);
-    let r = shade(plant.rgb[0], add[0], light);
-    let g = shade(plant.rgb[1], add[1], light);
-    let blue = shade(plant.rgb[2], add[2], light);
-    // plants.dat opacity, from the GS scale (128 opaque) to the 255 of the material, then more solid by eye
-    let opacity = plant.alpha as i32 as f32 * (255.0 / 128.0) * SOLIDITY;
-    for _ in 0..count {
-        if *drawn >= 2 * PER_FRAME {
-            return;
+    let mut random = Lfsr::new(rd::<u32>(tri + 0x34 + 4 * kind));
+    let mut queue: core::mem::MaybeUninit<[Spot; 16]> = core::mem::MaybeUninit::uninit();
+    let queue = &mut *queue.as_mut_ptr();
+    let mut n = 0usize;
+    // start: 12 draws, plant 0 = (draw 6, draw 12)
+    random.jump(&JUMP_5);
+    let a = random.next();
+    random.jump(&JUMP_5);
+    let mut pending = Spot { a, b: random.next() };
+    for _ in 0..count / 8 {
+        if n == 16 {
+            random.jump(&JUMP_4);
+            vertex_stage(&rec, queue, n, &mut random, batch, drawn);
+            n = 0;
+        } else {
+            random.jump(&JUMP_2);
         }
-        let (mut a, mut b) = (random.next(), random.next());
-        if a + b > 1.0 {
-            a = 1.0 - a;
-            b = 1.0 - b;
+        *queue.get_unchecked_mut(n) = Spot { a: pending.a, b: pending.b };
+        n += 1;
+        // body: 96 draws; plants 1..7 = (6 + 12 i, 12 + 12 i), the next pass's plant 0 = (90, 96)
+        for _ in 1..8 {
+            random.jump(&JUMP_5);
+            let a = random.next();
+            random.jump(&JUMP_5);
+            *queue.get_unchecked_mut(n) = Spot { a, b: random.next() };
+            n += 1;
         }
-        let c = 1.0 - a - b;
-        let mut at = [0.0f32; 3];
-        let mut near = 0.0f32;
-        for axis in 0..3u32 {
-            let p = a * rd::<f32>(tri + 4 * axis) + b * rd::<f32>(tri + 0xc + 4 * axis) + c * rd::<f32>(tri + 0x18 + 4 * axis);
-            *at.get_unchecked_mut(axis as usize) = p;
-            let d = p - rd::<f32>(CAMERA + 4 * axis);
-            near += d * d;
-        }
-        let xy = plant.scale_xy + plant.var_xy * random.next();
-        let z = plant.scale_z + plant.var_z * random.next();
-        // final_bend = [1 + var * rand(-1, 1)] * [global wind * scale] (plants.dat header)
-        let bend = (1.0 + plant.bend_var * (2.0 * random.next() - 1.0)) * wind * plant.bend;
-        let k = (plant.intensity as i32 as f32 + plant.intensity_var as i32 as f32 * random.next()) * (1.0 / 256.0);
-        let k = if k > 1.0 { 1.0 } else { k };
-        if near < 1.0 || near >= FADE_FAR2 {
-            continue; // the PC leaves out plants within a metre of the camera
-        }
-        let fade = if near <= FADE_NEAR2 { 1.0 } else { (FADE_FAR2 - near) / (FADE_FAR2 - FADE_NEAR2) };
-        let alpha = opacity * fade;
-        let alpha = if alpha >= 255.0 { 255 } else { alpha as i32 as u32 };
-        if alpha == 0 {
-            continue;
-        }
-        let bright = |v: f32, gain: f32| {
-            let v = v * k * GS_TO_PS3 * shape.gain * gain;
-            if v >= 255.0 { 255 } else { v as i32 as u32 }
-        };
-        let colour = bright(r, WORLD_GAIN[0]) << 24 | bright(g, WORLD_GAIN[1]) << 16 | bright(blue, WORLD_GAIN[2]) << 8 | alpha;
-        // plant outside the camera's view cone (the triangle test, per plant; radius = its size)
-        if !plant_in_view(&at, xy + z) {
-            continue;
-        }
-        if batch.verts + 32 > PLANTS_PER_FLUSH * 32 {
-            flush(batch);
-        }
-        // the model's matrix as before: right (xy, 0, 0), up (0, xy, 0), at (bend xy, bend xy, z), position
-        // DEGENERATE (diagnostic): every vertex at the plant's root -> same CPU and submit work, no pixels drawn
-        let (xy, z) = if DEGENERATE { (0.0, 0.0) } else { (xy, z) };
-        let lean = bend * xy;
-        let first = batch.verts;
-        for v in 0..32usize {
-            let p = shape.verts.get_unchecked(v);
-            let out = VB + 36 * (first + v as u32);
-            let (px, py, pz) = (*p.get_unchecked(0), *p.get_unchecked(1), *p.get_unchecked(2));
-            wr(out, *at.get_unchecked(0) + px * xy + pz * lean);
-            wr(out + 4, *at.get_unchecked(1) + py * xy + pz * lean);
-            wr(out + 8, *at.get_unchecked(2) + pz * z);
-            wr(out + 12, 0.0);
-            wr(out + 16, 0.0);
-            wr(out + 20, 1.0);
-            core::ptr::write_volatile((out + 0x18) as usize as *mut u32, colour);
-            wr(out + 0x1c, (shape.slot + *p.get_unchecked(3)) * 0.5);
-            wr(out + 0x20, (shape.band + *p.get_unchecked(4)) * 0.25);
-        }
-        batch.verts += 32;
-        *drawn += 1;
+        random.jump(&JUMP_5);
+        let a = random.next();
+        random.jump(&JUMP_5);
+        pending = Spot { a, b: random.next() };
     }
+    random.jump(&JUMP_2);
+    vertex_stage(&rec, queue, n, &mut random, batch, drawn);
 }
 
-/// What a triangle's plants cost: count * (mean width * mean height) of the cards, in m^2 of cards.
+/// Saves time only: false when every point of the triangle's sphere is past the end of the fade, so every plant on it
+/// would have alpha 0 (records do not share random state, so skipping one changes nothing else).
 #[inline(always)]
-unsafe fn tri_cost(tri: u32) -> f32 {
-    let Some(surface) = entry(rd::<u8>(tri + 0x46)) else { return 0.0 };
-    let mut cost = 0.0f32;
-    for kind in 0..3u32 {
-        let plant = surface.plants.get_unchecked(kind as usize);
-        if plant.model != 0 {
-            let count = ((rd::<u16>(tri + 0x40 + 2 * kind) as u32 + 8) & !7) as i32 as f32;
-            cost += count * (plant.scale_xy + 0.5 * plant.var_xy) * (plant.scale_z + 0.5 * plant.var_z);
-        }
-    }
-    cost
+unsafe fn within_fade(tri: u32) -> bool {
+    let far = sqrt(squared_distance(tri)) - rd::<f32>(tri + 0x30);
+    far <= 0.0 || far * far < FADE_FAR2
 }
 
 /// One collision triangle: its three plant kinds, in order.
@@ -399,80 +526,566 @@ unsafe fn draw_tri(tri: u32, batch: &mut Batch, drawn: &mut u32) {
     }
 }
 
-/// `print`: address of a routine (text, length) that writes to the console.
-#[no_mangle]
-pub unsafe extern "C" fn grass_render(print: u64) {
-    let mut drawn = 0u32;
-    let mut batch = Batch { raster: atlas_raster(), verts: 0 };
-    // the PC's states: no depth write, depth test, alpha blending, fog, every alpha passes; and no culling
-    // (the PS3 ignores 29/30: its alpha test is always GREATER with its own ref; grass gets no test, see --mode3-single)
-    for (state, value) in [(8, 0), (6, 1), (12, 1), (10, 5), (11, 6), (14, 1), (29, 8), (30, 0), (20, 1)] {
-        call2(SET_RENDER_STATE, GAME_TOC, state, value);
+// ---- 2026-12-12 (v20): the plants are made on an SPU (spu/grass_spu.c: the same code as vertex_stage, draw_plant and
+// emit_kind), as the PS2 makes them on its VU1 while its CPU goes on. Here: start the SPU program once; then per frame
+// write one record per (triangle, kind) that passes the same tests as before, in the same order, send the frame number
+// to the SPU's mailbox and draw the vertex chunks it returns, in order. If the SPU cannot be started (or stops
+// answering) the PPU code above draws the grass instead; GFRM shows which.
+const STATE: u32 = 0xc2ff00; // 256 bytes of .bss added by patch_grassmem.py, zero at start
+const ST_STATUS: u32 = STATE; // 0 not started, 1 SPU running, 2 start failed, 3 SPU stopped answering
+const ST_THREAD: u32 = STATE + 4;
+const ST_FRAME: u32 = STATE + 8;
+const ST_CTRL: u32 = STATE + 12;
+const ST_ERROR: u32 = STATE + 16; // failed step << 24 | low 24 bits of its error code
+/// progress of spu_start, read on the console with webMAN (getmem.ps3mapi): step 1 malloc, 2 malloc returned, 3 after
+/// sys_spu_initialize, 4 after group create, 5 after thread initialize, 6 after group start; then malloc result,
+/// sys_spu_initialize result, group id, thread id
+const ST_STEP: u32 = STATE + 32;
+const MALLOC: u64 = 0x653b68; // the game's malloc(size)
+const RING: u32 = 4;
+const CHUNK: u32 = 64; // plants per chunk
+const VSTRIDE: u32 = 24; // x, y, z, RGBA bytes, u, v
+const CHUNK_BYTES: u32 = CHUNK * 32 * VSTRIDE;
+const MAX_RECORDS: u32 = 4096;
+// control block: header 0..128 (this code writes), produced line 128..256 (the SPU), consumed 256..384 (this code),
+// records, then the ring
+const RECORDS: u32 = 384;
+const RING_AT: u32 = RECORDS + MAX_RECORDS * 96;
+const CTRL_BYTES: u32 = RING_AT + RING * CHUNK_BYTES;
+const SPIN_LIMIT: u32 = 100_000_000;
+
+#[repr(C, align(128))]
+struct SpuImage([u8; SPU_IMAGE_LEN]);
+const _: () = assert!(core::mem::size_of::<SpuSegment>() == 24);
+static SPU_IMAGE: SpuImage = SpuImage(*include_bytes!(concat!(env!("GRASS_GEN"), "/grass_spu.bin")));
+static SPU_NAME: [u8; 8] = *b"grassvu\0";
+
+/// One PS2 plant record for the SPU (grass_spu.c Record, 96 bytes).
+#[repr(C)]
+struct SpuRecord {
+    v: [f32; 9],
+    rgb: [f32; 3],
+    opacity: f32,
+    wind: f32,
+    scale_xy: f32,
+    scale_z: f32,
+    var_xy: f32,
+    var_z: f32,
+    bend: f32,
+    bend_var: f32,
+    seed: u32,
+    count: u16,
+    model: u16,
+    intensity: u8,
+    intensity_var: u8,
+    pad: [u8; 6],
+}
+
+// LV2 structures (all fields big-endian, pointers 32-bit)
+/// sys_spu_segment: 24 bytes, the address/value is in a union with a u64, so it sits at +16 (v20 first build used 16
+/// bytes: sys_spu_thread_initialize returned EINVAL and the PPU code drew, 25 ms per frame in RPCS3).
+#[repr(C, align(8))]
+struct SpuSegment {
+    kind: i32, // 1 copy, 2 fill
+    ls: u32,
+    size: u32,
+    gap: u32,
+    addr: u32, // copy: source address; fill: the value
+    low: u32,
+}
+#[repr(C, align(16))]
+struct SpuImageDesc {
+    kind: u32, // 0 = user image
+    entry: u32,
+    segs: u32,
+    nsegs: i32,
+}
+#[repr(C, align(16))]
+struct GroupAttr {
+    nsize: u32,
+    name: u32,
+    kind: i32,
+    ct: u32,
+}
+#[repr(C, align(16))]
+struct ThreadAttr {
+    name: u32,
+    name_len: u32,
+    option: u32,
+}
+#[repr(C, align(16))]
+struct ThreadArg {
+    args: [u64; 4],
+}
+
+/// LV2 system call `num` (the stub does sync, sc). Returns the low word of r3 (0 = ok).
+#[inline(always)]
+unsafe fn sys(num: u64, a: u64, b: u64, c: u64, d: u64, e: u64, f: u64) -> u32 {
+    let descriptor: [u64; 3] = [SYSCALL, GAME_TOC, 0];
+    let g: extern "C" fn(u64, u64, u64, u64, u64, u64, u64) -> u64 =
+        core::mem::transmute(core::hint::black_box(&descriptor).as_ptr());
+    g(a, b, c, d, e, f, num) as u32
+}
+
+#[inline(always)]
+unsafe fn lwsync() {
+    call2(LWSYNC, GAME_TOC, 0, 0)
+}
+
+#[inline(always)]
+unsafe fn timebase() -> u64 {
+    call4(MFTB, GAME_TOC, 0, 0, 0, 0)
+}
+
+#[inline(always)]
+unsafe fn wr32(a: u32, v: u32) {
+    core::ptr::write_volatile(a as usize as *mut u32, v)
+}
+
+/// Once: memory for the records and the vertex ring (game malloc), one SPU thread group of one thread running our image
+/// (the program copied to LS 0, its .bss filled with zero), the control block's address as its argument.
+#[inline(always)]
+unsafe fn spu_start() {
+    wr32(ST_STATUS, 2);
+    wr32(ST_STEP, 1);
+    let raw = call4(MALLOC, GAME_TOC, (CTRL_BYTES + 128) as u64, 0, 0, 0) as u32;
+    if raw == 0 {
+        wr32(ST_ERROR, 1 << 24);
+        return;
     }
-    let limit = 9604.01f32; // 98 m: fade end (78 m) plus a triangle radius
-    let mut keys: core::mem::MaybeUninit<[u64; MAX_SORTED]> = core::mem::MaybeUninit::uninit();
-    let keys = keys.as_mut_ptr() as *mut u64;
-    let mut n = 0usize;
-    for slot in 0..4u32 {
+    wr32(ST_STEP, 2);
+    wr32(ST_STEP + 4, raw);
+    let ctrl = (raw + 127) & !127;
+    let mut at = 0;
+    while at < RECORDS {
+        wr32(ctrl + at, 0);
+        at += 4;
+    }
+    let init = sys(169, 6, 0, 0, 0, 0, 0); // sys_spu_initialize(6, 0); an error only means it was done already
+    wr32(ST_STEP, 3);
+    wr32(ST_STEP + 8, init);
+    let mut group = 0u32;
+    let gattr = GroupAttr { nsize: 8, name: SPU_NAME.as_ptr() as u32, kind: 0, ct: 0 };
+    let gattr = core::hint::black_box(&gattr);
+    let err = sys(170, &mut group as *mut u32 as u64, 1, 100, gattr as *const GroupAttr as u64, 0, 0);
+    if err != 0 {
+        wr32(ST_ERROR, 2 << 24 | err & 0xff_ffff);
+        return;
+    }
+    wr32(ST_STEP, 4);
+    wr32(ST_STEP + 12, group);
+    let segs = [
+        SpuSegment { kind: 1, ls: 0, size: SPU_IMAGE_LEN as u32, gap: 0, addr: SPU_IMAGE.0.as_ptr() as u32, low: 0 },
+        SpuSegment { kind: 2, ls: SPU_BSS_START, size: SPU_BSS_SIZE, gap: 0, addr: 0, low: 0 },
+    ];
+    let segs = core::hint::black_box(&segs);
+    let image = SpuImageDesc { kind: 0, entry: 0, segs: segs.as_ptr() as u32, nsegs: if SPU_BSS_SIZE > 0 { 2 } else { 1 } };
+    let image = core::hint::black_box(&image);
+    let tattr = ThreadAttr { name: SPU_NAME.as_ptr() as u32, name_len: 8, option: 0 };
+    let tattr = core::hint::black_box(&tattr);
+    let arg = ThreadArg { args: [ctrl as u64, 0, 0, 0] };
+    let arg = core::hint::black_box(&arg);
+    let mut thread = 0u32;
+    let err = sys(172, &mut thread as *mut u32 as u64, group as u64, 0, image as *const SpuImageDesc as u64,
+                  tattr as *const ThreadAttr as u64, arg as *const ThreadArg as u64);
+    if err != 0 {
+        wr32(ST_ERROR, 3 << 24 | err & 0xff_ffff);
+        return;
+    }
+    wr32(ST_STEP, 5);
+    wr32(ST_STEP + 16, thread);
+    let err = sys(173, group as u64, 0, 0, 0, 0, 0);
+    wr32(ST_STEP, 6);
+    if err != 0 {
+        wr32(ST_ERROR, 4 << 24 | err & 0xff_ffff);
+        return;
+    }
+    wr32(ST_THREAD, thread);
+    wr32(ST_CTRL, ctrl);
+    wr32(ST_STATUS, 1);
+}
+
+/// v22: the RSX alpha test for the grass, on (GEQUAL 1) or released. A pixel whose alpha is 0 changes nothing when
+/// blended (Cs - Cd) * 0 + Cd, yet the GPU still reads and writes the screen for it; 37..64 % of the grass texels are 0.
+/// The emulator queues "alpha test off" with every draw, so this queues rqSetAlphaTest (0x28) with the marker 0x100
+/// (on) / 0x101 (off): the wrapper of its handler (patch_grassdraw_ps2.py) keeps the test until it is released.
+/// GEQUAL, not GREATER: the alphadual wrapper repeats every draw whose test is GREATER.
+#[inline(always)]
+unsafe fn skip_empty_pixels(on: bool) {
+    let queue: u32 = rd(0x77ef5c);
+    if queue == 0 || rd::<u8>(queue + 0x27c) == 0 {
+        return;
+    }
+    let at: u32 = rd(queue + 0x298);
+    wr32(queue + 0x29c, 0x28);
+    wr32(at, 0x28);
+    wr32(at + 4, if on { 0x100 } else { 0x101 });
+    wr32(at + 8, 0x3f80_0000); // reference 1.0 -> 1 of 255
+    lwsync();
+    wr32(queue + 0x298, at + 12);
+    wr32(queue + 0x294, at + 12);
+    // every queue function leaves 0x400 bytes free behind it
+    if rd::<u32>(queue + 0x288) < at + 12 + 0x400 {
+        call2(0x57a70, GAME_TOC, queue as u64, 0);
+    }
+}
+
+/// One chunk from the ring, drawn exactly as `flush` draws a batch (24-byte vertices instead of 36).
+#[inline(always)]
+unsafe fn draw_chunk(raster: u32, at: u32, plants: u32) {
+    if plants == 0 {
+        return;
+    }
+    call2(SET_RENDER_STATE, GAME_TOC, 1, raster as u64);
+    if DEGENERATE {
+        // diagnostic: every vertex of a plant at its first vertex -> same submit work, no pixels
+        for plant in 0..plants {
+            let first = at + plant * 32 * VSTRIDE;
+            for v in 1..32u32 {
+                for c in 0..3u32 {
+                    wr32(first + v * VSTRIDE + 4 * c, rd::<u32>(first + 4 * c));
+                }
+            }
+        }
+    }
+    if !NO_SUBMIT {
+        call2(GL_MATRIX_MODE, GAME_TOC, 0x1700, 0);
+        call2(ARRAYS_RESET, GAME_TOC, 0, 0);
+        call4(ARRAYS_INDICES, GAME_TOC, INDICES.as_ptr() as u64, 0x1403, (plants * 48) as u64, 0);
+        call4(ARRAYS_VERTEX, GAME_TOC, at as u64, (plants * 32 * VSTRIDE) as u64, (plants * 32) as u64, VSTRIDE as u64);
+        call5(ARRAYS_ATTRIB, GAME_TOC, 0, 3, 0x1406, 0, 0); // position, 3 floats
+        call5(ARRAYS_ATTRIB, GAME_TOC, 3, 4, 0x1401, 1, 12); // colour, 4 bytes 0..1
+        call5(ARRAYS_ATTRIB, GAME_TOC, 1, 2, 0x1406, 0, 16); // uv, 2 floats
+        call2(ARRAYS_DRAW, GAME_TOC, 4, 0); // GL_TRIANGLES
+    }
+}
+
+/// The record of one kind on one triangle: what emit_kind computes before its random stream.
+#[inline(always)]
+unsafe fn make_record(tri: u32, kind: u32, light_night: f32, add: &[u32; 3], wind: f32) -> Option<SpuRecord> {
+    let surface = entry(rd::<u8>(tri + 0x46))?;
+    let plant = surface.plants.get_unchecked(kind as usize);
+    if plant.model == 0 {
+        return None;
+    }
+    let shape = model(plant.model)?;
+    let face = rd::<u8>(tri + 0x47);
+    let night = light_night;
+    let light = (((face >> 4) as i32 as f32 * night + (face & 15) as i32 as f32 * (1.0 - night)) * 8.5) as i32 as u32;
+    let mut v = [0.0f32; 9];
+    for i in 0..9u32 {
+        *v.get_unchecked_mut(i as usize) = rd::<f32>(tri + 4 * i);
+    }
+    let index = (shape as *const Model as usize - MODELS.as_ptr() as usize) / core::mem::size_of::<Model>();
+    Some(SpuRecord {
+        v,
+        rgb: [shade(plant.rgb[0], add[0], light), shade(plant.rgb[1], add[1], light), shade(plant.rgb[2], add[2], light)],
+        opacity: plant.alpha as i32 as f32 * (255.0 / 128.0) * SOLIDITY,
+        wind,
+        scale_xy: plant.scale_xy,
+        scale_z: plant.scale_z,
+        var_xy: plant.var_xy,
+        var_z: plant.var_z,
+        bend: plant.bend,
+        bend_var: plant.bend_var,
+        seed: rd::<u32>(tri + 0x34 + 4 * kind),
+        count: ((rd::<u16>(tri + 0x40 + 2 * kind) as u32 + 8) & !7) as u16,
+        model: index as u16,
+        intensity: plant.intensity,
+        intensity_var: plant.intensity_var,
+        pad: [0; 6],
+    })
+}
+
+/// One frame on the SPU. Returns (plants drawn, records).
+#[inline(always)]
+unsafe fn spu_frame() -> (u32, u32) {
+    let raster = atlas_raster();
+    if raster == 0 {
+        return (0, 0);
+    }
+    let frame_start = timebase();
+    let ctrl: u32 = rd(ST_CTRL);
+    let thread: u32 = rd(ST_THREAD);
+    let mut frame = rd::<u32>(ST_FRAME).wrapping_add(1);
+    if frame == 0 {
+        frame = 1;
+    }
+    wr32(ST_FRAME, frame);
+    // the same per-frame values emit_kind reads for every record
+    let night = night_balance();
+    let add = [ambient(0), ambient(1), ambient(2)];
+    let wind = ps2_wind();
+    let mut records = 0u32;
+    'lists: for slot in 0..4u32 {
         let mut tri: u32 = rd(USED_LISTS + 4 * slot);
-        let mut left = 256;
+        let mut left = 4096;
         while tri != 0 && left > 0 {
-            let far = squared_distance(tri);
-            if far < limit && in_view(tri) {
-                if n < MAX_SORTED {
-                    *keys.add(n) = (far.to_bits() as u64) << 32 | tri as u64;
-                    n += 1;
-                } else {
-                    draw_tri(tri, &mut batch, &mut drawn); // more than fits: drawn first, unsorted
+            if rd::<u8>(tri + 0x48) & 0x80 != 0 && in_frustum(tri) && within_fade(tri) {
+                for kind in 0..3u32 {
+                    if let Some(r) = make_record(tri, kind, night, &add, wind) {
+                        if records == MAX_RECORDS {
+                            break 'lists;
+                        }
+                        core::ptr::write_volatile((ctrl + RECORDS + 96 * records) as usize as *mut SpuRecord, r);
+                        records += 1;
+                    }
                 }
             }
             tri = rd(tri + 0x4c);
             left -= 1;
         }
     }
-    // shell sort, farthest first
-    let mut gap = n / 2;
-    while gap > 0 {
-        let mut i = gap;
-        while i < n {
-            let v = *keys.add(i);
-            let mut j = i;
-            while j >= gap && *keys.add(j - gap) < v {
-                *keys.add(j) = *keys.add(j - gap);
-                j -= gap;
+    // header
+    for axis in 0..3u32 {
+        wr(ctrl + 4 * axis, rd::<f32>(CAMERA + 4 * axis));
+    }
+    wr(ctrl + 12, FADE_NEAR2);
+    wr(ctrl + 16, FADE_FAR2);
+    wr32(ctrl + 20, ctrl + RECORDS);
+    wr32(ctrl + 24, records);
+    wr32(ctrl + 28, frame);
+    for i in 0..RING {
+        wr32(ctrl + 32 + 4 * i, ctrl + RING_AT + i * CHUNK_BYTES);
+    }
+    wr32(ctrl + 48, ctrl + 128);
+    wr32(ctrl + 52, ctrl + 256);
+    wr32(ctrl + 56, 2 * PER_FRAME);
+    wr32(ctrl + 256, 0);
+    wr32(ctrl + 260, frame);
+    // sys_spu_thread_write_spu_mb(thread, frame): the stub's sync puts the records and header out first
+    let sent = timebase();
+    let err = sys(190, thread as u64, frame as u64, 0, 0, 0, 0);
+    if err != 0 {
+        wr32(ST_STATUS, 3);
+        wr32(ST_ERROR, 5 << 24 | err & 0xff_ffff);
+        return (0, records);
+    }
+    // the chunks as they come; the line (produced, done, frame, plants, counts) is written by the SPU in one DMA
+    let mut consumed = 0u32;
+    let mut spins = 0u32;
+    let mut draw_ticks = 0u32;
+    loop {
+        if rd::<u32>(ctrl + 128 + 8) == frame {
+            lwsync();
+            let done: u32 = rd(ctrl + 128 + 4);
+            lwsync();
+            let made: u32 = rd(ctrl + 128);
+            lwsync();
+            while consumed < made {
+                let slot = consumed & (RING - 1);
+                let d0 = timebase();
+                draw_chunk(raster, ctrl + RING_AT + slot * CHUNK_BYTES, rd(ctrl + 128 + 16 + 4 * slot));
+                draw_ticks = draw_ticks.wrapping_add(timebase().wrapping_sub(d0) as u32);
+                consumed += 1;
+                lwsync();
+                wr32(ctrl + 256, consumed);
             }
-            *keys.add(j) = v;
-            i += 1;
+            if done == frame && consumed == made {
+                // webMAN: +0x4C PPU before the mailbox, +0x50 PPU drawing, +0x54 SPU busy, +0x58 SPU waiting for a slot
+                wr32(STATE + 0x4C, sent.wrapping_sub(frame_start) as u32);
+                wr32(STATE + 0x50, draw_ticks);
+                wr32(STATE + 0x54, rd(ctrl + 128 + 32));
+                wr32(STATE + 0x58, rd(ctrl + 128 + 36));
+                return (rd(ctrl + 128 + 12), records);
+            }
         }
-        gap /= 2;
-    }
-    // budget (2026-12-10f): the PS2 drops the farthest grass when there is too much (owner). Keep the nearest triangles
-    // while their plants, weighted by card size, fit BUDGET; the rest (the farthest) are not drawn at all.
-    let mut first = n;
-    let mut spent = 0.0f32;
-    while first > 0 {
-        let cost = tri_cost(*keys.add(first - 1) as u32);
-        if spent + cost > BUDGET && first < n {
-            break;
+        spins += 1;
+        if spins > SPIN_LIMIT {
+            wr32(ST_STATUS, 3);
+            wr32(ST_ERROR, 6 << 24 | consumed & 0xff_ffff);
+            return (0, records);
         }
-        spent += cost;
-        first -= 1;
     }
-    for i in first..n {
-        draw_tri(*keys.add(i) as u32, &mut batch, &mut drawn);
+}
+
+// v23, render thread only: the RSX state functions (context, ...) and the game's indexed draw
+const GCM_CONTEXT: u32 = 0xc255a8;
+const GCM_ALPHA_FUNC: u64 = 0x636abc; // (ctx, func, ref)
+const GCM_DEPTH_MASK: u64 = 0x637194; // (ctx, on), method 0xA70 (0x6381b8 is the depth TEST, 0xA74: v23 used it, far wheat over the player)
+const GCM_DRAW_INDEXED: u64 = 0x63379c; // (ctx, primitive, count, 16-bit, location, offset)
+/// The GS alpha test of the PS2 grass: GEQUAL 63 (TEST 0x533fb), on the PS3 scale: 63 * 255 / 128 = 125.5.
+const SOLID_ALPHA: u32 = 126;
+
+const MODE_FRAMES: u32 = 40;
+
+#[inline(always)]
+fn measure_mode(frame: u32) -> u32 {
+    (frame / MODE_FRAMES) & 7
+}
+
+#[inline(always)]
+unsafe fn draw_range(ctx: u64, first: u32, count: u32, location: u64, offset: u64) {
+    if count != 0 {
+        let descriptor: [u64; 3] = [GCM_DRAW_INDEXED, GAME_TOC, 0];
+        let f: extern "C" fn(u64, u64, u64, u64, u64, u64) = core::mem::transmute(core::hint::black_box(&descriptor).as_ptr());
+        f(ctx, 5, count as u64, 1, location, offset + 2 * first as u64)
     }
-    flush(&mut batch);
+}
+
+/// v23: one chunk on the render thread (called in place of the game's draw at 0x4e26c while the grass holds the alpha
+/// lock). The PS2 draws the grass with ZMSK = 0 and AFAIL = RGB_ONLY: every pixel is blended, and the ones with alpha
+/// >= 63 also write depth, so near wheat hides the wheat drawn after it. A plant whose own alpha is below the limit
+/// can never reach it: those go out together, without depth, as before. The others go card by card (8 cards of 6
+/// indices, the PS2's order), each card in two draws that share no pixel: alpha >= limit with depth, then the rest without.
+#[inline(always)]
+unsafe fn draw_solid_split(count: u32, location: u64, offset: u64) {
+    let ctx: u64 = rd::<u32>(GCM_CONTEXT) as u64;
+    let buffer: u32 = rd(0x77edd8);
+    let vertices: u32 = if buffer == 0 { 0 } else { rd(buffer + 0x10) };
+    if vertices == 0 || rd::<u32>(ST_STATUS) != 1 {
+        draw_range(ctx, 0, count, location, offset);
+        return;
+    }
+    let plants = count / 48;
+    if MEASURE {
+        // diagnostic (PATCH_DIAG=grass-measure): another way to draw every MODE_FRAMES frames; grass_render times each
+        let mode = measure_mode(rd(ST_FRAME));
+        match mode {
+            1 => {} // no grass at all
+            2 => draw_range(ctx, 0, count, location, offset), // all in one draw, nobody writes depth (as ps2_grass_9)
+            3 => {
+                // vertices and triangle set-up only: both faces culled
+                call2(0x637074, GAME_TOC, ctx, 0x408);
+                call2(0x638098, GAME_TOC, ctx, 1);
+                draw_range(ctx, 0, count, location, offset);
+                call2(0x638098, GAME_TOC, ctx, 0);
+                call2(0x637074, GAME_TOC, ctx, 0x405);
+            }
+            4 => {
+                // pixels are computed but none is written (alpha test never)
+                call4(GCM_ALPHA_FUNC, GAME_TOC, ctx, 0x200, 1, 0);
+                draw_range(ctx, 0, count, location, offset);
+                call4(GCM_ALPHA_FUNC, GAME_TOC, ctx, 0x206, 1, 0);
+            }
+            5 => {
+                // as 2 without skipping the empty pixels (as ps2_grass_8)
+                call4(GCM_ALPHA_FUNC, GAME_TOC, ctx, 0x207, 1, 0);
+                draw_range(ctx, 0, count, location, offset);
+                call4(GCM_ALPHA_FUNC, GAME_TOC, ctx, 0x206, 1, 0);
+            }
+            6 => {
+                // as 2 without blending (the cost of reading the screen back)
+                call2(0x637ec4, GAME_TOC, ctx, 0);
+                draw_range(ctx, 0, count, location, offset);
+                call2(0x637ec4, GAME_TOC, ctx, 1);
+            }
+            _ => {}
+        }
+        if mode != 0 && mode != 7 {
+            return;
+        }
+    }
+    let per_plant = MEASURE && measure_mode(rd(ST_FRAME)) == 7; // solid wheat split per plant instead of per card
+    let mut first = 0u32; // first plant not drawn yet
+    let mut solid = 0u32;
+    for plant in 0..plants {
+        // the colour's alpha byte of the plant's first vertex (x, y, z, R G B A, u, v); all 32 are equal
+        if (rd::<u8>(vertices + plant * 32 * VSTRIDE + 15) as u32) < SOLID_ALPHA {
+            continue;
+        }
+        draw_range(ctx, first * 48, (plant - first) * 48, location, offset);
+        let (cards, size) = if per_plant { (1u32, 48u32) } else { (8, 6) };
+        for card in 0..cards {
+            let at = plant * 48 + card * size;
+            call4(GCM_ALPHA_FUNC, GAME_TOC, ctx, 0x206, SOLID_ALPHA as u64, 0); // GEQUAL
+            call2(GCM_DEPTH_MASK, GAME_TOC, ctx, 1);
+            draw_range(ctx, at, size, location, offset);
+            call4(GCM_ALPHA_FUNC, GAME_TOC, ctx, 0x201, SOLID_ALPHA as u64, 0); // LESS
+            call2(GCM_DEPTH_MASK, GAME_TOC, ctx, 0);
+            draw_range(ctx, at, size, location, offset);
+        }
+        call4(GCM_ALPHA_FUNC, GAME_TOC, ctx, 0x206, 1, 0); // back to the state skip_empty_pixels set
+        first = plant + 1;
+        solid += 1;
+    }
+    draw_range(ctx, first * 48, (plants - first) * 48, location, offset);
+    wr32(STATE + 0x7c, rd::<u32>(STATE + 0x7c).wrapping_add(solid)); // webMAN: solid plants since start
+}
+
+/// `print`: address of a routine (text, length) that writes to the console. 0: called on the render thread for one
+/// indexed draw (count, location, offset).
+#[no_mangle]
+pub unsafe extern "C" fn grass_render(print: u64, count: u64, location: u64, offset: u64) {
+    if print == 0 {
+        draw_solid_split(count as u32, location, offset);
+        return;
+    }
+    let start = timebase();
+    if MEASURE {
+        // whole frame time per mode: STATE + 0x80 + 8 * mode = (ticks / 64, frames); the first 8 frames of a mode are
+        // not counted (the GPU runs behind). STATE + 0xC4 = time of the previous call.
+        let frame: u32 = rd(ST_FRAME);
+        let ticks = (start as u32).wrapping_sub(rd(STATE + 0xc4));
+        wr32(STATE + 0xc4, start as u32);
+        if frame % MODE_FRAMES >= 8 && ticks < 79_800 * 400 {
+            let at = STATE + 0x80 + 8 * measure_mode(frame);
+            wr32(at, rd::<u32>(at).wrapping_add(ticks / 64));
+            wr32(at + 4, rd::<u32>(at + 4).wrapping_add(1));
+        }
+    }
+    if rd::<u32>(ST_STATUS) == 0 {
+        if NO_SPU {
+            wr32(ST_STATUS, 2);
+        } else {
+            spu_start();
+        }
+    }
+    // the PC's states: no depth write, depth test, alpha blending, fog, every alpha passes; and no culling
+    // (the PS3 ignores 29/30: its alpha test is always GREATER with its own ref; grass gets no test, see --mode3-single)
+    for (state, value) in [(8, 0), (6, 1), (12, 1), (10, 5), (11, 6), (14, 1), (29, 8), (30, 0), (20, 1)] {
+        call2(SET_RENDER_STATE, GAME_TOC, state, value);
+    }
+    skip_empty_pixels(true);
+    let (drawn, records) = if rd::<u32>(ST_STATUS) == 1 {
+        spu_frame()
+    } else {
+        let mut drawn = 0u32;
+        let mut batch = Batch { raster: atlas_raster(), verts: 0 };
+        // PS2 0x489870: slot by slot, each list in its own order, triangles that make plants, frustum test, kinds 0..2.
+        for slot in 0..4u32 {
+            let mut tri: u32 = rd(USED_LISTS + 4 * slot);
+            let mut left = 4096;
+            while tri != 0 && left > 0 {
+                // bit 0x80 = "creates plants" (PS3 layout of the PS2's bit 0 at +72)
+                if rd::<u8>(tri + 0x48) & 0x80 != 0 && in_frustum(tri) && within_fade(tri) {
+                    draw_tri(tri, &mut batch, &mut drawn);
+                }
+                tri = rd(tri + 0x4c);
+                left -= 1;
+            }
+        }
+        flush(&mut batch);
+        (drawn, 0)
+    };
+    skip_empty_pixels(false);
     call2(SET_RENDER_STATE, GAME_TOC, 1, 0);
     for (state, value) in [(8, 1), (29, 7), (30, 0), (20, 2)] {
         call2(SET_RENDER_STATE, GAME_TOC, state, value);
     }
+    {
+        // every frame, for webMAN reads on the console: grass time of this frame and the largest since start (ticks,
+        // 79800 = 1 ms) at STATE + 0x40 / 0x44, plants drawn at STATE + 0x48
+        let t = timebase().wrapping_sub(start) as u32;
+        wr32(STATE + 0x40, t);
+        if t > rd::<u32>(STATE + 0x44) {
+            wr32(STATE + 0x44, t);
+        }
+        wr32(STATE + 0x48, drawn);
+    }
     if rd::<u16>(SCAN_CODE) & 0x7f == 0 {
+        // time base: 79.8 MHz on the PS3 (79800 = 1 ms)
+        let ticks = timebase().wrapping_sub(start) as u32;
         emit(print, u32::from_be_bytes(*b"GFRM"), [
             (rd::<u8>(CLOCK_HOURS) as u32) << 8 | rd::<u8>(CLOCK_MINUTES) as u32,
             rd(CAMERA),
             rd(CAMERA + 4),
             rd(CAMERA + 8),
             drawn,
+            records,
+            rd::<u32>(ST_STATUS),
+            rd::<u32>(ST_ERROR),
+            ticks,
         ]);
         for line in 0..7u32 {
             let mut values = [0u32; 9];
