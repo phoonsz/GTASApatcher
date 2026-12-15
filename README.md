@@ -15,8 +15,9 @@ patches; the program applies them to **your own** copy of the game's executable 
 |---|---|
 | `app/` | the program (Python, tkinter) |
 | `*.json`, `ghidra/`, `frozen/`, `toolcache/`, `slots.json`, `manifest.json` | the patches the program downloads |
-| `tools/` | helper scripts to prepare the grass files from your own game |
 | `docs/` | the tutorial |
+| `docs/ADDRESSES.md`, `docs/research/` | PS3 and PS2 addresses, function names and research notes, free to use in decompilation projects |
+| `AGENTS.md` | handover for agents and contributors: rules, how a build works, status |
 
 ## What is **not** here, on purpose
 

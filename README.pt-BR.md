@@ -15,8 +15,9 @@ escolhe os patches; o programa os aplica na **sua própria** cópia do executáv
 |---|---|
 | `app/` | o programa (Python, tkinter) |
 | `*.json`, `ghidra/`, `frozen/`, `toolcache/`, `slots.json`, `manifest.json` | os patches que o programa baixa |
-| `tools/` | scripts para preparar os arquivos da grama a partir do seu próprio jogo |
 | `docs/` | o tutorial |
+| `docs/ADDRESSES.md`, `docs/research/` | endereços do PS3 e do PS2, nomes de funções e notas de pesquisa, livres para projetos de decompilação |
+| `AGENTS.md` | guia para agentes e colaboradores (em inglês): regras, como é a montagem, situação |
 
 ## O que **não** está aqui, de propósito
 

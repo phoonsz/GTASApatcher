@@ -1,0 +1,45 @@
+address	name	confidence	how it was identified
+3eacfc	CStreaming__LoadCdDirectory_img	confirmed	same shape as Android; MINFO.BIN rename fixed the crash it explains [descriptive name chosen by hand: no Android counterpart found]
+3eb3b8	CStreaming__LoadCdDirectory_all	likely	loops the 8 open archives [descriptive name chosen by hand: no Android counterpart found]
+3eb4c0	CStreaming__Init2	likely	creates 550-slot directory, loads MINFO.BIN, loads directories
+1a0b10	CStreaming__RequestSpecialModel	confirmed	used by the Miku patch
+198b10	CStreaming__RequestModel	likely	last call of RequestSpecialModel
+1a02f8	CStreaming__LoadAllRequestedModels	confirmed	used by the Miku patch
+197aa0	CStreaming__RemoveModel	likely	matches Android call order
+3cfcb8	CClothes__RebuildPlayer	confirmed	patched to return at once
+3cfafc	CClothes__ConstructPedModel	likely	called by RebuildPlayer with model index and clothes
+3d4b88	CClothesBuilder__CreateSkinnedClump	likely	called by ConstructPedModel
+3d12b8	CClothesBuilder__Initialise	guess	opens TEXDB\PLAYER.IMG [descriptive name chosen by hand: no Android counterpart found]
+3d0cfc	CClothesBuilder__LoadCdDirectory	guess	called right after opening player.img
+46a8f8	CPlayerPed__CPlayerPed	confirmed	its SetModelIndex(0) call was redirected
+4310fc	CPed__CPed	likely	first call of the player constructor
+431900	CPed__SetModelIndex	confirmed	used by the Miku patch
+371fb4	CStats__GetStatValue	likely	called with stats 0x15 and 0x17
+331964	CDirectory__CDirectory	likely	called with capacity 550
+331a94	CDirectory__AddItem	confirmed	"Too many objects without modelinfo structures"
+331e60	CDirectory__FindItem	likely	used by RequestSpecialModel
+342e54	CKeyGen__GetUppercaseKey	likely	hashes a model name
+2a4b5c	MInfo__Load	confirmed	opens MODELS\MINFO.BIN [descriptive name chosen by hand: no Android counterpart found]
+2a48c4	MInfo__ReadFile	confirmed	reads 0xa08c bytes [descriptive name chosen by hand: no Android counterpart found]
+2a4ba8	MInfo__SaveAndFree	likely	writes the cache if it was not loaded [descriptive name chosen by hand: no Android counterpart found]
+2a4c7c	MInfo__Lookup	confirmed	cache used by the directory loader [descriptive name chosen by hand: no Android counterpart found]
+2a4c5c	MInfo__NextId	confirmed	sequential counter [descriptive name chosen by hand: no Android counterpart found]
+19f8e0	CdStream__OpenGameImages	likely	opens TEXDB\GTA3.IMG and GTA_INT.IMG into an 8-slot table [descriptive name chosen by hand: no Android counterpart found]
+19f820	CdStream__Open	guess	called with TEXDB\PLAYER.IMG [descriptive name chosen by hand: no Android counterpart found]
+3cf19c	ProcObjectMan_c__LoadDataFile	likely	strings shared with Android (%s %s %f %f %d %d %f %f %f %f %f %f %d %d, jaccard 0.33). Replaces my earlier name ProcObjectMan__LoadDataFile (likely): reads procobj.dat (found earlier by string use)
+392dd0	CMenuManager__Process	confirmed	our cave routine calls it every frame (with DrawFrontEnd): it runs input and page logic; test 2026-12-06
+3972f0	CMenuManager__DrawFrontEnd	confirmed	called after Process every frame in the cave routine; draws the classic menu on RPCS3
+3973f8	CMenuManager__LoadAllTextures	confirmed	called once before the first frame; without it the classic menu does not draw (test)
+393b88	CMenuManager__DrawStandardMenus	confirmed	draws the entry list; highlight colour needs +0x3d != 0 (exp 6, tested)
+39b2e0	CMenuManager__UserInput	likely	moves the entry (+0x38) from pad up/down and calls the action handler; Down moved the highlight (test)
+398660	CMenuManager__ProcessMenuOptions	likely	dispatches on the action byte of the current entry (page table 0x7bd95c); Cross on START GAME entered page 1
+39257c	CMenuManager__SwitchToNewScreen	likely	sets +0x121 = new page, +0x122 = old page, +0x38 = 0; every page change goes through it
+399464	CMenuManager__ProcessMissionPackNewGame	likely	strings shared with Android (MPACK//MPACK%d//MPACK.DAT; FESZ_MR; FESZ_QR, jaccard 1.00). Replaces my earlier name CMenuManager__StartNewGameAction (likely): action 10 (NEW GAME): scans MPACK folders then opens page 6 (are you sure) or 7 (mission packs)
+39292c	CMenuManager__ProcessSaveSlotPages	guess	acts on pages 0xd..0x12 (load / delete / save confirmations) with 0x4161a8 and 0x4823bc [descriptive name chosen by hand: no Android counterpart found]
+398430	CMenuManager__AdjustSliderOption	guess	actions 0x41 0x40 0x1d 0x1c with a left/right step: clamps a float or a 0..64 byte [descriptive name chosen by hand: no Android counterpart found]
+f5d0c	CGame__StartGameSlot	confirmed	exp 9: calling it with 9 started a new game (DAT_007e52c5 = 1, DAT_007e52c8 = slot, menu flag 0) [descriptive name chosen by hand: no Android counterpart found]
+f5d98	CGame__StartNewGame	likely	calls 0x2138b8 then StartGameSlot-style code with slot 9 [descriptive name chosen by hand: no Android counterpart found]
+eefb4	CGame__NewGameConfirmed	likely	callback of the mobile 'are you sure' dialog (FESZ_MF); exp 8: crashes at the title because it calls the re-init [descriptive name chosen by hand: no Android counterpart found]
+2138b8	CGame__ReInitForNewGame	likely	big reset of game state; walks the ped pool, so it crashes when the pools do not exist yet (exp 8) [descriptive name chosen by hand: no Android counterpart found]
+674cc8	CGame__ResumeSavedGame	guess	mobile 'continue' path: DAT_00788e24 = 8 ('menu_mainresume') then StartGameSlot [descriptive name chosen by hand: no Android counterpart found]
+371f30	CStats__GetStatID	confirmed	read both sides: same index split and same two sprintf formats (split value 0x52 not checked against the Android constant), returns the static buffer [descriptive name: Android CStats::GetStatID]

@@ -32,9 +32,80 @@ OUTDIR = os.path.join(APPDIR, "EBOOTs")
 RESIGNER = os.path.join(APPDIR, "resigner")           # separate signing tool, next to the exe
 
 
+SETTINGS = os.path.join(APPDIR, "settings.json")
+
+
+def user_paths():
+    """The folders and tools the user chose (settings.json "paths"): eboot, game, ps2, resigner, gtatool."""
+    try:
+        with open(SETTINGS, encoding="utf-8") as f:
+            return {k: v for k, v in (json.load(f).get("paths") or {}).items() if v}
+    except Exception:
+        return {}
+
+
+def apply_paths():
+    """Where the user's game files are: the chosen PS2 game folder, else the gamefiles folder."""
+    global GAMEFILES
+    GAMEFILES = os.environ.get("SA_GAMEFILES") or user_paths().get("ps2") or os.path.join(APPDIR, "gamefiles")
+
+
+def game_usrdir(folder=None):
+    """USRDIR of the chosen PS3 game folder (PS3_GAME, the folder holding it, or USRDIR itself), or None."""
+    d = folder or user_paths().get("game")
+    if not d:
+        return None
+    for c in (os.path.join(d, "USRDIR"), os.path.join(d, "PS3_GAME", "USRDIR"), d):
+        if os.path.isfile(os.path.join(c, "EBOOT.BIN")) or os.path.isfile(os.path.join(c, "PS3Data.obb")):
+            return c
+    return None
+
+
+def param_sfo(usrdir):
+    p = os.path.join(os.path.dirname(os.path.abspath(usrdir)), "PARAM.SFO")
+    return p if os.path.isfile(p) else None
+
+
+def set_updates_blocked(usrdir, blocked, log=print):
+    """PARAM.SFO of the game folder: APP_VER 99.99 makes the console offer no game update. The original is kept as
+    PARAM.SFO.bak; not blocking puts it back."""
+    path = param_sfo(usrdir)
+    if not path:
+        if blocked:
+            log("  no PARAM.SFO next to USRDIR: updates not blocked")
+        return False
+    with open(path, "rb") as f:
+        d = bytearray(f.read())
+    if d[:4] != b"\0PSF":
+        raise RuntimeError("not a PARAM.SFO: " + path)
+    keys, data, count = struct.unpack_from("<III", d, 8)
+    for i in range(count):
+        key_off, _, length, _, data_off = struct.unpack_from("<HHIII", d, 20 + 16 * i)
+        end = d.index(0, keys + key_off)
+        if d[keys + key_off:end] == b"APP_VER":
+            at = data + data_off
+            now = bytes(d[at:at + 5])
+            if blocked and now != b"99.99":
+                if not os.path.exists(path + ".bak"):
+                    shutil.copy2(path, path + ".bak")
+                d[at:at + 5] = b"99.99"
+            elif not blocked and now == b"99.99" and os.path.exists(path + ".bak"):
+                shutil.copy2(path + ".bak", path)
+                log("  PARAM.SFO restored (the console may offer updates again)")
+                return True
+            else:
+                return False
+            with open(path + ".new", "wb") as f:
+                f.write(d)
+            os.replace(path + ".new", path)
+            log("  PARAM.SFO: APP_VER 99.99 (no update prompt)")
+            return True
+    raise RuntimeError("PARAM.SFO has no APP_VER: " + path)
+
+
 def resigner():
-    """Folder of the separate signing tool (scetool.exe), or None."""
-    for d in (os.environ.get("SA_RESIGNER"), RESIGNER):
+    """Folder of the user's signing tool (scetool.exe), or None."""
+    for d in (os.environ.get("SA_RESIGNER"), user_paths().get("resigner"), RESIGNER):
         if d and os.path.isfile(os.path.join(d, "scetool.exe")):
             return d
     return None
@@ -51,6 +122,9 @@ SIGN = ["--sce-type=SELF", "--compress-data=TRUE", "--skip-sections=FALSE", "--k
         "--self-auth-id=1010000001000003", "--self-app-version=0001000000000000", "--self-vendor-id=01000002",
         "--self-type=APP", "--self-fw-version=0003005500000000", "--self-cap-flags=" + CAP]
 NOWIN = 0x08000000 if os.name == "nt" else 0
+
+
+apply_paths()
 
 
 class Patch:
@@ -183,13 +257,17 @@ def plan(pats, on):
 
 # ---------- the user's EBOOT ----------
 def find_source():
-    """Path of the user's EBOOT next to the program (EBOOT.BIN, else EBOOT.ELF), or None."""
-    for n in ("EBOOT.BIN", "EBOOT.ELF"):
-        p = os.path.join(APPDIR, n)
-        if os.path.isfile(p):
+    """The user's original EBOOT: the one chosen; else the game folder's EBOOT.BIN.bak (the original this program put
+    aside); else one next to the program; else the game folder's EBOOT.BIN. None if there is none."""
+    usr = game_usrdir()
+    spots = [os.environ.get("SA_EBOOT"), user_paths().get("eboot")]
+    spots += [os.path.join(usr, "EBOOT.BIN.bak")] if usr else []
+    spots += [os.path.join(APPDIR, "EBOOT.BIN"), os.path.join(APPDIR, "EBOOT.ELF")]
+    spots += [os.path.join(usr, "EBOOT.BIN")] if usr else []
+    for p in spots:
+        if p and os.path.isfile(p):
             return p
-    other = os.environ.get("SA_EBOOT")
-    return other if other and os.path.isfile(other) else None
+    return None
 
 
 def _scetool(args):
@@ -197,9 +275,18 @@ def _scetool(args):
                           text=True, creationflags=NOWIN)
 
 
-def source_elf(log=print):
+def is_original(path):
+    """Whether path is the unmodified original EBOOT (needs the resigner for an encrypted one)."""
+    try:
+        source_elf(lambda s: None, path)
+        return True
+    except (RuntimeError, OSError):
+        return False
+
+
+def source_elf(log=print, src=None):
     """The decrypted original EBOOT (bytes). Raises RuntimeError with a message for the user."""
-    src = find_source()
+    src = src or find_source()
     if not src:
         raise RuntimeError("Put your own original EBOOT.BIN (GTA San Andreas PS3, BLUS31584) next to SA_Patcher.exe.")
     data = open(src, "rb").read()
@@ -583,8 +670,29 @@ def free_name(name):
     return n
 
 
+def replace_eboot(usrdir, binary, log=print):
+    """Put the build in the game folder. The unpatched EBOOT.BIN is kept as EBOOT.BIN.bak (never overwritten by a
+    patched one); a patched one with no original set aside is kept once as EBOOT.BIN.prev."""
+    target = os.path.join(usrdir, "EBOOT.BIN")
+    if os.path.exists(target) and not os.path.exists(target + ".bak"):
+        if is_original(target):
+            shutil.copy2(target, target + ".bak")
+            log("  original EBOOT.BIN kept as EBOOT.BIN.bak")
+        elif not os.path.exists(target + ".prev"):
+            shutil.copy2(target, target + ".prev")
+            log("  the old EBOOT.BIN was not the original: kept as EBOOT.BIN.prev")
+    tmp = target + ".new"
+    with open(tmp, "wb") as f:
+        f.write(binary)
+    os.replace(tmp, target)
+    with open(target, "rb") as f:
+        if f.read() != binary:
+            raise RuntimeError("installed copy differs: " + target)
+    log("  installed %s" % target)
+
+
 def save(name, elf, binary, pats, on, install=None, log=print):
-    """EBOOTs\\NAME\\EBOOT.BIN + patches.txt; optionally also copied into a game folder (old one kept as .bak)."""
+    """EBOOTs\\NAME\\EBOOT.BIN + patches.txt; with install, also put into that game folder."""
     name = free_name(name)
     d = os.path.join(OUTDIR, name)
     os.makedirs(d, exist_ok=True)
@@ -609,25 +717,16 @@ def save(name, elf, binary, pats, on, install=None, log=print):
         log("  not installed: the build is unsigned (no resigner folder)")
         install = None
     if install:
-        usr = os.path.join(install, "PS3_GAME", "USRDIR")
-        base = usr if os.path.isdir(usr) else install
-        if not (os.path.isdir(usr) or os.path.exists(os.path.join(install, "EBOOT.BIN"))):
-            raise RuntimeError("not a game folder (no PS3_GAME\\USRDIR and no EBOOT.BIN): " + install +
+        base = game_usrdir(install)
+        if not base:
+            raise RuntimeError("not a game folder (no PS3_GAME\\USRDIR with EBOOT.BIN): " + install +
                                "\nThe build itself was saved: " + pb)
-        target = os.path.join(base, "EBOOT.BIN")
-        if os.path.exists(target) and not os.path.exists(target + ".bak"):
-            shutil.copy2(target, target + ".bak")
-        tmp = target + ".new"
-        open(tmp, "wb").write(binary)
-        os.replace(tmp, target)
-        if open(target, "rb").read() != binary:
-            raise RuntimeError("installed copy differs: " + target)
-        log("  installed %s" % target)
+        replace_eboot(base, binary, log)
     return name, d, pb
 
 
 # ---------- patches from GitHub ----------
-APP_VERSION = "3.0.0"
+APP_VERSION = "3.1.0"
 REPO = "phoonsz/sa_patches"
 RAW = "https://raw.githubusercontent.com/%s/main/" % REPO
 MANIFEST = os.path.join(PATCHDIR, "manifest.json")

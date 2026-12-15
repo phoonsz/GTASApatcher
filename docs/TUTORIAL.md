@@ -27,43 +27,35 @@ link to them, does not give support for them and is not responsible for what hap
 3. A way to sign the result (your own resigner).
 4. For the PS2 grass only: files from your own PS2 copy of the game (section 5).
 
-## 4. Step by step
+## 4. Folders and tools
 
-1. Put `SA_Patcher.exe` in an empty folder.
-2. Put your `EBOOT.BIN` or `EBOOT.ELF` next to it.
-3. Optional: if your resigner is `scetool`, put it in a folder named `resigner` next to the program; the program then
-   decrypts, signs and checks the result by decrypting it again. It signs with key revision 0A, firmware 3.55.
-   Without that folder, give `EBOOT.ELF`; the result is an unsigned `EBOOT.ELF` that you sign yourself.
-4. Start the program. It downloads the current patches.
-5. Choose patches. The simple view shows what each one gives and what it can make worse.
-6. Press **BUILD**. The result is in `EBOOTs\<name>\`, with `patches.txt` listing what is inside.
-7. Copy your original EBOOT somewhere safe, then install the new one in the game's `PS3_GAME/USRDIR`.
+Open **Folders & tools** and choose what you have. Everything stays on your computer.
 
-## 5. Your game files
+| Field | What to choose |
+|---|---|
+| PS3 game folder | your `PS3_GAME` folder (with `USRDIR` and `PARAM.SFO`) |
+| PS2 game folder | your extracted PS2 disc (with `DATA` and `MODELS`), for the grass |
+| Original EBOOT | only if it is not the one in the game folder |
+| Resigner | your `scetool.exe`; without it the result is an unsigned `EBOOT.ELF` |
+| gtatool | your `gtatool.exe`, for the grass files |
 
-### 5.1 To build the grass patches
+`gtatool` and the resigner are separate programs that are **not** part of this repository.
 
-Copy these from your **PS2** game into the `gamefiles` folder next to the program (the button *Your game files* opens
-it):
+## 5. Step by step
 
-```
-gamefiles/DATA/PLANTS.DAT
-gamefiles/DATA/SURFINFO.DAT
-gamefiles/MODELS/GRASS/GRASS2_1.DFF … GRASS2_4.DFF
-gamefiles/MODELS/GRASS/GRASS3_1.DFF … GRASS3_4.DFF
-```
-
-The program reads the grass tables and shapes from them while it builds. They never leave your computer.
-
-### 5.2 To see the grass on the console
-
-The EBOOT draws the grass with a texture and ten models that must be in `USRDIR/mods`, made from your own files:
-
-- `mods/texdb/gta3.img` and `mods/data/maps/generic/procobj.ide`: `tools/grassbuild_ps2.py`
-- the grass texture in `mods/texdb/txd`: `tools/grasstex_gain.py --atlas`, from the PS2 `txgrass` textures
-
-Both scripts need tools to edit the mobile texture database and IMG files that are **not** part of this repository.
-This is the hardest part today; a helper that does it in one step would be a very welcome contribution.
+1. Put `SA_Patcher.exe` in an empty folder and start it. It downloads the current patches.
+2. Set the folders (section 4).
+3. Choose patches. The simple view shows what each one gives and what it can make worse.
+4. Choose what happens with the game folder:
+   - **Replace the game's EBOOT**: the new `EBOOT.BIN` goes into the game folder and the unpatched one is kept as
+     `EBOOT.BIN.bak`. Later builds start from that `.bak`. To undo, delete `EBOOT.BIN` and rename `.bak` back.
+   - **Block updates**: sets the version in `PARAM.SFO` to 99.99 so the console does not ask for a game update. The
+     original is kept as `PARAM.SFO.bak`; build again with the box off to restore it.
+   - **Prepare grass files**: with the PS2 grass on, gtatool makes `mods/texdb/gta3.img`,
+     `mods/data/maps/generic/procobj.ide` and the grass texture in `mods/texdb/txd` from your two games. Files that
+     were already in `mods` are used as the base and kept once as `.bak`.
+5. Press **BUILD**. A copy of every build also stays in `EBOOTs\<name>\` with `patches.txt`.
+6. The program changes the game folder **on your computer**. Copy it (EBOOT.BIN, PARAM.SFO, mods) to the console.
 
 ## 6. The mods folder
 

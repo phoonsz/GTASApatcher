@@ -42,24 +42,49 @@ S = {
     "gamefiles_note": ("Copy them from your PS2 game into %s :", "Copie-os do seu jogo de PS2 para %s :"),
     "h_scripts": ("WHAT THE SCRIPTS DO", "O QUE OS SCRIPTS FAZEM"),
     "output": ("Output name", "Nome da saída"),
-    "install": ("Also install into", "Também instalar em"),
     "browse": ("Browse…", "Procurar…"),
+    "clear": ("Clear", "Limpar"),
+    "install": ("Replace the game's EBOOT (original kept as .bak)", "Trocar o EBOOT do jogo (original vira .bak)"),
+    "noupdate": ("Block updates", "Bloquear atualizações"),
+    "grassfiles": ("Prepare grass files", "Preparar arquivos da grama"),
+    "paths": ("Folders & tools", "Pastas e ferramentas"),
+    "paths_note": ("Everything here is your own. Nothing is copied into this program or sent anywhere.",
+                   "Tudo aqui é seu. Nada é copiado para dentro do programa nem enviado a lugar nenhum."),
+    "p_game": ("PS3 game folder (PS3_GAME)", "Pasta do jogo de PS3 (PS3_GAME)"),
+    "p_ps2": ("PS2 game folder (extracted disc)", "Pasta do jogo de PS2 (disco extraído)"),
+    "p_eboot": ("Original EBOOT (only if not in the game folder)", "EBOOT original (só se não for o da pasta do jogo)"),
+    "p_resigner": ("Your resigner (scetool.exe)", "Seu resigner (scetool.exe)"),
+    "p_gtatool": ("Your gtatool (gtatool.exe)", "Seu gtatool (gtatool.exe)"),
+    "none_game": ("Not chosen: the EBOOT is only saved under EBOOTs.", "Não escolhida: o EBOOT só é salvo em EBOOTs."),
+    "none_ps2": ("Not chosen: needed for the PS2 grass.", "Não escolhida: necessária para a grama do PS2."),
+    "none_eboot": ("Automatic: the game folder's EBOOT.BIN.bak or EBOOT.BIN, or one next to the program.",
+                   "Automático: EBOOT.BIN.bak ou EBOOT.BIN da pasta do jogo, ou um ao lado do programa."),
+    "none_resigner": ("Not chosen: the result is an unsigned EBOOT.ELF.", "Não escolhido: sai um EBOOT.ELF sem assinatura."),
+    "none_gtatool": ("Not chosen: the grass files cannot be prepared.", "Não escolhido: não dá para preparar a grama."),
+    "bad_game": ("✖  Not a PS3 game folder (no USRDIR with EBOOT.BIN).", "✖  Não é uma pasta de jogo de PS3 (sem USRDIR com EBOOT.BIN)."),
+    "bad_ps2": ("✖  Missing %s", "✖  Falta %s"),
+    "bad_file": ("✖  File not found.", "✖  Arquivo não encontrado."),
+    "no_eboot": ("Choose your game folder or your original EBOOT in Folders & tools.",
+                 "Escolha a pasta do jogo ou o EBOOT original em Pastas e ferramentas."),
+    "blocked_done": ("Updates blocked (PARAM.SFO).", "Atualizações bloqueadas (PARAM.SFO)."),
+    "unblocked_done": ("PARAM.SFO restored.", "PARAM.SFO restaurado."),
+    "grass_done": ("Grass files written to mods.", "Arquivos da grama gravados em mods."),
+    "grass_skipped": ("Grass files NOT prepared: choose the game folder, PS2 folder and gtatool.",
+                      "Arquivos da grama NÃO preparados: escolha a pasta do jogo, a do PS2 e o gtatool."),
     "build": ("BUILD", "MONTAR"),
     "cancel": ("CANCEL", "CANCELAR"),
     "open_out": ("Open EBOOTs", "Abrir EBOOTs"),
-    "open_game": ("Your game files", "Seus arquivos"),
     "update": ("Check updates", "Atualizar"),
     "log": ("Log", "Log"),
-    "game_folder": ("Game folder (with PS3_GAME) or USRDIR", "Pasta do jogo (com PS3_GAME) ou USRDIR"),
     "checking": ("Checking GitHub for new patches…", "Procurando patches novos no GitHub…"),
     "updated": ("Patches updated: %s", "Patches atualizados: %s"),
     "no_patches": ("No patches yet: connect to the internet and press Check updates.",
                    "Ainda não há patches: conecte à internet e clique em Atualizar."),
-    "no_eboot": ("Put your own original EBOOT.BIN or EBOOT.ELF (BLUS31584) in: %s", "Coloque o seu EBOOT.BIN ou EBOOT.ELF original (BLUS31584) em: %s"),
     "no_resigner": ("This EBOOT.BIN is still encrypted. Provide your own resigner (see Help), or a decrypted EBOOT.ELF.",
                     "Este EBOOT.BIN ainda está criptografado. Use o seu resigner (veja Ajuda) ou um EBOOT.ELF descriptografado."),
     "not_original": ("Your EBOOT is not the unmodified original of BLUS31584.", "Seu EBOOT não é o original sem modificações do BLUS31584."),
-    "need_game": ("%s needs your PS2 files in %s", "%s precisa dos seus arquivos de PS2 em %s"),
+    "need_game": ("%s needs your PS2 files: choose the PS2 game folder in Folders & tools (now %s)",
+                  "%s precisa dos seus arquivos de PS2: escolha a pasta do PS2 em Pastas e ferramentas (agora %s)"),
     "pick_one": ("Turn on at least one patch.", "Ligue pelo menos um patch."),
     "ready": ("Ready: %d patches. The result is a signed EBOOT.BIN.", "Pronto: %d patches. O resultado é um EBOOT.BIN assinado."),
     "ready_unsigned": ("Ready: %d patches. No resigner: the result is an unsigned EBOOT.ELF that you sign yourself.",
@@ -70,7 +95,6 @@ S = {
     "conflict_off": ("Turned off (conflict): %s.", "Desligados (conflito): %s."),
     "recommend": ("Recommended with it: %s.", "Recomendado junto: %s."),
     "cancelling": ("Cancelling after the current step…", "Cancelando depois do passo atual…"),
-    "no_install": ("Install folder does not exist: %s", "A pasta de instalação não existe: %s"),
     "step": ("Step %d of %d  ·  %s", "Passo %d de %d  ·  %s"),
     "done_signed": ("✔  EBOOTs\\%s\\EBOOT.BIN signed and verified in %.1fs", "✔  EBOOTs\\%s\\EBOOT.BIN assinado e conferido em %.1fs"),
     "done_unsigned": ("✔  EBOOTs\\%s\\EBOOT.ELF built in %.1fs. UNSIGNED: sign it with your own resigner.",
@@ -83,11 +107,10 @@ S = {
         "WHAT THIS PROGRAM DOES\n"
         "It applies the patches you choose to your own copy of the game's executable and writes a new one.\n"
         "Your original file is never changed.\n\n"
-        "WHAT YOU PROVIDE\n"
-        "1. Your own EBOOT of GTA San Andreas PS3 (BLUS31584), placed next to this program.\n"
-        "2. Your own tool to decrypt and sign it (a resigner), in a folder named resigner next to this program,\n"
-        "   or decrypt and sign yourself: give EBOOT.ELF, get EBOOT.ELF.\n"
-        "3. For the PS2 grass: a few files of your own PS2 copy, in the gamefiles folder.\n\n"
+        "WHAT YOU PROVIDE (choose them in Folders & tools)\n"
+        "1. Your PS3 game folder (PS3_GAME), or just your original EBOOT of GTA San Andreas (BLUS31584).\n"
+        "2. Your own tool to decrypt and sign it (a resigner), or sign yourself: without it you get EBOOT.ELF.\n"
+        "3. For the PS2 grass: your PS2 game folder and your own gtatool.\n\n"
         "WHY THE RESIGNER AND THE EBOOT ARE NOT INCLUDED\n"
         "The executable and the game files belong to their owners, and signing tools are third-party software with\n"
         "their own keys. This project has no right to distribute any of them, so it does not. Where you get them and\n"
@@ -97,11 +120,10 @@ S = {
         "O QUE O PROGRAMA FAZ\n"
         "Aplica os patches que você escolher na sua própria cópia do executável do jogo e grava um novo.\n"
         "O seu arquivo original nunca é alterado.\n\n"
-        "O QUE VOCÊ FORNECE\n"
-        "1. O seu EBOOT do GTA San Andreas de PS3 (BLUS31584), ao lado deste programa.\n"
-        "2. A sua ferramenta para descriptografar e assinar (um resigner), numa pasta chamada resigner ao lado\n"
-        "   do programa, ou faça isso por conta própria: entra EBOOT.ELF, sai EBOOT.ELF.\n"
-        "3. Para a grama do PS2: alguns arquivos da sua cópia de PS2, na pasta gamefiles.\n\n"
+        "O QUE VOCÊ FORNECE (escolha em Pastas e ferramentas)\n"
+        "1. A pasta do seu jogo de PS3 (PS3_GAME), ou só o EBOOT original do GTA San Andreas (BLUS31584).\n"
+        "2. A sua ferramenta para descriptografar e assinar (um resigner), ou assine você: sem ela sai EBOOT.ELF.\n"
+        "3. Para a grama do PS2: a pasta do seu jogo de PS2 e o seu gtatool.\n\n"
         "POR QUE O RESIGNER E O EBOOT NÃO VÊM JUNTO\n"
         "O executável e os arquivos do jogo pertencem aos donos deles, e ferramentas de assinatura são programas de\n"
         "terceiros com chaves próprias. Este projeto não tem direito de distribuir nada disso, por isso não distribui.\n"

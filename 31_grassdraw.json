@@ -54,7 +54,7 @@
   "bad": [
     "With a single blade card in front of you, looking toward distant grass, the far grass can look as if it stood in front of the ground next to it.",
     "Costs a lot of GPU: use it together with GPU tiled memory.",
-    "Needs grass models and textures in mods, made from your own game files."
+    "Needs grass models and textures in mods; the program makes them from your own games with your gtatool."
   ],
   "contribute": [
     "The far-grass ordering problem above is the missing 1%. The author will not work on it; contributions are welcome.",
@@ -70,7 +70,7 @@
     "bad": [
       "Quando há só um \"sprite\" de grama na sua frente e você olha na direção de outra grama distante, a distante pode parecer mais à frente do que o chão ao lado dela.",
       "Custa muita GPU: use junto com a memória de vídeo em blocos (tiled).",
-      "Precisa dos modelos e texturas de grama em mods, feitos a partir dos seus próprios arquivos do jogo."
+      "Precisa dos modelos e texturas de grama em mods; o programa os faz a partir dos seus jogos usando o seu gtatool."
     ],
     "contribute": [
       "A ordem da grama distante descrita acima é o 1% que falta. O autor não vai trabalhar nisso; contribuições são bem-vindas.",

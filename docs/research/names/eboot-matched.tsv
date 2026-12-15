@@ -1,0 +1,648 @@
+address	name	confidence	how it was identified
+13b14	NvFOpen	likely	string
+1a90c	OS_ThreadLaunch	likely	string
+37c50	PerformanceWarning	likely	string
+37c88	EnumString	likely	string
+50bb8	BuildVertexSource	likely	string
+5733c	RenderQueue__RenderQueue	likely	string
+5d150	FUN_001bc714	guess	graph votes=1 score=1.50
+5d20c	RwCameraSetNearClipPlane	guess	graph votes=1 score=1.33
+5d3cc	RwCameraSetProjection	likely	string
+5ef60	_rwDeviceSystemRequest	likely	string
+600c4	RwFrameUpdateObjects	guess	graph votes=1 score=1.50
+6773c	FUN_001c10e4	likely	string
+71208	FUN_001c67a8	likely	string
+737a0	RwErrorSet	likely	graph votes=2 score=2.00
+73860	_rwerror	likely	graph votes=2 score=2.00
+7bdfc	TextureDatabase__LoadDataOffsets	likely	string
+7c7fc	TextureDatabase__LoadEntry	likely	string
+7d3b8	TextureDatabase__LoadEntries	likely	string
+7de68	TextureDatabase__LoadThumbs	likely	string
+7dfc4	TextureDatabase__GetPNGFilename	likely	string
+87b04	png_set_sig_bytes	likely	string
+88584	png_data_freer	likely	string
+88604	png_convert_to_rfc1123	likely	string
+8878c	png_get_header_version	likely	string
+88884	png_error	likely	graph votes=6 score=6.00
+88914	png_warning	guess	graph votes=13 score=14.00
+889ac	FUN_001d3124	likely	string
+8937c	png_get_IHDR	likely	string
+89afc	png_malloc	likely	string
+89c00	png_free	likely	graph votes=3 score=3.00
+8b110	png_push_read_IDAT	likely	string
+8c2a8	png_create_read_struct_2	likely	string
+8c680	png_read_init_3	likely	string
+8c9c0	png_read_info	likely	string
+8d194	png_read_row	likely	string
+8e8a8	png_read_data	likely	string
+8e8fc	png_set_read_fn	likely	string
+8e980	FUN_001d69d4	likely	string
+8eb08	png_set_background	likely	string
+8f75c	png_set_rgb_to_gray_fixed	likely	string
+94954	png_do_read_transformations	likely	string
+951bc	png_crc_finish	likely	string
+95384	png_decompress_chunk	likely	string
+95778	png_handle_IHDR	likely	string
+95934	png_handle_PLTE	likely	string
+95bc8	png_handle_IEND	likely	string
+95c68	png_handle_gAMA	likely	string
+95ed0	png_handle_sBIT	likely	string
+960d0	png_handle_cHRM	likely	string
+969d4	png_handle_sRGB	likely	string
+96d9c	png_handle_iCCP	likely	string
+970b0	png_handle_sPLT	likely	string
+973ec	png_handle_tRNS	likely	string
+976fc	png_handle_bKGD	likely	string
+97994	png_handle_hIST	likely	string
+97b70	png_handle_pHYs	likely	string
+97d0c	png_handle_oFFs	likely	string
+97ea8	png_handle_pCAL	likely	string
+98280	png_handle_sCAL	likely	string
+98508	png_handle_tIME	likely	string
+9867c	png_handle_tEXt	likely	string
+9881c	png_handle_zTXt	likely	string
+98a28	png_check_chunk_name	likely	string
+9958c	png_read_filter_row	likely	string
+99844	png_read_finish_row	likely	strings
+9a30c	png_set_hIST	likely	string
+9a408	png_set_IHDR	likely	string
+9a8ac	png_set_sCAL	guess	graph votes=1 score=2.00
+9acc4	png_set_text	likely	string
+9bf08	png_write_data	likely	string
+9bf9c	png_set_write_fn	likely	string
+9c030	FUN_001e03b8	likely	string
+9c2f4	png_write_info	likely	string
+9c76c	png_write_end	likely	string
+9cac0	png_set_filter_heuristics	likely	string
+9cde4	png_create_write_struct_2	likely	strings
+9db74	png_set_filter	likely	string
+9de6c	png_set_compression_window_bits	likely	string
+9df0c	png_set_compression_method	likely	string
+9ee9c	png_write_IHDR	likely	string
+9f2d0	png_write_PLTE	likely	string
+9f624	png_write_sRGB	likely	string
+9f690	png_check_keyword	likely	string
+9f97c	png_write_zTXt	likely	string
+9feb8	png_write_iCCP	likely	string
+a00b8	png_write_sPLT	likely	string
+a03ac	png_write_sBIT	likely	string
+a0500	png_write_cHRM	likely	string
+a082c	png_write_cHRM_fixed	likely	string
+a0a6c	png_write_tRNS	likely	string
+a0b68	png_write_bKGD	likely	string
+a0c6c	png_write_hIST	likely	string
+a0df8	png_write_tEXt	likely	string
+a1220	png_write_oFFs	likely	string
+a12dc	png_write_pCAL	guess	graph votes=1 score=2.05
+a1664	png_write_sCAL	likely	string
+a1890	png_write_pHYs	likely	string
+a194c	png_write_tIME	likely	string
+a6e44	FUN_001e8dd4	likely	string
+a7214	gzdopen	likely	string
+a863c	inflate_blocks	likely	string
+a9744	inflate_fast	likely	strings
+aaa5c	inflate	likely	string
+ab394	FUN_001eb54c	likely	graph votes=2 score=2.22
+ab9c8	inflate_trees_bits	likely	string
+abb04	inflate_trees_dynamic	likely	string
+d01f8	CAEMP3BankLoader__CAEMP3BankLoader	likely	strings
+d05e8	CAEMP3BankLoader__Initialise	likely	string
+d2394	CAEMP3TrackLoader__GetDataStream	likely	string
+d2b78	CAEMP3TrackLoader__Initialise	likely	string
+d6330	CIplStore__SetupRelatedIpls	likely	strings
+d8238	CAdjustableHUD__SaveToDisk	likely	string
+d87b0	CAdjustableHUD__SetTextures	likely	strings
+da838	CAdjustableHUD__Draw	likely	string
+db778	CHID__CHID	likely	string
+dddcc	CHID__CheckForInputChange	likely	string
+e7e60	CHIDKeyboard__CHIDKeyboard	likely	string
+eb858	CHIDKeyboard__SaveMappingsToDisk	likely	string
+ed0b4	SetupDataDownload	likely	strings
+edf68	StartDownload	likely	strings
+ee040	ProcessDataDownload	likely	string
+eeff8	Menu_RateGame	likely	string
+f16d8	MenuScreen__DrawBack	likely	string
+f2858	MobileMenu__Load	likely	string
+f3ae8	MobileMenu__InitForRetry	likely	string
+fc428	CTouchInterface__CreateAll	likely	string
+ff480	CTouchInterface__LoadFromFile	likely	string
+ff938	CTouchInterface__LoadDefaultConfigFile	likely	graph votes=2 score=2.00
+ffa30	CTouchInterface__LoadTouchControls	likely	string
+100540	CTouchInterface__DrawHelpIcon	likely	string
+102220	CTouchInterface__IsReleased	likely	graph votes=2 score=2.18
+102780	CTouchInterface__IsTouched	guess	graph votes=1 score=1.25
+103518	CWidget__SetTexture	likely	graph votes=2 score=2.00
+103ab8	CWidget__CreateHoldEffect	likely	graph votes=2 score=2.14
+103bb0	CWidget__SetEnabled	guess	graph votes=1 score=2.00
+105c6c	CWidgetButton__CWidgetButton	guess	graph votes=1 score=1.50
+106388	CWidgetButton__Update	likely	graph votes=2 score=2.80
+107050	CWidgetButtonAnimatedArcade__SetWidgetValue	likely	string
+107268	CWidgetButtonAttack__GetTextureName	likely	string
+108e00	CWidgetButtonEnterCar__SetEnterCarVehicleType	likely	string
+109678	CWidgetButtonEnterCar__CWidgetButtonEnterCar	likely	string
+109ba8	CWidgetButtonAutoHydraulics__Update	likely	strings
+109d88	CWidgetButtonMissionCancel__Update	likely	string
+10a430	CWidgetButtonVCShoot__Update	likely	string
+10a6c0	CWidgetHelpText__RenderStat	likely	strings
+10be98	CWidgetHelpText__IsStringQueued	guess	graph votes=1 score=1.30
+10c6b0	CWidgetHorseResults__Draw	likely	string
+10d288	CWidgetInfoFrame__RenderRowText	likely	string
+10d890	CWidgetInfoFrame__Draw	likely	strings
+10e688	CWidgetList__AddItem	guess	graph votes=1 score=1.25
+10fea0	CWidgetListShop__AssignImage	guess	graph votes=1 score=1.42
+1103d4	CWidgetListShop__AddItem	likely	string
+111214	CWidgetListShop__LoadFromFile	likely	string
+1120b8	CWidgetMissionTimers__Draw	likely	string
+112de0	CWidgetPlayerInfo__CWidgetPlayerInfo	likely	string
+113438	CWidgetPlayerInfo__DrawAmmo	likely	string
+116188	CWidgetRaceResults__Draw	likely	strings
+116de8	CWidgetRacing__Draw	likely	string
+117548	CWidgetRadar__CWidgetRadar	likely	strings
+117890	CWidgetRegion__CWidgetRegion	likely	graph votes=3 score=3.00
+118108	CWidgetRegionArcadeStick__SetWidgetValue	likely	string
+118530	CWidgetRegionDriveHybrid__CWidgetRegionDriveHybrid	likely	strings
+11a520	CWidgetRegionLook__Update	likely	string
+11bbe8	CWidgetRegionRhythmSelect__CWidgetRegionRhythmSelect	likely	string
+11bdc8	CWidgetRegionRhythmSelect__Update	likely	string
+11e658	CWidgetRegionSteeringSelection__BuildRects	guess	graph votes=1 score=1.38
+11e764	CWidgetRegionSteeringSelection__CWidgetRegionSteeringSelection	likely	strings
+11ef28	CWidgetRegionSteeringSelection__Draw	likely	string
+120420	CWidgetRegionTouchLayoutSelection__CWidgetRegionTouchLayoutSelection	likely	strings
+120d18	CWidgetRegionTouchLayoutSelection__Draw	likely	string
+121d38	CWidgetRouletteSpin__SetWidgetValue2	likely	string
+121f28	CWidgetSaveNotification__Draw	likely	string
+123238	CWidgetSlider__CWidgetSlider	likely	string
+1248f0	CWidgetVitalStats__Draw	likely	string
+125978	CWidgetWager__Draw	likely	string
+126610	CdStreamInitThread	likely	string
+1273f8	CCarFXRenderer__InitialiseDirtTexture	likely	strings
+12acc0	CCustomCarEnvMapPipeline__CustomPipeRenderCB	likely	string
+12d920	CPlantMgr__Shutdown	likely	string
+131808	INT123_frame_output_format	likely	string
+131e1c	mpg123_fmt_all	likely	string
+131fa0	mpg123_fmt	likely	string
+134990	INT123_do_rva	likely	string
+134f18	INT123_id3_link	likely	string
+135468	INT123_parse_new_id3	likely	string
+1362b8	FUN_00205168	likely	string
+138e0c	INT123_do_layer2	likely	string
+13a764	INT123_do_layer3	likely	string
+13dff0	INT123_frame_cpu_opt	likely	string
+13fa60	INT123_synth_ntom_set_step	likely	string
+14006c	FUN_0020493c	likely	string
+140780	INT123_read_frame	likely	string
+142008	FUN_0020f38c	likely	string
+144684	mpg123_plain_strerror	likely	string
+14f1d4	FUN_00201218	likely	string
+1566d8	GetConfigValue	likely	string
+15865c	SetRTPriority	likely	string
+158db8	aluInitPanning	likely	string
+15a614	alcGetString	likely	string
+15d3a4	alcOpenDevice	likely	string
+16df00	alGetString	likely	string
+194acc	ZIPFile__Initialize	likely	string
+195270	ZIP_FileCreate	likely	string
+197aa0	CStreaming__RemoveModel	likely	seed
+198b10	CStreaming__RequestModel	likely	seed
+19fa70	CStreaming__UpdateForAnimViewer	likely	string
+1a02f8	CStreaming__LoadAllRequestedModels	likely	seed
+1a0b10	CStreaming__RequestSpecialModel	likely	seed
+1a1f90	CStreaming__StreamPedsIntoRandomSlots	likely	graph votes=4 score=4.00
+1af31c	CColStore__AddColSlot	likely	string
+1d7988	DebugHelpSystem	likely	string
+1d8b08	CCheat__AddToCheatString	likely	string
+1db11c	CCheat__CountrysideInvasionCheat	likely	string
+1db270	CCheat__FunhouseCheat	likely	string
+1db4e0	CCheat__BeachPartyCheat	likely	string
+1db8e4	CCheat__LoveConquersAllCheat	likely	string
+1e17c0	CDarkel__DrawMessages	likely	string
+1e42a0	CEntryExit__GenerateAmbientPeds	likely	string
+1e44d4	CEntryExit__RequestAmbientPeds	likely	string
+1e8270	CGameLogic__IsCoopGameGoingOn	guess	graph votes=1 score=1.33
+1e8e08	CGameLogic__Update	likely	string
+1ebb88	CGangWars__ClearTheStreets	guess	graph votes=1 score=1.27
+1ebd40	CGangWars__StartOffensiveGangWar	likely	string
+1ec580	CGangWars__StartDefensiveGangWar	likely	string
+1ede98	CGangWars__CreateAttackWave	likely	string
+1ef610	CGangWars__Update	likely	string
+1f3f38	CGarage__Update	likely	string
+1f9468	COnscreenCounterEntry__ProcessForDisplayCounter	likely	string
+206cb8	CPickups__PickedUpHorseShoe	likely	string
+206e10	CPickups__PickedUpOyster	likely	strings
+207570	CPickup__Update	likely	string
+209358	CPickup__FindTextIndexForString	likely	strings
+20c728	CPickups__PictureTaken	likely	string
+20eea0	CVehicleRecording__RegisterRecordingFile	likely	string
+214858	CMissionCleanup__AddEntityToList	guess	graph votes=1 score=1.50
+215f88	CRunningScript__CollectParameters	likely	graph votes=2 score=2.00
+216848	CRunningScript__ProcessCommands0To99	likely	string
+2183e0	CRunningScript__ReadTextLabelFromScript	likely	graph votes=2 score=2.00
+218d10	CRunningScript__ProcessCommands100To199	likely	string
+21c3c8	CRunningScript__GivePedScriptedTask	likely	graph votes=3 score=3.13
+21e160	CTheScripts__IsPlayerOnAMission	likely	graph votes=2 score=2.00
+21e3f0	CorrectAspect	likely	graph votes=2 score=2.18
+22b254	CStreamedScripts__LoadStreamedScript	likely	string
+235238	CRunningScript__ProcessCommands2600To2699	likely	string
+23cca8	CRunningScript__ProcessCommands700To799	likely	string
+242c00	CRunningScript__ProcessCommands900To999	likely	string
+2459d8	CRunningScript__UpdateCompareFlag	guess	graph votes=1 score=2.00
+252080	CRunningScript__ProcessCommands1400To1499	likely	string
+257fd0	CRunningScript__ProcessCommands1600To1699	likely	string
+25be00	CRunningScript__ProcessCommands1700To1799	likely	string
+261860	GetChangingStatIndex	likely	strings
+262b94	CShopping__LoadShop	likely	string
+2648f8	CStuntJumpManager__Update	likely	string
+26533c	CTagManager__SetAlpha	likely	string
+267c0c	Fx_c__InitStaticSystems	likely	string
+26b984	Fx_c__CreateMatFromVec	likely	graph votes=2 score=2.00
+26baa0	Fx_c__TriggerGunshot	likely	string
+26bd48	Fx_c__TriggerTankFire	likely	string
+26bea0	Fx_c__TriggerWaterSplash	likely	string
+26bf60	Fx_c__TriggerBulletSplash	likely	string
+26c020	Fx_c__TriggerFootSplash	likely	string
+276dbc	FxManager_c__FxRwMatrixDestroy	guess	graph votes=1 score=2.00
+276dcc	FxManager_c__FxRwMatrixCreate	guess	graph votes=1 score=2.00
+277668	FxManager_c__CreateFxSystem	likely	graph votes=3 score=3.00
+2786f8	FxSystem_c__Play	likely	graph votes=4 score=4.47
+2788fc	FxSystem_c__PlayAndKill	likely	graph votes=3 score=3.25
+2789f0	FxSystem_c__AttachToBone	likely	graph votes=2 score=2.00
+279028	FxSystem_c__CopyParentMatrix	likely	graph votes=3 score=3.20
+2791c4	FxSystem_c__SetLocalParticles	likely	graph votes=2 score=3.00
+279b84	FxSystem_c__DoFxAudio	likely	string
+27ad14	CEventGroup__Add	likely	graph votes=2 score=2.29
+27be1c	CEvent__CEvent	likely	graph votes=2 score=2.00
+27c9c8	CEventGroupEvent__CEventGroupEvent	likely	graph votes=2 score=2.00
+27e750	CEventEditableResponse__TriggerLookAt	likely	string
+287c10	CEventAttractor__AffectsPed	likely	string
+293878	CEventHandler__ComputeCreatePartnerTaskResponse	likely	string
+297118	CEventHandler__ComputePotentialPedCollideResponse	likely	string
+297820	CEventHandler__ComputeChatPartnerResponse	likely	string
+2982c8	CEventHandler__ComputeVehiclePotentialCollisionResponse	likely	string
+298f30	CEventHandler__ComputeDeadPedResponse	likely	string
+29be50	CEventHandler__ComputeBuildingCollisionResponse	likely	string
+29c808	CEventHandler__ComputePlayerCollisionWithPedResponse	likely	string
+2a3e08	CModelInfo__AddClumpModel	likely	graph votes=2 score=2.00
+2a8dc8	CVehicleModelInfo__SetAtomicRendererCB	likely	strings
+2a8f48	CVehicleModelInfo__SetAtomicRendererCB_RealHeli	likely	string
+2a9130	CVehicleModelInfo__SetAtomicRendererCB_Heli	likely	string
+2a91f0	CVehicleModelInfo__SetAtomicRendererCB_Boat	likely	string
+2a95f8	CVehicleModelInfo__SetEditableMaterialsCB	likely	string
+2b30c0	CAnimManager__LoadAnimFile	likely	string
+2b5c50	ConvertBoneTag2BoneName	likely	string
+2b6808	CCutsceneMgr__IsCutsceneSkipButtonBeingPressed	likely	string
+2c0aa8	CAEFrontendAudioEntity__AddAudioEvent	guess	graph votes=1 score=1.40
+2c6f30	CAEPedAudioEntity__Service	likely	string
+2c83ac	CAEPedSpeechAudioEntity__IsCJDressedInForGangSpeech	likely	string
+2d4d00	CAERadioTrackManager__GetRadioStationNameKey	likely	strings
+2e0128	CAEStreamThread__Initialise	likely	string
+2f8e20	CAudioEngine__ReportFrontendAudioEvent	likely	graph votes=2 score=2.33
+2fc338	CBugstarInterface__CreateBug	likely	string
+2fcfa0	CBugstarInterface__ParseParameterLine	likely	string
+2fd3e0	CBugstarPC__ReadConfigData	likely	string
+2fe51c	CCam__GetWeaponFirstPersonOn	guess	graph votes=1 score=1.50
+3091e0	CCam__Process_Editor	likely	string
+30d440	CCam__Process_FollowPed_SA	likely	string
+322b0c	CCamera__ClearPlayerWeaponMode	guess	graph votes=1 score=1.62
+32b860	CControllerConfigManager__InitialiseControllerActionNameArray	likely	string
+32e5b4	CControllerConfigManager__GetControllerSettingTextKeyBoard	likely	string
+32f550	CControllerConfigManager__GetButtonComboText	likely	string
+32f594	CControllerConfigManager__GetControllerSettingTextMouse	likely	string
+3315b0	CCrime__ReportCrime	likely	string
+331a94	CDirectory__AddItem	likely	seed
+334eb8	CEntity__GetIsOnScreen	likely	graph votes=3 score=3.35
+33bf20	CFileLoader__LoadLine	likely	graph votes=2 score=2.17
+33ca48	CFileLoader__LoadObjectInstance	likely	string
+33cfd0	CFileMgr__SetDir	likely	graph votes=7 score=7.08
+33d078	CFileMgr__SetDirMyDocuments	likely	graph votes=2 score=2.00
+33d088	CFileMgr__ChangeDir	likely	graph votes=2 score=2.08
+33d274	CFileMgr__OpenFile	likely	graph votes=2 score=2.15
+33d7fc	CFileMgr__CloseFile	likely	graph votes=2 score=2.00
+33d928	CFire__CreateFxSysForStrength	likely	strings
+33f7f8	CFireManager__Update	likely	string
+340fe4	CGame__Initialise	likely	string
+341400	CGame__Process	likely	string
+342150	CGame__InitialiseWhenRestarting	likely	string
+342c50	CIniFile__LoadIniFile	likely	string
+342e54	CKeyGen__GetUppercaseKey	likely	seed
+343910	DisplayFPS	likely	string
+344ab8	TheGame	likely	string
+3452b8	TemporaryFPSVisualization	likely	string
+3489e0	CPad__GetPad	likely	graph votes=3 score=3.00
+3490b0	CPad__Update	likely	string
+34f68c	CPad__ConversationYesJustDown	guess	graph votes=1 score=1.40
+34f728	CPad__ConversationNoJustDown	guess	graph votes=1 score=1.36
+35fd20	PrintNumMatrices	likely	string
+361238	FindPlayerCoors	guess	graph votes=1 score=1.33
+361354	FindPlayerVehicle	guess	graph votes=1 score=1.25
+361574	FindPlayerPed	likely	graph votes=2 score=2.20
+361df0	CPlayerPedData__AllocateData	guess	graph votes=1 score=1.40
+369c84	CEntity__RegisterReference	likely	graph votes=3 score=3.11
+369fb4	CEntity__CleanUpOldReference	likely	graph votes=3 score=3.00
+371f30	CStats__GetStatID	likely	string
+371fb4	CStats__GetStatValue	likely	seed
+372bb0	CStats__IncrementStat	likely	graph votes=2 score=2.17
+37366c	CStats__LoadStatUpdateConditions	likely	string
+373c08	CStats__BuildStatLine	likely	string
+3741e8	CStats__ConstructStatLine	likely	string
+3764a8	CStats__FindCriminalRatingNumber	likely	graph votes=2 score=2.19
+376780	CStats__FindCriminalRatingString	likely	string
+378cf0	SurfaceInfos_c__GetSurfaceIdFromName	likely	string
+37a648	SurfaceInfos_c__LoadSurfaceAudioInfos	likely	string
+37a7d8	SurfaceInfos_c__LoadSurfaceInfos	likely	string
+37f708	CTimer__Resume	likely	graph votes=2 score=2.00
+37fed0	CWanted__ClearQdCrimes	guess	graph votes=1 score=1.44
+38204c	CWorld__ShutDown	likely	string
+3906ac	CTheZones__Init	likely	string
+391d98	CMenuManager__SwapTexturesRound	likely	string
+3920a0	CMenuManager__UnloadTextures	likely	strings
+392dd0	CMenuManager__Process	likely	string
+392e40	CMenuManager__StretchY	likely	graph votes=2 score=2.25
+392e88	CMenuManager__StretchX	likely	graph votes=2 score=2.25
+393118	CMenuManager__SmallMessageScreen	likely	string
+393b88	CMenuManager__DrawStandardMenus	likely	string
+396c20	CMenuManager__DrawBackground	likely	string
+3973f8	CMenuManager__LoadAllTextures	likely	string
+399260	CMenuManager__CheckMissionPackValidMenu	likely	string
+399464	CMenuManager__ProcessMissionPackNewGame	likely	string
+399790	CMenuManager__DisplayHelperText	likely	string
+39a080	CMenuManager__DrawControllerBound	likely	string
+39ceb0	CMenuManager__DrawControllerSetupScreen	likely	string
+39e1c0	CMenuManager__SaveStatsToFile	likely	string
+3a1c50	CHud__DrawCrossHairs	likely	string
+3a2bc8	CHud__SetHelpMessage	likely	graph votes=4 score=4.10
+3a449c	CHudColours__GetRGBA	likely	graph votes=4 score=4.00
+3a44f4	CHudColours__GetRGB	likely	graph votes=2 score=2.00
+3a45c0	CLoadingScreen__LoadSplashes	likely	string
+3aefa8	CRadar__SetupAirstripBlips	likely	string
+3c43b8	CVector__Normalise	likely	graph votes=2 score=2.00
+3cf19c	ProcObjectMan_c__LoadDataFile	likely	string
+3cf9a8	CClothes__RequestMotionGroupAnims	likely	string
+3cfafc	CClothes__ConstructPedModel	likely	seed
+3cfcb8	CClothes__RebuildPlayer	likely	seed
+3d0008	CPedClothesDesc__SetTextureAndModel	likely	graph votes=4 score=4.00
+3d06b4	GetClothesModelFromName	likely	string
+3d0cfc	CClothes__LoadClothesFile	likely	string
+3d2bec	CClothesBuilder__ConstructGeometryArray	likely	string
+3d2ef8	CClothesBuilder__GetClothesTexture	likely	strings
+3d4b88	CClothesBuilder__CreateSkinnedClump	likely	seed
+3e0fa0	CCutsceneMgr__LoadCutsceneData_postload	likely	string
+3e15c0	CCutsceneMgr__LoadCutsceneData_preload	likely	string
+3e5268	MatchAllModelStrings	likely	string
+3e6654	CFileLoader__Load2dEffect	likely	string
+3e78ac	CFileLoader__LoadPedObject	likely	string
+3e7b1c	CFileLoader__LoadVehicleObject	likely	string
+3e8278	CFileLoader__LoadAnimatedClumpObject	likely	string
+3e8450	CFileLoader__LoadClumpObject	likely	string
+3e8530	CFileLoader__LoadWeaponObject	likely	string
+3e8650	CFileLoader__LoadTimeObject	likely	string
+3e88e8	CFileLoader__LoadObject	likely	string
+3e928c	CFileLoader__LoadStuntJump	likely	string
+3e94b4	CFileLoader__LoadPickup	likely	string
+3e9974	CFileLoader__LoadEntryExit	likely	string
+3e9c58	CFileLoader__LoadAudioZone	likely	strings
+3e9d80	CFileLoader__LoadOcclusionVolume	likely	string
+3e9ebc	CFileLoader__LoadCullZone	likely	string
+3eb4c0	CStreaming__Init2	likely	seed
+3ebb30	CVehicleModelInfo__LoadVehicleUpgrades	likely	string
+3ebf34	CVehicleModelInfo__LoadVehicleColours	likely	string
+3ec488	CVehicleModelInfo__SetupCommonData	likely	string
+3ed22c	CFileLoader__LoadLevel	likely	string
+3ef510	FxSystemBP_c__Load	likely	string
+3f0a40	FxInfoManager_c__Load	likely	string
+3f2310	FxPrimBP_c__Load	likely	string
+3f2b40	CFont__Initialise	likely	string
+3f358c	ValidateVersion	likely	string
+3f3b2c	ReadPlayerCoordsFile	likely	string
+3f4070	CPopCycle__Initialise	likely	string
+3f4628	CTimeCycle__Initialise	likely	string
+3f54b8	CDecisionMakerTypesFileLoader__LoadDefaultDecisionMaker	likely	string
+3f6960	CPedStats__LoadPedStats	likely	string
+3f6d70	cHandlingDataMgr__LoadHandlingData	likely	string
+3f9c68	CTaskSimpleFight__LoadMeleeData	likely	string
+3fa2a8	CStreaming__ReadIniFile	likely	string
+3fa944	CGame__Init1	guess	graph votes=1 score=2.00
+3fb120	CWeaponInfo__FindWeaponFireType	likely	strings
+3fb238	CWeaponInfo__LoadWeaponData	likely	string
+3fbd3c	CPopulation__LoadPedGroups	likely	string
+3fbfd0	CPopulation__LoadCarGroups	likely	string
+3fc740	FurnitureManager_c__GetSubGroupId	likely	string
+3fce98	FurnitureManager_c__GetGroupId	likely	strings
+3fcf9c	FurnitureManager_c__LoadFurniture	likely	string
+414d38	CGenericGameStorage__ReportError	likely	string
+430018	CPed__IsPlayer	guess	graph votes=1 score=2.00
+43038c	CPed__AddWeaponModel	likely	strings
+4310fc	CPed__CPed	likely	seed
+431900	CPed__SetModelIndex	likely	seed
+431cd4	CPed__GetWeaponSkill	guess	graph votes=1 score=1.50
+4367b0	CPed__GetPedStateString	likely	string
+438bf0	CPed__PreRenderAfterTest	likely	string
+43f128	CPed__StopPlayingHandSignal	guess	graph votes=1 score=1.40
+445ce0	CPed__Say	guess	graph votes=1 score=1.25
+44f568	CPedGroupIntelligence__AddEvent	likely	graph votes=2 score=2.00
+451d28	CGroupEventHandler__ComputeGreetResponse	likely	string
+459e50	CPedIntelligence__GetTaskJetPack	likely	graph votes=2 score=2.25
+459ee0	CPedIntelligence__GetTaskSwim	guess	graph votes=1 score=1.25
+45ecd8	CInterestingEvents__Add	guess	graph votes=1 score=1.33
+462808	CDecisionMakerTypes__LoadEventIndices	likely	string
+4652c8	CPedIntelligence__LookAtInterestingEntities	likely	string
+4683e8	CPedType__FindPedType	likely	strings
+4684d0	CPedType__LoadPedData	likely	string
+469150	CPlayerPed__TellGroupToStartFollowingPlayer	guess	graph votes=1 score=1.34
+46a8f8	CPlayerPed__CPlayerPed	likely	seed
+46b0f0	CPlayerPed__MakeThisPedJoinOurGroup	likely	string
+46e73c	CPlayerPed__ResetSprintEnergy	guess	graph votes=1 score=1.25
+472424	CPlayerPed__SetWantedLevelNoDrop	guess	graph votes=1 score=1.33
+47292c	CPlayerPed__GetPlayerInfoForThisPlayerPed	guess	graph votes=1 score=1.33
+4729b0	CPlayerPed__AnnoyPlayerPed	guess	graph votes=1 score=2.00
+472f88	CPlayerPed__ForceGroupToNeverFollow	guess	graph votes=1 score=1.33
+4771c8	CPopulation__PedMICanBeCreatedAtThisAttractor	likely	string
+47d7e8	CPopulation__PopulateInterior	likely	string
+480a60	IKChainManager_c__IsLooking	likely	graph votes=2 score=2.33
+480ac8	IKChainManager_c__CanAcceptLookAt	guess	graph votes=1 score=1.40
+480c38	IKChainManager_c__LookAt	likely	graph votes=2 score=2.30
+480f2c	IKChainManager_c__GetLookAtEntity	likely	graph votes=3 score=3.33
+4823bc	C_PcSave__DeleteSlot	likely	string
+4824e0	C_PcSave__SetSaveDirectory	likely	string
+482aac	RsEventHandler	likely	string
+482ea0	RsSetModelTexturePath	likely	string
+483528	RsLoadPresetViews	likely	string
+4839e8	RsSavePresetView	likely	string
+4868a4	CTask__operator.new	likely	graph votes=2 score=2.00
+4869e0	CTaskSimple__CTaskSimple	likely	graph votes=2 score=2.00
+486a84	CTaskComplex__CTaskComplex	likely	graph votes=2 score=2.00
+487348	CTaskSimpleRunAnim__CTaskSimpleRunAnim	likely	graph votes=2 score=2.00
+489554	CTaskComplexPlayHandSignalAnim__ControlSubTask	likely	string
+48e0b0	CTaskSimpleFight__GetComboType	likely	string
+490550	CTaskSimpleUseGun__AimGun	likely	string
+4a7448	CTaskSimpleStandStill__ProcessPed	guess	graph votes=1 score=1.25
+4aafc8	CTaskSimpleSitIdle__ProcessPed	likely	string
+4ad4bc	CTaskComplexSunbathe__CTaskComplexSunbathe	likely	string
+4ada18	CTaskComplexSunbathe__CreateSubTask	likely	string
+4b4314	CTaskSimpleIKLookAt__CTaskSimpleIKLookAt	guess	graph votes=1 score=1.29
+4b557c	CTaskSimpleTriggerLookAt__ProcessPed	likely	string
+4b5f24	CTaskSimpleIKManager__GetTaskAtSlot	likely	graph votes=2 score=2.00
+4b68b8	CTaskComplexUseMobilePhone__CreateNextSubTask	likely	string
+4b6b18	CTaskComplexUseMobilePhone__CreateFirstSubTask	likely	string
+4b71a8	CTaskComplexUseGoggles__CreateFirstSubTask	likely	string
+4b9470	CTaskComplexEnterCar__CreateSubTask	likely	string
+4ba128	CTaskComplexEnterCar__CreateNextSubTask_AfterSimpleCarAlign	likely	string
+4c5400	CTaskSimpleCarDrive__TriggerIK	likely	string
+4ebe18	CTaskComplexFleeEntity__CreateFirstSubTask	likely	string
+4ec9d0	CTaskComplexSmartFleePoint__ControlSubTask	likely	string
+4ed3d0	CTaskComplexSmartFleeEntity__CreateFirstSubTask	likely	string
+4ef598	CTaskComplexGangLeader__ControlSubTask	likely	string
+4f1e10	CTaskComplexGangFollower__ControlSubTask	likely	string
+4f5700	CTaskGangHassleVehicle__ControlSubTask	likely	string
+4f7810	CTaskComplexStareAtPed__ControlSubTask	likely	string
+4f84b8	CTaskComplexSignalAtPed__CreateFirstSubTask	likely	string
+4fa298	CTaskComplexPassObject__CreateNextSubTask	likely	string
+4fb0e0	CTaskComplexProstituteSolicit__CreateSubTask	guess	graph votes=1 score=1.33
+4fb6a8	CTaskComplexProstituteSolicit__CreateNextSubTask	likely	string
+4fbbe8	CTaskComplexProstituteSolicit__ControlSubTask	likely	string
+4fdd30	CTaskSimpleAchieveHeading__SetUpIK	likely	string
+501cac	CTaskComplexFollowNodeRoute__CTaskComplexFollowNodeRoute	guess	graph votes=1 score=1.39
+506110	CTaskComplexAvoidOtherPedWhileWandering__CTaskComplexAvoidOtherPedWhileWandering	guess	graph votes=1 score=1.53
+506c98	CTaskComplexAvoidOtherPedWhileWandering__SetUpIK	likely	string
+508028	CTaskComplexAvoidEntity__SetUpIK	likely	string
+50ea40	CTaskComplexInvestigateDisturbance__CreateFirstSubTask	likely	string
+5100c8	CTaskInteriorBeInShop__ScanForStuff	likely	string
+520268	CTaskSimpleJetPack__DoJetPackEffect	likely	string
+5205a8	CTaskSimpleJetPack__RenderJetPack	likely	strings
+521ee0	CTaskManager__FindActiveTaskByType	likely	graph votes=2 score=2.00
+522324	CTaskManager__GetTaskSecondary	likely	graph votes=2 score=2.00
+522f30	CTaskComplexPartner__CTaskComplexPartner	guess	graph votes=1 score=1.32
+524578	CTaskComplexPartnerGreet__CTaskComplexPartnerGreet	guess	graph votes=1 score=2.12
+524b5c	CTaskComplexPartnerDeal__CTaskComplexPartnerDeal	guess	graph votes=1 score=2.06
+5258d0	CTaskComplexPartnerChat__CTaskComplexPartnerChat	guess	graph votes=1 score=1.31
+528868	CTaskComplexBeInCouple__ControlSubTask	likely	string
+529898	CTaskSimplePlayerOnFoot__ProcessPlayerWeapon	likely	string
+52e338	CTaskSimpleSwim__ProcessEffects	likely	string
+54955c	CMessages__GxtStringCopy	likely	graph votes=2 score=2.00
+5495cc	CMessages__GxtStringCompare	likely	graph votes=2 score=2.00
+549694	CMessages__AddToPreviousBriefArray	likely	graph votes=2 score=2.00
+54a230	CMessages__AddMessage	likely	graph votes=4 score=4.04
+54bb44	GxtCharToAscii	likely	graph votes=2 score=2.54
+54c3e0	CText__LoadMissionPackText	likely	string
+54c7e8	CText__Get	likely	graph votes=2 score=2.00
+54ca98	CText__Load	likely	string
+54d06c	CText__LoadMissionText	likely	strings
+552c78	CAutomobile__ProcessCarOnFireAndExplode	likely	strings
+579d48	CBoat__PreRender	likely	string
+57b18c	CBoat__DisplayHandlingData	likely	string
+58a118	CPlane__PreRender	likely	string
+59b264	CVehicle__GetVehicleAppearance	guess	graph votes=1 score=1.33
+5a63a8	CVehicle__AddDamagedVehicleParticles	likely	string
+5af2b8	CVehicle__ReactToVehicleDamage	likely	string
+5b44d8	CWaterLevel__WaterLevelInitialise	likely	string
+5c4f40	CClouds__Init	likely	string
+5c9a68	CRGBA__CRGBA	likely	graph votes=3 score=3.00
+5ce100	CCustomCarPlateMgr__Initialise	likely	string
+5ce8b8	FUN_005403bc	likely	strings
+5ceba8	CCustomRoadsignMgr__Initialise	likely	string
+5d2578	ReadMetFile	likely	string
+5d28e0	AsciiToGxtChar	likely	graph votes=4 score=4.00
+5d2924	GxtCharStrcat	likely	graph votes=2 score=2.00
+5d2984	GxtCharStrcpy	likely	graph votes=2 score=2.00
+5d2b30	CFont__LoadFontValues	likely	string
+5d2e38	CFont__Shutdown	likely	strings
+5d2f94	CFont__AddStandardTexture	likely	strings
+5d3940	CFont__GetHeight	likely	graph votes=8 score=8.00
+5d4880	CFont__RenderFontBuffer	likely	graph votes=4 score=4.05
+5d4f48	CFont__SetColor	likely	graph votes=6 score=6.00
+5d5a28	CFont__GetStringWidth	likely	graph votes=3 score=3.08
+5d66f0	CFont__PrintString	likely	graph votes=3 score=3.08
+5d6960	CFont__FilterOutTokensFromString	guess	graph votes=1 score=1.33
+5d6a38	CFont__SetProportional	likely	graph votes=2 score=2.00
+5d6a48	CFont__SetBackground	likely	graph votes=2 score=2.00
+5d6a60	CFont__SetScale	likely	graph votes=3 score=3.00
+5d6aa8	CFont__SetRightJustifyWrap	likely	graph votes=8 score=8.00
+5d6ab8	CFont__SetWrapx	likely	graph votes=5 score=5.00
+5d6ac8	CFont__SetCentreSize	likely	graph votes=7 score=7.00
+5d6ad8	CFont__SetFontStyle	guess	graph votes=12 score=12.00
+5d6c78	CFont__SetDropColor	likely	graph votes=3 score=3.00
+5d6cf8	CFont__SetEdge	likely	graph votes=7 score=7.00
+5d6d14	CFont__SetBackgroundColor	likely	graph votes=2 score=2.00
+5d6d40	CFont__SetJustify	likely	graph votes=2 score=2.00
+5d6d50	CFont__SetOrientation	likely	graph votes=9 score=9.00
+5defc8	CPlayerSkin__GetSkinTexture	likely	string
+5eb92c	CShadows__Init	likely	string
+5f2088	CShadows__UpdatePermanentShadows	likely	string
+5f31a8	CSkidmarks__Init	likely	string
+5f7d6c	C3dMarkers__Init	likely	string
+600804	CSprite2d__CSprite2d	likely	graph votes=4 score=4.00
+601304	CSprite2d__Draw	likely	graph votes=2 score=2.00
+601e94	CSprite2d__DrawRect	likely	graph votes=3 score=3.14
+602070	CSprite2d__DrawBarChart	guess	graph votes=1 score=2.16
+602834	CSprite2d__DrawRect	likely	graph votes=2 score=2.10
+602920	CSprite2d__DrawRectXLU	likely	graph votes=2 score=2.00
+60e83c	CMemoryHeap__ParseHeap	likely	string
+6150d8	CExplosion__AddExplosion	likely	string
+616750	CExplosion__Update	likely	string
+6172c0	CProjectileInfo__AddProjectile	likely	string
+61baf0	CWeapon__TakePhotograph	likely	string
+626a78	CWeaponEffects__Init	likely	string
+628038	CWeaponInfo__GetSkillStatIndex	guess	graph votes=1 score=1.33
+628a50	SaveCheckpoint	likely	string
+628b74	SaveGameForPause	likely	string
+629740	OS_ApplicationTick	likely	string
+62aa04	test	likely	string
+62ab08	SecuromStateDisplay	likely	string
+65fae8	LoadTask__TryLoadSound	likely	string
+661f44	MainMenuScreen__MainMenuScreen	likely	string
+6627f8	YesNoScreen__YesNoScreen	likely	strings
+66ad94	SaveSelectScreen__SaveSelection__GetTitle	likely	string
+66b658	SaveScreen__SaveScreenSelection__HandleInput	likely	strings
+66bb30	LoadScreen__LoadScreenSelection__HandleInput	likely	string
+66c160	DeleteScreen__DeleteScreenSelection__HandleInput	likely	string
+66c378	DownloadScreen__Render	likely	string
+66d5b0	StatsScreen__Render	likely	string
+66ee98	StatsScreen__StatsScreen	likely	strings
+673074	AudioScreen__AudioScreen	likely	string
+675464	MainMenuScreen__OnSettings	likely	string
+6774bc	CWidgetButtonAnimated__GetName	likely	string
+6775ec	CWidgetButtonAttack__GetName	likely	string
+6776a4	CWidgetButtonBasketballShoot__GetName	likely	string
+677760	CWidgetButtonHelpText__GetName	likely	string
+677908	CWidgetButtonMissionStart__GetName	likely	string
+677a78	CWidgetButtonSchool__GetName	likely	string
+677b34	CWidgetButtonSkipCutscene__GetName	likely	string
+677d5c	CWidgetButtonVehicleShoot__GetName	likely	string
+677e14	CWidgetButtonDrop__GetName	likely	string
+677f04	CWidgetButtonEnterCar__GetName	likely	string
+677fbc	CWidgetButtonHorn__GetName	likely	string
+678074	CWidgetButtonAutoHydraulics__GetName	likely	string
+67812c	CWidgetButtonMissionCancel__GetName	likely	string
+6781e4	CWidgetButtonSprint__GetName	likely	string
+67829c	CWidgetButtonSwim__GetName	likely	string
+678354	CWidgetButtonVCShoot__GetName	likely	string
+67840c	CWidgetButtonZoom__GetName	likely	string
+678558	CWidgetHorseResults__GetName	likely	string
+678564	CWidgetInfoFrame__GetName	likely	string
+678a54	CWidgetListShop__GetName	likely	string
+678b6c	CWidgetListText__GetName	likely	string
+678c74	CWidgetMissionTimers__GetName	likely	string
+678db0	CWidgetPool__GetName	likely	string
+678e34	CWidgetRaceResults__GetName	likely	string
+678eb8	CWidgetRacing__GetName	likely	string
+679080	CWidgetRegionArcadeStick__GetName	likely	string
+679104	CWidgetRegionBasketBallJump__GetName	likely	string
+679188	CWidgetRegionColorPicker__GetName	likely	string
+679278	CWidgetRegionDriveHybrid__GetName	likely	string
+679348	CWidgetRegionFlick__GetName	likely	string
+679438	CWidgetRegionGang__GetName	likely	string
+6794bc	CWidgetRegionLook__GetName	likely	string
+67958c	CWidgetRegionMove__GetName	likely	string
+679610	CWidgetRegionPoolBallInHand__GetName	likely	string
+679694	CWidgetRegionPoolEnglish__GetName	likely	string
+679848	CWidgetRegionRhythmSelect__GetName	likely	string
+679a08	CWidgetRegionSteer__GetName	likely	string
+679c48	CWidgetRegionSteeringSelection__GetName	likely	string
+679ccc	CWidgetRegionSwipeRadio__GetName	likely	string
+679e5c	CWidgetRegionTouchLayoutSelection__GetName	likely	string
+679f14	CWidgetRouletteSpin__GetName	likely	string
+679f98	CWidgetSaveNotification__GetName	likely	string
+679fa4	CWidgetSlider__GetName	likely	string
+67a2dc	CWidgetThumbCircle__GetName	likely	string
+67a3b8	CWidgetVitalStats__GetName	likely	string
+67a43c	CWidgetWager__GetName	likely	string
+67ad10	APKFile__Find	likely	string

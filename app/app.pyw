@@ -12,6 +12,7 @@ if getattr(sys, "frozen", False) and sys.stdout is None:      # windowed exe: no
 sys.path.insert(0, HERE)
 import art
 import engine
+import grassmods
 from strings import S
 
 try:
@@ -25,7 +26,9 @@ GREEN, GREEN_D, AMBER, RED, BLUE = "#55b85a", "#2f7d34", "#e3a83b", "#ff5f57", "
 STATUS_COL = {"tested": GREEN, "untested": AMBER, "experimental": RED}
 TABS = ["base", "image", "world", "gameplay", "performance"]
 FONT = "Segoe UI"
-SETTINGS = os.path.join(engine.APPDIR, "settings.json")
+SETTINGS = engine.SETTINGS
+PATHS = [("game", "folder"), ("ps2", "folder"), ("eboot", "EBOOT.BIN EBOOT.ELF EBOOT.BIN.bak"),
+         ("resigner", "scetool.exe"), ("gtatool", "gtatool.exe")]
 REPO_URL = "https://github.com/%s" % engine.REPO
 
 
@@ -113,8 +116,14 @@ class App:
         self.detailed = self.settings.get("detailed", False)
         self.tab = self.settings.get("tab", "base")
         self.name = tk.StringVar(value=self.settings.get("name", "EBOOT_patcher"))
-        self.install = tk.StringVar(value=self.settings.get("install", ""))
-        self.install_on = tk.BooleanVar(value=self.settings.get("install_on", False))
+        self.paths = dict(self.settings.get("paths") or {})
+        old = self.settings.get("install")
+        if old and "game" not in self.paths:
+            self.paths["game"] = old
+        self.install_on = tk.BooleanVar(value=self.settings.get("install_on", True))
+        self.noupdate = tk.BooleanVar(value=self.settings.get("noupdate", False))
+        self.grassfiles = tk.BooleanVar(value=self.settings.get("grassfiles", True))
+        self.paths_window = None
         self.pats, self.errs = engine.scan()
         self.by = {p.id: p for p in self.pats}
         saved = self.settings.get("on")
@@ -208,6 +217,7 @@ class App:
                 side="right", padx=(4, 0))
         tk.Label(bar, text="|", bg=BG, fg=LINE).pack(side="right", padx=8)
         self.button(bar, self.t("help"), self.show_help).pack(side="right")
+        self.button(bar, self.t("paths"), self.show_paths).pack(side="right", padx=(0, 4))
 
         sub = tk.Frame(self.root, bg=BG)
         sub.pack(fill="x", padx=18, pady=(8, 6))
@@ -245,11 +255,9 @@ class App:
         row1.pack(fill="x")
         tk.Label(row1, text=self.t("output"), bg=BG, fg=MUTED, font=font(10, "bold")).pack(side="left")
         self.entry(row1, self.name, 24).pack(side="left", padx=(8, 18))
-        tk.Checkbutton(row1, text=self.t("install"), variable=self.install_on, bg=BG, fg=TEXT, selectcolor=CARD,
-                       activebackground=BG, activeforeground=TEXT, font=font(10, "bold"),
-                       command=self.refresh_state).pack(side="left")
-        self.entry(row1, self.install, 40).pack(side="left", padx=(6, 6), fill="x", expand=True)
-        self.button(row1, self.t("browse"), self.browse).pack(side="left")
+        self.check(row1, "install", self.install_on).pack(side="left")
+        self.check(row1, "noupdate", self.noupdate).pack(side="left", padx=(14, 0))
+        self.check(row1, "grassfiles", self.grassfiles).pack(side="left", padx=(14, 0))
 
         row2 = tk.Frame(bottom, bg=BG)
         row2.pack(fill="x", pady=(10, 0))
@@ -260,7 +268,7 @@ class App:
         side = tk.Frame(row2, bg=BG)
         side.pack(side="right")
         self.button(side, self.t("open_out"), self.open_out).grid(row=0, column=0, sticky="ew", padx=(0, 4))
-        self.button(side, self.t("open_game"), self.open_gamefiles).grid(row=1, column=0, sticky="ew", padx=(0, 4), pady=(4, 0))
+        self.button(side, self.t("paths"), self.show_paths).grid(row=1, column=0, sticky="ew", padx=(0, 4), pady=(4, 0))
         self.button(side, self.t("update"), self.start_update).grid(row=0, column=1, sticky="ew")
         self.button(side, self.t("log"), self.show_log).grid(row=1, column=1, sticky="ew", pady=(4, 0))
         mid = tk.Frame(row2, bg=BG)
@@ -548,7 +556,7 @@ class App:
         out = []
         src = engine.find_source()
         if src is None:
-            out.append(self.t("no_eboot", engine.APPDIR))
+            out.append(self.t("no_eboot"))
         elif src.upper().endswith(".BIN") and not engine.resigner():
             out.append(self.t("no_resigner"))
         elif self.src_ok is False:
@@ -613,17 +621,91 @@ class App:
         os.makedirs(engine.OUTDIR, exist_ok=True)
         os.startfile(self.last_build if self.last_build and os.path.isdir(self.last_build) else engine.OUTDIR)
 
-    def open_gamefiles(self):
-        for d in ("DATA", os.path.join("MODELS", "GRASS")):
-            os.makedirs(os.path.join(engine.GAMEFILES, d), exist_ok=True)
-        os.startfile(engine.GAMEFILES)
+    # ---------- the user's folders and tools ----------
+    def check(self, master, key, var):
+        return tk.Checkbutton(master, text=self.t(key), variable=var, bg=master["bg"], fg=TEXT, selectcolor=CARD,
+                              activebackground=master["bg"], activeforeground=TEXT, font=font(10, "bold"),
+                              command=self.options_changed)
 
-    def browse(self):
-        d = filedialog.askdirectory(initialdir=self.install.get() or engine.APPDIR, title=self.t("game_folder"))
-        if d:
-            self.install.set(os.path.normpath(d))
-            self.install_on.set(True)
-            self.refresh_state()
+    def options_changed(self):
+        self.store()
+        self.refresh_state()
+
+    def store(self):
+        self.settings.update(paths=self.paths, install_on=self.install_on.get(), noupdate=self.noupdate.get(),
+                             grassfiles=self.grassfiles.get())
+        save_settings(self.settings)
+        engine.apply_paths()
+
+    def path_state(self, key):
+        """(colour, text) under a path field."""
+        v = self.paths.get(key)
+        if not v:
+            return MUTED, self.t("none_" + key)
+        if key == "game":
+            usr = engine.game_usrdir(v)
+            return (GREEN, "✔  " + usr) if usr else (RED, self.t("bad_game"))
+        if key == "ps2":
+            need = ["DATA/PLANTS.DAT", "DATA/SURFINFO.DAT", "MODELS/PARTICLE.TXD", "MODELS/GRASS/GRASS2_1.DFF"]
+            miss = [r for r in need if not os.path.isfile(os.path.join(v, *r.split("/")))]
+            return (RED, self.t("bad_ps2", miss[0])) if miss else (GREEN, "✔")
+        ok = os.path.isfile(os.path.join(v, "scetool.exe")) if key == "resigner" else os.path.isfile(v)
+        return (GREEN, "✔") if ok else (RED, self.t("bad_file"))
+
+    def pick(self, key, kind):
+        start = self.paths.get(key) or engine.APPDIR
+        if not os.path.isdir(start):
+            start = os.path.dirname(start) or engine.APPDIR
+        if kind == "folder":
+            got = filedialog.askdirectory(parent=self.paths_window, initialdir=start, title=self.t("p_" + key))
+        else:
+            got = filedialog.askopenfilename(parent=self.paths_window, initialdir=start, title=self.t("p_" + key),
+                                             filetypes=[(kind, kind), ("*", "*.*")])
+        if got:
+            got = os.path.normpath(got)
+            self.paths[key] = os.path.dirname(got) if key == "resigner" else got
+            self.paths_changed()
+
+    def clear_path(self, key):
+        self.paths.pop(key, None)
+        self.paths_changed()
+
+    def paths_changed(self):
+        self.store()
+        self.fill_paths()
+        self.src_ok = engine.is_original(engine.find_source()) if engine.find_source() else None
+        self.fill_cards()
+        self.refresh_state()
+
+    def show_paths(self):
+        if self.paths_window is not None and self.paths_window.winfo_exists():
+            self.paths_window.destroy()
+        w = self.paths_window = tk.Toplevel(self.root, bg=BG)
+        w.title(self.t("paths"))
+        w.geometry("880x600")
+        w.transient(self.root)
+        self.paths_box = tk.Frame(w, bg=BG)
+        self.paths_box.pack(fill="both", expand=True, padx=20, pady=14)
+        self.fill_paths()
+
+    def fill_paths(self):
+        if self.paths_window is None or not self.paths_window.winfo_exists():
+            return
+        for child in self.paths_box.winfo_children():
+            child.destroy()
+        box = self.paths_box
+        self.line(box, self.t("paths_note"), MUTED, 10, pady=(0, 6))
+        for key, kind in PATHS:
+            self.line(box, self.t("p_" + key), TEXT, 11, True, pady=(10, 2))
+            row = tk.Frame(box, bg=BG)
+            row.pack(fill="x")
+            shown = self.paths.get(key, "")
+            tk.Label(row, text=shown or "-", bg=CARD, fg=TEXT if shown else MUTED, font=font(10), anchor="w",
+                     padx=8, pady=3).pack(side="left", fill="x", expand=True)
+            self.button(row, self.t("browse"), lambda k=key, f=kind: self.pick(k, f)).pack(side="left", padx=(6, 0))
+            self.button(row, self.t("clear"), lambda k=key: self.clear_path(k)).pack(side="left", padx=(6, 0))
+            color, text = self.path_state(key)
+            self.line(box, text, color, 9)
 
     # ---------- startup: patches from GitHub, then check the user's EBOOT ----------
     def start_update(self):
@@ -688,17 +770,22 @@ class App:
             self.refresh_state()
             return
         name = "".join(ch for ch in self.name.get().strip() if ch.isalnum() or ch in "_-.") or "EBOOT_patcher"
-        install = self.install.get().strip() if self.install_on.get() else None
-        if install and not os.path.isdir(install):
-            self.set_status(self.t("no_install", install), RED)
+        game = self.paths.get("game")
+        install = game if self.install_on.get() and game else None
+        if install and not engine.game_usrdir(install):
+            self.set_status(self.t("bad_game"), RED)
             return
+        self.store()
         self.busy, self.cancel = True, False
         self.build_btn.configure(text=self.t("cancel"), bg="#7a2e2b")
         self.log_lines = ["%s: %d patches, source %s" % (name, len(self.on), engine.find_source())]
         on, pats = set(self.on), list(self.pats)
-        threading.Thread(target=self.worker, args=(name, on, pats, install), daemon=True).start()
+        options = dict(noupdate=self.noupdate.get() if game else None, game=game,
+                       grass=self.grassfiles.get() and "grassdraw" in on,
+                       ps2=self.paths.get("ps2"), gtatool=self.paths.get("gtatool"))
+        threading.Thread(target=self.worker, args=(name, on, pats, install, options), daemon=True).start()
 
-    def worker(self, name, on, pats, install):
+    def worker(self, name, on, pats, install, options):
         t0 = time.time()
         try:
             elf = engine.build(pats, on, log=lambda s: self.q.put(("log", s)),
@@ -706,11 +793,28 @@ class App:
             self.q.put(("prog", 1, 1, "resigner" if engine.resigner() else "EBOOT.ELF"))
             binary = engine.sign(elf, log=lambda s: self.q.put(("log", s)))
             real, pe, pb = engine.save(name, elf, binary, pats, on, install, log=lambda s: self.q.put(("log", s)))
+            notes = self.game_folder_steps(options)
             data = sorted({d for p in pats if p.id in on for d in p.data})
-            self.q.put(("done", real, pb, time.time() - t0, install, data, binary is not None))
+            self.q.put(("done", real, pb, time.time() - t0, install, data, binary is not None, notes))
         except Exception as e:
             self.q.put(("fail", str(e) if isinstance(e, RuntimeError) else traceback.format_exc()))
             engine.log_error(traceback.format_exc())
+
+    def game_folder_steps(self, o):
+        """After the EBOOT: the update block and the grass files in the game folder. Returns (key, args) notes."""
+        notes = []
+        usr = engine.game_usrdir(o["game"]) if o["game"] else None
+        log = lambda s: self.q.put(("log", s))
+        if usr and engine.set_updates_blocked(usr, o["noupdate"], log):
+            notes.append(("blocked_done" if o["noupdate"] else "unblocked_done", ()))
+        if o["grass"]:
+            if usr and o["ps2"] and o["gtatool"]:
+                self.q.put(("prog", 1, 1, "gtatool"))
+                grassmods.build(usr, o["ps2"], o["gtatool"], engine.SCRIPTS, os.path.join(engine.APPDIR, "_work", "grass"), log)
+                notes.append(("grass_done", ()))
+            else:
+                notes.append(("grass_skipped", ()))
+        return notes
 
     def draw_prog(self, frac, col=GREEN):
         self.prog.delete("all")
@@ -728,12 +832,14 @@ class App:
                     self.draw_prog(i / max(1, n))
                     self.set_status(self.t("step", min(i + 1, n), n, s), TEXT)
                 elif m[0] == "done":
-                    _, real, pb, dt, install, data, signed = m
+                    _, real, pb, dt, install, data, signed, notes = m
                     self.finish()
                     self.draw_prog(1)
                     msg = self.t("done_signed" if signed else "done_unsigned", real, dt)
                     if install and signed:
                         msg += "  " + self.t("installed")
+                    for key, args in notes:
+                        msg += "  " + self.t(key, *args)
                     if data:
                         msg += "\n" + self.t("remember", "; ".join(data))
                     self.set_status(msg, GREEN)
@@ -765,7 +871,8 @@ class App:
 
     def close(self):
         self.settings.update(on=sorted(self.on), known=sorted(self.known), name=self.name.get(),
-                             install=self.install.get(), install_on=self.install_on.get(),
+                             paths=self.paths, install_on=self.install_on.get(), noupdate=self.noupdate.get(),
+                             grassfiles=self.grassfiles.get(),
                              geometry=self.root.geometry(), lang=self.lang, detailed=self.detailed, tab=self.tab)
         save_settings(self.settings)
         self.root.destroy()

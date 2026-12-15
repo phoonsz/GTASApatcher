@@ -28,42 +28,35 @@ conta ou dados.
 3. Um jeito de assinar o resultado (o seu resigner).
 4. Só para a grama do PS2: arquivos da sua cópia de PS2 do jogo (seção 5).
 
-## 4. Passo a passo
+## 4. Pastas e ferramentas
 
-1. Coloque o `SA_Patcher.exe` numa pasta vazia.
-2. Coloque o seu `EBOOT.BIN` ou `EBOOT.ELF` ao lado dele.
-3. Opcional: se o seu resigner for o `scetool`, coloque-o numa pasta chamada `resigner` ao lado do programa; ele então
-   descriptografa, assina e confere o resultado descriptografando de novo. A assinatura usa key revision 0A, firmware
-   3.55. Sem essa pasta, forneça o `EBOOT.ELF`; o resultado é um `EBOOT.ELF` sem assinatura, que você assina.
-4. Abra o programa. Ele baixa os patches atuais.
-5. Escolha os patches. O modo simples mostra o que cada um dá e o que pode piorar.
-6. Clique em **MONTAR**. O resultado fica em `EBOOTs\<nome>\`, com um `patches.txt` listando o que há dentro.
-7. Guarde o seu EBOOT original em lugar seguro e então instale o novo em `PS3_GAME/USRDIR` do jogo.
+Abra **Pastas e ferramentas** e escolha o que você tem. Tudo fica no seu computador.
 
-## 5. Os seus arquivos do jogo
+| Campo | O que escolher |
+|---|---|
+| Pasta do jogo de PS3 | a sua pasta `PS3_GAME` (com `USRDIR` e `PARAM.SFO`) |
+| Pasta do jogo de PS2 | o seu disco de PS2 extraído (com `DATA` e `MODELS`), para a grama |
+| EBOOT original | só se não for o da pasta do jogo |
+| Resigner | o seu `scetool.exe`; sem ele sai um `EBOOT.ELF` sem assinatura |
+| gtatool | o seu `gtatool.exe`, para os arquivos da grama |
 
-### 5.1 Para montar os patches de grama
+O `gtatool` e o resigner são programas separados que **não** fazem parte deste repositório.
 
-Copie do seu jogo de **PS2** para a pasta `gamefiles` ao lado do programa (o botão *Seus arquivos* a abre):
+## 5. Passo a passo
 
-```
-gamefiles/DATA/PLANTS.DAT
-gamefiles/DATA/SURFINFO.DAT
-gamefiles/MODELS/GRASS/GRASS2_1.DFF … GRASS2_4.DFF
-gamefiles/MODELS/GRASS/GRASS3_1.DFF … GRASS3_4.DFF
-```
-
-O programa lê deles as tabelas e as formas da grama durante a montagem. Eles não saem do seu computador.
-
-### 5.2 Para ver a grama no console
-
-O EBOOT desenha a grama com uma textura e dez modelos que precisam estar em `USRDIR/mods`, feitos dos seus arquivos:
-
-- `mods/texdb/gta3.img` e `mods/data/maps/generic/procobj.ide`: `tools/grassbuild_ps2.py`
-- a textura da grama em `mods/texdb/txd`: `tools/grasstex_gain.py --atlas`, a partir das texturas `txgrass` do PS2
-
-Os dois scripts precisam de ferramentas para editar o banco de texturas mobile e arquivos IMG que **não** fazem parte
-deste repositório. Hoje é a parte mais difícil; um auxiliar que faça tudo num passo seria uma ótima contribuição.
+1. Coloque o `SA_Patcher.exe` numa pasta vazia e abra. Ele baixa os patches atuais.
+2. Defina as pastas (seção 4).
+3. Escolha os patches. O modo simples mostra o que cada um dá e o que pode piorar.
+4. Escolha o que acontece com a pasta do jogo:
+   - **Trocar o EBOOT do jogo**: o novo `EBOOT.BIN` vai para a pasta do jogo e o sem patches fica como `EBOOT.BIN.bak`.
+     As próximas montagens partem desse `.bak`. Para desfazer, apague o `EBOOT.BIN` e renomeie o `.bak`.
+   - **Bloquear atualizações**: põe a versão 99.99 no `PARAM.SFO` para o console não pedir atualização do jogo. O
+     original fica como `PARAM.SFO.bak`; monte de novo com a caixa desmarcada para restaurar.
+   - **Preparar arquivos da grama**: com a grama do PS2 ligada, o gtatool faz `mods/texdb/gta3.img`,
+     `mods/data/maps/generic/procobj.ide` e a textura da grama em `mods/texdb/txd` a partir dos seus dois jogos. O que
+     já estava em `mods` é usado como base e guardado uma vez como `.bak`.
+5. Clique em **MONTAR**. Uma cópia de cada montagem também fica em `EBOOTs\<nome>\` com o `patches.txt`.
+6. O programa altera a pasta do jogo **no seu computador**. Copie-a (EBOOT.BIN, PARAM.SFO, mods) para o console.
 
 ## 6. A pasta mods
 

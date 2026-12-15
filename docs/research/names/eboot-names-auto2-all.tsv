@@ -1,0 +1,418 @@
+address	android_name	jaccard	shared	strings
+1a90c	OS_ThreadLaunch	0.50	1	AppThread
+37c88	EnumString	1.00	495	GL_ONE_MINUS_SRC_COLOR; GL_LOAD; GL_Q
+5d3cc	RwCameraSetProjection	1.00	1	Invalid projection type specified
+5ef60	_rwDeviceSystemRequest	1.00	1	Only rendering sub system
+7bdfc	TextureDatabase__LoadDataOffsets	0.75	6	texdb/%s/%s.etc; texdb/%s/%s.dxt; %s.dat
+7c7fc	TextureDatabase__LoadEntry	0.96	22	streammode=; noalphatest=; camnorm=
+7d3b8	TextureDatabase__LoadEntries	1.00	3	texdb/%s/%s.txt; Default; texdb/%s/%s.txt.bak
+7de68	TextureDatabase__LoadThumbs	0.83	5	texdb/%s/%s.dxt.tmb; texdb/%s/%s.unc.tmb; texdb/%s/%s.360.tmb
+7dfc4	TextureDatabase__GetPNGFilename	1.00	1	texdb/%s/src/%s.png
+87b04	png_set_sig_bytes	1.00	1	Too many bytes for PNG signature.
+88584	png_data_freer	1.00	1	Unknown freer parameter in png_data_freer.
+88604	png_convert_to_rfc1123	1.00	1	%d %s %d %02d:%02d:%02d +0000
+8937c	png_get_IHDR	1.00	1	Width too large for libpng to process image data.
+89afc	png_malloc	0.50	1	Out of Memory!
+8b110	png_push_read_IDAT	1.00	1	Not enough compressed data
+8c2a8	png_create_read_struct_2	0.88	5	Unknown zlib error; Incompatible libpng version in application and library; zlib version error
+8c680	png_read_init_3	0.60	3	Unknown zlib error; zlib memory; zlib version
+8c9c0	png_read_info	1.00	4	Missing PLTE before IDAT; Not a PNG file; Missing IHDR before IDAT
+8d194	png_read_row	0.75	3	Invalid attempt to read row data; Extra compressed data; Not enough image data
+8e8a8	png_read_data	1.00	1	Call to NULL read function
+8e8fc	png_set_read_fn	0.50	1	same structure.  Resetting write_data_fn to NULL.
+8eb08	png_set_background	1.00	1	Application must supply a known background gamma
+8f75c	png_set_rgb_to_gray_fixed	1.00	1	ignoring out of range rgb_to_gray coefficients
+94954	png_do_read_transformations	1.00	3	NULL row buffer for row %ld, pass %d; png_do_dither returned rowbytes=0; png_do_rgb_to_gray found nongray pixel
+951bc	png_crc_finish	1.00	1	CRC error
+95384	png_decompress_chunk	1.00	4	Data error in compressed datastream in %s chunk; Incomplete compressed datastream in %s chunk; Unknown zTXt compression 
+95778	png_handle_IHDR	1.00	2	Out of place IHDR; Invalid IHDR chunk
+95934	png_handle_PLTE	1.00	7	Invalid PLTE after IDAT; Truncating incorrect info tRNS chunk length; Duplicate PLTE chunk
+95bc8	png_handle_IEND	1.00	2	No image in file; Incorrect IEND chunk length
+95c68	png_handle_gAMA	0.88	7	Invalid gAMA after IDAT; Ignoring gAMA chunk with gamma=0; Out of place gAMA chunk
+95ed0	png_handle_sBIT	1.00	5	Out of place sBIT chunk; Duplicate sBIT chunk; Invalid sBIT after IDAT
+960d0	png_handle_cHRM	0.83	10	Invalid cHRM blue point; Invalid cHRM white point; Invalid cHRM red point
+969d4	png_handle_sRGB	0.89	8	Invalid sRGB after IDAT; Ignoring incorrect cHRM value when sRGB is also present; Missing IHDR before sRGB
+96d9c	png_handle_iCCP	0.88	7	Ignoring nonzero compression type in iCCP chunk; Duplicate iCCP chunk; Out of place iCCP chunk
+970b0	png_handle_sPLT	1.00	4	sPLT chunk has bad length; Missing IHDR before sPLT; malformed sPLT chunk
+973ec	png_handle_tRNS	1.00	7	Missing IHDR before tRNS; Zero length tRNS chunk; Missing PLTE before tRNS
+976fc	png_handle_bKGD	1.00	6	Missing IHDR before bKGD; Incorrect bKGD chunk index value; Invalid bKGD after IDAT
+97994	png_handle_hIST	1.00	5	Incorrect hIST chunk length; Missing IHDR before hIST; Missing PLTE before hIST
+97b70	png_handle_pHYs	1.00	4	Invalid pHYs after IDAT; Duplicate pHYs chunk; Missing IHDR before pHYs
+97d0c	png_handle_oFFs	1.00	4	Incorrect oFFs chunk length; Duplicate oFFs chunk; Missing IHDR before oFFs
+97ea8	png_handle_pCAL	1.00	6	Unrecognized equation type for pCAL chunk; Duplicate pCAL chunk; Invalid pCAL data
+98280	png_handle_sCAL	1.00	6	malformed height string in sCAL chunk; malformed width string in sCAL chunk; Missing IHDR before sCAL
+98508	png_handle_tIME	1.00	3	Duplicate tIME chunk; Out of place tIME chunk; Incorrect tIME chunk length
+9867c	png_handle_tEXt	1.00	1	Missing IHDR before tEXt
+9881c	png_handle_zTXt	1.00	3	Missing IHDR before zTXt; Zero length zTXt chunk; Unknown compression type in zTXt chunk
+98a28	png_check_chunk_name	1.00	1	invalid chunk type
+9958c	png_read_filter_row	1.00	1	Ignoring bad adaptive filter type
+9a30c	png_set_hIST	1.00	1	Palette size 0, hIST allocation skipped.
+9a408	png_set_IHDR	1.00	9	Unknown filter method in IHDR; Invalid color type in IHDR; Image width or height is zero in IHDR
+9acc4	png_set_text	1.00	1	iTXt chunk not supported.
+9bf08	png_write_data	1.00	1	Call to NULL write function
+9bf9c	png_set_write_fn	0.50	1	the same structure.  Resetting read_data_fn to NULL.
+9c76c	png_write_end	0.50	1	No IDATs written into file
+9cac0	png_set_filter_heuristics	1.00	1	Unknown filter heuristic method
+9db74	png_set_filter	0.25	2	Unknown row filter for method 0; Unknown custom filter method
+9de6c	png_set_compression_window_bits	1.00	3	Compression window is being reset to 512; Only compression windows >= 256 supported by PNG; Only compression windows <= 
+9df0c	png_set_compression_method	1.00	1	Only compression method 8 is supported by PNG
+9ee9c	png_write_IHDR	0.90	9	Invalid bit depth for RGB image; Invalid compression type specified; Invalid bit depth for grayscale+alpha image
+9f2d0	png_write_PLTE	1.00	2	Invalid number of colors in palette; Ignoring request to write a PLTE chunk in grayscale PNG
+9f624	png_write_sRGB	0.50	1	Invalid sRGB rendering intent specified
+9f690	png_check_keyword	0.86	6	keyword length must be 1 - 79 characters; invalid keyword character 0x%02X; zero length keyword
+9feb8	png_write_iCCP	1.00	2	Unknown compression type in iCCP chunk; Empty keyword in iCCP chunk
+a00b8	png_write_sPLT	0.50	1	Empty keyword in sPLT chunk
+a03ac	png_write_sBIT	0.50	1	Invalid sBIT depth specified
+a0500	png_write_cHRM	0.67	4	Invalid cHRM blue point specified; Invalid cHRM green point specified; Invalid cHRM red point specified
+a082c	png_write_cHRM_fixed	0.67	4	Invalid fixed cHRM green point specified; Invalid cHRM fixed red point specified; Invalid fixed cHRM white point specifi
+a0a6c	png_write_tRNS	0.33	1	Invalid number of transparent colors specified
+a0b68	png_write_bKGD	1.00	1	Invalid background palette index
+a0c6c	png_write_hIST	0.50	1	Invalid number of histogram entries specified
+a0df8	png_write_tEXt	0.50	1	Empty keyword in tEXt chunk
+a1220	png_write_oFFs	0.50	1	Unrecognized unit type for oFFs chunk
+a1664	png_write_sCAL	0.50	1	%12.12e
+a1890	png_write_pHYs	0.50	1	Unrecognized unit type for pHYs chunk
+a194c	png_write_tIME	0.50	1	Invalid time specified for tIME chunk
+a7214	gzdopen	1.00	1	<fd:%d>
+a863c	inflate_blocks	0.50	2	invalid stored block lengths; too many length or distance symbols
+aaa5c	inflate	1.00	5	unknown compression method; incorrect data check; invalid window size
+ab9c8	inflate_trees_bits	1.00	2	incomplete dynamic bit lengths tree; oversubscribed dynamic bit lengths tree
+abb04	inflate_trees_dynamic	1.00	5	empty distance tree with lengths; incomplete distance tree; oversubscribed distance tree
+d05e8	CAEMP3BankLoader__Initialise	0.25	1	AUDIO/CONFIG/SOUNDINF.DAT
+d2394	CAEMP3TrackLoader__GetDataStream	0.17	1	Track_%03d.mp3
+d2b78	CAEMP3TrackLoader__Initialise	0.50	1	AUDIO/CONFIG/TRKHEAD.DAT
+da838	CAdjustableHUD__Draw	1.00	6	HUD_CAN; HUD_OVR; HUD_FOT
+db778	CHID__CHID	0.30	85	MAPPING_PED_MOVE_X; MAPPING_RADIO_PREV_STATION; MAPPING_BASKETBALL_SHOOT
+e7e60	CHIDKeyboard__CHIDKeyboard	0.96	94	KEY_2; KEY_C; KEY_O
+eb590	CHIDKeyboard__LoadMappingsFromDisk	0.75	6	KEY_WBD; KeyboardMappings.cfg; %s %s %s
+eeff8	Menu_RateGame	1.00	2	com.rockstargames.gtasager; com.rockstargames.gtasa
+f16d8	MenuScreen__DrawBack	0.67	4	FEH_WAY; FEDS_TB; FEI_ZOO
+f2858	MobileMenu__Load	0.88	7	menu_bgmap; menu_sliderempty; resetinput
+f3ae8	MobileMenu__InitForRetry	0.50	2	FESZ_RM; FESZ_MF
+fc428	CTouchInterface__CreateAll	0.71	12	ArcadeButton_ExitDown; ArrowLeftPressed; PokerButtonPressed
+ff480	CTouchInterface__LoadFromFile	0.79	11	%s %f %f %s %s %s; SCALE_LARGEST_PHONE; SCALE_SMALLEST
+ff938	CTouchInterface__LoadDefaultConfigFile	1.00	6	TouchDefaultTablet4x3.cfg; TouchDefaultPhone3x2.cfg; TouchDefaultPhoneWidescreen.cfg
+ffa30	CTouchInterface__LoadTouchControls	0.60	37	hud_tank_right; hud_car; LetsGoHand
+100540	CTouchInterface__DrawHelpIcon	1.00	124	widget_button_dive; widget_drop_item; widget_air_gun
+107050	CWidgetButtonAnimatedArcade__SetWidgetValue	1.00	8	ArcadeYellowPressed; ArcadeRedPressed; ArcadeRedReleased
+107268	CWidgetButtonAttack__GetTextureName	1.00	20	hud_spraycan; hud_dildo2; hud_extinguisher
+108e00	CWidgetButtonEnterCar__SetEnterCarVehicleType	1.00	11	hud_train; hud_drop_jetpack; hud_car
+109678	CWidgetButtonEnterCar__CWidgetButtonEnterCar	1.00	1	hud_arrow
+109d88	CWidgetButtonMissionCancel__Update	1.00	5	hud_drop_jetpack; bbchal; bball
+10a430	CWidgetButtonVCShoot__Update	1.00	1	hud_camera
+10c6b0	CWidgetHorseResults__Draw	0.83	4	THIRD; SECOND; DOLLAR
+10d288	CWidgetInfoFrame__RenderRowText	1.00	1	$~1~%s
+1103d4	CWidgetListShop__AddItem	1.00	1	REMCLT
+111214	CWidgetListShop__LoadFromFile	0.50	2	ShopUVs.dat; %s %s %f %f %f %f %d %d %d %d %s
+1120b8	CWidgetMissionTimers__Draw	0.94	16	GYM1_9; GYM1_8; GYM1_26
+112de0	CWidgetPlayerInfo__CWidgetPlayerInfo	0.50	1	SquareTick
+113438	CWidgetPlayerInfo__DrawAmmo	1.00	1	%d-%d
+116de8	CWidgetRacing__Draw	1.00	5	RAC_PTN; RAC_LAP; ~f~%d~w~/%d
+118108	CWidgetRegionArcadeStick__SetWidgetValue	1.00	4	ArcadeJoystick_Knob_Teal; ArcadeJoystick_Knob_orange; ArcadeJoystick_Knob_white
+11a520	CWidgetRegionLook__Update	1.00	1	pool2
+11bbe8	CWidgetRegionRhythmSelect__CWidgetRegionRhythmSelect	1.00	1	cring
+11bdc8	CWidgetRegionRhythmSelect__Update	0.60	2	bdisply; right
+11e764	CWidgetRegionSteeringSelection__CWidgetRegionSteeringSelection	0.83	3	Arrow; hud_right; hud_left
+11ef28	CWidgetRegionSteeringSelection__Draw	1.00	8	STR_F; STR_HEA; STR_ANA
+120d18	CWidgetRegionTouchLayoutSelection__Draw	1.00	5	TOU_ADV; TOU_A; TOU_HEA
+121d38	CWidgetRouletteSpin__SetWidgetValue2	1.00	3	roulgre; roulbla; roulred
+121f28	CWidgetSaveNotification__Draw	1.00	1	SAV_GAM
+123238	CWidgetSlider__CWidgetSlider	1.00	2	SliderThumb; White
+1248f0	CWidgetVitalStats__Draw	1.00	12	STAT068; STAT021; STAT229
+125978	CWidgetWager__Draw	1.00	3	%d/%d; BJ_OR2; $~1~%d
+126610	CdStreamInitThread	1.00	1	CdStream
+12acc0	CCustomCarEnvMapPipeline__CustomPipeRenderCB	1.00	1	interior
+12d920	CPlantMgr__Shutdown	1.00	1	grass_pc
+131808	INT123_frame_output_format	1.00	3	8bit, ; mono, ; stereo, 
+144684	mpg123_plain_strerror	0.83	5	I have no idea - an unknown error code!; Message: I am done with this track.; A generic mpg123 error.
+1566d8	GetConfigValue	0.33	1	general
+158db8	aluInitPanning	0.50	8	side-left; front-right; back-right
+15a614	alcGetString	0.60	5	Invalid Context; No Error; Invalid Enum
+16df00	alGetString	0.80	6	No Error; Invalid Enum; Invalid Name
+194acc	ZIPFile__Initialize	1.00	1	%s.idx
+1af31c	CColStore__AddColSlot	1.00	18	gen_int2; levelmap; stadint
+1b7ad8	CCarCtrl__GenerateCarCreationCoors2	1.00	1	tell Obbe it happened again %d/%d %d/%d
+1d7988	DebugHelpSystem	1.00	9	PRINT_HELP_FOREVER_CONDITIONAL_TOUCH_CLASSIC; PRINT_HELP_FOREVER_CONDITIONAL_TOUCH_DIGITAL; PRINT_HELP_FOREVER_CONDITION
+1d8b08	CCheat__AddToCheatString	1.00	2	CHEAT1; CHEAT8
+1db11c	CCheat__CountrysideInvasionCheat	1.00	4	bask1; timberfawn; captruck
+1db270	CCheat__FunhouseCheat	0.78	6	timberhike; bask1; groucho
+1db4e0	CCheat__BeachPartyCheat	1.00	5	glasses04; flipflop; shorts
+1db8e4	CCheat__LoveConquersAllCheat	1.00	1	gimpleg
+1e17c0	CDarkel__DrawMessages	0.50	2	KILLPA; %d:%02d
+1e42a0	CEntryExit__GenerateAmbientPeds	1.00	7	MAFCAS; POLICE3; POLICE1
+1e44d4	CEntryExit__RequestAmbientPeds	0.80	4	MAFCAS; LAstrip; strip2
+1e8e08	CGameLogic__Update	1.00	4	WRN1_2P; WRN2_2P; BUSTED
+1ebd40	CGangWars__StartOffensiveGangWar	1.00	1	GW_PROV
+1ec580	CGangWars__StartDefensiveGangWar	0.50	1	GW_ATK
+1ede98	CGangWars__CreateAttackWave	1.00	2	CODEGW2; CODEGW3
+1ef610	CGangWars__Update	0.50	4	GW_WON; GW_WARN; GW_SLOW
+1f3f38	CGarage__Update	0.43	6	GA_1B; GA_16; GA_21
+1f9468	COnscreenCounterEntry__ProcessForDisplayCounter	1.00	1	%d / %d
+206cb8	CPickups__PickedUpHorseShoe	1.00	2	HO_ALL; HO_ONE
+207570	CPickup__Update	1.00	5	PU_HID; PROP_1; PROP_2
+20c728	CPickups__PictureTaken	1.00	2	SN_ALL; SN_ONE
+20eea0	CVehicleRecording__RegisterRecordingFile	1.00	2	carrec%d; CARREC%d
+216848	CRunningScript__ProcessCommands0To99	1.00	1	catalin
+218d10	CRunningScript__ProcessCommands100To199	1.00	5	mtbiker; DES9_42; M_FAIL
+22b254	CStreamedScripts__LoadStreamedScript	1.00	1	UnKown
+235238	CRunningScript__ProcessCommands2600To2699	0.25	1	crane2
+23cca8	CRunningScript__ProcessCommands700To799	1.00	2	BCESAR4; SWEET_1
+242c00	CRunningScript__ProcessCommands900To999	0.53	10	ambulan; HM9_49; strap3
+257fd0	CRunningScript__ProcessCommands1600To1699	1.00	2	COMMAND_TASK_LOOK_AT_OBJECT; COMMAND_TASK_CHAT_WITH_CHAR
+25be00	CRunningScript__ProcessCommands1700To1799	1.00	1	COMMAND_TASK_LOOK_AT_COORD
+262b94	CShopping__LoadShop	0.40	2	shops; bought
+2648f8	CStuntJumpManager__Update	1.00	2	USJ_ALL; REWARD
+26533c	CTagManager__SetAlpha	0.50	1	TAG_ONE
+267c0c	Fx_c__InitStaticSystems	1.00	17	prt_boatsplash; prt_sand2; prt_spark
+26baa0	Fx_c__TriggerGunshot	1.00	1	gunsmoke
+26bd48	Fx_c__TriggerTankFire	1.00	1	tank_fire
+26bea0	Fx_c__TriggerWaterSplash	1.00	1	water_splash_big
+26bf60	Fx_c__TriggerBulletSplash	1.00	1	water_splash
+26c020	Fx_c__TriggerFootSplash	1.00	1	water_splsh_sml
+279b84	FxSystem_c__DoFxAudio	0.92	12	water_fnt_tme; Flame; fire_med
+27e750	CEventEditableResponse__TriggerLookAt	1.00	1	CEventEditableResponse
+287c10	CEventAttractor__AffectsPed	1.00	1	CEventAttractor
+293878	CEventHandler__ComputeCreatePartnerTaskResponse	1.00	1	CompPartnerTaskResp
+297118	CEventHandler__ComputePotentialPedCollideResponse	1.00	1	CompPotPedCollResp
+297820	CEventHandler__ComputeChatPartnerResponse	1.00	1	EventChatPartnerResponse
+2982c8	CEventHandler__ComputeVehiclePotentialCollisionResponse	0.67	2	CompVehiclePotCollResp; CompVhclPotCollResp
+298f30	CEventHandler__ComputeDeadPedResponse	1.00	1	CompDeadPedResp
+29be50	CEventHandler__ComputeBuildingCollisionResponse	1.00	1	CompBldgCollResp
+29c808	CEventHandler__ComputePlayerCollisionWithPedResponse	1.00	1	CompPlayerCollPedResp
+2a8f48	CVehicleModelInfo__SetAtomicRendererCB_RealHeli	0.75	3	windscreen; moving_rotor; moving_rotor2
+2a9130	CVehicleModelInfo__SetAtomicRendererCB_Heli	1.00	2	toprotor; rearrotor
+2a91f0	CVehicleModelInfo__SetAtomicRendererCB_Boat	0.50	1	boat_hi
+2a95f8	CVehicleModelInfo__SetEditableMaterialsCB	1.00	1	remap
+2b5c50	ConvertBoneTag2BoneName	1.00	31	Head; R Foot; R Forearm
+2b6808	CCutsceneMgr__IsCutsceneSkipButtonBeingPressed	0.60	3	bcrash1; la1fin1; zero1
+2ba1b0	CAEAudioHardware__InitOpenALListener	1.00	1	OALTrash
+2c6f30	CAEPedAudioEntity__Service	1.00	2	Para_decel; FALL_SkyDive_accel
+2c83ac	CAEPedSpeechAudioEntity__IsCJDressedInForGangSpeech	1.00	15	capgangover; capgang; bandgang
+2e0128	CAEStreamThread__Initialise	1.00	3	StreamMutex; StreamPauseMutex; StreamThread
+2fcfa0	CBugstarInterface__ParseParameterLine	1.00	4	user_name; method; target_ip
+2fd3e0	CBugstarPC__ReadConfigData	1.00	1	bugstar.cnf
+3091e0	CCam__Process_Editor	1.00	3	LookAT: %0.3f, LookAT: %0.3f, LookAT: %0.3f ; Frontx: %0.3f, Fronty: %0.3f, Frontz: %0.3f ; CamX: %0.3f CamY: %0.3f  Cam
+30d440	CCam__Process_FollowPed_SA	1.00	1	FollowPedSA
+32b860	CControllerConfigManager__InitialiseControllerActionNameArray	0.98	55	NETWORK_TALK; GO_FORWARD; VEHICLE_RADIO_STATION_UP
+32e5b4	CControllerConfigManager__GetControllerSettingTextKeyBoard	0.97	36	FEC_AST; FEC_DWA; FEC_PGU
+32f550	CControllerConfigManager__GetButtonComboText	1.00	1	FEC_LBC
+32f594	CControllerConfigManager__GetControllerSettingTextMouse	1.00	7	FEC_MSR; FEC_MWF; FEC_MSL
+3315b0	CCrime__ReportCrime	1.00	1	GOODBOY
+33ca48	CFileLoader__LoadObjectInstance	1.00	1	%d %s %d %f %f %f %f %f %f %f %d
+33f7f8	CFireManager__Update	1.00	1	riot_smoke
+340fe4	CGame__Initialise	0.50	1	Start script
+341400	CGame__Process	1.00	2	heist4; cprace
+342150	CGame__InitialiseWhenRestarting	1.00	2	FES_LOC; FED_LFL
+342c50	CIniFile__LoadIniFile	1.00	1	gta3.ini
+343910	DisplayFPS	1.00	1	FPS: %.2f
+344ab8	TheGame	0.33	1	Starting Game
+3452b8	TemporaryFPSVisualization	0.33	2	Player: X:%4.0f Y:%4.0f Z:%.1f; FrameRate: %.1f
+3490b0	CPad__Update	0.50	4	mtbiker; bcour; plchute
+35fd20	PrintNumMatrices	1.00	1	Free %d, Used %d, Used2 %d
+363578	CPlayerInfo__WorkOutEnergyFromHunger	1.00	1	NOTEAT
+371f30	CStats__GetStatID	1.00	2	stat_i_%d; stat_f_%d
+37366c	CStats__LoadStatUpdateConditions	0.40	2	morethan; lessthan
+373c08	CStats__BuildStatLine	0.94	16	%d:%d; %.2f ft; %dkgs
+3741e8	CStats__ConstructStatLine	1.00	47	ST_PR17; STWE0%d; PRTRST
+376780	CStats__FindCriminalRatingString	0.98	56	RATNG33; RATNG41; RATNG25
+378cf0	SurfaceInfos_c__GetSurfaceIdFromName	0.98	174	WOOD_THIN; GRASS_LONG_LUSH; ROCK_CLIFF
+37a648	SurfaceInfos_c__LoadSurfaceAudioInfos	0.33	1	%s %d %d %d %d %d %d %d %d %d
+37a7d8	SurfaceInfos_c__LoadSurfaceInfos	0.47	7	%s %s %f %f %s %s %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %s; RUBBER; MUD
+3906ac	CTheZones__Init	0.50	1	THEMAP
+391d98	CMenuManager__SwapTexturesRound	1.00	4	MODELS/FRONTEN3.TXD; frontend2; MODELS/FRONTEN2.TXD
+392dd0	CMenuManager__Process	1.00	1	http://www.rockstarwarehouse.com/
+393118	CMenuManager__SmallMessageScreen	0.75	3	WRONGCD; CDERROR; OPENCD
+393b88	CMenuManager__DrawStandardMenus	1.00	34	FET_SCN; FED_AAS; FEL_FRE
+396c20	CMenuManager__DrawBackground	1.00	5	v1.01; FEC_ER3; FEC_ER2
+399260	CMenuManager__CheckMissionPackValidMenu	1.00	2	MPACK//MPACK%d//TEXT.GXT; NO_PAK
+399464	CMenuManager__ProcessMissionPackNewGame	1.00	3	MPACK//MPACK%d//MPACK.DAT; FESZ_MR; FESZ_QR
+399790	CMenuManager__DisplayHelperText	1.00	11	FET_APP; FET_HRD; FET_MIG
+39a080	CMenuManager__DrawControllerBound	0.50	3	FEC_QUE; FEC_CMP; FEC_UNB
+39ceb0	CMenuManager__DrawControllerSetupScreen	1.00	49	FET_SCN; FEC_CRO; FEC_PWE
+39e1c0	CMenuManager__SaveStatsToFile	0.36	16	FES_ACH; FES_WEA; FES_CMI
+3a1c50	CHud__DrawCrossHairs	0.67	2	SNIPERcrosshair; cameraCrosshair
+3a45c0	CLoadingScreen__LoadSplashes	0.57	4	loadscs.txd; nvidia; mobilesc%d
+3aefa8	CRadar__SetupAirstripBlips	1.00	1	CODEAIR
+3b8608	InteriorGroup_c__SetupHousePeds	1.00	1	house
+3cf19c	ProcObjectMan_c__LoadDataFile	0.33	1	%s %s %f %f %d %d %f %f %f %f %f %f %d %d
+3cf9a8	CClothes__RequestMotionGroupAnims	1.00	1	muscular
+3d06b4	GetClothesModelFromName	0.67	5	necklace; hands; glasses
+3d0cfc	CClothes__LoadClothesFile	0.40	4	ignore; endexclusive; exclusive
+3d2bec	CClothesBuilder__ConstructGeometryArray	1.00	2	normal; ripped
+3e0fa0	CCutsceneMgr__LoadCutsceneData_postload	0.20	1	%s.IFP
+3e15c0	CCutsceneMgr__LoadCutsceneData_preload	0.78	14	%d,%d,%s; %f,%f,%f,%s; model
+3e5268	MatchAllModelStrings	0.96	159	boatcranelg0; CJ_PLAYER_HARNESS; samsite_SFXRF
+3e6654	CFileLoader__Load2dEffect	1.00	11	%d %f %f %f %d %d %f %f %f %f %f %f %f %f %f %d %d %s; %d %f %f %f %d; %d %f %f %f %d %s
+3e78ac	CFileLoader__LoadPedObject	1.00	1	%d %s %s %s %s %s %x %x %s %d %d %s %s %s
+3e7b1c	CFileLoader__LoadVehicleObject	0.75	17	f_plane; motorbike; f_heli
+3e8278	CFileLoader__LoadAnimatedClumpObject	0.50	1	%d %s %s %s %f %d
+3e8450	CFileLoader__LoadClumpObject	1.00	1	%d %s %s
+3e8530	CFileLoader__LoadWeaponObject	1.00	1	%d %s %s %s %d %f
+3e8650	CFileLoader__LoadTimeObject	1.00	5	%d %s %s %d %f %d %d %d; %d %s %s %f %d %d %d; %d %s %s %d
+3e88e8	CFileLoader__LoadObject	1.00	5	%d %s %s %d; %d %s %s %d %f %f %d; %d %s %s %d %f %d
+3e928c	CFileLoader__LoadStuntJump	1.00	1	%f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %d
+3e94b4	CFileLoader__LoadPickup	1.00	1	%d %f %f %f
+3e9974	CFileLoader__LoadEntryExit	1.00	1	%f %f %f %f %f %f %f %f %f %f %f %d %d %s %d %d %d %d
+3e9d80	CFileLoader__LoadOcclusionVolume	1.00	1	%f %f %f %f %f %f %f %f %f %d 
+3e9ebc	CFileLoader__LoadCullZone	1.00	2	%f %f %f %f %f %f %f %f %f %d %f %f %f %f; %f %f %f %f %f %f %f %f %f %d %d
+3ebb30	CVehicleModelInfo__LoadVehicleUpgrades	0.43	3	wheel; stereo; hydralics
+3ebf34	CVehicleModelInfo__LoadVehicleColours	0.60	3	%s %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d; %s %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d
+3ec488	CVehicleModelInfo__SetupCommonData	0.40	2	vehiclelights128; vehiclelightson128
+3ed22c	CFileLoader__LoadLevel	0.38	8	HIERFILE; Streaming Init; MODELFILE
+3ef510	FxSystemBP_c__Load	1.00	2	%s %f %f %f %f; FX_PRIM_EMITTER_DATA:
+3f0a40	FxInfoManager_c__Load	1.00	32	FX_INFO_FORCE_DATA:; FX_INFO_ROTSPEED_DATA:; FX_INFO_EMSPEED_DATA:
+3f2310	FxPrimBP_c__Load	1.00	1	%s %f %f %f %f %f %f %f %f %f %f %f %f
+3f2b40	CFont__Initialise	0.56	5	leftA; rightA; downA
+3f358c	ValidateVersion	0.50	2	Invalid version; grandtheftauto3
+3f3b2c	ReadPlayerCoordsFile	1.00	2	%f%f%f; playercoords.txt
+3f4070	CPopCycle__Initialise	0.67	2	%d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d; POPCYCLE.DAT
+3f4628	CTimeCycle__Initialise	0.75	3	%f %f %f %f %f %f %f %f %f %f %f %f; data/colorcycle.dat; TIMECYC.DAT
+3f54b8	CDecisionMakerTypesFileLoader__LoadDefaultDecisionMaker	1.00	14	m_norm.ped; R_Norm.ped; R_Tough.ped
+3f6960	CPedStats__LoadPedStats	0.33	1	%s %f %f %d %d %d %d %f %f %d %d
+3f6b8c	CPedStats__Initialise	1.00	1	PLAYER
+3f6d70	cHandlingDataMgr__LoadHandlingData	0.67	2	HANDLING.CFG; ;the end
+3f9c68	CTaskSimpleFight__LoadMeleeData	0.67	6	%s %f %f; START_COMBO; END_COMBO
+3fa2a8	CStreaming__ReadIniFile	1.00	13	pe_lightingbasecap; pe_rightx; memory
+3fb048	CGame__Init3	1.00	2	Procedural Interiors; Load scene
+3fb238	CWeaponInfo__LoadWeaponData	0.33	4	%s %s %s %f %f %d %d %d %s %d %d %f %f %f %d %d %f %f %d %d %d %d %d %d %d %x %f %f %f %f; %s %s %f %f %f %f %d %d %d %d
+3fbd3c	CPopulation__LoadPedGroups	0.33	1	PEDGRP.DAT
+3fbfd0	CPopulation__LoadCarGroups	0.33	1	CARGRP.DAT
+3fc740	FurnitureManager_c__GetSubGroupId	1.00	51	MISC_PLATES; BEDROOM_DRAWERS; SHOP_UNIT3_L
+3fcf9c	FurnitureManager_c__LoadFurniture	0.47	6	SUBGROUP:; %s %s %d %d %d %d; ITEM:
+414d38	CGenericGameStorage__ReportError	0.62	28	SHOPPING; PLAYERINFO; GAMELOGIC
+4367b0	CPed__GetPedStateString	0.98	65	PED_ARRESTED; PED_AIMGUN; PED_SEEK_ENTITY
+438bf0	CPed__PreRenderAfterTest	0.67	1	minigun2
+451d28	CGroupEventHandler__ComputeGreetResponse	1.00	1	CompGreetResp
+452160	CGroupEventHandler__ComputeDoDealResponse	1.00	1	CompDoDealResp
+462808	CDecisionMakerTypes__LoadEventIndices	1.00	1	PedEvent.txt
+463b24	CPedIntelligence__GetUsingParachute	1.00	1	parachute
+4652c8	CPedIntelligence__LookAtInterestingEntities	1.00	1	InterestingEntities
+4684d0	CPedType__LoadPedData	0.25	2	Respect; Dislike
+46b0f0	CPlayerPed__MakeThisPedJoinOurGroup	1.00	1	CODEPLR
+4771c8	CPopulation__PedMICanBeCreatedAtThisAttractor	1.00	10	BROWSE; PEDSLOT; DANCER
+47d7e8	CPopulation__PopulateInterior	1.00	1	jogger
+4823bc	C_PcSave__DeleteSlot	1.00	1	%s%i.b
+4824e0	C_PcSave__SetSaveDirectory	0.50	2	GTASAmf; GTASAsf
+482ea0	RsSetModelTexturePath	1.00	1	textures%c
+483528	RsLoadPresetViews	0.50	2	Out of memory - not all preset views loaded; %f%f%f%f%f%f%f %[^
+4839e8	RsSavePresetView	0.50	2	Cannot open preset view file; Cannot write to preset view file
+489554	CTaskComplexPlayHandSignalAnim__ControlSubTask	1.00	1	ghands
+48e0b0	CTaskSimpleFight__GetComboType	1.00	8	SWORD; DILDO; UNARMED
+490550	CTaskSimpleUseGun__AimGun	1.00	2	CTaskSimpleUseGun; TaskUseGun
+4aafc8	CTaskSimpleSitIdle__ProcessPed	1.00	1	TaskSitIdle
+4ad4bc	CTaskComplexSunbathe__CTaskComplexSunbathe	1.00	2	sunbathe; beach
+4ada18	CTaskComplexSunbathe__CreateSubTask	0.75	3	sunbathe; idle sunbathing; stop sunbathing
+4b557c	CTaskSimpleTriggerLookAt__ProcessPed	1.00	1	TaskTriggerLookAt
+4b68b8	CTaskComplexUseMobilePhone__CreateNextSubTask	0.50	1	PhoneChat
+4b6b18	CTaskComplexUseMobilePhone__CreateFirstSubTask	1.00	1	PhoneIn
+4b71a8	CTaskComplexUseGoggles__CreateFirstSubTask	1.00	2	GogglesOff; GogglesOn
+4b9470	CTaskComplexEnterCar__CreateSubTask	1.00	1	JCK_HLP
+4ba128	CTaskComplexEnterCar__CreateNextSubTask_AfterSimpleCarAlign	1.00	1	TaskEnterCar
+4c5400	CTaskSimpleCarDrive__TriggerIK	1.00	1	DriveCar
+4e77d8	CTaskComplexTreatAccident__CreateFirstSubTask	1.00	1	TaskTreatAccident
+4eb6a8	CTaskComplexFleePoint__ControlSubTask	1.00	1	TaskFleePoint
+4ebe18	CTaskComplexFleeEntity__CreateFirstSubTask	1.00	1	TaskFleeEntity
+4ec9d0	CTaskComplexSmartFleePoint__ControlSubTask	1.00	1	TaskSmartFleePoint
+4ed3d0	CTaskComplexSmartFleeEntity__CreateFirstSubTask	1.00	1	TaskSmartFleeEntity
+4ef598	CTaskComplexGangLeader__ControlSubTask	1.00	2	TaskGangLeader; exhale
+4f1e10	CTaskComplexGangFollower__ControlSubTask	1.00	2	TaskGangFollower; exhale
+4f5700	CTaskGangHassleVehicle__ControlSubTask	1.00	1	TaskHassleVehicle
+4f7810	CTaskComplexStareAtPed__ControlSubTask	1.00	1	TaskStareAtPed
+4f84b8	CTaskComplexSignalAtPed__CreateFirstSubTask	1.00	1	TaskSignalAtPed
+4fa298	CTaskComplexPassObject__CreateNextSubTask	1.00	1	CTaskComplexPassObject
+4fb6a8	CTaskComplexProstituteSolicit__CreateNextSubTask	0.75	3	TaskProzzy; PROS_09; PROS_04
+4fbbe8	CTaskComplexProstituteSolicit__ControlSubTask	0.50	2	PROS_01; PROS_09
+4fcce0	CTaskSimpleGoTo__SetUpIK	1.00	1	TaskGoTo
+4fdd30	CTaskSimpleAchieveHeading__SetUpIK	1.00	1	TaskAchvHeading
+506c98	CTaskComplexAvoidOtherPedWhileWandering__SetUpIK	1.00	1	TaskAvoidOthPed
+508028	CTaskComplexAvoidEntity__SetUpIK	1.00	1	TaskAvoidEntity
+50ea40	CTaskComplexInvestigateDisturbance__CreateFirstSubTask	1.00	1	TaskInvDisturb
+5100c8	CTaskInteriorBeInShop__ScanForStuff	1.00	1	TaskBeInShop
+520268	CTaskSimpleJetPack__DoJetPackEffect	1.00	3	jetball2; jetball1; jetpack
+528868	CTaskComplexBeInCouple__ControlSubTask	1.00	2	TaskBeInCouple; CTaskComplexBeInCouple
+529898	CTaskSimplePlayerOnFoot__ProcessPlayerWeapon	1.00	1	ProcPlyrWeapon
+52e338	CTaskSimpleSwim__ProcessEffects	0.50	1	water_swim
+54c3e0	CText__LoadMissionPackText	0.50	2	MPACK//MPACK%d//TEXT.GXT; MPNAME
+5543bc	CAutomobile__DoNitroEffect	1.00	1	nitro
+579d48	CBoat__PreRender	1.00	1	boat_prop
+57b18c	CBoat__DisplayHandlingData	1.00	2	Rudder Angle  %3.2f; Thrust %3.2f
+58a118	CPlane__PreRender	1.00	1	jetthrust
+594380	CTrain__ReadAndInterpretTrackFile	0.50	1	%f %f %f %d
+5a63a8	CVehicle__AddDamagedVehicleParticles	1.00	2	overheat_car_electric; overheat_car
+5af2b8	CVehicle__ReactToVehicleDamage	1.00	1	ReactToVhclDam
+5b44d8	CWaterLevel__WaterLevelInitialise	0.47	6	seabd32; waterclear256; %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f
+5c4f40	CClouds__Init	1.00	6	cloudhigh; cloudmasked; lunar
+5ce100	CCustomCarPlateMgr__Initialise	0.40	1	platecharset
+5ceba8	CCustomRoadsignMgr__Initialise	1.00	1	roadsignfont
+5d2578	ReadMetFile	1.00	4	METRICS1; %d %d %d %d %d; RussianFont
+5d2b30	CFont__LoadFontValues	0.75	6	[REPLACEMENT_SPACE_CHAR]; [FONT_ID]; [PROP]
+5eb92c	CShadows__Init	1.00	12	shad_heli; headlight; shad_rcbaron
+5f2088	CShadows__UpdatePermanentShadows	1.00	12	shad_heli; shad_rcbaron; lamp_shad_64_dark
+5f31a8	CSkidmarks__Init	1.00	1	particleskid
+5f7d6c	C3dMarkers__Init	0.50	2	cylinder; diamond_3
+60e83c	CMemoryHeap__ParseHeap	0.50	1	heap.txt
+6150d8	CExplosion__AddExplosion	0.80	4	explosion_small; explosion_molotov; explosion_tiny
+616750	CExplosion__Update	1.00	1	explosion_fuel_car
+6172c0	CProjectileInfo__AddProjectile	1.00	2	CODEPRJ; teargasAD
+61baf0	CWeapon__TakePhotograph	1.00	1	camflash
+61c1f8	CWeapon__DoWeaponEffect	0.75	3	spraycan; flamethrower; extinguisher
+626a78	CWeaponEffects__Init	1.00	6	lockonFireA; target256; lockonA
+628a50	SaveCheckpoint	1.00	1	%s_%d.sav
+628b74	SaveGameForPause	1.00	2	ADXEvent; CKP_SAV
+629740	OS_ApplicationTick	1.00	1	MainThread
+62aa04	test	0.33	1	This is a test
+62ab08	SecuromStateDisplay	1.00	2	Trigger: %d; Trap: %d
+65fae8	LoadTask__TryLoadSound	1.00	2	Bank_%03d/sound_%03d.wav; Bank_%03d/sound_%03d.mp3
+661f44	MainMenuScreen__MainMenuScreen	0.83	9	FEP_OPT; menu_mainstats; menu_mainsettings
+66ad94	SaveSelectScreen__SaveSelection__GetTitle	1.00	4	FEM_CS%d; FEM_NC; FEM_SL%d
+66bb30	LoadScreen__LoadScreenSelection__HandleInput	0.50	2	FES_LCE; FESZ_QL
+66c160	DeleteScreen__DeleteScreenSelection__HandleInput	0.50	1	FESZ_QD
+66c378	DownloadScreen__Render	0.67	4	FES_R81; FES_DLE; FES_WP8
+66d5b0	StatsScreen__Render	1.00	16	PRTRST; DBINST; DBPINS
+673074	AudioScreen__AudioScreen	0.87	11	radio_kjah; radio_mastersounds; radio_RADIOX
+6774bc	CWidgetButtonAnimated__GetName	1.00	1	BTN AN
+6775ec	CWidgetButtonAttack__GetName	1.00	1	BTN ATK
+6776a4	CWidgetButtonBasketballShoot__GetName	1.00	1	Basketball Shoot
+677760	CWidgetButtonHelpText__GetName	1.00	1	BTN HLP
+677908	CWidgetButtonMissionStart__GetName	1.00	1	BT Start
+677a78	CWidgetButtonSchool__GetName	1.00	1	BTN SCHOOL
+677b34	CWidgetButtonSkipCutscene__GetName	1.00	1	BT Skip
+677d5c	CWidgetButtonVehicleShoot__GetName	1.00	1	BTN VEH SHOOT
+677e14	CWidgetButtonDrop__GetName	1.00	1	BTN DROP
+677f04	CWidgetButtonEnterCar__GetName	1.00	1	BTN EC
+677fbc	CWidgetButtonHorn__GetName	1.00	1	BT Horn
+678074	CWidgetButtonAutoHydraulics__GetName	1.00	1	Auto Hydraulics
+67812c	CWidgetButtonMissionCancel__GetName	1.00	1	BT Cancel
+6781e4	CWidgetButtonSprint__GetName	1.00	1	BTN SPRINT
+67829c	CWidgetButtonSwim__GetName	1.00	1	BTN SWIM
+678354	CWidgetButtonVCShoot__GetName	1.00	1	VC Shoot
+67840c	CWidgetButtonZoom__GetName	1.00	1	BT Zoom
+678558	CWidgetHorseResults__GetName	1.00	1	Horse Results
+678564	CWidgetInfoFrame__GetName	1.00	1	InfoFrame
+678a54	CWidgetListShop__GetName	1.00	1	ListShop
+678b6c	CWidgetListText__GetName	1.00	1	ListText
+678c74	CWidgetMissionTimers__GetName	1.00	1	Timers
+678d2c	CWidgetPlayerInfo__GetName	1.00	1	PlayerInfo
+678e34	CWidgetRaceResults__GetName	1.00	1	Race Results
+678f70	CWidgetRadar__GetName	1.00	1	Radar
+679080	CWidgetRegionArcadeStick__GetName	1.00	1	STICK
+679104	CWidgetRegionBasketBallJump__GetName	1.00	1	BB Jump
+679188	CWidgetRegionColorPicker__GetName	1.00	1	Color Pick
+679278	CWidgetRegionDriveHybrid__GetName	1.00	1	Drive Hybrid
+679348	CWidgetRegionFlick__GetName	1.00	1	Flick Steer
+679610	CWidgetRegionPoolBallInHand__GetName	1.00	1	Pool BIH
+679694	CWidgetRegionPoolEnglish__GetName	1.00	1	Pool English
+679718	CWidgetRegionResponse__GetName	1.00	1	Response
+679848	CWidgetRegionRhythmSelect__GetName	1.00	1	Rhythm
+679938	CWidgetRegionSprint__GetName	1.00	1	Sprint
+679a08	CWidgetRegionSteer__GetName	1.00	1	Steer
+679c48	CWidgetRegionSteeringSelection__GetName	1.00	1	Steering Selection
+679ccc	CWidgetRegionSwipeRadio__GetName	1.00	1	Radio
+679e5c	CWidgetRegionTouchLayoutSelection__GetName	1.00	1	Touch Layout Selection
+679f14	CWidgetRouletteSpin__GetName	1.00	1	Rte Spin
+679f98	CWidgetSaveNotification__GetName	1.00	1	Save Notify
+679fa4	CWidgetSlider__GetName	1.00	1	Slider
+67a2dc	CWidgetThumbCircle__GetName	1.00	1	Circle
+67a3b8	CWidgetVitalStats__GetName	1.00	1	Vital Stats
+67a43c	CWidgetWager__GetName	1.00	1	Wager
+67ad10	APKFile__Find	0.50	1	assets/

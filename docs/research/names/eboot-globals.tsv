@@ -1,0 +1,12 @@
+address	name	confidence	how it was identified
+a9ba00	FrontEndMenuManager	confirmed	object passed to every menu function; offsets +0x38 entry, +0x121 page, +0x3d highlight verified on RPCS3; Android has FrontEndMenuManager (6884 bytes)
+7bd95c	CMenuManager__aScreens	confirmed	decoded: 226-byte pages (name, prev, start, 12 entries of 18 bytes); page 34 main menu, 42 pause, 33 options [descriptive name chosen by hand: no Android counterpart found]
+a6657c	CPad__Pads	confirmed	CPad pad 0: dpad new state +0x10/+0x12, old +0x40/+0x42; read by the classic menu input (probe) [descriptive name chosen by hand: no Android counterpart found]
+a66060	gMenuActive	likely	menu flag: action YES / StartGameSlot set it to 0 and the menu closes; read in 0x392c18 and draw code [descriptive name chosen by hand: no Android counterpart found]
+7e52c5	gStartGameRequested	likely	StartGameSlot sets it to 1 (new game started in exp 9) [descriptive name chosen by hand: no Android counterpart found]
+7e52c8	gStartGameSlot	likely	StartGameSlot stores the slot (9 new game, 8 resume); also used by the load/delete pages [descriptive name chosen by hand: no Android counterpart found]
+7bcf2c	CPools__ms_pPedPool	likely	pool {items, flags, size}, item stride 0x7c8 (Android CPools::GetPed uses 0x7c4; PS3 +4); also proposed by ps3globals.py from CGangWars::ClearTheStreets
+7bcf30	CPools__ms_pVehiclePool	likely	pool {items, flags, size}, item stride 0xa28 = Android CPools::GetVehicle stride exactly; NULL at the title (crash in exp 8). Was wrongly labelled the ped pool before
+a5b7b8	AudioEngine	likely	passed to the sound and radio volume setters from the menu slider code
+b89280	gScreenWidth	likely	compared with 0x280 (640) in the menu scaling code [descriptive name chosen by hand: no Android counterpart found]
+b89284	gScreenHeight	likely	compared with 0x1c0 (448) in the menu scaling code [descriptive name chosen by hand: no Android counterpart found]

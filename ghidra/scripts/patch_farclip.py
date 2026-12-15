@@ -1,4 +1,4 @@
-"""PS2 draw distance: no mobile cap on the time-cycle far clip. Input is never changed. Args: IN.ELF OUT.ELF
+"""PS2 draw distance: the far clip is the time-cycle value, as on the PS2. Input is never changed. Args: IN.ELF OUT.ELF
 
 PS2 / PC: CTimeCycle::CalcColoursForPoint takes the far clip from timecyc.dat as is (only the camera-height rule:
 above z 200 it blends toward 1000, above 500 at most 1000).

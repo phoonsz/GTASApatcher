@@ -8,8 +8,8 @@
   "scripts": [
     "patch_farclip.py"
   ],
-  "summary": "No mobile limit on how far the world is drawn.",
-  "details": "Mobile/PS3 capped the far clip at 450-800. Now the timecyc value is used as on the PS2 (put the PS2 timecyc.dat in mods).",
+  "summary": "The world is drawn at the same distance as on the PS2.",
+  "details": "The draw distance is the timecyc.dat value, as on the PS2 (with the PS2 timecyc.dat in mods).",
   "data": [
     "mods/data/timecyc.dat (PS2)",
     "seabed.ipl, .ide draw distances (optional)"
@@ -20,24 +20,22 @@
   ],
   "version": "1.0.0",
   "good": [
-    "The distance comes from timecyc.dat again, as on the PS2."
+    "The draw distance comes from timecyc.dat, as on the PS2."
   ],
   "bad": [
-    "Seeing farther means more to draw: the frame rate can drop.",
-    "To see the PS2 values you must put your PS2 timecyc.dat in mods."
+    "It only matches the PS2 with your PS2 timecyc.dat in mods."
   ],
   "contribute": [
     "Adjust object draw distances too."
   ],
   "pt": {
     "name": "Distância de visão do PS2",
-    "summary": "Sem o limite mobile de distância do mundo.",
+    "summary": "O mundo é desenhado na mesma distância do PS2.",
     "good": [
-      "A distância volta a vir do timecyc.dat, como no PS2."
+      "A distância de visão vem do timecyc.dat, como no PS2."
     ],
     "bad": [
-      "Ver mais longe é desenhar mais: o FPS pode cair.",
-      "Para ver os valores do PS2 coloque o seu timecyc.dat de PS2 em mods."
+      "Só fica igual ao PS2 com o seu timecyc.dat de PS2 em mods."
     ],
     "contribute": [
       "Ajustar também as distâncias dos objetos."
