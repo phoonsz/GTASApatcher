@@ -28,7 +28,7 @@ TABS = ["base", "image", "world", "gameplay", "performance"]
 FONT = "Segoe UI"
 SETTINGS = engine.SETTINGS
 PATHS = [("game", "folder"), ("ps2", "folder"), ("eboot", "EBOOT.BIN EBOOT.ELF EBOOT.BIN.bak"),
-         ("resigner", "scetool.exe"), ("gtatool", "gtatool.exe")]
+         ("resigner", "scetool.exe"), ("gtatool", "GTASAtool.exe gtatool.exe")]
 REPO_URL = "https://github.com/%s" % engine.REPO
 
 

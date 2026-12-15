@@ -726,7 +726,8 @@ def save(name, elf, binary, pats, on, install=None, log=print):
 
 
 # ---------- patches from GitHub ----------
-APP_VERSION = "3.1.1"
+APP_VERSION = "3.1.2"
+MIN_APP = "3.1.1"              # oldest program that understands the published patches
 REPO = "phoonsz/sa_patches"
 RAW = "https://raw.githubusercontent.com/%s/main/patches/" % REPO
 MANIFEST = os.path.join(PATCHDIR, "manifest.json")
@@ -751,7 +752,7 @@ def make_manifest(pats):
                 continue
             path = n if rel == "." else rel + "/" + n
             files[path] = _filehash(os.path.join(root, n))
-    m = {"format": 1, "min_app": APP_VERSION, "updated": time.strftime("%Y-%m-%d %H:%M"),
+    m = {"format": 1, "min_app": MIN_APP, "updated": time.strftime("%Y-%m-%d %H:%M"),
          "patches": {p.id: p.version for p in pats}, "files": dict(sorted(files.items()))}
     json.dump(m, open(MANIFEST, "w", encoding="utf-8"), indent=1)
     return m

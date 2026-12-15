@@ -37,9 +37,9 @@ Open **Folders & tools** and choose what you have. Everything stays on your comp
 | PS2 game folder | your extracted PS2 disc (with `DATA` and `MODELS`), for the grass |
 | Original EBOOT | only if it is not the one in the game folder |
 | Resigner | your `scetool.exe`; without it the result is an unsigned `EBOOT.ELF` |
-| gtatool | your `GTASAtool.exe`, for the grass files (in the file window choose *all files* to see it) |
+| GTASAtool | your `GTASAtool.exe`, for the grass files |
 
-GTASAtool (the program's "gtatool" field; [GTASAtool](https://github.com/phoonsz/GTASAtool), free) and the resigner are separate programs that are **not** part of this repository.
+GTASAtool ([download](https://github.com/phoonsz/GTASAtool), free) and the resigner are separate programs that are **not** part of this repository.
 
 ## 5. Step by step
 

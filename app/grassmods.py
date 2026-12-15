@@ -327,7 +327,7 @@ def _texture(tool, ps2, work, out, gains):
 def build(game_usrdir, ps2, tool, gamedata_dir, work, log=lambda s: None):
     """Make the grass files and put them in game_usrdir/mods (an existing file is kept once as .bak).
     gamedata_dir = patches/ghidra/scripts (model ids and texture gains the EBOOT patch expects)."""
-    for path, what in ((tool, "gtatool.exe"), (os.path.join(ps2, "MODELS", "PARTICLE.TXD"), "MODELS/PARTICLE.TXD of the PS2 game"),
+    for path, what in ((tool, "GTASAtool.exe"), (os.path.join(ps2, "MODELS", "PARTICLE.TXD"), "MODELS/PARTICLE.TXD of the PS2 game"),
                        (os.path.join(ps2, "DATA", "PLANTS.DAT"), "DATA/PLANTS.DAT of the PS2 game")):
         if not os.path.isfile(path):
             raise RuntimeError("missing: %s" % what)

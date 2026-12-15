@@ -54,7 +54,7 @@ S = {
     "p_ps2": ("PS2 game folder (extracted disc)", "Pasta do jogo de PS2 (disco extraído)"),
     "p_eboot": ("Original EBOOT (only if not in the game folder)", "EBOOT original (só se não for o da pasta do jogo)"),
     "p_resigner": ("Your resigner (scetool.exe)", "Seu resigner (scetool.exe)"),
-    "p_gtatool": ("Your gtatool (gtatool.exe)", "Seu gtatool (gtatool.exe)"),
+    "p_gtatool": ("Your GTASAtool (GTASAtool.exe)", "Seu GTASAtool (GTASAtool.exe)"),
     "none_game": ("Not chosen: the EBOOT is only saved under EBOOTs.", "Não escolhida: o EBOOT só é salvo em EBOOTs."),
     "none_ps2": ("Not chosen: needed for the PS2 grass.", "Não escolhida: necessária para a grama do PS2."),
     "none_eboot": ("Automatic: the game folder's EBOOT.BIN.bak or EBOOT.BIN, or one next to the program.",
@@ -69,8 +69,8 @@ S = {
     "blocked_done": ("Updates blocked (PARAM.SFO).", "Atualizações bloqueadas (PARAM.SFO)."),
     "unblocked_done": ("PARAM.SFO restored.", "PARAM.SFO restaurado."),
     "grass_done": ("Grass files written to mods.", "Arquivos da grama gravados em mods."),
-    "grass_skipped": ("Grass files NOT prepared: choose the game folder, PS2 folder and gtatool.",
-                      "Arquivos da grama NÃO preparados: escolha a pasta do jogo, a do PS2 e o gtatool."),
+    "grass_skipped": ("Grass files NOT prepared: choose the game folder, PS2 folder and GTASAtool.",
+                      "Arquivos da grama NÃO preparados: escolha a pasta do jogo, a do PS2 e o GTASAtool."),
     "build": ("BUILD", "MONTAR"),
     "cancel": ("CANCEL", "CANCELAR"),
     "open_out": ("Open EBOOTs", "Abrir EBOOTs"),
@@ -110,7 +110,7 @@ S = {
         "WHAT YOU PROVIDE (choose them in Folders & tools)\n"
         "1. Your PS3 game folder (PS3_GAME), or just your original EBOOT of GTA San Andreas (BLUS31584).\n"
         "2. Your own tool to decrypt and sign it (a resigner), or sign yourself: without it you get EBOOT.ELF.\n"
-        "3. For the PS2 grass: your PS2 game folder and your own gtatool.\n\n"
+        "3. For the PS2 grass: your PS2 game folder and your own GTASAtool.\n\n"
         "WHY THE RESIGNER AND THE EBOOT ARE NOT INCLUDED\n"
         "The executable and the game files belong to their owners, and signing tools are third-party software with\n"
         "their own keys. This project has no right to distribute any of them, so it does not. Where you get them and\n"
@@ -123,7 +123,7 @@ S = {
         "O QUE VOCÊ FORNECE (escolha em Pastas e ferramentas)\n"
         "1. A pasta do seu jogo de PS3 (PS3_GAME), ou só o EBOOT original do GTA San Andreas (BLUS31584).\n"
         "2. A sua ferramenta para descriptografar e assinar (um resigner), ou assine você: sem ela sai EBOOT.ELF.\n"
-        "3. Para a grama do PS2: a pasta do seu jogo de PS2 e o seu gtatool.\n\n"
+        "3. Para a grama do PS2: a pasta do seu jogo de PS2 e o seu GTASAtool.\n\n"
         "POR QUE O RESIGNER E O EBOOT NÃO VÊM JUNTO\n"
         "O executável e os arquivos do jogo pertencem aos donos deles, e ferramentas de assinatura são programas de\n"
         "terceiros com chaves próprias. Este projeto não tem direito de distribuir nada disso, por isso não distribui.\n"
