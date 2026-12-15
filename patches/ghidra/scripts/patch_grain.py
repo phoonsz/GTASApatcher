@@ -45,8 +45,11 @@ DRAW_QUAD = 0x5E11DC                 # (f1 x, f2 y, f3 w, f4 h, r7 r, r8 g, r9 b
 QUAD = 0xBD466C + 136                # ms_imf.quad[4], 28-byte RwIm2DVertex, u at +20, v at +24
 RSGLOBAL = 0xB8927C                  # width at +4, height at +8
 
-assert word(NV_CALL) == bl(NV_CALL, NIGHT_VISION), "not bl NightVision"
-assert word(IR_CALL) == bl(IR_CALL, INFRARED_VISION), "not bl InfraredVision"
+# patch_postfx_render.py --no-goggles leaves nop there (the PS3 draws night vision / thermal itself): only the grain
+NOP = 0x60000000
+assert word(NV_CALL) in (bl(NV_CALL, NIGHT_VISION), NOP), "not bl NightVision"
+assert word(IR_CALL) in (bl(IR_CALL, INFRARED_VISION), NOP), "not bl InfraredVision"
+CALL_NV, CALL_IR = word(NV_CALL) != NOP, word(IR_CALL) != NOP
 assert word(NV_STRENGTH) == 48 and word(IR_STRENGTH) == 64, "grain strengths moved"
 assert struct.unpack_from(">f", d, NV_STRENGTH + 4 - BASE)[0] == 50.0
 assert word(DRAW_QUAD) == 0xF821FF51 and word(DRAW_QUAD + 0x50) == 0x8081_0124, "not DrawQuad"
@@ -313,14 +316,12 @@ OUT:
 """
 
 
-def after(effect, strength):
+def after(effect, strength, call=True):
     return """
  stdu 1, -128(1)
  mflr 0
  std 0, 144(1)
- bl {%s}
- nop
- lis 3, %d
+""" + (" bl {%s}\n nop\n" % effect if call else "") + """ lis 3, %d
  lwz 3, %d(3)
  bl {GRAIN}
  nop
@@ -328,7 +329,7 @@ def after(effect, strength):
  mtlr 0
  addi 1, 1, 128
  blr
-""" % (effect, hi(strength), lo(strength))
+""" % (hi(strength), lo(strength))
 
 
 targets = dict(RASTER_CREATE=RASTER_CREATE, RASTER_LOCK=RASTER_LOCK, RASTER_UNLOCK=RASTER_UNLOCK, RS_SET=RS_SET,
@@ -365,9 +366,9 @@ CAVE_G = cavelib.cave(d)
 blob_g = assemble(grain, CAVE_G)
 targets["GRAIN"] = CAVE_G
 CAVE_N = (CAVE_G + len(blob_g) + 15) & ~15
-blob_n = assemble(after("NIGHT_VISION", NV_STRENGTH), CAVE_N)
+blob_n = assemble(after("NIGHT_VISION", NV_STRENGTH, CALL_NV), CAVE_N)
 CAVE_I = (CAVE_N + len(blob_n) + 15) & ~15
-blob_i = assemble(after("INFRARED_VISION", IR_STRENGTH), CAVE_I)
+blob_i = assemble(after("INFRARED_VISION", IR_STRENGTH, CALL_IR), CAVE_I)
 blobs = [(CAVE_G, blob_g), (CAVE_N, blob_n), (CAVE_I, blob_i)]
 for at, blob in blobs:
     cavelib.commit(d, at, blob)

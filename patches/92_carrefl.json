@@ -1,0 +1,40 @@
+{
+  "id": "carrefl",
+  "name": "PS2 car reflections",
+  "group": "Cars",
+  "order": 92,
+  "default": false,
+  "status": "tested",
+  "scripts": [
+    "patch_carrefl.py"
+  ],
+  "summary": "Cars reflect their own reflection picture, like on the PS2, instead of a mirror of the street.",
+  "details": "The PS3 used the mobile phone's highest reflection setting: cars mirrored a live render of the city around you (an extra scene render every frame), coloured parts without a reflection got a faint chrome, light/dark paints were boosted and the 'x' reflection maps were cut to 1/8.\nNow every car uses the reflection texture and strength from its own model (DFF), like the PS2: no city mirror, no fake chrome, no colour boost.\nStill different from the PS2: the reflection is blended instead of added and the PS2's small specular dot is not drawn.\n1.0.0: first version.",
+  "rank": 14,
+  "version": "1.0.0",
+  "release": true,
+  "good": [
+    "Paint and chrome shine with the PS2 reflection: approved in RPCS3 together with the other PS2 car patches."
+  ],
+  "bad": [
+    "Not tried on a real PS3 yet."
+  ],
+  "contribute": [
+    "Test on a console."
+  ],
+  "pt": {
+    "name": "Reflexos dos carros do PS2",
+    "summary": "Os carros refletem a própria imagem de reflexo, como no PS2, em vez de um espelho da rua.",
+    "good": [
+      "Pintura e cromados brilham com o reflexo do PS2: aprovado no RPCS3 junto com os outros patches de carro do PS2."
+    ],
+    "bad": [
+      "Ainda não testado num PS3 de verdade."
+    ],
+    "contribute": [
+      "Testar num console."
+    ]
+  },
+  "tab": "image",
+  "required": false
+}

@@ -22,11 +22,10 @@
     "Much faster transparency with the same picture: in the heaviest wheat field, 15 fps became 30 fps."
   ],
   "bad": [
-    "Uses somewhat more video memory.",
-    "Tested at 720p only."
+    "Uses somewhat more video memory."
   ],
   "contribute": [
-    "Test 1080p; check other areas and report."
+    "Check other areas and report."
   ],
   "pt": {
     "name": "Memória de vídeo em blocos (tiled)",
@@ -35,11 +34,10 @@
       "Transparência muito mais rápida com a mesma imagem: no trigal mais pesado, 15 fps viraram 30 fps."
     ],
     "bad": [
-      "Usa um pouco mais de memória de vídeo.",
-      "Testado somente em 720p."
+      "Usa um pouco mais de memória de vídeo."
     ],
     "contribute": [
-      "Testar em 1080p; conferir outras áreas e relatar."
+      "Conferir outras áreas e relatar."
     ]
   },
   "tab": "performance",

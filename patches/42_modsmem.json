@@ -4,7 +4,7 @@
   "group": "Base",
   "order": 42,
   "default": true,
-  "status": "tested",
+  "status": "approved",
   "scripts": [
     "patch_modsmem.py"
   ],
@@ -24,9 +24,7 @@
     "A large mods folder makes loading slower.",
     "Files are replaced whole; adding a model to an .img also needs a rebuilt MINFO.BIN."
   ],
-  "contribute": [
-    "Merge mods inside an archive instead of replacing whole files, or rebuild MINFO.BIN in memory."
-  ],
+  "contribute": [],
   "pt": {
     "name": "Pasta de mods",
     "summary": "Arquivos em USRDIR/mods substituem os do jogo.",
@@ -38,9 +36,7 @@
       "Uma pasta mods grande deixa o carregamento mais lento.",
       "Os arquivos são substituídos por inteiro; adicionar um modelo num .img também exige refazer o MINFO.BIN."
     ],
-    "contribute": [
-      "Juntar mods dentro de um arquivo em vez de trocar o arquivo inteiro, ou refazer o MINFO.BIN na memória."
-    ]
+    "contribute": []
   },
   "tab": "base",
   "indispensable": true,

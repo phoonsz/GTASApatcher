@@ -87,12 +87,36 @@
   12886528,
   1024
  ],
- "patch_gputile.py": [
+ "patch_carrefl.py": [
   12887552,
+  1024
+ ],
+ "patch_carlight.py": [
+  12888576,
+  1280
+ ],
+ "patch_carspeconly.py": [
+  12889856,
+  1280
+ ],
+ "patch_carfxps2.py": [
+  12891136,
+  6144
+ ],
+ "patch_weatherfx.py": [
+  12897280,
+  1280
+ ],
+ "patch_raingrain.py": [
+  12898560,
+  1280
+ ],
+ "patch_gputile.py": [
+  12899840,
   2304
  ],
  "patch_grassmem.py": [
-  12889856,
+  12902144,
   1024
  ]
 }

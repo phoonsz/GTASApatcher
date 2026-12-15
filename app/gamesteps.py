@@ -1,0 +1,275 @@
+"""Game folder steps after the EBOOT: the files the patches need in USRDIR/mods, made from the user's own PS3, PS2 and
+PC games (nothing from the games is shipped). Each step reads a game file from mods/ first, then from the archives,
+and writes it at USRDIR/mods/<path as spelled in the archive>; an existing mods file is kept once as .bak.
+
+Order (each one reads what the steps before it wrote): prelit -> ps2cars -> grass -> ps2data -> timecyc -> drawdist
+-> stream -> carfxcache -> skin -> minfo."""
+import os, re, shutil, subprocess, zipfile
+
+import grassmods
+
+NOWIN = grassmods.NOWIN
+ORDER = ["prelit", "ps2cars", "grass", "ps2data", "timecyc", "drawdist", "stream", "carfxcache", "skin", "minfo"]
+
+# PS2 game files copied as they are (PS2 path, game path)
+PS2_DATA = [("DATA/HANDLING.CFG", "data/handling.cfg"), ("DATA/OBJECT.DAT", "data/object.dat"),
+            ("DATA/POPCYCLE.DAT", "data/popcycle.dat"), ("DATA/WEAPON.DAT", "data/weapon.dat"),
+            ("DATA/DECISION/ALLOWED/R_NORM.PED", "data/Decision/Allowed/R_Norm.ped"),
+            ("DATA/DECISION/ALLOWED/R_TOUGH.PED", "data/Decision/Allowed/R_Tough.ped"),
+            ("MODELS/EFFECTS.FXP", "models/effects.fxp")]
+EFFECTS_TEXTURES = ["gameleaf3_64"]          # used by the PS2 effects.fxp, missing from the PS3 txd database
+
+
+class Step:
+    """What every step gets: the game, the other games' folders, the tools and a log."""
+    def __init__(self, usrdir, ps2, pc, gtatool, scripts, work, log, run_script):
+        self.usrdir, self.ps2, self.pc, self.tool, self.scripts = usrdir, ps2, pc, gtatool, scripts
+        self.work, self.log, self.run_script = work, log, run_script
+        self.game = grassmods.Game(usrdir)
+
+    def close(self):
+        self.game.close()
+
+    def ps2_file(self, rel):
+        """The PS2 game's file, whatever the case of its folders and name."""
+        here = self.ps2
+        for part in rel.split("/"):
+            if not here or not os.path.isdir(here):
+                return None
+            hit = [n for n in os.listdir(here) if n.lower() == part.lower()]
+            here = os.path.join(here, hit[0]) if hit else None
+        return here if here and os.path.isfile(here) else None
+
+    def fetch(self, rel, name=None):
+        dest = os.path.join(self.work, "in", name or rel.replace("/", "_"))
+        self.game.fetch(rel, dest)
+        return dest
+
+    def put(self, rel, src=None, data=None):
+        """Write a mods file (from a file or bytes). Unchanged files are left alone. Returns True if written."""
+        target = self.game.modded(rel)
+        new = data if data is not None else open(src, "rb").read()
+        if os.path.isfile(target) and open(target, "rb").read() == new:
+            return False
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        if os.path.exists(target) and not os.path.exists(target + ".bak"):
+            os.replace(target, target + ".bak")
+        open(target, "wb").write(new)
+        self.log("  wrote mods/" + self.game.spelling(rel))
+        return True
+
+    def run(self, *args):
+        r = subprocess.run([self.tool] + list(args), capture_output=True, text=True, errors="replace", creationflags=NOWIN)
+        if r.returncode not in (0, 1):
+            raise RuntimeError("GTASAtool %s failed (code %d):\n%s" % (" ".join(args[:2]), r.returncode,
+                                                                       (r.stdout + r.stderr)[-2000:]))
+        return r.stdout
+
+    def script(self, name, *args):
+        return self.run_script(name, args[0], args[1], list(args[2:]), {}, _NoTools())
+
+
+class _NoTools:
+    def install(self):
+        pass
+
+    def uninstall(self):
+        pass
+
+
+def _need(ok, key):
+    if not ok:
+        raise Skip(key)
+
+
+class Skip(Exception):
+    """A step that cannot run: the note key says what is missing."""
+
+
+# ---- the steps ------------------------------------------------------------------------------------------------------
+
+def prelit(s):
+    """PS2/PC light on buildings: the PC vertex colours back into the map models of gta3.img and gta_int.img."""
+    _need(s.pc and os.path.isfile(os.path.join(s.pc, "models", "gta3.img")), "need_pc")
+    for name in ("gta3.img", "gta_int.img"):
+        rel = "texdb/" + name
+        out = os.path.join(s.work, "prelit_" + name)
+        text = s.script("prelit_restore.py", s.fetch(rel), os.path.join(s.pc, "models", name), out)
+        s.log("  %s: %s" % (name, " / ".join(l.strip() for l in text.splitlines() if l.startswith("restored"))))
+        s.put(rel, out)
+
+
+def ps2cars(s):
+    """The PS2 vehicles (every model and texture listed in the PS2 VEHICLES.IDE) imported into the game."""
+    ide, img = s.ps2_file("DATA/VEHICLES.IDE"), s.ps2_file("MODELS/GTA3.IMG")
+    _need(ide and img and s.tool, "need_ps2")
+    names, sec = [], None
+    for line in open(ide, encoding="latin1").read().splitlines():
+        t = line.split("#")[0].strip()
+        if t.lower() in ("cars", "end", "peds", "objs"):
+            sec = t.lower()
+        elif t and sec == "cars":
+            f = [x.strip() for x in t.split(",")]
+            names += [f[1].lower() + ".dff", f[2].lower() + ".txd"]
+    names = sorted(set(names))
+    src = os.path.join(s.work, "ps2cars")
+    have = {l.split()[0].lower() for l in s.run("img", "list", img).splitlines() if l.strip()}
+    s.run("img", "extract", img, src, *[n for n in names if n in have])
+    usr = os.path.join(s.work, "usr")
+    parts = ["texdb/gta3.img", "texdb/player.img"] + ["texdb/%s/%s.%s" % (d, d, e) for d in ("gta3", "cutscene")
+                                                      for e in ("txt", "ps3.dat", "ps3.sz", "ps3.tmb", "ps3.toc")]
+    for rel in parts:
+        dest = os.path.join(usr, *s.game.spelling(rel).split("/"))
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        s.game.fetch(rel, dest)
+    before = {rel: open(os.path.join(usr, *s.game.spelling(rel).split("/")), "rb").read() for rel in parts}
+    out = s.run("game", "import", usr, src, "--uv2-in-weights")
+    s.log("  " + " / ".join(l.strip() for l in out.splitlines() if "replaced" in l or "added" in l)[:300])
+    for rel in parts:
+        now = open(os.path.join(usr, *s.game.spelling(rel).split("/")), "rb").read()
+        if now != before[rel]:
+            s.put(rel, data=now)
+
+
+def ps2data(s):
+    """PS2 handling, objects, population, weapons, ped decisions and particle effects (+ the texture they use)."""
+    _need(s.ps2_file("DATA/HANDLING.CFG") and s.tool, "need_ps2")
+    for src, rel in PS2_DATA:
+        path = s.ps2_file(src)
+        if not path:
+            raise RuntimeError("your PS2 game has no %s" % src)
+        s.put(rel, path)
+    fx = s.ps2_file("MODELS/EFFECTS.TXD")
+    if not fx:
+        raise RuntimeError("your PS2 game has no MODELS/EFFECTS.TXD")
+    txt = s.fetch("texdb/txd/txd.txt", os.path.join("txd", "txd.txt"))
+    for rel in grassmods.TXD[1:]:
+        s.fetch(rel, os.path.join("txd", rel.rsplit("/", 1)[1]))
+    present = open(txt, "rb").read().lower()
+    want = [n for n in EFFECTS_TEXTURES if ('"%s"' % n).encode() not in present]
+    if not want:
+        return
+    exported = os.path.join(s.work, "effects")
+    s.run("txd", "export", fx, exported)
+    pngs = []
+    for root, _, files in os.walk(exported):
+        pngs += [os.path.join(root, f) for f in files if os.path.splitext(f)[0].lower() in want]
+    if len(pngs) != len(want):
+        raise RuntimeError("EFFECTS.TXD of your PS2 game has no " + ", ".join(want))
+    done = os.path.join(s.work, "txd_new")
+    s.run("texdb", "add", txt, done, *pngs)
+    _alphamode(os.path.join(done, "txd.txt"), want, txt)
+    for rel in grassmods.TXD:
+        name = rel.rsplit("/", 1)[1]
+        new = os.path.join(done, name)
+        if os.path.exists(new):
+            s.put(rel, new)
+
+
+def _alphamode(path, names, original):
+    """texdb add writes new rows with the line ends of its own; keep the game file's line ends."""
+    data = open(path, "rb").read()
+    if b"\r\n" not in open(original, "rb").read()[:400]:
+        data = data.replace(b"\r\n", b"\n")
+    open(path, "wb").write(data)
+
+
+def timecyc(s):
+    """The PS2 timecyc.dat (colours, light, fog and draw distances by hour and weather)."""
+    path = s.ps2_file("DATA/TIMECYC.DAT")
+    _need(path, "need_ps2")
+    s.put("data/timecyc.dat", path)
+
+
+def drawdist(s):
+    """PS2 draw distances in the map .ide files, and the PS2 seabed.ipl."""
+    maps = s.ps2_file("DATA/MAPS/SEABED.IDE") or s.ps2_file("DATA/MAPS/LEVELDES/SEABED.IPL")
+    _need(maps, "need_ps2")
+    out = os.path.join(s.work, "drawdist")
+    text = s.script("ps2_drawdist.py", s.usrdir, os.path.dirname(os.path.dirname(maps)) if maps.lower().endswith(".ipl")
+                    else os.path.dirname(maps), out)
+    s.log("  " + text.strip().splitlines()[-1])
+    for root, _, files in os.walk(out):
+        for f in files:
+            full = os.path.join(root, f)
+            s.put(os.path.relpath(full, out).replace(os.sep, "/"), full)
+    s.put("data/maps/leveldes/seabed.ipl", s.ps2_file("DATA/MAPS/LEVELDES/SEABED.IPL"))
+
+
+def stream(s):
+    """stream.ini: the game's own, with the PS2 post effect values (pe_...) and pe_bRadiosity 1 (PS2 bloom on)."""
+    path = s.ps2_file("STREAM.INI")
+    _need(path, "need_ps2")
+    ps2 = {}
+    for line in open(path, encoding="latin1").read().splitlines():
+        f = line.split()
+        if len(f) >= 2 and f[0].lower().startswith("pe_"):
+            ps2[f[0].lower()] = (f[0], f[1])
+    own = open(s.fetch("stream.ini"), "rb").read().decode("latin1")
+    nl = "\r\n" if "\r\n" in own else "\n"
+    lines, seen = own.split(nl), set()
+    for i, line in enumerate(lines):
+        f = line.split()
+        if f and f[0].lower() in ps2 and len(f) >= 2:
+            lines[i] = line[:line.rindex(f[1])] + ps2[f[0].lower()][1] + line[line.rindex(f[1]) + len(f[1]):]
+            seen.add(f[0].lower())
+    extra = ["%s\t%s" % ps2[k] for k in ps2 if k not in seen]
+    if "pe_bradiosity" not in ps2 and "pe_bradiosity" not in seen:
+        extra.append("pe_bRadiosity\t1")
+    last = max(i for i, l in enumerate(lines) if l.split() and l.split()[0].lower().startswith("pe_"))
+    lines[last + 1:last + 1] = extra
+    s.put("stream.ini", data=nl.join(lines).encode("latin1"))
+
+
+def carfxcache(s):
+    """PS3Cache.dat with the PS2 car shaders (patch_carfxcache.py) and the PS2 fog (patch_fogcache.py)."""
+    stock = s.fetch("PS3Cache.dat") if "ps3cache.dat" in s.game.names else None
+    if stock is None:
+        raise RuntimeError("the game folder has no PS3Cache.dat")
+    own = s.game.names["ps3cache.dat"]
+    with own[0].open(own[1]) as f:                   # always from the archives: never patch a patched copy again
+        open(stock, "wb").write(f.read())
+    car, fog = os.path.join(s.work, "carfx.dat"), os.path.join(s.work, "carfx_fog.dat")
+    s.log("  " + s.script("patch_carfxcache.py", stock, car).strip().splitlines()[-1])
+    s.log("  " + s.script("patch_fogcache.py", car, fog).strip().splitlines()[-1])
+    s.put("PS3Cache.dat", fog)
+
+
+def skin(s, name):
+    _need(name, "need_skin")
+    s.put("skin.txt", data=name.strip().encode("latin1"))
+
+
+def minfo(s):
+    _need(s.tool, "need_gtatool")
+    out = s.run("game", "minfo", s.usrdir, "--always")
+    for line in out.splitlines():
+        s.log("  minfo: " + line)
+
+
+def run(steps, usrdir, ps2, pc, gtatool, scripts, work, log, run_script, skin_name="", grass=None):
+    """Run the asked steps in ORDER. grass = a function(usrdir, log) for the grass step. Returns (key, args) notes."""
+    notes = []
+    shutil.rmtree(work, ignore_errors=True)
+    for key in [k for k in ORDER if k in steps]:
+        sub = os.path.join(work, key)
+        os.makedirs(os.path.join(sub, "in"), exist_ok=True)
+        s = Step(usrdir, ps2, pc, gtatool, scripts, sub, log, run_script)
+        try:
+            log("%s:" % key)
+            if key == "grass":
+                s.close()
+                _need(ps2 and gtatool, "need_ps2")
+                grass(usrdir, log)
+            elif key == "skin":
+                skin(s, skin_name)
+            else:
+                globals()[key](s)
+            notes.append(("step_done", (key,)))
+        except Skip as e:
+            notes.append(("step_" + str(e), (key,)))
+            log("  skipped: " + str(e))
+        finally:
+            s.close()
+    shutil.rmtree(work, ignore_errors=True)
+    return notes

@@ -4,7 +4,7 @@
   "group": "Controls",
   "order": 7,
   "default": false,
-  "status": "untested",
+  "status": "testing",
   "scripts": [
     "patch_controls.py"
   ],

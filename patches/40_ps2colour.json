@@ -4,7 +4,7 @@
   "group": "Colour and light",
   "order": 40,
   "default": true,
-  "status": "tested",
+  "status": "approved",
   "scripts": [
     "patch_ps2colour.py"
   ],
@@ -18,9 +18,7 @@
   "bad": [
     "colorcycle.dat stops having any effect, so mods that edit it do nothing."
   ],
-  "contribute": [
-    "Compare more hours and weathers with a PS2 and report differences."
-  ],
+  "contribute": [],
   "pt": {
     "name": "Filtro de cor do PS2",
     "summary": "O filtro de cor de tela do PS2, lido do timecyc.dat.",
@@ -30,9 +28,7 @@
     "bad": [
       "O colorcycle.dat deixa de ter efeito; mods que o editam não fazem mais nada."
     ],
-    "contribute": [
-      "Comparar mais horários e climas com um PS2 e relatar diferenças."
-    ]
+    "contribute": []
   },
   "tab": "image",
   "required": false,
@@ -45,5 +41,8 @@
       "0x5E7580",
       4
     ]
+  ],
+  "steps": [
+    "timecyc"
   ]
 }

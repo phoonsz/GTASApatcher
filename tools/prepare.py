@@ -293,12 +293,12 @@ def publish():
         shutil.copy2(os.path.join(PATCHES, f), t)
     patch_index(os.path.join(REPO_DIR, "patches"), pats)
     # SA_Patcher 3.1.0 looks for the manifest in the repository's top folder: tell it to get the new program
-    json.dump({"format": 1, "min_app": "3.1.1", "updated": m["updated"], "patches": {}, "files": {}},
+    json.dump({"format": 1, "min_app": "3.2.0", "updated": m["updated"], "patches": {}, "files": {}},
               open(os.path.join(REPO_DIR, "manifest.json"), "w", encoding="utf-8"), indent=1)
     extra = os.path.join(G, "repo_extra")              # README, docs, contribution guide, tools
     shutil.copytree(extra, REPO_DIR, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
     os.makedirs(os.path.join(REPO_DIR, "app"), exist_ok=True)
-    for f in ("app.pyw", "engine.py", "toolcache.py", "art.py", "strings.py", "grassmods.py"):
+    for f in ("app.pyw", "engine.py", "toolcache.py", "art.py", "strings.py", "grassmods.py", "gamesteps.py"):
         shutil.copy2(os.path.join(HERE, f), os.path.join(REPO_DIR, "app", f))
     os.makedirs(os.path.join(REPO_DIR, "tools"), exist_ok=True)          # how the patch files are made
     shutil.copy2(os.path.join(HERE, "prepare.py"), os.path.join(REPO_DIR, "tools", "prepare.py"))

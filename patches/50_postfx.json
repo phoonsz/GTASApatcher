@@ -12,14 +12,14 @@
     "--gpu-copy",
     "--no-heat-stencil",
     "--heat-no-mask",
-    "--thermal-single"
+    "--no-goggles"
   ],
-  "summary": "Night and thermal vision, heat haze, speed effects, CCTV.",
-  "details": "The PS3 never called the PC/PS2 post-effects chain. This calls it again, with a GPU screen copy (the CPU copy aborted on PS3), heat haze without stencil (no white screen), single-load thermal vision.",
+  "summary": "Heat haze, speed effects, CCTV and the PS2 picture effects. Night vision and thermal stay the PS3's own.",
+  "details": "The PS3 never called the PC/PS2 post-effects chain. This calls it again, with a GPU screen copy (the CPU copy aborted on PS3), heat haze without stencil (no white screen).\n1.1.0: the PS3 already draws night vision and thermal itself; this patch no longer draws them a second time (the grain patch still adds the grain).",
   "rank": 15,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "good": [
-    "Restores effects the PS3 version never ran: goggles, heat haze, speed blur, camera screens."
+    "Brings back effects the PS3 version never ran: heat haze, speed blur, camera screens."
   ],
   "bad": [
     "Some extra GPU work while an effect is on screen."
@@ -29,9 +29,9 @@
   ],
   "pt": {
     "name": "Efeitos de tela",
-    "summary": "Visão noturna e térmica, calor no asfalto, efeito de velocidade, câmeras.",
+    "summary": "Calor no asfalto, efeito de velocidade, câmeras e os efeitos de imagem do PS2. Visão noturna e térmica continuam as do próprio PS3.",
     "good": [
-      "Devolve efeitos que a versão de PS3 nunca executava: óculos, ondas de calor, velocidade, telas de câmera."
+      "Devolve efeitos que a versão de PS3 nunca executava: ondas de calor, velocidade, telas de câmera."
     ],
     "bad": [
       "Um pouco mais de trabalho da GPU enquanto um efeito está na tela."

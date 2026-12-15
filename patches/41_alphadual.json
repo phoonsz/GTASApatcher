@@ -4,7 +4,7 @@
   "group": "Colour and light",
   "order": 41,
   "default": true,
-  "status": "tested",
+  "status": "approved",
   "scripts": [
     "patch_alphadual.py"
   ],
@@ -24,9 +24,7 @@
   "bad": [
     "Those objects are drawn twice, which costs GPU time where there is a lot of foliage."
   ],
-  "contribute": [
-    "Draw the second pass only where it is visible."
-  ],
+  "contribute": [],
   "pt": {
     "name": "Transparência do PS2",
     "summary": "Bordas suaves em folhas, cercas e cabelos, como no PS2.",
@@ -36,9 +34,7 @@
     "bad": [
       "Esses objetos são desenhados duas vezes, o que custa GPU onde há muita folhagem."
     ],
-    "contribute": [
-      "Desenhar a segunda passada só onde ela aparece."
-    ]
+    "contribute": []
   },
   "tab": "image",
   "required": false,

@@ -48,5 +48,12 @@
       "0x37C894",
       4
     ]
+  ],
+  "steps": [
+    "timecyc",
+    "drawdist"
+  ],
+  "deps": [
+    "ps2_drawdist.py"
   ]
 }

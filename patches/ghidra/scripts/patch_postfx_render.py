@@ -48,6 +48,12 @@ HEAT_MASK_ARG = 0x5E67E8
 # from 56(r3), red/blue x6 from 76(r3), r3 = 0x5e6c90, at 0x5e7798 / 0x5e77a0) on top of Render's InfraredVision.
 # Both loads read 1.0 (0x5e0d30 = r3 - 24416) instead; the switch-on flash term stays.
 THERMAL_SINGLE = "--thermal-single" in sys.argv
+# --no-goggles (2026-12-15, owner: the PS3 game already does night vision and thermal; with Render's own the effect was
+# drawn twice): MobileRender's grading (the PS3's own night vision / thermal) stays, Render's bl NightVision (0x5e653c)
+# and bl InfraredVision (0x5e65d4) become nop. patch_grain.py still puts the grain there. Not with --thermal-single.
+NO_GOGGLES = "--no-goggles" in sys.argv
+GOGGLE_CALLS = ((0x5E653C, 0x5E44B0), (0x5E65D4, 0x5E4058))       # bl NightVision, bl InfraredVision in Render
+assert not (NO_GOGGLES and THERMAL_SINGLE), "--no-goggles keeps the PS3's own thermal: drop --thermal-single"
 THERMAL_LOADS = ((0x5E7798, 0xC0C30038, 0xC0C3A0A0), (0x5E77A0, 0xC0E3004C, 0xC0E3A0A0))
 d = bytearray(open(src, "rb").read())
 BASE = 0x10000
@@ -78,6 +84,8 @@ assert struct.unpack_from(">f", d, 0x5E6CC8 - BASE)[0] == 0.125 and struct.unpac
 assert struct.unpack_from(">f", d, 0x5E0D30 - BASE)[0] == 1.0 and 0x5E6C90 - 24416 == 0x5E0D30
 for at, old, new in THERMAL_LOADS:
     assert word(at) == old, "thermal grading load moved at %x" % at
+for at, to in GOGGLE_CALLS:
+    assert word(at) == 0x48000001 | ((to - at) & 0x03FFFFFC), "not bl NightVision / InfraredVision at %x" % at
 for at in FAST_CALLS:
     assert word(at) == 0x48000001 | ((RENDER_FAST - at) & 0x03FFFFFC), "not bl RwRasterRenderFast at %x" % at
 assert word(FLUSH_SELECT) == 0x38600000 and word(FLUSH_SELECT + 4) == 0x38800001, "not li r3,0 / li r4,1"
@@ -448,6 +456,9 @@ if GPU:
 if THERMAL_SINGLE:
     for at, old, new in THERMAL_LOADS:
         struct.pack_into(">I", d, at - BASE, new)
+if NO_GOGGLES:
+    for at, _ in GOGGLE_CALLS:
+        struct.pack_into(">I", d, at - BASE, 0x60000000)            # nop
 if HEAT_NO_MASK:
     struct.pack_into(">I", d, HEAT_MASK_ARG - BASE, 0x38800000)
 if NO_HEAT_STENCIL:

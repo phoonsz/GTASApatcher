@@ -4,7 +4,7 @@
   "group": "Player",
   "order": 10,
   "default": true,
-  "status": "tested",
+  "status": "approved",
   "scripts": [
     "patch_skin.py",
     "patch_cutscene.py",
@@ -32,9 +32,7 @@
   "bad": [
     "While a skin is set, CJ's clothes and body changes are not shown."
   ],
-  "contribute": [
-    "Test more models; choose the skin from an in-game menu."
-  ],
+  "contribute": [],
   "pt": {
     "name": "Skin do jogador",
     "summary": "Jogue com qualquer modelo indicado em mods/skin.txt, inclusive nas cenas.",
@@ -44,9 +42,7 @@
     "bad": [
       "Com uma skin escolhida, as roupas e mudanças de corpo do CJ não aparecem."
     ],
-    "contribute": [
-      "Testar mais modelos; escolher a skin por um menu no jogo."
-    ]
+    "contribute": []
   },
   "tab": "gameplay",
   "required": false,
@@ -91,5 +87,8 @@
       "0x46A960",
       4
     ]
+  ],
+  "steps": [
+    "skin"
   ]
 }

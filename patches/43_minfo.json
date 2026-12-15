@@ -1,0 +1,49 @@
+{
+  "id": "minfo",
+  "name": "Model list for the mods folder (MINFO)",
+  "group": "Base",
+  "order": 43,
+  "default": true,
+  "status": "untested",
+  "scripts": [],
+  "needs": [
+    "modsmem"
+  ],
+  "summary": "Keeps models/MINFO.BIN right for the files in USRDIR/mods, so the game keeps loading fast and does not crash.",
+  "details": "MINFO.BIN tells the game the model number of every model in gta3.img, gta_int.img and cutscene.img, so it does not look each name up while loading. When a mod adds or moves a model in those archives, the game's own list no longer fits and the game crashes.\nAfter each build, GTASAtool (game minfo) reads the game's .obb archives and the mods folder and writes mods/models/MINFO.BIN, only when the game's own list no longer fits. It changes nothing in the EBOOT.",
+  "data": [
+    "USRDIR/mods/models/MINFO.BIN (only when needed)"
+  ],
+  "rank": 2,
+  "required": true,
+  "indispensable": true,
+  "version": "1.0.0",
+  "tab": "base",
+  "good": [
+    "Mods that add models to gta3.img, gta_int.img or cutscene.img load, and load fast.",
+    "Made for your own files every time you build: nothing to do by hand."
+  ],
+  "bad": [
+    "Needs GTASAtool (chosen in Game folders) and the game folder."
+  ],
+  "contribute": [
+    "Test in the game with a mod that adds a model."
+  ],
+  "pt": {
+    "name": "Lista de modelos da pasta mods (MINFO)",
+    "summary": "Mantém o models/MINFO.BIN certo para os arquivos em USRDIR/mods, para o jogo continuar carregando rápido e não travar.",
+    "good": [
+      "Mods que adicionam modelos ao gta3.img, gta_int.img ou cutscene.img carregam, e rápido.",
+      "Feito para os seus arquivos a cada montagem: nada para fazer à mão."
+    ],
+    "bad": [
+      "Precisa do GTASAtool (escolhido em Pastas do jogo) e da pasta do jogo."
+    ],
+    "contribute": [
+      "Testar no jogo com um mod que adicione um modelo."
+    ]
+  },
+  "steps": [
+    "minfo"
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "id": "prelit",
+  "name": "PS2 light on buildings",
+  "group": "Image",
+  "order": 45,
+  "default": true,
+  "status": "testing",
+  "scripts": [],
+  "needs": [
+    "modsmem"
+  ],
+  "summary": "Buildings get their original vertex light back (the PS3 models are 18 steps brighter), taken from your PC game.",
+  "details": "Buildings get their original vertex light back (the PS3 models are 18 steps brighter), taken from your PC game.",
+  "data": [
+    "USRDIR/mods/texdb/gta3.img, gta_int.img (made from your PS3 and PC games)"
+  ],
+  "rank": 2,
+  "required": false,
+  "indispensable": false,
+  "version": "1.0.0",
+  "tab": "image",
+  "good": [
+    "The world is not washed out any more, like the PS2."
+  ],
+  "bad": [
+    "Needs your PC game folder in Settings."
+  ],
+  "contribute": [
+    "Test on a console."
+  ],
+  "pt": {
+    "name": "Luz dos prédios do PS2",
+    "summary": "Os prédios voltam à luz de vértice original (os modelos do PS3 são 18 tons mais claros), tirada do seu jogo de PC.",
+    "good": [
+      "O mundo não fica mais lavado, como no PS2."
+    ],
+    "bad": [
+      "Precisa da pasta do jogo de PC nas Configurações."
+    ],
+    "contribute": [
+      "Testar num console."
+    ],
+    "details": "Os prédios voltam à luz de vértice original (os modelos do PS3 são 18 tons mais claros), tirada do seu jogo de PC."
+  },
+  "steps": [
+    "prelit"
+  ],
+  "release": true,
+  "deps": [
+    "prelit_restore.py"
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "id": "ps2data",
+  "name": "PS2 game data",
+  "group": "Base",
+  "order": 44,
+  "default": true,
+  "status": "testing",
+  "scripts": [],
+  "needs": [
+    "modsmem"
+  ],
+  "summary": "The PS2 handling, objects, population, weapons, ped behaviour and particle effects, taken from your PS2 game.",
+  "details": "The PS2 handling, objects, population, weapons, ped behaviour and particle effects, taken from your PS2 game.",
+  "data": [
+    "USRDIR/mods/data/*.dat, handling.cfg, models/effects.fxp (from your PS2 game)"
+  ],
+  "rank": 2,
+  "required": false,
+  "indispensable": false,
+  "version": "1.0.0",
+  "tab": "gameplay",
+  "good": [
+    "Cars drive, peds act and effects look as on the PS2."
+  ],
+  "bad": [
+    "Needs your PS2 game folder in Settings."
+  ],
+  "contribute": [
+    "Test on a console."
+  ],
+  "pt": {
+    "name": "Dados de jogo do PS2",
+    "summary": "Dirigibilidade, objetos, população, armas, comportamento dos pedestres e efeitos de partícula do PS2, tirados do seu jogo de PS2.",
+    "good": [
+      "Carros, pedestres e efeitos ficam como no PS2."
+    ],
+    "bad": [
+      "Precisa da pasta do jogo de PS2 nas Configurações."
+    ],
+    "contribute": [
+      "Testar num console."
+    ],
+    "details": "Dirigibilidade, objetos, população, armas, comportamento dos pedestres e efeitos de partícula do PS2, tirados do seu jogo de PS2."
+  },
+  "steps": [
+    "ps2data"
+  ],
+  "release": true
+}

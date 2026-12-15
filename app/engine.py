@@ -152,6 +152,8 @@ class Patch:
         self.recommends = m.get("recommends") or []
         self.indispensable = m.get("indispensable", False)
         self.tab = m.get("tab", "gameplay")
+        self.steps = list(m.get("steps") or ([m["step"]] if m.get("step") else []))   # game folder steps (gamesteps.py)
+        self.step = self.steps[0] if self.steps else ""
         self.good = m.get("good") or []
         self.bad = m.get("bad") or []
         self.contribute = m.get("contribute") or []
@@ -691,6 +693,66 @@ def replace_eboot(usrdir, binary, log=print):
     log("  installed %s" % target)
 
 
+def make_minfo(usrdir, gtatool, log=print):
+    """mods/models/MINFO.BIN for the game's archives plus its mods folder (GTASAtool game minfo). Returns a note."""
+    import subprocess
+    r = subprocess.run([gtatool, "game", "minfo", usrdir], capture_output=True, text=True, errors="replace",
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    for line in (r.stdout + r.stderr).strip().splitlines():
+        log("  minfo: " + line)
+    if r.returncode not in (0, 1):
+        raise RuntimeError("GTASAtool game minfo failed (code %d):\n%s" % (r.returncode, (r.stdout + r.stderr)[-1500:]))
+    if r.returncode == 1:
+        return ("minfo_case", ())
+    return ("minfo_same", ()) if "no mods/models/MINFO.BIN needed" in r.stdout else ("minfo_done", ())
+
+
+class _NoTools:
+    def install(self):
+        pass
+
+    def uninstall(self):
+        pass
+
+
+def make_carfx_cache(usrdir, log=print):
+    """mods/PS3Cache.dat with the PS2 car shaders (patch_carfxcache.py), made from the game's own PS3Cache.dat in its
+    .obb archives. An existing mods copy that is not ours is kept as .bak once. Returns a note."""
+    import zipfile
+    stock = None
+    for n in sorted(os.listdir(usrdir)):
+        if n.lower().endswith((".obb", ".zip")):
+            with zipfile.ZipFile(os.path.join(usrdir, n)) as z:
+                hit = [i for i in z.namelist() if i.lower() == "ps3cache.dat"]
+                if hit:
+                    stock = z.read(hit[0])
+                    break
+    if stock is None:
+        loose = os.path.join(usrdir, "PS3Cache.dat")
+        if not os.path.isfile(loose):
+            raise RuntimeError("the game folder has no PS3Cache.dat (in its .obb archives)")
+        stock = open(loose, "rb").read()
+    run = os.path.join(WORK, "carfx_%d" % os.getpid())
+    os.makedirs(run, exist_ok=True)
+    inp, out = os.path.join(run, "stock.dat"), os.path.join(run, "carfx.dat")
+    open(inp, "wb").write(stock)
+    text = run_script("patch_carfxcache.py", inp, out, [], {}, _NoTools())
+    log("  carfx: " + (text.strip().splitlines() or [""])[-1])
+    target = os.path.join(usrdir, "mods", "PS3Cache.dat")
+    new = open(out, "rb").read()
+    if os.path.exists(target):
+        old = open(target, "rb").read()
+        if old == new:
+            return ("carfx_done", ())
+        if not os.path.exists(target + ".bak"):
+            shutil.copy2(target, target + ".bak")
+            log("  carfx: the previous mods/PS3Cache.dat is kept as PS3Cache.dat.bak")
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    open(target, "wb").write(new)
+    shutil.rmtree(run, ignore_errors=True)
+    return ("carfx_done", ())
+
+
 def save(name, elf, binary, pats, on, install=None, log=print):
     """EBOOTs\\NAME\\EBOOT.BIN + patches.txt; with install, also put into that game folder."""
     name = free_name(name)
@@ -726,8 +788,8 @@ def save(name, elf, binary, pats, on, install=None, log=print):
 
 
 # ---------- patches from GitHub ----------
-APP_VERSION = "3.1.2"
-MIN_APP = "3.1.1"              # oldest program that understands the published patches
+APP_VERSION = "3.2.0"
+MIN_APP = "3.2.0"              # oldest program that understands the published patches
 REPO = "phoonsz/sa_patches"
 RAW = "https://raw.githubusercontent.com/%s/main/patches/" % REPO
 MANIFEST = os.path.join(PATCHDIR, "manifest.json")

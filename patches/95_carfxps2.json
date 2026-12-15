@@ -1,0 +1,71 @@
+{
+  "default": false,
+  "status": "tested",
+  "args": [],
+  "conflicts": [],
+  "deps": [
+    "carfx/carfx.c",
+    "carfx/env1frame.h",
+    "patch_carfxcache.py",
+    "patch_fogcache.py",
+    "rsxfp.py"
+  ],
+  "version": "1.0.0",
+  "id": "carfxps2",
+  "name": "PS2 car shine (reflection, glint and glass)",
+  "group": "Cars",
+  "order": 95,
+  "rank": 19,
+  "scripts": [
+    "patch_carfxps2.py"
+  ],
+  "needs": [
+    "carrefl",
+    "carlight",
+    "carspeconly",
+    "grain",
+    "radiosity"
+  ],
+  "summary": "The full PS2 car look: reflection, the 'x' reflection, sun glint and glass with the PS2 formulas.",
+  "details": "C code (carfx.c) computes the PS2 env matrix, Env1/Env2 offsets, colours and spec per material and sends them to the shaders (needs mods/PS3Cache.dat v5 and PS2 vehicles imported with --uv2-in-weights). Glass: two passes like the PS2.",
+  "data": [
+    "USRDIR/mods/PS3Cache.dat (made from your game)"
+  ],
+  "release": true,
+  "good": [
+    "The cars look like the PS2: approved in RPCS3 as \"perfect\" with the other car patches.",
+    "Turns on the other three car patches with it.",
+    "The program writes mods/PS3Cache.dat (the game's shaders) from your own game when you build."
+  ],
+  "bad": [
+    "The approved look also had the PS2 vehicle models in mods/texdb, which this program does not make yet: with the PS3 models, the 'x' reflection can look different.",
+    "Replaces mods/PS3Cache.dat: another mod that changes the shaders cannot be used with it."
+  ],
+  "contribute": [
+    "Make the PS2 vehicle models from your own PS2 game in the program.",
+    "Test on a console."
+  ],
+  "pt": {
+    "name": "Brilho dos carros do PS2 (reflexo, sol e vidro)",
+    "summary": "O visual completo dos carros do PS2: reflexo, reflexo em 'x', brilho do sol e vidro com as fórmulas do PS2.",
+    "good": [
+      "Os carros ficam como no PS2: aprovado no RPCS3 como \"perfeito\" com os outros patches de carro.",
+      "Liga junto os outros três patches de carro.",
+      "O programa grava mods/PS3Cache.dat (os shaders do jogo) a partir do seu próprio jogo ao montar."
+    ],
+    "bad": [
+      "O visual aprovado também tinha os modelos de veículos do PS2 em mods/texdb, que este programa ainda não faz: com os modelos do PS3, o reflexo em 'x' pode ficar diferente.",
+      "Substitui o mods/PS3Cache.dat: outro mod que mude os shaders não pode ser usado junto."
+    ],
+    "contribute": [
+      "Fazer os modelos de veículos do PS2 a partir do seu jogo de PS2 no programa.",
+      "Testar num console."
+    ]
+  },
+  "tab": "image",
+  "required": false,
+  "steps": [
+    "ps2cars",
+    "carfxcache"
+  ]
+}
