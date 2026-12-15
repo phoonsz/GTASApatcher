@@ -14,6 +14,8 @@ patches; the program applies them to **your own** copy of the game's executable 
 | Folder | What |
 |---|---|
 | `app/` | the program (Python, tkinter) |
+| `build_exe.py` | builds `SA_Patcher.exe` from `app/` (the ready exe is on the [Releases](https://github.com/phoonsz/sa_patches/releases) page) |
+| `maintainer/` | how the patch files are made (records, manifest) |
 | `*.json`, `ghidra/`, `frozen/`, `toolcache/`, `slots.json`, `manifest.json` | the patches the program downloads |
 | `docs/` | the tutorial |
 | `docs/ADDRESSES.md`, `docs/research/` | PS3 and PS2 addresses, function names and research notes, free to use in decompilation projects |

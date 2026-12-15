@@ -1,0 +1,300 @@
+"""Development machine only: makes the SA_Patcher folder ready to ship (needs Python, LLVM and rustc here, not there).
+
+  python prepare.py sync      copy the patch JSONs (G\\patcher\\patches), the scripts they use (G\\ghidra\\scripts) and
+                              their data into SA_Patcher\\patches
+  python prepare.py slots     measure each script's code and write patches\\slots.json (fixed code address per script)
+  python prepare.py record    run many patch combinations with the real compilers and store their output in
+                              patches\\toolcache; then the same combinations again in replay mode, which must not miss
+  python prepare.py exe       build SA_Patcher.exe with PyInstaller (no signing tool, no game files)
+  python prepare.py publish   manifest.json + copy of the shippable files in gtasas\\sa_patches_repo (git push from there)
+  python prepare.py all       sync, slots, record, publish, exe
+
+Combinations recorded: everything (both sides of each conflict), the defaults, each patch alone, and all minus one.
+A selection outside these still works when its compiler calls have the same inputs (the usual case, since every
+script has its own fixed address); if not, the build stops with "compiler output not prepared"."""
+import glob, itertools, json, os, re, shutil, subprocess, sys, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+G = os.path.dirname(HERE)
+APP = os.path.join(G, "SA_Patcher")
+PATCHES = os.path.join(APP, "patches")
+os.environ["SA_PATCHER_HOME"] = APP
+sys.path.insert(0, HERE)
+
+
+def sync():
+    src_json = os.path.join(G, "patcher", "patches")
+    for f in glob.glob(os.path.join(PATCHES, "*.json")):
+        if os.path.basename(f) != "slots.json":
+            os.remove(f)
+    scripts, deps = set(), set()
+    for f in glob.glob(os.path.join(src_json, "*.json")):
+        m = json.load(open(f, encoding="utf-8"))
+        if not m.get("release", True):               # not confirmed by the owner: stays on the development machine
+            continue
+        shutil.copy2(f, PATCHES)
+        scripts.update(m.get("scripts", []))
+        deps.update(m.get("deps", []))
+    sdir = os.path.join(G, "ghidra", "scripts")
+    dst = os.path.join(PATCHES, "ghidra", "scripts")
+    shutil.rmtree(dst, ignore_errors=True)
+    os.makedirs(dst)
+    todo = set(scripts) | {"cavelib.py"}
+    done = set()
+    while todo:                                      # scripts and the local modules they import
+        s = todo.pop()
+        done.add(s)
+        text = open(os.path.join(sdir, s), encoding="utf-8").read()
+        for line in re.findall(r"^\s*(?:import|from)\s+([\w, ]+)", text, re.M):
+            for n in line.replace(" ", "").split(","):
+                if n and os.path.exists(os.path.join(sdir, n + ".py")) and n + ".py" not in done:
+                    todo.add(n + ".py")
+    extra = {"grass_ids_ps2.json", "gamedata.py"}    # read by the scripts / the engine without being listed
+    for f in sorted(done | extra):
+        shutil.copy2(os.path.join(sdir, f), dst)
+    for d in deps:
+        s = os.path.normpath(os.path.join(sdir, d))
+        t = os.path.normpath(os.path.join(dst, d))
+        os.makedirs(os.path.dirname(t), exist_ok=True)
+        shutil.copy2(s, t)
+    for s, t in (("ps2/DATA/PLANTS.DAT", "ps2/DATA/PLANTS.DAT"),
+                 ("work/grass/stock/data/surfinfo.dat", "work/grass/stock/data/surfinfo.dat")):
+        os.makedirs(os.path.dirname(os.path.join(PATCHES, t)), exist_ok=True)
+        shutil.copy2(os.path.join(G, s), os.path.join(PATCHES, t))
+    print("synced %d scripts, %d data files" % (len(done | extra), len(deps) + 2))
+
+
+def _engine():
+    import importlib, engine
+    return importlib.reload(engine)
+
+
+def combos(pats, engine):
+    ids = sorted(p.id for p in pats)
+    by = {p.id: p for p in pats}
+    out = []
+    def add(on):
+        on = engine.closure(pats, on)
+        if engine.check(pats, on):            # drop one side of each conflict
+            for p in pats:
+                if p.id in on:
+                    for c in p.conflicts:
+                        if c in on and c > p.id:
+                            on.discard(c)
+            on = engine.closure(pats, on)
+        if not engine.check(pats, on) and on not in out:
+            out.append(on)
+    full = set(ids)
+    add(full)
+    for p in pats:                                     # both sides of each conflict
+        add((full - set(p.conflicts)) | {p.id})
+    add({p.id for p in pats if p.default})
+    for i in ids:
+        add({i})
+        add({p.id for p in pats if p.default} - {i})
+        add(full - {i} - set(by[i].conflicts))
+    return out
+
+
+def slots():
+    os.environ["SA_NOSLOTS"] = "1"
+    os.environ["SA_RECORD"] = "1"
+    engine = _engine()
+    pats, errs = engine.scan()
+    assert not errs, errs
+    m = {}
+    by = {p.id: p for p in pats}
+    first = set()                                      # greedy set without conflicts, then each left-out patch alone
+    for p in sorted(pats, key=lambda p: p.id):
+        if not any(c in first for c in p.conflicts) and not any(p.id in by[q].conflicts for q in first):
+            first.add(p.id)
+    sets = [engine.closure(pats, first)] + [engine.closure(pats, {p.id}) for p in pats if p.id not in first]
+    for on in sets:
+        engine.build(pats, on, measure=m, use_cache=False, log=lambda s: None)
+    table, at = {}, 0xC30000
+    for p in pats:                                     # application order
+        for s in p.scripts:
+            if s in table:
+                continue
+            size = (int(m.get(s, 0) * 1.25) + 0x400 + 0xFF) & ~0xFF
+            table[s] = [at, size]
+            at += size
+    json.dump(table, open(os.path.join(PATCHES, "slots.json"), "w"), indent=1)
+    del os.environ["SA_NOSLOTS"], os.environ["SA_RECORD"]
+    print("slots: %d scripts, %d bytes (0xC30000..%#x)" % (len(table), at - 0xC30000, at))
+
+
+def scrub():
+    """Blank every byte of game data in the recorded patches; keep only where it goes (engine.fill_gamedata)."""
+    import hashlib
+    sys.path.insert(0, os.path.join(PATCHES, "ghidra", "scripts"))
+    for m in ("gamedata", "grassvar_ps2"):
+        sys.modules.pop(m, None)
+    import gamedata
+    blocks = sorted(gamedata.blocks(os.path.join(G, "ps2")).items(), key=lambda kv: -len(kv[1]))
+    sys.path.pop(0)
+    fdir = os.path.join(PATCHES, "frozen")
+    for f in os.listdir(fdir):
+        rec = json.load(open(os.path.join(fdir, f), encoding="utf-8"))
+        areas = [("new", bytearray.fromhex(rec["new"][1]))] + [("text%d" % n, bytearray.fromhex(h)) for n, (o, h) in enumerate(rec["text"])]
+        fill = []
+        for area, data in areas:
+            found, taken = [], []
+            for name, b in blocks:
+                i = data.find(b)
+                while i >= 0:
+                    if not any(i < e and i + len(b) > s for s, e in taken):
+                        taken.append((i, i + len(b)))
+                        found.append((i, name, b))
+                    i = data.find(b, i + 1)
+            for i, name, b in sorted(found):
+                data[i:i + len(b)] = bytes(len(b))
+                fill.append([area, i, name, hashlib.sha1(b).hexdigest()])
+        rec["new"][1] = areas[0][1].hex()
+        for n in range(len(rec["text"])):
+            rec["text"][n][1] = areas[n + 1][1].hex()
+        rec["fill"] = fill
+        json.dump(rec, open(os.path.join(fdir, f), "w", encoding="utf-8"))
+        print("%s: %d regions of game data blanked (%d bytes)" % (f, len(fill), sum(len(dict(blocks)[x[2]]) for x in fill)))
+
+
+def record():
+    """Record with the real tools, then replay every combination without them and without the PS2 data files:
+    each replayed ELF must equal the recorded one. Compiler records nobody replayed are dropped."""
+    import hashlib, toolcache
+    shutil.rmtree(os.path.join(PATCHES, "frozen"), ignore_errors=True)
+    want = {}
+    for mode in ("1", "0"):
+        os.environ["SA_RECORD"] = mode
+        engine = _engine()
+        engine.clear_cache()
+        pats, errs = engine.scan()
+        assert not errs, errs
+        cs = combos(pats, engine)
+        hidden = []
+        if mode == "0":
+            scrub()
+            os.environ["SA_GAMEFILES"] = os.path.join(G, "ps2")
+            engine = _engine()
+        if mode == "0":                              # the shipped folder has no game data
+            for d in ("ps2", "work"):
+                if os.path.isdir(os.path.join(PATCHES, d)):
+                    os.rename(os.path.join(PATCHES, d), os.path.join(PATCHES, "_hidden_" + d))
+                    hidden.append(d)
+            toolcache.USED.clear()
+        try:
+            for k, on in enumerate(cs):
+                key = ",".join(sorted(on))
+                print("%s %2d/%d %s" % ("record" if mode == "1" else "replay", k + 1, len(cs), key))
+                h = hashlib.sha1(engine.build(pats, on, log=lambda s: None, use_cache=False)).hexdigest()
+                if mode == "1":
+                    want[key] = h
+                elif want[key] != h:
+                    raise SystemExit("replay differs from the recorded build: " + key)
+        finally:
+            for d in hidden:
+                os.rename(os.path.join(PATCHES, "_hidden_" + d), os.path.join(PATCHES, d))
+    tc = os.path.join(PATCHES, "toolcache")
+    dropped = 0
+    for sub in os.listdir(tc):
+        for f in os.listdir(os.path.join(tc, sub)):
+            if f[:-5] not in toolcache.USED:
+                os.remove(os.path.join(tc, sub, f))
+                dropped += 1
+        if not os.listdir(os.path.join(tc, sub)):
+            os.rmdir(os.path.join(tc, sub))
+    engine.clear_cache()
+    print("%d combinations replay identically without compilers or game data; %d unused compiler records dropped"
+          % (len(want), dropped))
+
+
+REPO_DIR = os.path.join(G, "sa_patches_repo")
+
+
+def addresses():
+    """Which places of the original EBOOT each patch changes (for the detailed view): build with and without it."""
+    import struct
+    os.environ["SA_GAMEFILES"] = os.path.join(G, "ps2")
+    engine = _engine()
+    pats, errs = engine.scan()
+    assert not errs, errs
+    quiet = lambda s: None
+    base = engine.source_elf(quiet)
+    ph, n = struct.unpack_from(">Q", base, 32)[0], struct.unpack_from(">H", base, 56)[0]
+    segs = [struct.unpack_from(">IIQQQQQQ", base, ph + 56 * i) for i in range(n)]
+    segs = [(s[2], s[2] + s[5], s[3]) for s in segs if s[0] == 1 and s[5]]     # file range -> address
+    by = {p.id: p for p in pats}
+
+    def usable(on):
+        for p in pats:
+            if p.id in on:
+                for c in p.conflicts:
+                    on.discard(c) if c > p.id else None
+        return on
+    for p in pats:
+        with_p = engine.closure(pats, {p.id})
+        without = {i for i in with_p if i != p.id}
+        a = engine.build(pats, without, log=quiet) if without else base
+        b = engine.build(pats, with_p, log=quiet)
+        marks = []
+        for lo, hi, va in segs:
+            i = max(lo, 0x1000)                     # not the ELF headers
+            while i < hi:
+                if a[i:i + 4] != b[i:i + 4]:
+                    at = va + (i - lo) & ~3
+                    if marks and at <= marks[-1][1] + 16:
+                        marks[-1][1] = at + 4
+                    else:
+                        marks.append([at, at + 4])
+                    i = (i & ~3) + 4
+                else:
+                    i = i + 4096 if a[i:i + 4096] == b[i:i + 4096] and not i & 4095 else i + 4
+        found = [["0x%X" % s, e - s] for s, e in marks]
+        for folder in (PATCHES, os.path.join(G, "patcher", "patches")):
+            f = os.path.join(folder, os.path.basename(p.path))
+            m = json.load(open(f, encoding="utf-8"))
+            m["addresses"] = found
+            json.dump(m, open(f, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+        print("%-16s %3d places  %s" % (p.id, len(found), " ".join(x[0] for x in found[:6])))
+
+
+def publish():
+    """Write manifest.json and copy the shippable patch files into the git folder REPO_DIR (then commit + push there).
+    Not shipped: PS2 / PS3 game files (ps2\\, work\\: the grass patches are frozen), caches, logs."""
+    engine = _engine()
+    pats, errs = engine.scan()
+    assert not errs, errs
+    m = engine.make_manifest(pats)
+    os.makedirs(REPO_DIR, exist_ok=True)
+    for name in os.listdir(REPO_DIR):                  # mirror: drop what is no longer shipped (keep .git, README)
+        if name in (".git", ".gitattributes"):
+            continue
+        path = os.path.join(REPO_DIR, name)
+        shutil.rmtree(path) if os.path.isdir(path) else os.remove(path)
+    for f in list(m["files"]) + ["manifest.json"]:
+        t = os.path.join(REPO_DIR, f)
+        os.makedirs(os.path.dirname(t), exist_ok=True)
+        shutil.copy2(os.path.join(PATCHES, f), t)
+    extra = os.path.join(G, "repo_extra")              # README, docs, contribution guide, checker, grass tools
+    shutil.copytree(extra, REPO_DIR, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
+    os.makedirs(os.path.join(REPO_DIR, "app"), exist_ok=True)
+    for f in ("app.pyw", "engine.py", "toolcache.py", "art.py", "strings.py", "grassmods.py"):
+        shutil.copy2(os.path.join(HERE, f), os.path.join(REPO_DIR, "app", f))
+    os.makedirs(os.path.join(REPO_DIR, "maintainer"), exist_ok=True)     # how the patch files are made
+    shutil.copy2(os.path.join(HERE, "prepare.py"), os.path.join(REPO_DIR, "maintainer", "prepare.py"))
+    subprocess.run([sys.executable, os.path.join(REPO_DIR, "check_repo.py")], check=True)
+    print("publish folder ready: %d patch files, %d patches" % (len(m["files"]) + 1, len(m["patches"])))
+
+
+def exe():
+    """SA_Patcher.exe, with the same public script anyone can run (repo_extra/build_exe.py)."""
+    sys.path.insert(0, os.path.join(G, "repo_extra"))
+    import build_exe
+    sys.path.pop(0)
+    print("built", build_exe.build(HERE, APP, os.path.join(HERE, "_build")))
+
+
+if __name__ == "__main__":
+    what = sys.argv[1] if len(sys.argv) > 1 else "all"
+    for step in (["sync", "slots", "record", "addresses", "publish", "exe"] if what == "all" else [what]):
+        globals()[step]()
