@@ -40,7 +40,7 @@ Abra **Pastas e ferramentas** e escolha o que você tem. Tudo fica no seu comput
 | Resigner | o seu `scetool.exe`; sem ele sai um `EBOOT.ELF` sem assinatura |
 | gtatool | o seu `gtatool.exe`, para os arquivos da grama |
 
-O `gtatool` e o resigner são programas separados que **não** fazem parte deste repositório.
+O `gtatool` ([GtaTools](https://github.com/phoonsz/GtaTools), gratuito) e o resigner são programas separados que **não** fazem parte deste repositório.
 
 ## 5. Passo a passo
 

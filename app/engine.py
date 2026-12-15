@@ -726,9 +726,9 @@ def save(name, elf, binary, pats, on, install=None, log=print):
 
 
 # ---------- patches from GitHub ----------
-APP_VERSION = "3.1.0"
+APP_VERSION = "3.1.1"
 REPO = "phoonsz/sa_patches"
-RAW = "https://raw.githubusercontent.com/%s/main/" % REPO
+RAW = "https://raw.githubusercontent.com/%s/main/patches/" % REPO
 MANIFEST = os.path.join(PATCHDIR, "manifest.json")
 PUBLISH_SKIP = ("_cache", "_work", "_errors.log", "ps2", "work", "_hidden_ps2", "_hidden_work", ".git", "manifest.json", "app", "docs", "tools", "__pycache__", "_download")
 

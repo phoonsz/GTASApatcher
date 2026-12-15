@@ -39,7 +39,7 @@ Open **Folders & tools** and choose what you have. Everything stays on your comp
 | Resigner | your `scetool.exe`; without it the result is an unsigned `EBOOT.ELF` |
 | gtatool | your `gtatool.exe`, for the grass files |
 
-`gtatool` and the resigner are separate programs that are **not** part of this repository.
+`gtatool` ([GtaTools](https://github.com/phoonsz/GtaTools), free) and the resigner are separate programs that are **not** part of this repository.
 
 ## 5. Step by step
 

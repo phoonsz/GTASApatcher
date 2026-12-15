@@ -447,11 +447,11 @@ class App:
                 self.line(box, "➤  " + c, TEXT)
         head("h_code")
         for s in p.scripts:
-            self.link(box, "ghidra/scripts/" + s, "%s/blob/main/ghidra/scripts/%s" % (REPO_URL, s))
+            self.link(box, "ghidra/scripts/" + s, "%s/blob/main/patches/ghidra/scripts/%s" % (REPO_URL, s))
         for d in p.deps:
             path = os.path.normpath("ghidra/scripts/" + d).replace("\\", "/")
             if path.endswith((".rs", ".c", ".s", ".ld")):
-                self.link(box, path, "%s/blob/main/%s" % (REPO_URL, path))
+                self.link(box, path, "%s/blob/main/patches/%s" % (REPO_URL, path))
         self.link(box, self.t("contribute_link"), REPO_URL + "/blob/main/CONTRIBUTING.md")
         head("h_addresses")
         if p.addresses:

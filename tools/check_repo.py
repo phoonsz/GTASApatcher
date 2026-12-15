@@ -1,7 +1,7 @@
-"""Fails if the repository holds something that must not be distributed. Run before every commit: python check_repo.py"""
+"""Fails if the repository holds something that must not be distributed. Run before every commit: python tools/check_repo.py"""
 import hashlib, os, sys
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))     # the repository
 BAD_EXT = (".elf", ".bin", ".self", ".sprx", ".pkg", ".rap", ".edat", ".iso", ".obb", ".img", ".dff", ".txd", ".col",
            ".dat", ".tmb", ".toc", ".ide", ".ipl", ".scm", ".exe", ".dll", ".jpg", ".jpeg", ".png", ".bik", ".pam", ".zip")
 BAD_DIRS = ("resigner", "gamefiles", "eboots", "scetool", "mods")

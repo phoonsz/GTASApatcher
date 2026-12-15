@@ -14,12 +14,11 @@ escolhe os patches; o programa os aplica na **sua própria** cópia do executáv
 | Pasta | O quê |
 |---|---|
 | `app/` | o programa (Python, tkinter) |
-| `build_exe.py` | compila o `SA_Patcher.exe` a partir de `app/` (o exe pronto está em [Releases](https://github.com/phoonsz/sa_patches/releases)) |
-| `maintainer/` | como os arquivos dos patches são feitos (gravações, manifest) |
-| `*.json`, `ghidra/`, `frozen/`, `toolcache/`, `slots.json`, `manifest.json` | os patches que o programa baixa |
+| [`patches/`](patches/README.md) | os patches que o programa baixa, com a lista deles |
+| `tools/` | `build_exe.py` compila o `SA_Patcher.exe` (o pronto está em [Releases](https://github.com/phoonsz/sa_patches/releases)), `check_repo.py`, `prepare.py` (como os arquivos dos patches são feitos) |
 | `docs/` | o tutorial |
 | `docs/ADDRESSES.md`, `docs/research/` | endereços do PS3 e do PS2, nomes de funções e notas de pesquisa, livres para projetos de decompilação |
-| `AGENTS.md` | guia para agentes e colaboradores (em inglês): regras, como é a montagem, situação |
+| `AGENTS.md` | guia para agentes e colaboradores: regras, como um patch é montado, situação |
 
 ## O que **não** está aqui, de propósito
 

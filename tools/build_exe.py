@@ -1,13 +1,13 @@
 """Builds SA_Patcher.exe from the program's sources (Windows).
 
     pip install pyinstaller pillow
-    python build_exe.py                      -> dist/SA_Patcher.exe
+    python tools/build_exe.py                -> dist/SA_Patcher.exe (in the repository's folder)
 
 Only the program is packed. No signing tool (scetool), no keys, no game files and no gtatool go into the exe: the
 program looks for the user's own at run time."""
 import argparse, os, subprocess, sys, time
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # the repository
 
 
 def build(src, out, work):

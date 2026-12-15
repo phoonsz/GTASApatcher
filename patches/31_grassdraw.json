@@ -58,7 +58,7 @@
   ],
   "contribute": [
     "The far-grass ordering problem above is the missing 1%. The author will not work on it; contributions are welcome.",
-    "Drawing code: ghidra/grassdraw/grass_ps2.rs; SPU code: ghidra/grassdraw/spu/grass_spu.c."
+    "Drawing code: patches/ghidra/grassdraw/grass_ps2.rs; SPU code: patches/ghidra/grassdraw/spu/grass_spu.c."
   ],
   "pt": {
     "name": "Grama do PS2",
@@ -74,7 +74,7 @@
     ],
     "contribute": [
       "A ordem da grama distante descrita acima é o 1% que falta. O autor não vai trabalhar nisso; contribuições são bem-vindas.",
-      "Código de desenho: ghidra/grassdraw/grass_ps2.rs; código do SPU: ghidra/grassdraw/spu/grass_spu.c."
+      "Código de desenho: patches/ghidra/grassdraw/grass_ps2.rs; código do SPU: patches/ghidra/grassdraw/spu/grass_spu.c."
     ]
   },
   "tab": "world",

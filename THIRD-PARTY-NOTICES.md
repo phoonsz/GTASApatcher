@@ -1,6 +1,6 @@
 # Third-party software inside SA_Patcher.exe
 
-The release `SA_Patcher.exe` is built with `build_exe.py` and packs these, each under its own licence:
+The release `SA_Patcher.exe` is built with `tools/build_exe.py` and packs these, each under its own licence:
 
 | Software | Licence |
 |---|---|
