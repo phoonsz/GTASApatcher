@@ -82,8 +82,7 @@ a Cell SPU GCC to be made again.
   "99 % done"), the mods folder loader, the custom skin, PS2 film grain.
 - Published but not all confirmed one by one; the SA_Patcher 3.1 program itself and a build from its current slot
   layout have not been tried on a console.
-- Held back (`release: false`): `carrefl`, `carlight`, `carspeconly`, `carfxps2`, `weatherfx`, `raingrain`. Their
-  `92`-`97` descriptions are in the repository (the owner uploaded them), but not their scripts and they are not in
-  `manifest.json`, so the program does not offer them.
+- Held back (`release: false`): `carrefl`, `carlight`, `carspeconly`, `carfxps2`, `weatherfx`, `raingrain`. Nothing
+  of them is in the repository until the owner confirms them.
 - Open: with one grass card right in front of the camera, distant grass can seem in front of the ground next to it;
   wet-road light reflections not found; no licence chosen yet; `gtatool` is not public.
