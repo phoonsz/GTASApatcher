@@ -89,4 +89,4 @@ a Cell SPU GCC to be made again.
 - Held back (`release: false`): `carrefl`, `carlight`, `carspeconly`, `carfxps2`, `weatherfx`, `raingrain`. Nothing
   of them is in the repository until the owner confirms them.
 - Open: with one grass card right in front of the camera, distant grass can seem in front of the ground next to it;
-  wet-road light reflections not found; no licence chosen yet; `gtatool` is not public.
+  wet-road light reflections not found; `gtatool` is not public.
