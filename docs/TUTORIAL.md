@@ -37,9 +37,9 @@ Open **Folders & tools** and choose what you have. Everything stays on your comp
 | PS2 game folder | your extracted PS2 disc (with `DATA` and `MODELS`), for the grass |
 | Original EBOOT | only if it is not the one in the game folder |
 | Resigner | your `scetool.exe`; without it the result is an unsigned `EBOOT.ELF` |
-| gtatool | your `gtatool.exe`, for the grass files |
+| gtatool | your `GTASAtool.exe`, for the grass files (in the file window choose *all files* to see it) |
 
-`gtatool` ([GtaTools](https://github.com/phoonsz/GtaTools), free) and the resigner are separate programs that are **not** part of this repository.
+GTASAtool (the program's "gtatool" field; [GTASAtool](https://github.com/phoonsz/GTASAtool), free) and the resigner are separate programs that are **not** part of this repository.
 
 ## 5. Step by step
 
@@ -51,7 +51,7 @@ Open **Folders & tools** and choose what you have. Everything stays on your comp
      `EBOOT.BIN.bak`. Later builds start from that `.bak`. To undo, delete `EBOOT.BIN` and rename `.bak` back.
    - **Block updates**: sets the version in `PARAM.SFO` to 99.99 so the console does not ask for a game update. The
      original is kept as `PARAM.SFO.bak`; build again with the box off to restore it.
-   - **Prepare grass files**: with the PS2 grass on, gtatool makes `mods/texdb/gta3.img`,
+   - **Prepare grass files**: with the PS2 grass on, GTASAtool makes `mods/texdb/gta3.img`,
      `mods/data/maps/generic/procobj.ide` and the grass texture in `mods/texdb/txd` from your two games. Files that
      were already in `mods` are used as the base and kept once as `.bak`.
 5. Press **BUILD**. A copy of every build also stays in `EBOOTs\<name>\` with `patches.txt`.

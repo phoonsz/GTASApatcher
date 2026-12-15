@@ -38,9 +38,9 @@ Abra **Pastas e ferramentas** e escolha o que você tem. Tudo fica no seu comput
 | Pasta do jogo de PS2 | o seu disco de PS2 extraído (com `DATA` e `MODELS`), para a grama |
 | EBOOT original | só se não for o da pasta do jogo |
 | Resigner | o seu `scetool.exe`; sem ele sai um `EBOOT.ELF` sem assinatura |
-| gtatool | o seu `gtatool.exe`, para os arquivos da grama |
+| gtatool | o seu `GTASAtool.exe`, para os arquivos da grama (na janela de arquivos escolha *todos os arquivos* para vê-lo) |
 
-O `gtatool` ([GtaTools](https://github.com/phoonsz/GtaTools), gratuito) e o resigner são programas separados que **não** fazem parte deste repositório.
+O GTASAtool (o campo "gtatool" do programa; [GTASAtool](https://github.com/phoonsz/GTASAtool), gratuito) e o resigner são programas separados que **não** fazem parte deste repositório.
 
 ## 5. Passo a passo
 
@@ -52,7 +52,7 @@ O `gtatool` ([GtaTools](https://github.com/phoonsz/GtaTools), gratuito) e o resi
      As próximas montagens partem desse `.bak`. Para desfazer, apague o `EBOOT.BIN` e renomeie o `.bak`.
    - **Bloquear atualizações**: põe a versão 99.99 no `PARAM.SFO` para o console não pedir atualização do jogo. O
      original fica como `PARAM.SFO.bak`; monte de novo com a caixa desmarcada para restaurar.
-   - **Preparar arquivos da grama**: com a grama do PS2 ligada, o gtatool faz `mods/texdb/gta3.img`,
+   - **Preparar arquivos da grama**: com a grama do PS2 ligada, o GTASAtool faz `mods/texdb/gta3.img`,
      `mods/data/maps/generic/procobj.ide` e a textura da grama em `mods/texdb/txd` a partir dos seus dois jogos. O que
      já estava em `mods` é usado como base e guardado uma vez como `.bak`.
 5. Clique em **MONTAR**. Uma cópia de cada montagem também fica em `EBOOTs\<nome>\` com o `patches.txt`.

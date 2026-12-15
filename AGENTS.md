@@ -95,4 +95,4 @@ new program; `publish` writes it.
   of them is in the repository until the owner confirms them.
 - Open: with one grass card right in front of the camera, distant grass can seem in front of the ground next to it;
   wet-road light reflections not found.
-- `gtatool` is public: https://github.com/phoonsz/GtaTools (its own repository; not copied here).
+- GTASAtool (called gtatool in the code here) is public: https://github.com/phoonsz/GTASAtool (its own repository; not copied here).
