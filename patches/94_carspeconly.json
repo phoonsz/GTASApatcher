@@ -36,5 +36,11 @@
     "contribute": []
   },
   "tab": "image",
-  "required": false
+  "required": false,
+  "addresses": [
+    [
+      "0x12B00C",
+      4
+    ]
+  ]
 }

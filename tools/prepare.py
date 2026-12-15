@@ -7,6 +7,8 @@
                               patches\\toolcache; then the same combinations again in replay mode, which must not miss
   python prepare.py exe       build SA_Patcher.exe with PyInstaller (no signing tool, no game files)
   python prepare.py publish   manifest.json + copy of the shippable files in gtasas\\sa_patches_repo (git push from there)
+  python prepare.py doctor    say which compilers and tools this PC has (only patch authors need them)
+  python prepare.py release   GitHub release of SA_Patcher.exe from sa_patches_repo (asks gh; --notes FILE)
   python prepare.py all       sync, slots, record, publish, exe
 
 Combinations recorded: everything (both sides of each conflict), the defaults, each patch alone, and all minus one.
@@ -158,10 +160,34 @@ def scrub():
         print("%s: %d regions of game data blanked (%d bytes)" % (f, len(fill), sum(len(dict(blocks)[x[2]]) for x in fill)))
 
 
+STAMP = os.path.join(PATCHES, "record.stamp")
+
+
+def _inputs_hash():
+    """Everything a recording depends on: the shipped patch files (not its own output) and the original EBOOT."""
+    import hashlib
+    h = hashlib.sha1()
+    for root, dirs, files in os.walk(PATCHES):
+        dirs[:] = sorted(d for d in dirs if d not in ("toolcache", "frozen") and not d.startswith("_hidden_"))
+        for f in sorted(files):
+            path = os.path.join(root, f)
+            if path == STAMP:
+                continue
+            h.update(os.path.relpath(path, PATCHES).replace("\\", "/").encode() + b"\0")
+            h.update(open(path, "rb").read())
+    h.update(open(os.environ.get("SA_EBOOT", os.path.join(G, "EBOOT.ELF")), "rb").read())
+    return h.hexdigest()
+
+
 def record():
     """Record with the real tools, then replay every combination without them and without the PS2 data files:
-    each replayed ELF must equal the recorded one. Compiler records nobody replayed are dropped."""
+    each replayed ELF must equal the recorded one. Compiler records nobody replayed are dropped.
+    Skipped when nothing it depends on changed since the last good recording (python prepare.py record --force)."""
     import hashlib, toolcache
+    stamp = _inputs_hash()
+    if "--force" not in sys.argv and os.path.isfile(STAMP) and open(STAMP).read().strip() == stamp:
+        print("record: nothing changed since the last recording (--force to redo it)")
+        return
     shutil.rmtree(os.path.join(PATCHES, "frozen"), ignore_errors=True)
     want = {}
     for mode in ("1", "0"):
@@ -204,8 +230,54 @@ def record():
         if not os.listdir(os.path.join(tc, sub)):
             os.rmdir(os.path.join(tc, sub))
     engine.clear_cache()
+    open(STAMP, "w").write(_inputs_hash() + "\n")
     print("%d combinations replay identically without compilers or game data; %d unused compiler records dropped"
           % (len(want), dropped))
+
+
+def doctor():
+    """Which build tools are present. Users of SA_Patcher need none of them; they get the recorded output."""
+    msys = r"C:\msys64\ucrt64\bin"
+    checks = [
+        ("rustc (Rust patches)", ["rustc", "--version"]),
+        ("rustc target powerpc64", ["rustc", "--print", "target-libdir", "--target", "powerpc64-unknown-linux-gnu"]),
+        ("clang (C patches)", [os.path.join(msys, "clang.exe"), "--version"]),
+        ("ld.lld", [os.path.join(msys, "ld.lld.exe"), "--version"]),
+        ("spu-gcc in WSL (SPU code)", ["wsl", "-d", "Ubuntu", "--", "bash", "-lc", "~/spu/bin/spu-gcc --version"]),
+        ("PyInstaller (exe)", [sys.executable, "-m", "PyInstaller", "--version"]),
+        ("gh (releases)", [r"C:\Program Files\GitHub CLI\gh.exe", "--version"]),
+    ]
+    bad = 0
+    for name, cmd in checks:
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+            ok = r.returncode == 0
+            if ok and "target-libdir" in cmd:
+                ok = os.path.isdir(r.stdout.strip()) and bool(os.listdir(r.stdout.strip()))
+            line = (r.stdout or r.stderr).strip().splitlines()[:1]
+        except (OSError, subprocess.TimeoutExpired) as e:
+            ok, line = False, [str(e)]
+        bad += not ok
+        print("%-30s %s  %s" % (name, "ok " if ok else "MISSING", (line or [""])[0][:60]))
+    ebook = os.environ.get("SA_EBOOT", os.path.join(G, "EBOOT.ELF"))
+    print("%-30s %s  %s" % ("original EBOOT.ELF", "ok " if os.path.isfile(ebook) else "MISSING", ebook))
+    print("all present" if not bad else "%d missing: only needed to change or record patches" % bad)
+
+
+def release():
+    """GitHub release of the built exe (after the owner approved). Tag = v + engine.APP_VERSION; title says untested
+    unless --tested; notes from --notes FILE. Runs gh, which must be logged in on this PC."""
+    engine = _engine()
+    tag = "v" + engine.APP_VERSION
+    exe_path = os.path.join(APP, "SA_Patcher.exe")
+    assert os.path.isfile(exe_path), "build the exe first (prepare.py exe)"
+    notes = sys.argv[sys.argv.index("--notes") + 1] if "--notes" in sys.argv else None
+    title = "SA_Patcher %s%s" % (engine.APP_VERSION, "" if "--tested" in sys.argv else " (untested)")
+    cmd = [r"C:\Program Files\GitHub CLI\gh.exe", "release", "create", tag, exe_path, "-R", "phoonsz/sa_patches",
+           "--title", title] + (["--notes-file", notes] if notes else ["--generate-notes"])
+    print(" ".join('"%s"' % c if " " in c else c for c in cmd))
+    if input("create this release? [y/N] ").strip().lower() == "y":
+        subprocess.run(cmd, check=True)
 
 
 REPO_DIR = os.path.join(G, "sa_patches_repo")
@@ -315,6 +387,6 @@ def exe():
 
 
 if __name__ == "__main__":
-    what = sys.argv[1] if len(sys.argv) > 1 else "all"
+    what = next((a for a in sys.argv[1:] if not a.startswith("--")), "all")
     for step in (["sync", "slots", "record", "addresses", "publish", "exe"] if what == "all" else [what]):
         globals()[step]()

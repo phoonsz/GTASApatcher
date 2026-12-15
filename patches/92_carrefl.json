@@ -36,5 +36,19 @@
     ]
   },
   "tab": "image",
-  "required": false
+  "required": false,
+  "addresses": [
+    [
+      "0x12B070",
+      4
+    ],
+    [
+      "0x12B1C0",
+      12
+    ],
+    [
+      "0x12B25C",
+      4
+    ]
+  ]
 }

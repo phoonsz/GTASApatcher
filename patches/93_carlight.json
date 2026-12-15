@@ -40,5 +40,11 @@
     ]
   },
   "tab": "image",
-  "required": false
+  "required": false,
+  "addresses": [
+    [
+      "0x36E450",
+      4
+    ]
+  ]
 }

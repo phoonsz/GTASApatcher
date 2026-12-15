@@ -136,6 +136,14 @@ the docstring of each `scripts\patch_*.py`. Add every new find here with the pat
   0x637e34 (0x304), alpha func+ref 0x636abc (0x308), blend 0x637ec4 (0x310), colour mask 0x636f54 (0x324), cull 0x638098 (0x183C). Read the method number in
   the function (`*puVar1 = 0x4....`) before using one; do not guess from the call order.
 
+## Map cache (CColAccel, models/CINFO.BIN) - 2026-12-16
+- startCache 0x3e3c..: opens CINFO.BIN; uses it when open and bDontBuildPaths (byte 0x8b6540, ini "dontbuildpaths")
+  is on (test at 0x3e3cf4 bne -> load branch 0x3e3da8). State 0xababa0 (1 saving, 2 loading). Tables: col items
+  0x7c1b94 (0x30 each, count 0xababa4), IPL items 0x7c1b98 (0x14 each), sections 0xababb0, ipl defs 0xababb8 (0x3400),
+  col bounds 0xababbc (0x18 each). endCache 0x3e42b0 writes the file when state 1. cacheLoadCol 0x3e44b0.
+- CAtomicModelInfo store 0x92cdac (count 0x92cda8), 14000 x 56 bytes; ms_modelInfoPtrs 0x9f0990. LoadObject 0x3e88e8.
+- patch_mapcache.py turns the cache off (DECISIONS 104 in gtatool for the limit).
+
 ## Places each patch changes
 
 Generated from the built EBOOT (addresses in the game's own code and data).
@@ -153,7 +161,8 @@ Generated from the built EBOOT (addresses in the game's own code and data).
 | alphamode3 | `0x240E8` (4 B) |
 | modsmem | `0x13CD4` (4 B), `0x33CF28` (4 B), `0x33CF60` (4 B) |
 | ps2brightness | `0x5E78F4` (4 B) |
-| postfx | `0x35364` (4 B), `0x345048` (4 B), `0x5E0DE8` (4 B), `0x5E1514` (4 B), `0x5E21F4` (4 B), `0x5E25B4` (4 B), `0x5E5B00` (4 B), `0x5E6248` (4 B), `0x5E67E8` (4 B), `0x5E7798` (12 B), `0x5E78C8` (4 B) |
+| mapcache | `0x3E3BAC` (4 B), `0x3E3CF4` (4 B), `0x3E42D4` (4 B) |
+| postfx | `0x35364` (4 B), `0x345048` (4 B), `0x5E0DE8` (4 B), `0x5E1514` (4 B), `0x5E21F4` (4 B), `0x5E25B4` (4 B), `0x5E5B00` (4 B), `0x5E6248` (4 B), `0x5E653C` (4 B), `0x5E65D4` (4 B), `0x5E67E8` (4 B), `0x5E78C8` (4 B) |
 | grain | `0x5E653C` (4 B), `0x5E65D4` (4 B) |
 | farclip | `0x37C894` (4 B) |
 | radiosity | `0x5E33A8` (2824 B), `0x5E62E0` (4 B), `0x5E65E4` (4 B) |
@@ -163,4 +172,10 @@ Generated from the built EBOOT (addresses in the game's own code and data).
 | novsync | `0x77E5F4` (4 B) |
 | coronaz | `0x5CA520` (4 B) |
 | sundim | `0x37D60C` (4 B), `0x60C454` (24 B), `0x60C480` (4 B), `0x60C498` (4 B), `0x60C4C0` (4 B), `0x60C4DC` (4 B), `0x60C56C` (4 B) |
+| carrefl | `0x12B070` (4 B), `0x12B1C0` (12 B), `0x12B25C` (4 B) |
+| carlight | `0x36E450` (4 B) |
+| carspeconly | `0x12B00C` (4 B) |
+| carfxps2 | `0x3B8BC` (4 B), `0x12B3F8` (4 B) |
+| weatherfx | `0x344FAC` (4 B) |
+| raingrain | `0x5E6718` (4 B) |
 | gputile | `0x178D8` (4 B), `0x17E10` (4 B), `0x19954` (20 B), `0x6FDD18` (24 B), `0x77E62C` (4 B) |

@@ -97,7 +97,7 @@ address	file	line	context
 0x2c61c	addresses.md	115	0x30c64, glEnd 0x2c61c; shader flags 0x7d9938, emulator flags 0x7d993c, AssignShader 0x3c690, glEndInternal 0x2c484).
 0x2e490	GRASS-PS2-PIPELINE.md	182	(nodeOpenGLSubmitNoLight) sends every INDEX as emu_glColor4ubv 0x2e490 + emu_glTexCoord2fv 0x2f30c + emu_glVertex3fv
 0x2e490	addresses.md	114	- 2026-12-11 grass v19: Im3D submit node 0x6a70c (per-index emu_glColor4ubv 0x2e490 / TexCoord2fv 0x2f30c / Vertex3fv
-0x2f214	patch_postfx_render.py	84	# flush quad: per vertex bl 0x2f214(u, v) (f1, f2); f30 = 1.0 there (constant table 0x3530c)
+0x2f214	patch_postfx_render.py	92	# flush quad: per vertex bl 0x2f214(u, v) (f1, f2); f30 = 1.0 there (constant table 0x3530c)
 0x2f214	README.md	292	RT texture (vcall +0x18), draws a full-screen quad (0x2c1c4 begin, 0x30b4c/0x2f214 per vertex, 0x2c61c end),
 0x2f30c	GRASS-PS2-PIPELINE.md	182	(nodeOpenGLSubmitNoLight) sends every INDEX as emu_glColor4ubv 0x2e490 + emu_glTexCoord2fv 0x2f30c + emu_glVertex3fv
 0x2f30c	addresses.md	114	- 2026-12-11 grass v19: Im3D submit node 0x6a70c (per-index emu_glColor4ubv 0x2e490 / TexCoord2fv 0x2f30c / Vertex3fv
@@ -115,22 +115,22 @@ address	file	line	context
 0x34238	patch_postfx_render.py	21	before every Render, Render only runs when the scene is in the alt render target (emu_IsAltRenderTarget 0x34238),
 0x34238	README.md	290	0x7e4670); 0x34238 = emu_IsAltRenderTarget (alt RT object 0x77ec04); 0x35318 = emu_FlushAltRenderTarget: selects
 0x346a8	README.md	303	the alt RT (0x77ec04, size 0x7d694c/0x7d6950) is selected at frame start (0x346a8). Flush 0x35318 uses only
-0x3530c	patch_postfx_render.py	84	# flush quad: per vertex bl 0x2f214(u, v) (f1, f2); f30 = 1.0 there (constant table 0x3530c)
+0x3530c	patch_postfx_render.py	92	# flush quad: per vertex bl 0x2f214(u, v) (f1, f2); f30 = 1.0 there (constant table 0x3530c)
 0x3530c	README.md	304	r0/r3 before its li r3,0 / li r4,1 / bl Select at 0x35364, draws the quad with constants 0x3530c (0,-1,1), saves
-0x35314	patch_postfx_render.py	88	assert word(0x357B8) == 0xC3DC0008 and struct.unpack_from(">f", d, 0x35314 - BASE)[0] == 1.0, "f30 is not 1.0"
+0x35314	patch_postfx_render.py	96	assert word(0x357B8) == 0xC3DC0008 and struct.unpack_from(">f", d, 0x35314 - BASE)[0] == 1.0, "f30 is not 1.0"
 0x35318	patch_postfx_render.py	24	(raster + *(0x7cdae0) + 0x18) and its viewport, run emu_FlushAltRenderTarget 0x35318 (draws the alt RT texture
 0x35318	README.md	290	0x7e4670); 0x34238 = emu_IsAltRenderTarget (alt RT object 0x77ec04); 0x35318 = emu_FlushAltRenderTarget: selects
 0x35318	addresses.md	66	(size 0x7d694c/0x7d6950), emu_FlushAltRenderTarget 0x35318, raster ext offset *(0x7cdae0), RasterCreate 0x2367c.
 0x35364	patch_postfx_render.py	25	full screen) with r11 = 'PFX!' / r12 = target so its Select(0,1) at 0x35364 picks our target, then restore all."""
 0x35364	README.md	304	r0/r3 before its li r3,0 / li r4,1 / bl Select at 0x35364, draws the quad with constants 0x3530c (0,-1,1), saves
-0x357b8	patch_postfx_render.py	88	assert word(0x357B8) == 0xC3DC0008 and struct.unpack_from(">f", d, 0x35314 - BASE)[0] == 1.0, "f30 is not 1.0"
-0x357dc	patch_postfx_render.py	85	FLUSH_UV, UV_CALLS = 0x2F214, (0x357DC, 0x35800, 0x35824, 0x35848)
+0x357b8	patch_postfx_render.py	96	assert word(0x357B8) == 0xC3DC0008 and struct.unpack_from(">f", d, 0x35314 - BASE)[0] == 1.0, "f30 is not 1.0"
+0x357dc	patch_postfx_render.py	93	FLUSH_UV, UV_CALLS = 0x2F214, (0x357DC, 0x35800, 0x35824, 0x35848)
 0x357dc	README.md	317	the flush's four uv calls (0x357dc/0x35800/0x35824/0x35848 -> bl 0x2f214) go to cave 0x74f510, which sets
-0x35800	patch_postfx_render.py	85	FLUSH_UV, UV_CALLS = 0x2F214, (0x357DC, 0x35800, 0x35824, 0x35848)
+0x35800	patch_postfx_render.py	93	FLUSH_UV, UV_CALLS = 0x2F214, (0x357DC, 0x35800, 0x35824, 0x35848)
 0x35800	README.md	317	the flush's four uv calls (0x357dc/0x35800/0x35824/0x35848 -> bl 0x2f214) go to cave 0x74f510, which sets
-0x35824	patch_postfx_render.py	85	FLUSH_UV, UV_CALLS = 0x2F214, (0x357DC, 0x35800, 0x35824, 0x35848)
+0x35824	patch_postfx_render.py	93	FLUSH_UV, UV_CALLS = 0x2F214, (0x357DC, 0x35800, 0x35824, 0x35848)
 0x35824	README.md	317	the flush's four uv calls (0x357dc/0x35800/0x35824/0x35848 -> bl 0x2f214) go to cave 0x74f510, which sets
-0x35848	patch_postfx_render.py	85	FLUSH_UV, UV_CALLS = 0x2F214, (0x357DC, 0x35800, 0x35824, 0x35848)
+0x35848	patch_postfx_render.py	93	FLUSH_UV, UV_CALLS = 0x2F214, (0x357DC, 0x35800, 0x35824, 0x35848)
 0x35848	README.md	317	the flush's four uv calls (0x357dc/0x35800/0x35824/0x35848 -> bl 0x2f214) go to cave 0x74f510, which sets
 0x35c00	patch_radiosity.py	72	FILTER_MULT = 0x7D68E8 # final blit per-channel multiplier R, G, B (floats; set by 0x35c00, mode 0)
 0x35c00	grass_ps2.rs	70	/// screen filter actually applied (multiply R, G, B, 1 then add R, G, B, 0), as set by 0x35c00 last frame.
@@ -237,7 +237,7 @@ address	file	line	context
 0x55938	PATCHES.md	101	- Render-target select (RQ 0x1c handler 0x55ac4 -> 0x55938) resets viewport + scissor to the full target; RQ scissor
 0x55ac4	PATCHES.md	101	- Render-target select (RQ 0x1c handler 0x55ac4 -> 0x55938) resets viewport + scissor to the full target; RQ scissor
 0x56360	README.md	301	raster + *(0x7cdae0); type 5 -> ext+0x18 = RQRenderTarget (0x56360(w,h,1,1)), ext+0 = its texture. Camera
-0x5685c	patch_postfx_render.py	73	SELECT, VIEWPORT, IS_ALT = 0x5685C, 0x5A42C, 0x34238
+0x5685c	patch_postfx_render.py	79	SELECT, VIEWPORT, IS_ALT = 0x5685C, 0x5A42C, 0x34238
 0x5685c	patch_radiosity.py	70	SELECT, VIEWPORT, CURRENT_RT = 0x5685C, 0x5A42C, 0x7E4670 # as patch_postfx_render.py's copy routine
 0x5685c	README.md	289	rqDrawNonIndexed, 0x21/0x23 depth/blend); 0x5685c = RQRenderTarget::Select(rt, force) (current target in
 0x5685c	PATCHES.md	97	limit steps into F's corner (Select 0x5685c(raster+*(0x7cdae0)+24, 1) + Viewport 0x5a42c, as the copy routine), then
@@ -247,7 +247,7 @@ address	file	line	context
 0x57a70	addresses.md	126	+0x294 write, +0x298 work); queue-full flush 0x57a70; handler table order = RQCommands.inl but shifted by one from 0x10
 0x59308	SKYGFX-DISSECTION.md	120	primitive draw 0x594c0 / 0x59308). RW render states go through 0x73d2c (RwEngineInstance[8]): ZWRITEENABLE = 8, SRCBLEND = 10, DESTBLEND = 11
 0x594c0	SKYGFX-DISSECTION.md	120	primitive draw 0x594c0 / 0x59308). RW render states go through 0x73d2c (RwEngineInstance[8]): ZWRITEENABLE = 8, SRCBLEND = 10, DESTBLEND = 11
-0x5a42c	patch_postfx_render.py	73	SELECT, VIEWPORT, IS_ALT = 0x5685C, 0x5A42C, 0x34238
+0x5a42c	patch_postfx_render.py	79	SELECT, VIEWPORT, IS_ALT = 0x5685C, 0x5A42C, 0x34238
 0x5a42c	patch_radiosity.py	70	SELECT, VIEWPORT, CURRENT_RT = 0x5685C, 0x5A42C, 0x7E4670 # as patch_postfx_render.py's copy routine
 0x5a42c	README.md	302	BeginUpdate 0x21e50 selects ext+0x18 and sets the viewport (0x5a42c x,y,w,h) only for camera-texture rasters;
 0x5a42c	PATCHES.md	97	limit steps into F's corner (Select 0x5685c(raster+*(0x7cdae0)+24, 1) + Viewport 0x5a42c, as the copy routine), then
@@ -258,12 +258,12 @@ address	file	line	context
 0x64878	patch_grain.py	42	RASTER_CREATE, RASTER_LOCK, RASTER_UNLOCK = 0x64F70, 0x650D4, 0x64878
 0x64878	README.md	377	(quad at +136, u +20 v +24), RwRasterCreate 0x64f70, RwRasterLock 0x650d4, RwRasterUnlock 0x64878,
 0x648b8	README.md	280	0x25e58 -> 0x648b8 -> FUN_00022b40 (raster lock/unlock on the CPU, "RasterUnlock", CPU mipmaps) -> indirect call ->
-0x64988	patch_postfx_render.py	70	RENDER_FAST = 0x64988
+0x64988	patch_postfx_render.py	76	RENDER_FAST = 0x64988
 0x64988	README.md	279	(tty) shows the path: Render 0x5e5b00 -> RwRasterRenderFast 0x64988 (camera raster -> front buffer) -> 0x2682c ->
 0x64988	addresses.md	62	(64x64 buffer), RwRasterRenderFast 0x64988.
-0x64af4	patch_postfx_render.py	62	RASTER_DESTROY, RASTER_CREATE, NEAR_Z = 0x64AF4, 0x64F70, 0x73D0C
+0x64af4	patch_postfx_render.py	68	RASTER_DESTROY, RASTER_CREATE, NEAR_Z = 0x64AF4, 0x64F70, 0x73D0C
 0x64f70	patch_grain.py	42	RASTER_CREATE, RASTER_LOCK, RASTER_UNLOCK = 0x64F70, 0x650D4, 0x64878
-0x64f70	patch_postfx_render.py	62	RASTER_DESTROY, RASTER_CREATE, NEAR_Z = 0x64AF4, 0x64F70, 0x73D0C
+0x64f70	patch_postfx_render.py	68	RASTER_DESTROY, RASTER_CREATE, NEAR_Z = 0x64AF4, 0x64F70, 0x73D0C
 0x64f70	patch_radiosity.py	47	RASTER_CREATE, RS_SET = 0x64F70, 0x73D2C
 0x64f70	sim_radiosity.py	34	; pc = ENTRY; steps = 0; names = {0x73D2C: 'RsSet', 0x73DAC: 'RsGet', 0x5E11DC: 'DrawQuad', 0x74F360: 'Copy', 0x64F70: 'RasterCreate'}
 0x64f70	README.md	263	PostEffects.cpp:193): it destroys any front buffer that is not 64x64, creates a 64x64 camera texture (0x64f70) and
@@ -278,7 +278,7 @@ address	file	line	context
 0x6a70c	grass_ps2.rs	286	/// the mobile Im3D submit node (0x6a70c) sends every INDEX as three immediate-mode calls (colour, uv, position), about
 0x6a70c	GRASS-PS2-PIPELINE.md	181	v19 (build ps2_grass_3): owner: still 10 fps at times. Cause found in the submit: the mobile Im3D submit node 0x6a70c
 0x6a70c	addresses.md	114	- 2026-12-11 grass v19: Im3D submit node 0x6a70c (per-index emu_glColor4ubv 0x2e490 / TexCoord2fv 0x2f30c / Vertex3fv
-0x73d0c	patch_postfx_render.py	62	RASTER_DESTROY, RASTER_CREATE, NEAR_Z = 0x64AF4, 0x64F70, 0x73D0C
+0x73d0c	patch_postfx_render.py	68	RASTER_DESTROY, RASTER_CREATE, NEAR_Z = 0x64AF4, 0x64F70, 0x73D0C
 0x73d2c	patch_carfxps2.py	12	twice like the PS2: without FX, then FX only, ONE/ONE, black fog (RwRenderStateSet 0x73d2c / Get 0x73dac,
 0x73d2c	patch_coronaz.py	16	RS_SET, CALL, TEXTURE = 0x73D2C, 0x5CA520, 0x5CA534
 0x73d2c	patch_grain.py	43	RS_SET, RS_GET = 0x73D2C, 0x73DAC
@@ -597,7 +597,7 @@ address	file	line	context
 0x344fac	README.md	576	VolumetricCloudsRender 0x5c8490 (no callers), CWaterCannons::Render 0x604510 (bl at 0x344fac). patch_weatherfx.py.
 0x345000	patch_grassdraw.py	12	SCENE, SCENE_END = 0x344B20, 0x345000
 0x345000	patch_grassdraw_ps2.py	26	SCENE, SCENE_END = 0x344B20, 0x345000
-0x345048	patch_postfx_render.py	58	CALL_MOBILE = 0x345048 # bl MobileRender in RenderEffects
+0x345048	patch_postfx_render.py	64	CALL_MOBILE = 0x345048 # bl MobileRender in RenderEffects
 0x345048	README.md	251	- 0x344f08 = RenderEffects (Android Main.cpp RenderEffects); it ends with `bl 0x5e6d18` (at 0x345048) = CPostEffects::MobileRender:
 0x345048	addresses.md	58	- RenderScene 0x344b20, RenderEffects 0x344f08 (ends bl MobileRender at 0x345048). CPostEffects::MobileRender
 0x345250	patch_ps2menu.py	4	+0x38 selected entry). Nothing calls them: the game shows the mobile menu (draw 0xf3be8, called at 0x345250, 0x345c60,
@@ -752,6 +752,25 @@ address	file	line	context
 0x3e2c40	patch_cutscene.py	5	2. When the cutscene is deleted (0x3e2668) every actor's model is removed (call at 0x3e2c40). Slot 299 is now kept, since
 0x3e2c40	README.md	70	(0x3e2458); deletion (0x3e2668, call 0x3e2c40) keeps model 299. FindPlayerPed = 0x361574, RemoveModel = 0x197f70.
 0x3e2c40	addresses.md	47	- Cutscenes: loader 0x3e15c0 (csplay model at 0x3e2458), delete 0x3e2668 (remove call 0x3e2c40), anim associations
+0x3e3ba8	patch_mapcache.py	29	assert word(0x3E3BA8) == 0x8084CF40 and word(0x3E3BAC) == 0x80840008 and word(0x3E3BC8) == 0x9085ABA8, "not the caching size load"
+0x3e3bac	patch_mapcache.py	15	0x3e3bac lwz r4,8(r4) -> li r4,20000 : room for 20000 collision models while recording (was the ColModel pool's
+0x3e3bc8	patch_mapcache.py	29	assert word(0x3E3BA8) == 0x8084CF40 and word(0x3E3BAC) == 0x80840008 and word(0x3E3BC8) == 0x9085ABA8, "not the caching size load"
+0x3e3ce8	patch_mapcache.py	26	assert word(0x3E3CE8) == 0x3C60008B and word(0x3E3CEC) == 0x88636540, "not lis r3,0x8b / lbz r3,0x6540(r3)"
+0x3e3cec	patch_mapcache.py	26	assert word(0x3E3CE8) == 0x3C60008B and word(0x3E3CEC) == 0x88636540, "not lis r3,0x8b / lbz r3,0x6540(r3)"
+0x3e3cf0	patch_mapcache.py	27	assert word(0x3E3CF0) == 0x2C030000 and word(0x3E3CF4) == 0x408200B4, "not cmpwi r3,0 / bne 0x3e3da8"
+0x3e3cf4	patch_mapcache.py	13	0x3e3cf4 bne 0x3e3da8 -> nop : always the reading-and-recording path (the open file is closed there)
+0x3e3cf4	addresses.md	136	is on (test at 0x3e3cf4 bne -> load branch 0x3e3da8). State 0xababa0 (1 saving, 2 loading). Tables: col items
+0x3e3da8	patch_mapcache.py	13	0x3e3cf4 bne 0x3e3da8 -> nop : always the reading-and-recording path (the open file is closed there)
+0x3e3da8	addresses.md	136	is on (test at 0x3e3cf4 bne -> load branch 0x3e3da8). State 0xababa0 (1 saving, 2 loading). Tables: col items
+0x3e42b0	patch_mapcache.py	10	and CColAccel::endCache (0x3e42b0) writes them to CINFO.BIN.
+0x3e42b0	addresses.md	138	col bounds 0xababbc (0x18 each). endCache 0x3e42b0 writes the file when state 1. cacheLoadCol 0x3e44b0.
+0x3e42d0	patch_mapcache.py	28	assert word(0x3E42D0) == 0x2C030001 and word(0x3E42D4) == 0x40820130, "not cmpwi r3,1 / bne 0x3e4404"
+0x3e42d4	patch_mapcache.py	14	0x3e42d4 bne 0x3e4404 -> b : never write CINFO.BIN (the disc is read-only; the tables are still freed)
+0x3e4404	patch_mapcache.py	14	0x3e42d4 bne 0x3e4404 -> b : never write CINFO.BIN (the disc is read-only; the tables are still freed)
+0x3e44b0	patch_mapcache.py	7	the models (cacheLoadCol 0x3e44b0). A changed map (other models, other ids, a mod map) then crashes there: the cache
+0x3e44b0	addresses.md	138	col bounds 0xababbc (0x18 each). endCache 0x3e42b0 writes the file when state 1. cacheLoadCol 0x3e44b0.
+0x3e4554	patch_mapcache.py	8	names model ids that no longer exist (the whole-PS2-map test wrote through a null model at 0x3e4554).
+0x3e88e8	addresses.md	139	- CAtomicModelInfo store 0x92cdac (count 0x92cda8), 14000 x 56 bytes; ms_modelInfoPtrs 0x9f0990. LoadObject 0x3e88e8.
 0x3e94b4	README.md	336	PS3 loader 0x3e94b4 maps 52/53 to models 368/369 and calls 0x209be0 (GenerateNewOne, type 2); cause not found.
 0x4161a8	patch_ps2menu.py	182	# confirm dialog ("FESZ_MF") calls FUN_000eefb4 = FUN_000f5cb8(0,0x1e) + FUN_000f5d98 (slot 9 = new game: 0x4161a8(9,1),
 0x4161a8	MENU-ANALYSIS.md	111	`DAT_00788e24 = 8` (slot 8 = new game): it checks 0x4161a8(slot,1), then 0x0f5d0c(slot) sets DAT_007e52c8 = slot,
@@ -872,14 +891,14 @@ address	file	line	context
 0x5d3620	ps2/vu1sim.py	15	BLOCKS = ((0x000, 256, 0x5d2610), (0x100, 256, 0x5d2e18), (0x200, 72, 0x5d3620))
 0x5e0998	patch_postfx_render.py	11	ImmediateModeFilterStuffInitialize 0x5e0998 already assumes for its UVs), quad = screen W x H,
 0x5e0998	README.md	295	render target with mult 1 / add 0 (front buffer = exactly screen size, UVs 0..1, 0x5e0998's U2/V2 = 1), then
-0x5e0d2c	patch_postfx_render.py	69	assert struct.unpack_from(">ff", d, 0x5E0D2C - BASE) == (0.5, 1.0), "constants 0.5 / 1.0 moved"
+0x5e0d2c	patch_postfx_render.py	75	assert struct.unpack_from(">ff", d, 0x5E0D2C - BASE) == (0.5, 1.0), "constants 0.5 / 1.0 moved"
 0x5e0d30	patch_postfx_render.py	49	# Both loads read 1.0 (0x5e0d30 = r3 - 24416) instead; the switch-on flash term stays.
 0x5e0d30	README.md	365	1.0 at 0x5e0d30). Night vision is graded twice too (red/blue x0.125 in both) but looked normal; left alone.
 0x5e0d38	patch_postfx_render.py	7	ripple, grain, CCTV) is never called, and SetupBackBufferVertex 0x5e0d38 shrinks the front buffer to 64x64 and the
 0x5e0d38	README.md	261	UV at +0x14/+0x18, set once in 0x5e0d38. A blur patch there only works if Render is called.
 0x5e0d38	addresses.md	61	speed FX 0x5e4a30, heat haze 0x5e2158, underwater 0x5e18b8, CCTV 0x5e1498), SetupBackBufferVertex 0x5e0d38
-0x5e0de8	patch_postfx_render.py	57	SETUP_HOOK, SETUP_BACK = 0x5E0DE8, 0x5E0F5C # raster + vertex part of SetupBackBufferVertex
-0x5e0f5c	patch_postfx_render.py	57	SETUP_HOOK, SETUP_BACK = 0x5E0DE8, 0x5E0F5C # raster + vertex part of SetupBackBufferVertex
+0x5e0de8	patch_postfx_render.py	63	SETUP_HOOK, SETUP_BACK = 0x5E0DE8, 0x5E0F5C # raster + vertex part of SetupBackBufferVertex
+0x5e0f5c	patch_postfx_render.py	63	SETUP_HOOK, SETUP_BACK = 0x5E0DE8, 0x5E0F5C # raster + vertex part of SetupBackBufferVertex
 0x5e11dc	patch_grain.py	44	DRAW_QUAD = 0x5E11DC # (f1 x, f2 y, f3 w, f4 h, r7 r, r8 g, r9 b, r10 a, raster at caller sp+116)
 0x5e11dc	patch_ps2blur.py	26	RS_SET, RS_GET, DRAW_QUAD = 0x73D2C, 0x73DAC, 0x5E11DC
 0x5e11dc	patch_radiosity.py	48	DRAW_QUAD = 0x5E11DC
@@ -887,7 +906,7 @@ address	file	line	context
 0x5e11dc	README.md	376	0x7c9cac / 0x7c9cb4, DrawQuad 0x5e11dc (f1-f4 x,y,w,h; r7-r10 rgba; raster at caller sp+116), ms_imf 0xbd466c
 0x5e1304	addresses.md	112	ImmediateModeRenderStatesStore 0x5e13c0 / Set 0x5e1304, rain grain counter 0x7c9d24. GOTCHA: code in the new
 0x5e13c0	addresses.md	112	ImmediateModeRenderStatesStore 0x5e13c0 / Set 0x5e1304, rain grain counter 0x7c9d24. GOTCHA: code in the new
-0x5e1498	patch_postfx_render.py	68	assert word(MOBILE_CCTV) == 0x48000001 | ((0x5E1498 - MOBILE_CCTV) & 0x03FFFFFC), "not bl CCTV"
+0x5e1498	patch_postfx_render.py	74	assert word(MOBILE_CCTV) == 0x48000001 | ((0x5E1498 - MOBILE_CCTV) & 0x03FFFFFC), "not bl CCTV"
 0x5e1498	README.md	255	infrared 0x5e4058, speed FX 0x5e4a30, heat haze/underwater 0x5e2158/0x5e18b8, CCTV 0x5e1498) has NO caller: no bl,
 0x5e1498	addresses.md	61	speed FX 0x5e4a30, heat haze 0x5e2158, underwater 0x5e18b8, CCTV 0x5e1498), SetupBackBufferVertex 0x5e0d38
 0x5e1514	patch_postfx_render.py	22	and the three bl RwRasterRenderFast (0x5e5b00 Render, 0x5e1514 CCTV, 0x5e25b4 heat haze) call a copy routine:
@@ -913,9 +932,11 @@ address	file	line	context
 0x5e3eb4	sim_radiosity.py	4	d = open(elf, 'rb').read(); BASE, ENTRY, END = 0x10000, 0x5E33A8, 0x5E3EB4
 0x5e3eb4	README.md	403	scripts\patch_radiosity.py writes a new routine over the old body (0x5e33a8..0x5e3eb4; no room after the text
 0x5e4058	patch_grain.py	40	IR_CALL, INFRARED_VISION = 0x5E65D4, 0x5E4058
+0x5e4058	patch_postfx_render.py	55	GOGGLE_CALLS = ((0x5E653C, 0x5E44B0), (0x5E65D4, 0x5E4058)) # bl NightVision, bl InfraredVision in Render
 0x5e4058	README.md	255	infrared 0x5e4058, speed FX 0x5e4a30, heat haze/underwater 0x5e2158/0x5e18b8, CCTV 0x5e1498) has NO caller: no bl,
 0x5e4058	addresses.md	60	(no caller in the original; ColourFilter 0x5e52ac, Radiosity 0x5e33a8, night vision 0x5e44b0, infrared 0x5e4058,
 0x5e44b0	patch_grain.py	39	NV_CALL, NIGHT_VISION = 0x5E653C, 0x5E44B0
+0x5e44b0	patch_postfx_render.py	55	GOGGLE_CALLS = ((0x5E653C, 0x5E44B0), (0x5E65D4, 0x5E4058)) # bl NightVision, bl InfraredVision in Render
 0x5e44b0	patch_raingrain.py	32	NV_CALL, NIGHT_VISION = 0x5E653C, 0x5E44B0
 0x5e44b0	README.md	254	- 0x5e5a80 = CPostEffects::Render (PC/PS2 chain: ColourFilter 0x5e52ac, Radiosity 0x5e33a8, night vision 0x5e44b0,
 0x5e44b0	addresses.md	60	(no caller in the original; ColourFilter 0x5e52ac, Radiosity 0x5e33a8, night vision 0x5e44b0, infrared 0x5e4058,
@@ -938,9 +959,11 @@ address	file	line	context
 0x5e62e0	patch_radiosity.py	27	darkness-filter call (0x5e62e0, Radiosity(45, 0, 2, 255), never drew anything on the PS3) is removed."""
 0x5e62e0	README.md	406	(always on), darkness-filter call 0x5e62e0 removed. Build L = K + patch_radiosity.py:
 0x5e653c	patch_grain.py	17	- bl NightVision (0x5e653c) and bl InfraredVision (0x5e65d4) in Render go to small caves that call the effect,
+0x5e653c	patch_postfx_render.py	52	# drawn twice): MobileRender's grading (the PS3's own night vision / thermal) stays, Render's bl NightVision (0x5e653c)
 0x5e653c	patch_raingrain.py	32	NV_CALL, NIGHT_VISION = 0x5E653C, 0x5E44B0
 0x5e653c	README.md	375	PS3 addresses: NightVision 0x5e44b0 (bl at 0x5e653c), InfraredVision 0x5e4058 (bl at 0x5e65d4), strengths
 0x5e65d4	patch_grain.py	17	- bl NightVision (0x5e653c) and bl InfraredVision (0x5e65d4) in Render go to small caves that call the effect,
+0x5e65d4	patch_postfx_render.py	53	# and bl InfraredVision (0x5e65d4) become nop. patch_grain.py still puts the grain there. Not with --thermal-single.
 0x5e65d4	README.md	375	PS3 addresses: NightVision 0x5e44b0 (bl at 0x5e653c), InfraredVision 0x5e4058 (bl at 0x5e65d4), strengths
 0x5e65e4	patch_radiosity.py	26	(0x5e6634, 0x5e666c) run it; the m_bRadiosity test (0x5e65e4) is removed so it is always on as on the PS2; the
 0x5e65e4	README.md	405	invert, double), scene put back from F, glow added, front buffer updated; m_bRadiosity test 0x5e65e4 removed
@@ -956,8 +979,8 @@ address	file	line	context
 0x5e67ec	README.md	358	at 0x5e67ec (li r4,1 at 0x5e67e8, gate g_fxMan.m_foundHeatHazeInfo); weather heat haze (li r4,0) works.
 0x5e6c90	patch_postfx_render.py	48	# from 56(r3), red/blue x6 from 76(r3), r3 = 0x5e6c90, at 0x5e7798 / 0x5e77a0) on top of Render's InfraredVision.
 0x5e6c90	README.md	363	infrared: r3 = 0x5e6c90, lfs f6,56(r3) = 0.125 (green coefficients), lfs f7,76(r3) = 6.0 (red/blue) at 0x5e7798 /
-0x5e6cc8	patch_postfx_render.py	77	assert struct.unpack_from(">f", d, 0x5E6CC8 - BASE)[0] == 0.125 and struct.unpack_from(">f", d, 0x5E6CDC - BASE)[0] == 6.0
-0x5e6cdc	patch_postfx_render.py	77	assert struct.unpack_from(">f", d, 0x5E6CC8 - BASE)[0] == 0.125 and struct.unpack_from(">f", d, 0x5E6CDC - BASE)[0] == 6.0
+0x5e6cc8	patch_postfx_render.py	83	assert struct.unpack_from(">f", d, 0x5E6CC8 - BASE)[0] == 0.125 and struct.unpack_from(">f", d, 0x5E6CDC - BASE)[0] == 6.0
+0x5e6cdc	patch_postfx_render.py	83	assert struct.unpack_from(">f", d, 0x5E6CC8 - BASE)[0] == 0.125 and struct.unpack_from(">f", d, 0x5E6CDC - BASE)[0] == 6.0
 0x5e6d18	patch_postfx_render.py	5	RenderEffects 0x344f08 ends with bl MobileRender 0x5e6d18 (only a colour matrix for the final blit).
 0x5e6d18	patch_ps2brightness.py	4	same formula as the PS2's 0x27a9cc rescaled), and again to the whole picture in the screen colour filter (0x5e6d18:
 0x5e6d18	patch_ps2colour.py	5	PS3 (0x5e6d18) draws out = src*mult + add, with mult/add taken from data/colorcycle.dat and only the hue of the two
@@ -969,8 +992,8 @@ address	file	line	context
 0x5e7580	patch_ps2colour.py	17	A1_LOAD, HOOK, BACK = 0x5E7470, 0x5E7580, 0x5E75B0
 0x5e75b0	patch_ps2colour.py	17	A1_LOAD, HOOK, BACK = 0x5E7470, 0x5E7580, 0x5E75B0
 0x5e75b0	README.md	252	no drawing, only a 3x4 colour matrix handed to 0x35c00 (final blit). patch_ps2colour.py (0x5e7470-0x5e75b0) and
-0x5e778c	patch_postfx_render.py	76	assert word(0x5E778C) == 0x3C60005E and word(0x5E7790) == 0x38636C90, "not r3 = 0x5e6c90"
-0x5e7790	patch_postfx_render.py	76	assert word(0x5E778C) == 0x3C60005E and word(0x5E7790) == 0x38636C90, "not r3 = 0x5e6c90"
+0x5e778c	patch_postfx_render.py	82	assert word(0x5E778C) == 0x3C60005E and word(0x5E7790) == 0x38636C90, "not r3 = 0x5e6c90"
+0x5e7790	patch_postfx_render.py	82	assert word(0x5E778C) == 0x3C60005E and word(0x5E7790) == 0x38636C90, "not r3 = 0x5e6c90"
 0x5e7798	patch_postfx_render.py	48	# from 56(r3), red/blue x6 from 76(r3), r3 = 0x5e6c90, at 0x5e7798 / 0x5e77a0) on top of Render's InfraredVision.
 0x5e7798	README.md	363	infrared: r3 = 0x5e6c90, lfs f6,56(r3) = 0.125 (green coefficients), lfs f7,76(r3) = 6.0 (red/blue) at 0x5e7798 /
 0x5e77a0	patch_postfx_render.py	48	# from 56(r3), red/blue x6 from 76(r3), r3 = 0x5e6c90, at 0x5e7798 / 0x5e77a0) on top of Render's InfraredVision.
@@ -1272,7 +1295,7 @@ address	file	line	context
 0x750000	cavelib.py	4	unset legacy: code goes into the gap after .text (0x749000..0x750000), as every earlier build did.
 0x750000	match_code.py	33	PS3_BASE, PS3_END = 0x10000, 0x750000 # PS3 code segment (file offset = VA - 0x10000)
 0x750000	patch_coronapost.py	40	assert CAVE + 128 <= 0x750000, "no room"
-0x750000	patch_grain.py	59	assert text[0] == 1 and text[3] == BASE and data[0] == 1 and data[3] == 0x750000
+0x750000	patch_grain.py	62	assert text[0] == 1 and text[3] == BASE and data[0] == 1 and data[3] == 0x750000
 0x750000	patch_grassdraw.py	111	assert CAVE + len(blob) <= 0x750000, "too large: %d" % len(blob)
 0x750000	patch_grassload.py	116	assert CAVE + len(blob) <= 0x750000, "too large"
 0x750ac8	README.md	62	2026-12-08 checked: neither has a bl caller, a stored pointer to its descriptor (0x750ac8 / 0x750b20) or a lis/addi
@@ -1364,6 +1387,8 @@ address	file	line	context
 0x7c0024	patch_ps2menu.py	125	# last call (stamp kept in the unused tail of page 43, 0x7c0024) means a fresh open: start again on page 34 (42 when playing)
 0x7c0028	patch_ps2menu.py	143	lis(10, (0x7C0028 + 0x8000) >> 16), lwz(7, ((0x7C0028 & 0xFFFF) ^ 0x8000) - 0x8000, 10),
 0x7c0028	PS2MENU-NOTES.md	33	gated to return 0 while the classic menu drew within the last 100 ms (stamp 0x7c0028 vs timer 0xa77e0c). Mobile load-screen handlers
+0x7c1b94	addresses.md	137	0x7c1b94 (0x30 each, count 0xababa4), IPL items 0x7c1b98 (0x14 each), sections 0xababb0, ipl defs 0xababb8 (0x3400),
+0x7c1b98	addresses.md	137	0x7c1b94 (0x30 each, count 0xababa4), IPL items 0x7c1b98 (0x14 each), sections 0xababb0, ipl defs 0xababb8 (0x3400),
 0x7c7ee8	patch_vehcam.py	132	STATE_HI, STATE = 0x7C, 0x7F18 # 0x7c7f18 lever (int), 0x7c7f04 nozzle limit (short), 0x7c7ee8 rate
 0x7c7ee8	addresses.md	40	direction/lever 0x7c7f18 (int, 1), nozzle limits 0x7c7f04 = 5000 / 0x7c7f06 = 3000, rate 0x7c7ee8 = 25.0).
 0x7c7f04	patch_vehcam.py	132	STATE_HI, STATE = 0x7C, 0x7F18 # 0x7c7f18 lever (int), 0x7c7f04 nozzle limit (short), 0x7c7ee8 rate
@@ -1447,7 +1472,7 @@ address	file	line	context
 0x7e452a	patch_alphadual.py	10	through a handler table (descriptors at 0x7527xx..). Handlers keep cached state (depth read 0x7e452a, depth write 0x7e452b, blend enable
 0x7e452b	patch_alphadual.py	10	ugh a handler table (descriptors at 0x7527xx..). Handlers keep cached state (depth read 0x7e452a, depth write 0x7e452b, blend enable
 0x7e4670	patch_gputile.py	8	*0x7e4670: colour 0x14D0000, its depth is elsewhere in VRAM).
-0x7e4670	patch_postfx_render.py	352	# target (0x7e4670) is not the back buffer (= our copy), v = 1 - v, so the front buffer is stored top row first
+0x7e4670	patch_postfx_render.py	360	# target (0x7e4670) is not the back buffer (= our copy), v = 1 - v, so the front buffer is stored top row first
 0x7e4670	patch_radiosity.py	70	SELECT, VIEWPORT, CURRENT_RT = 0x5685C, 0x5A42C, 0x7E4670 # as patch_postfx_render.py's copy routine
 0x7e4670	README.md	290	0x7e4670); 0x34238 = emu_IsAltRenderTarget (alt RT object 0x77ec04); 0x35318 = emu_FlushAltRenderTarget: selects
 0x7e4670	GRASS-PS2-PIPELINE.md	334	- Scene target on the console: *0x7e4670 = colour 0x14D0000 (the 5th screen buffer), depth 0x5B08AC0 (outside the pool, no Zcull), 1280x720, pitch 0x1400.
@@ -1517,9 +1542,14 @@ address	file	line	context
 0x89f0ac	patch_skin.py	18	FIND_ITEM, EXTRA_DIR = 0x331E60, 0x89F0AC
 0x89f0ac	README.md	25	- 0xa2a344 model info pointers by id; 0x81e6fc streaming info (20 bytes per id); 0x89f0ac directory of models without info.
 0x89f0ac	addresses.md	46	0x81e70c + id*20), models without info 0x89f0ac, RemoveModel 0x197f70; model RwObject at info +0x34.
+0x8b6540	patch_mapcache.py	5	COL file bounds. CColAccel::startCache (0x3e3c..) reads it when the file opens AND bDontBuildPaths (0x8b6540, set by
+0x8b6540	addresses.md	135	- startCache 0x3e3c..: opens CINFO.BIN; uses it when open and bDontBuildPaths (byte 0x8b6540, ini "dontbuildpaths")
 0x92cda8	README.md	96	- EBOOT_grass5 crashed at load: atomic model store (0x92cdac, 56 bytes each, count 0x92cda8) holds 14000; 25 new IDE
+0x92cda8	addresses.md	139	- CAtomicModelInfo store 0x92cdac (count 0x92cda8), 14000 x 56 bytes; ms_modelInfoPtrs 0x9f0990. LoadObject 0x3e88e8.
 0x92cdac	README.md	96	- EBOOT_grass5 crashed at load: atomic model store (0x92cdac, 56 bytes each, count 0x92cda8) holds 14000; 25 new IDE
+0x92cdac	addresses.md	139	- CAtomicModelInfo store 0x92cdac (count 0x92cda8), 14000 x 56 bytes; ms_modelInfoPtrs 0x9f0990. LoadObject 0x3e88e8.
 0x943ff0	README.md	111	day-night balance (0x943ff0); set with the texture on every material (RpGeometryForAllMaterials).
+0x9f0990	addresses.md	139	- CAtomicModelInfo store 0x92cdac (count 0x92cda8), 14000 x 56 bytes; ms_modelInfoPtrs 0x9f0990. LoadObject 0x3e88e8.
 0xa2a344	patch_cutsceneanim.py	18	MODEL_INFOS = 0xA2A344
 0xa2a344	patch_grassload.py	15	INFOS, STATE = 0xA2A344, 0x81E70C
 0xa2a344	grass.rs	12	const MODEL_INFOS: u32 = 0xa2a344;
@@ -1557,6 +1587,11 @@ address	file	line	context
 0xa9ba00	patch_ps2menu.py	3	DrawFrontEnd 0x3972f0, LoadAllTextures 0x3973f8, object FrontEndMenuManager 0xa9ba00 (+0x120 textures loaded, +0x121 page,
 0xa9ba00	MENU-ANALYSIS.md	13	- The **classic CMenuManager** (PC/PS2 code) is also in the EBOOT, object FrontEndMenuManager = 0xa9ba00 (+0x121 = current
 0xa9ba00	PS2MENU-NOTES.md	15	FUN_000f46b0, draw FUN_000f3be8) and the old **CMenuManager** (FrontEndMenuManager 0xa9ba00; +0x38 cursor, +0x3d, +0x120 textures
+0xababa0	addresses.md	136	is on (test at 0x3e3cf4 bne -> load branch 0x3e3da8). State 0xababa0 (1 saving, 2 loading). Tables: col items
+0xababa4	addresses.md	137	0x7c1b94 (0x30 each, count 0xababa4), IPL items 0x7c1b98 (0x14 each), sections 0xababb0, ipl defs 0xababb8 (0x3400),
+0xababb0	addresses.md	137	0x7c1b94 (0x30 each, count 0xababa4), IPL items 0x7c1b98 (0x14 each), sections 0xababb0, ipl defs 0xababb8 (0x3400),
+0xababb8	addresses.md	137	0x7c1b94 (0x30 each, count 0xababa4), IPL items 0x7c1b98 (0x14 each), sections 0xababb0, ipl defs 0xababb8 (0x3400),
+0xababbc	addresses.md	138	col bounds 0xababbc (0x18 each). endCache 0x3e42b0 writes the file when state 1. cacheLoadCol 0x3e44b0.
 0xaccbf1	PS2MENU-NOTES.md	56	(unselected 0x4a5a6b, selected 0xaccbf1); unexplained.
 0xb8927c	patch_grain.py	46	RSGLOBAL = 0xB8927C # width at +4, height at +8
 0xb8927c	patch_ps2blur.py	29	RSGLOBAL = 0xB8927C # width +4 / height +8
@@ -1564,7 +1599,7 @@ address	file	line	context
 0xb8927c	README.md	378	RwRenderStateSet 0x73d2c / Get 0x73dac, RsGlobal 0xb8927c. 0x5e5028 is DarknessFilter, not NightVision.
 0xb89280	sim_radiosity.py	24	w(0x7C9D1C, 4, 0x1000); w(0xB89280, 4, 1280); w(0xB89284, 4, 720); w(0xC271A4, 4, 0x2000)
 0xb89284	sim_radiosity.py	24	w(0x7C9D1C, 4, 0x1000); w(0xB89280, 4, 1280); w(0xB89284, 4, 720); w(0xC271A4, 4, 0x2000)
-0xb892b8	patch_postfx_render.py	91	# In SetupBackBufferVertex: r31 = 0xb892b8 (camera = 4(r31)), frame 192 bytes, r28-r31 and f28-f31 saved.
+0xb892b8	patch_postfx_render.py	99	# In SetupBackBufferVertex: r31 = 0xb892b8 (camera = 4(r31)), frame 192 bytes, r28-r31 and f28-f31 saved.
 0xb892b8	patch_radiosity.py	51	RSGLOBAL, SCENE = 0xB8927C, 0xB892B8 # width +4 / height +8; camera at +4, its raster at +96 (width +12, depth +20)
 0xbd3d88	patch_postfx_render.py	8	filter quad (0xbd3d88, 4 x 28 bytes) to 64x64 px.
 0xbd3d88	README.md	260	The PS3 reads the keys (0x7c9c50..5c) but nothing uses them. ColourFilter's quad: buffer 0xbd3d88, 28-byte vertices,

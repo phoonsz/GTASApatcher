@@ -9,44 +9,49 @@
   "needs": [
     "modsmem"
   ],
-  "summary": "Buildings get their original vertex light back (the PS3 models are 18 steps brighter), taken from your PC game.",
-  "details": "Buildings get their original vertex light back (the PS3 models are 18 steps brighter), taken from your PC game.",
+  "summary": "Buildings get the PS2 vertex light (day and night) from your PS2 game, instead of the PS3's colours that are 18 steps brighter.",
+  "details": "Buildings get the PS2 vertex light (day and night colours), matched vertex by vertex from your PS2 game's models.",
   "data": [
-    "USRDIR/mods/texdb/gta3.img, gta_int.img (made from your PS3 and PC games)"
+    "USRDIR/mods/texdb/gta3.img, gta_int.img (made from your PS3 and PS2 games)"
   ],
   "rank": 2,
   "required": false,
   "indispensable": false,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "tab": "image",
   "good": [
-    "The world is not washed out any more, like the PS2."
+    "The world is not washed out any more: the buildings are lit with the PS2's own colours.",
+    "Only your PS2 game is needed."
   ],
   "bad": [
-    "Needs your PC game folder in Settings."
+    "The PS2 cuts its models differently, so each PS3 vertex takes the colour of the PS2 vertex at the same place: about 2% have none that close and take the nearest one.",
+    "The build takes a few minutes longer."
   ],
   "contribute": [
-    "Test on a console."
+    "Compare with the PS2 in RPCS3 and on a console."
   ],
   "pt": {
     "name": "Luz dos prédios do PS2",
-    "summary": "Os prédios voltam à luz de vértice original (os modelos do PS3 são 18 tons mais claros), tirada do seu jogo de PC.",
+    "summary": "Os prédios recebem a luz de vértice do PS2 (dia e noite) do seu jogo de PS2, em vez das cores do PS3, 18 tons mais claras.",
     "good": [
-      "O mundo não fica mais lavado, como no PS2."
+      "O mundo não fica mais lavado: os prédios são iluminados com as cores do próprio PS2.",
+      "Só precisa do seu jogo de PS2."
     ],
     "bad": [
-      "Precisa da pasta do jogo de PC nas Configurações."
+      "O PS2 corta os modelos de outro jeito, então cada vértice do PS3 pega a cor do vértice do PS2 no mesmo lugar: uns 2% não têm um tão perto e pegam o mais próximo.",
+      "A montagem demora alguns minutos a mais."
     ],
     "contribute": [
-      "Testar num console."
+      "Comparar com o PS2 no RPCS3 e num console."
     ],
-    "details": "Os prédios voltam à luz de vértice original (os modelos do PS3 são 18 tons mais claros), tirada do seu jogo de PC."
+    "details": "Os prédios recebem a luz de vértice do PS2 (cores de dia e de noite), casada vértice a vértice a partir dos modelos do seu jogo de PS2."
   },
   "steps": [
     "prelit"
   ],
   "release": true,
   "deps": [
-    "prelit_restore.py"
-  ]
+    "prelit_ps2.py"
+  ],
+  "addresses": []
 }

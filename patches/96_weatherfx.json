@@ -16,5 +16,35 @@
   "needs": [],
   "summary": "Water fog, moving fog and volumetric clouds drawn again, like the PS2.",
   "details": "Mobile RenderEffects dropped CWaterLevel::RenderWaterFog, CClouds::MovingFogRender and CClouds::VolumetricCloudsRender; the functions are still in the EBOOT. They are called again in the PS2 order after CWaterCannons::Render.",
-  "release": true
+  "release": true,
+  "good": [
+    "The PS2 fog over water, the drifting fog and the volumetric clouds come back: the code was still in the game, only the calls were removed."
+  ],
+  "bad": [
+    "Not tested in game yet."
+  ],
+  "contribute": [
+    "Test in RPCS3 and on a console."
+  ],
+  "pt": {
+    "name": "Neblina do clima do PS2",
+    "summary": "Neblina sobre a água, neblina em movimento e nuvens volumétricas desenhadas de novo, como no PS2.",
+    "good": [
+      "A neblina sobre a água, a neblina que passa e as nuvens volumétricas do PS2 voltam: o código ainda estava no jogo, só as chamadas foram removidas."
+    ],
+    "bad": [
+      "Ainda não testado no jogo."
+    ],
+    "contribute": [
+      "Testar no RPCS3 e num console."
+    ]
+  },
+  "tab": "image",
+  "required": false,
+  "addresses": [
+    [
+      "0x344FAC",
+      4
+    ]
+  ]
 }

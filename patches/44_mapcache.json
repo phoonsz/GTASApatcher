@@ -1,0 +1,59 @@
+{
+  "id": "mapcache",
+  "name": "Map read from its files",
+  "group": "Base",
+  "order": 44,
+  "default": false,
+  "status": "tested",
+  "scripts": [
+    "patch_mapcache.py"
+  ],
+  "summary": "The game reads the map from its IDE, IPL and COL files instead of the cache made for the original map.",
+  "details": "The PS3 loads part of the map (collision bounds, IPL flags) from a cache, models/CINFO.BIN, made for the original map. This patch makes the game read the real IDE, IPL and COL files every boot, as the PC does, so a changed or added map (the PS2 map, map mods) does not crash on the stale cache. It also gives the collision list room for 20000 models (it was sized to the collision pool, 10150), so bigger maps fit. History: 1.0.0 tested in RPCS3 with the PS2 map (2026-12-15).",
+  "data": [],
+  "rank": 3,
+  "needs": [
+    "modsmem"
+  ],
+  "version": "1.0.0",
+  "good": [
+    "Changed or added maps (the PS2 map, map mods) no longer crash while loading."
+  ],
+  "bad": [
+    "Loading takes a little longer.",
+    "Tested in RPCS3 with the PS2 map; not on a console yet."
+  ],
+  "contribute": [
+    "Measure the loading time on a console."
+  ],
+  "pt": {
+    "name": "Mapa lido dos arquivos",
+    "summary": "O jogo lê o mapa dos arquivos IDE, IPL e COL em vez do cache feito para o mapa original.",
+    "good": [
+      "Mapas alterados ou novos (o mapa do PS2, mods de mapa) não travam mais ao carregar."
+    ],
+    "bad": [
+      "O carregamento demora um pouco mais.",
+      "Testado no RPCS3 com o mapa do PS2; ainda não num console."
+    ],
+    "contribute": [
+      "Medir o tempo de carregamento num console."
+    ]
+  },
+  "tab": "base",
+  "required": false,
+  "addresses": [
+    [
+      "0x3E3BAC",
+      4
+    ],
+    [
+      "0x3E3CF4",
+      4
+    ],
+    [
+      "0x3E42D4",
+      4
+    ]
+  ]
+}

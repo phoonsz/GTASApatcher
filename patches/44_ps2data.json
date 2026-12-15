@@ -45,5 +45,6 @@
   "steps": [
     "ps2data"
   ],
-  "release": true
+  "release": true,
+  "addresses": []
 }

@@ -788,12 +788,12 @@ def save(name, elf, binary, pats, on, install=None, log=print):
 
 
 # ---------- patches from GitHub ----------
-APP_VERSION = "3.2.0"
+APP_VERSION = "3.3.0"
 MIN_APP = "3.2.0"              # oldest program that understands the published patches
 REPO = "phoonsz/sa_patches"
 RAW = "https://raw.githubusercontent.com/%s/main/patches/" % REPO
 MANIFEST = os.path.join(PATCHDIR, "manifest.json")
-PUBLISH_SKIP = ("_cache", "_work", "_errors.log", "ps2", "work", "_hidden_ps2", "_hidden_work", ".git", "manifest.json", "app", "docs", "tools", "__pycache__", "_download")
+PUBLISH_SKIP = ("_cache", "_work", "_errors.log", "ps2", "work", "_hidden_ps2", "_hidden_work", ".git", "manifest.json", "app", "docs", "tools", "__pycache__", "_download", "record.stamp")
 
 
 def _vtuple(v):

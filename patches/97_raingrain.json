@@ -19,5 +19,35 @@
   ],
   "summary": "Screen grain while it rains, like the PS2.",
   "details": "PS2 CPostEffects::Render calls Grain(counter/4) while raining outside (counter follows 128 x rain). Mobile removed the call; this puts back the PS2 test and call.",
-  "release": true
+  "release": true,
+  "good": [
+    "The PS2 film grain during rain comes back, stronger as the rain gets heavier."
+  ],
+  "bad": [
+    "Not tested in game yet."
+  ],
+  "contribute": [
+    "Test in RPCS3 and on a console."
+  ],
+  "pt": {
+    "name": "Granulado da chuva do PS2",
+    "summary": "Granulado na tela enquanto chove, como no PS2.",
+    "good": [
+      "O granulado do PS2 durante a chuva volta, mais forte quanto mais forte a chuva."
+    ],
+    "bad": [
+      "Ainda não testado no jogo."
+    ],
+    "contribute": [
+      "Testar no RPCS3 e num console."
+    ]
+  },
+  "tab": "image",
+  "required": false,
+  "addresses": [
+    [
+      "0x5E6718",
+      4
+    ]
+  ]
 }

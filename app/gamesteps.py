@@ -2,14 +2,15 @@
 PC games (nothing from the games is shipped). Each step reads a game file from mods/ first, then from the archives,
 and writes it at USRDIR/mods/<path as spelled in the archive>; an existing mods file is kept once as .bak.
 
-Order (each one reads what the steps before it wrote): prelit -> ps2cars -> grass -> ps2data -> timecyc -> drawdist
+prelit uses the PS2 models (no PC game needed).
+Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2cars -> texclash -> grass -> ps2data -> timecyc -> drawdist
 -> stream -> carfxcache -> skin -> minfo."""
 import os, re, shutil, subprocess, zipfile
 
 import grassmods
 
 NOWIN = grassmods.NOWIN
-ORDER = ["prelit", "ps2cars", "grass", "ps2data", "timecyc", "drawdist", "stream", "carfxcache", "skin", "minfo"]
+ORDER = ["ps2map", "prelit", "ps2cars", "texclash", "grass", "ps2data", "timecyc", "drawdist", "stream", "carfxcache", "skin", "minfo"]
 
 # PS2 game files copied as they are (PS2 path, game path)
 PS2_DATA = [("DATA/HANDLING.CFG", "data/handling.cfg"), ("DATA/OBJECT.DAT", "data/object.dat"),
@@ -39,6 +40,16 @@ class Step:
             hit = [n for n in os.listdir(here) if n.lower() == part.lower()]
             here = os.path.join(here, hit[0]) if hit else None
         return here if here and os.path.isfile(here) else None
+
+    def ps2_dir(self, rel):
+        """The PS2 game's folder, whatever the case of its name."""
+        here = self.ps2
+        for part in rel.split("/"):
+            if not here or not os.path.isdir(here):
+                return None
+            hit = [n for n in os.listdir(here) if n.lower() == part.lower()]
+            here = os.path.join(here, hit[0]) if hit else None
+        return here if here and os.path.isdir(here) else None
 
     def fetch(self, rel, name=None):
         dest = os.path.join(self.work, "in", name or rel.replace("/", "_"))
@@ -88,15 +99,48 @@ class Skip(Exception):
 
 # ---- the steps ------------------------------------------------------------------------------------------------------
 
+def ps2map(s):
+    """The whole PS2 map (models, collision, textures, IDE/IPL placements and paths) from your PS2 game, made by
+    GTASAtool game build with the list option whole-map (ids translated to the PS3's numbering, GTASAtool DECISIONS
+    103-108). The build starts from the game's own archives; the files it changes go into mods."""
+    paths = [s.ps2_file("MODELS/GTA3.IMG"), s.ps2_file("MODELS/GTA_INT.IMG"), s.ps2_dir("DATA/MAPS"),
+             s.ps2_dir("DATA/PATHS")]
+    _need(s.tool and all(paths), "need_ps2")
+    lst, out = os.path.join(s.work, "list.txt"), os.path.join(s.work, "out")
+    open(lst, "w", encoding="utf-8").write("ps2 map | whole-map allow-resize | " + " | ".join(paths) + "\n")
+    r = subprocess.run([s.tool, "game", "build", s.usrdir, lst, out, "--mapcache"], capture_output=True, text=True,
+                       errors="replace", creationflags=NOWIN)
+    if r.returncode:
+        raise RuntimeError("GTASAtool game build failed (code %d):\n%s" % (r.returncode, (r.stdout + r.stderr)[-2000:]))
+    for line in r.stdout.splitlines():
+        if "conflict" in line or "changed game file" in line or "OVER" in line:
+            s.log("  " + line.strip())
+    mods = os.path.join(out, "mods")
+    for root, _, files in os.walk(mods):
+        for f in files:
+            full = os.path.join(root, f)
+            rel = os.path.relpath(full, mods).replace(os.sep, "/")
+            if f != ".gtasatool-build" and not f.lower().endswith(".csv"):
+                s.put(rel, full)
+
+
 def prelit(s):
-    """PS2/PC light on buildings: the PC vertex colours back into the map models of gta3.img and gta_int.img."""
-    _need(s.pc and os.path.isfile(os.path.join(s.pc, "models", "gta3.img")), "need_pc")
-    for name in ("gta3.img", "gta_int.img"):
+    """PS2 light on buildings: the PS2 vertex colours (day and night) put into the map models of gta3.img and
+    gta_int.img, vertex by vertex (prelit_ps2.py). The PS2 models are converted to PC style first (GTASAtool)."""
+    sources = {"gta3.img": ["MODELS/GTA3.IMG", "MODELS/GTA3_1.IMG"], "gta_int.img": ["MODELS/GTA_INT.IMG"]}
+    _need(s.tool and s.ps2_file("MODELS/GTA3.IMG") and s.ps2_file("MODELS/GTA_INT.IMG"), "need_ps2")
+    for name, imgs in sources.items():
+        models = os.path.join(s.work, "ps2models_" + name)
+        shutil.rmtree(models, ignore_errors=True)
+        for rel in imgs:
+            if s.ps2_file(rel):
+                s.run("dff", "batch", s.ps2_file(rel), models, "--target", "pc")
         rel = "texdb/" + name
         out = os.path.join(s.work, "prelit_" + name)
-        text = s.script("prelit_restore.py", s.fetch(rel), os.path.join(s.pc, "models", name), out)
-        s.log("  %s: %s" % (name, " / ".join(l.strip() for l in text.splitlines() if l.startswith("restored"))))
+        text = s.script("prelit_ps2.py", s.fetch(rel), models, out)
+        s.log("  %s: %s" % (name, " / ".join(l.strip() for l in text.splitlines() if l.startswith("PS2 colours"))))
         s.put(rel, out)
+        shutil.rmtree(models, ignore_errors=True)
 
 
 def ps2cars(s):
@@ -129,6 +173,21 @@ def ps2cars(s):
         now = open(os.path.join(usr, *s.game.spelling(rel).split("/")), "rb").read()
         if now != before[rel]:
             s.put(rel, data=now)
+
+
+def texclash(s):
+    """One picture per name in the PS3 texture databases: where PS2 TXDs hold different pictures under one name, the
+    TXDs whose picture the PS3 lost get it back under a name of their own, and their models ask for that name
+    (texclash.py). Needs the PS2 game (which TXD had which picture) and the PC game (the HD copy of the same picture)."""
+    _need(s.tool and s.ps2_file("MODELS/GTA3.IMG") and s.ps2_file("MODELS/GTA_INT.IMG"), "need_ps2")
+    _need(s.pc and os.path.isdir(s.pc), "need_pc")
+    out = os.path.join(s.work, "texclash")
+    text = s.script("texclash.py", s.usrdir, out, s.ps2, s.pc, "--gtatool", s.tool)
+    s.log("  " + " / ".join(l.strip() for l in text.splitlines() if "clash" in l))
+    for root, _, files in os.walk(os.path.join(out, "texdb")):
+        for f in files:
+            path = os.path.join(root, f)
+            s.put(os.path.relpath(path, out).replace("\\", "/"), path)
 
 
 def ps2data(s):
