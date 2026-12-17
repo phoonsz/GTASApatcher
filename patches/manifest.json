@@ -1,7 +1,7 @@
 {
  "format": 1,
  "min_app": "3.2.0",
- "updated": "2026-12-16 22:21",
+ "updated": "2026-12-16 22:22",
  "patches": {
   "controls": "3.0.0",
   "vehcam": "1.9.0",
@@ -129,7 +129,6 @@
   "ghidra/scripts/spubuild.py": "5a5542fd7c528f0476441e4e40ad17d38322b996",
   "ghidra/scripts/texclash.py": "5a80b688077c7bd8a44091048f80ce1923f01b6c",
   "slots.json": "83a55102fe1e5a5678e9826e1fa64d3f0bfcc420",
-  "slots.json.v1": "3345c05ba875ca6f17e7368faf572f7ff517888a",
   "toolcache/01/01d0e45781ed23f53ebbea4a9e724f945de42fb3.json": "2552cebdd856a29d4c1e5445ec9ba4773e3fad59",
   "toolcache/09/097ae4ff3c0a3b4c751aa25f71527d73642f7652.json": "01073a78b348a7e9e9890f8692508bd7ce5ab24b",
   "toolcache/15/1526c21c8288e67642838ddfe4823d6851392708.json": "98b5d12df96d1579c8210e982065078338beef8c",
