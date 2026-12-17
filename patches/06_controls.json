@@ -1,0 +1,258 @@
+{
+  "id": "controls",
+  "name": "Controls: Definitive and Classic",
+  "group": "Controls",
+  "order": 6,
+  "default": true,
+  "status": "testing",
+  "scripts": [
+    "patch_controls.py"
+  ],
+  "summary": "The game's Controls menu chooses: Definitive (R2/L2 drive, own buttons in each vehicle) or Classic (PS2 layout). Sprint by tapping, PS2 cheats.",
+  "details": "One patch for both schemes; the control scheme option in the game's menu picks the table and shows \"Definitive\" / \"Classic\". Definitive, on foot: L2 aim, R2/Circle attack, L1 next weapon, R1 previous weapon / phone / reset camera, X sprint (tap), Square jump, Triangle enter, L3 crouch, R3 look behind, d-pad Left stats, Up/Down gang. Car: R2/L2, R1 handbrake, L1 fire, Square/Circle look left/right, X nitro, R3 look behind, L3 horn/hydraulics, d-pad Up sub-mission, Right radio. Flight: R2/L2 up/down, L1/R1 rudder, X primary, Circle secondary, R3 look behind. Bicycle: X pedal (tap to go faster), Square brake, R1 handbrake, L1 hop, L2/R2 look, Circle fire, L3 bell. Swimming: X (tap) fast, Circle (or R2) dive. Classic: the game's PS2 table with d-pad Up/Down recruit and hold, L3 hydraulics, radio on d-pad Right in aircraft, Circle fires while locked on. Touchpad = Select (camera), Options = Start. 3.0.0 (2026-12-16): one patch for both schemes chosen in the menu, the bicycle/aircraft buttons fixed (2.0 treated every vehicle as a car), R1 changes weapon. 2.0.0: owner's table, per-vehicle buttons, PS2 tapping. 1.0.0: locked table, cheat fix.",
+  "rank": 3,
+  "version": "3.0.0",
+  "good": [
+    "Pick Definitive or Classic in the game's own Controls menu; the menu shows those names.",
+    "Every action has its own button on foot, in cars, in aircraft and on the bicycle.",
+    "Sprint, pedal and swim fast by tapping X, as on the PS2.",
+    "Cheat sequences from the PS2 work."
+  ],
+  "bad": [
+    "No weapon or radio wheel in this game: L1/R1 step through weapons, d-pad Right only goes to the next station.",
+    "No radar zoom button: the game has none.",
+    "Conversation yes/no is on d-pad Up/Down.",
+    "Not yet confirmed on a console."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Controles: Definitive e Classic",
+    "summary": "O menu de Controles do jogo escolhe: Definitive (R2/L2 dirigem, botões próprios em cada veículo) ou Classic (layout do PS2). Corrida tocando, códigos do PS2.",
+    "good": [
+      "Escolha Definitive ou Classic no próprio menu de Controles do jogo; o menu mostra esses nomes.",
+      "Cada ação tem seu botão a pé, nos carros, nas aeronaves e na bicicleta.",
+      "Correr, pedalar e nadar rápido tocando X, como no PS2.",
+      "As sequências de códigos do PS2 funcionam."
+    ],
+    "bad": [
+      "Este jogo não tem roda de armas nem de rádio: L1/R1 passam pelas armas, direcional Direita só vai para a próxima estação.",
+      "Não há botão de zoom do radar: o jogo não tem.",
+      "Sim/não nas conversas fica no direcional Cima/Baixo.",
+      "Ainda não confirmado num console."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [
+    [
+      "0xDF2D0",
+      4
+    ],
+    [
+      "0xDF400",
+      4
+    ],
+    [
+      "0xDF438",
+      4
+    ],
+    [
+      "0xDF898",
+      4
+    ],
+    [
+      "0xDFA68",
+      4
+    ],
+    [
+      "0xDFBE4",
+      4
+    ],
+    [
+      "0xDFD38",
+      4
+    ],
+    [
+      "0xDFFC4",
+      4
+    ],
+    [
+      "0xDFFE8",
+      4
+    ],
+    [
+      "0xE0058",
+      4
+    ],
+    [
+      "0xE0228",
+      4
+    ],
+    [
+      "0xE0310",
+      4
+    ],
+    [
+      "0xE03F8",
+      4
+    ],
+    [
+      "0xE0488",
+      4
+    ],
+    [
+      "0xE0514",
+      4
+    ],
+    [
+      "0xE08AC",
+      4
+    ],
+    [
+      "0xE08DC",
+      4
+    ],
+    [
+      "0xE5064",
+      4
+    ],
+    [
+      "0xE51B8",
+      4
+    ],
+    [
+      "0xE51CC",
+      4
+    ],
+    [
+      "0xE5678",
+      4
+    ],
+    [
+      "0xE56B0",
+      4
+    ],
+    [
+      "0xE5B44",
+      8
+    ],
+    [
+      "0xE5B58",
+      4
+    ],
+    [
+      "0xE5B80",
+      4
+    ],
+    [
+      "0xE5B94",
+      4
+    ],
+    [
+      "0xE5BA8",
+      4
+    ],
+    [
+      "0xE5C48",
+      4
+    ],
+    [
+      "0xE5C5C",
+      4
+    ],
+    [
+      "0xE5C70",
+      4
+    ],
+    [
+      "0xE5CAC",
+      4
+    ],
+    [
+      "0xE5DB0",
+      4
+    ],
+    [
+      "0xE5DC4",
+      4
+    ],
+    [
+      "0xE5E78",
+      4
+    ],
+    [
+      "0xE5E8C",
+      4
+    ],
+    [
+      "0xE6134",
+      4
+    ],
+    [
+      "0xE6148",
+      4
+    ],
+    [
+      "0xE6170",
+      4
+    ],
+    [
+      "0xE6270",
+      4
+    ],
+    [
+      "0xE62A8",
+      4
+    ],
+    [
+      "0x34E268",
+      20
+    ],
+    [
+      "0x34E34C",
+      4
+    ],
+    [
+      "0x34E380",
+      4
+    ],
+    [
+      "0x34E3B4",
+      16
+    ],
+    [
+      "0x54C7E8",
+      4
+    ],
+    [
+      "0x5761EC",
+      4
+    ],
+    [
+      "0x629C5C",
+      4
+    ],
+    [
+      "0x629C88",
+      4
+    ],
+    [
+      "0x629D68",
+      4
+    ],
+    [
+      "0x629D7C",
+      4
+    ],
+    [
+      "0x629DF4",
+      4
+    ],
+    [
+      "0x629E04",
+      4
+    ]
+  ],
+  "release": true
+}

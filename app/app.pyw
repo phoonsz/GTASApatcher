@@ -1,4 +1,4 @@
-"""SA Rewind (window; SA_Patcher.exe). Three steps: find your game, choose the changes, build.
+"""SA Patcher (window; SA_Patcher.exe). Three steps: find your game, choose the changes, build.
 Needs the user's own original EBOOT; patches in patches\\, builds go to EBOOTs\\. Work: engine.py.
 Each patch is a rounded card with a switch; "More" opens what it fixes and what to know, "Technical details" opens the
 addresses, code and how to contribute. Two languages (English, Portuguese). Screen texts: strings.py; patch texts:
@@ -22,7 +22,7 @@ try:
 except ImportError:          # the window still works without PIL: square corners, no logo
     Image = ImageGrab = ImageTk = None
 
-APP_NAME = "SA Rewind"
+APP_NAME = "SA Patcher"
 BG, PANEL, CARD, CARD_HI, CARD_ON = "#16181c", "#1c1f24", "#23272d", "#2b3037", "#232b26"
 LINE, LINE_ON, TEXT, MUTED, FAINT = "#2f343b", "#3a6b47", "#eeece4", "#a2a8a4", "#767c79"
 GREEN, GREEN_D, GREEN_H, AMBER, RED, BLUE = "#55c06a", "#3a9a4e", "#44ad59", "#e8b04a", "#f07a6e", "#79b2f0"
@@ -662,11 +662,13 @@ class App:
         self.paths_window = self.settings_window = None
         self.pats, self.errs = engine.scan()
         self.by = {p.id: p for p in self.pats}
-        saved = self.settings.get("on")
+        saved = engine.renamed_ids(self.settings.get("on"))
         self.on = engine.closure(self.pats, {i for i in saved if i in self.by}) if saved is not None \
             else self.defaults()
-        self.known = set(self.settings.get("known", [p.id for p in self.pats]))
+        self.on = engine.drop_unmet(self.pats, self.on, self.folder_ok)[0]   # saved patches whose folders are gone
+        self.known = set(engine.renamed_ids(self.settings.get("known", [p.id for p in self.pats])))
         self.add_new_defaults(self.pats)
+        self.on = engine.resolve_conflicts(self.pats, self.on)[0]   # saved pairs that cannot go together
         self.sig = self.signature()
         self.images = {}
         self.holding = False
@@ -1088,13 +1090,30 @@ class App:
             self.line(box, doc or "-", "#b9c0b5", 9)
 
     # ---------- selection logic ----------
+    def folder_ok(self, key):
+        """Whether the folder (or file) key is chosen and valid: the same check as its green tick."""
+        return self.path_state(key)[0] == GREEN
+
+    def folder_label(self, key):
+        return self.t("folder_" + key)
+
+    def missing_text(self, missing):
+        """The note for turn_on's missing list [(patch id, folder key)]."""
+        out, seen = [], set()
+        for pid, key in missing:
+            if (pid, key) not in seen:
+                seen.add((pid, key))
+                out.append(self.t("need_folder", self.pname(pid), self.folder_label(key)))
+        return " ".join(out)
+
     def defaults(self):
-        """Default patches whose game files are there."""
+        """Default patches whose game files are there and whose folders are chosen and valid."""
         on = set()
         for p in self.pats:
             if p.default:
                 add = engine.closure(self.pats, {p.id})
-                if not any(engine.missing_files(q) for q in self.pats if q.id in add):
+                if not any(engine.missing_files(q) for q in self.pats if q.id in add) and \
+                        not any(engine.unmet(q, self.folder_ok) for q in self.pats if q.id in add):
                     on |= add
         return on
 
@@ -1106,14 +1125,7 @@ class App:
         self.known |= set(self.by)
 
     def dependents(self, pid):
-        out, todo = set(), [pid]
-        while todo:
-            x = todo.pop()
-            for p in self.pats:
-                if x in p.needs and p.id not in out:
-                    out.add(p.id)
-                    todo.append(p.id)
-        return out
+        return engine.dependents(self.pats, pid)
 
     def toggle(self, pid):
         self.still(self._toggle, pid)
@@ -1132,16 +1144,16 @@ class App:
                 notes.append(self.t("also_off", self.names(used)))
         else:
             add = engine.closure(self.pats, {pid})
-            for a in add:
-                for c in self.by[a].conflicts:
-                    if c in self.on:
-                        drop = {c} | (self.dependents(c) & self.on)
-                        self.on -= drop
-                        notes.append(self.t("conflict_off", self.names(drop)))
+            new, dropped, missing = engine.turn_on(self.pats, self.on, pid, self.folder_ok)
+            if missing:
+                self.refresh_state(self.missing_text(missing))
+                return
+            if dropped:
+                notes.append(self.t("conflict_off", self.names(dropped)))
             extra = add - {pid} - self.on
             if extra:
                 notes.append(self.t("also_on", self.names(extra)))
-            self.on |= add
+            self.on = new
             missing = [r for r in self.by[pid].recommends if r in self.by and r not in self.on]
             if missing:
                 notes.append(self.t("recommend", self.names(missing)))
@@ -1359,8 +1371,13 @@ class App:
         self.store()
         self.fill_paths()
         self.src_ok = engine.is_original(engine.find_source()) if engine.find_source() else None
+        self.on, gone = engine.drop_unmet(self.pats, self.on, self.folder_ok)
+        note = ""
+        if gone:
+            self.built = False
+            note = self.t("folder_gone", self.names(gone))
         self.fill_cards()
-        self.refresh_state()
+        self.refresh_state(note)
 
     def show_paths(self):
         if self.paths_window is not None and self.paths_window.winfo_exists():

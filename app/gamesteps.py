@@ -12,6 +12,14 @@ import grassmods
 NOWIN = grassmods.NOWIN
 ORDER = ["ps2map", "prelit", "ps2cars", "texclash", "grass", "ps2data", "timecyc", "drawdist", "stream", "carfxcache", "skin", "minfo"]
 
+# The folders / files each step needs (the _need calls below and run()): "ps2" = PS2 game folder, "pc" = PC game folder,
+# "gtatool" = GTASAtool.exe. A patch needs the union of the needs of its steps (engine.Patch.folder_needs).
+STEP_NEEDS = {
+    "ps2map": {"ps2", "gtatool"}, "prelit": {"ps2", "gtatool"}, "ps2cars": {"ps2", "gtatool"},
+    "texclash": {"ps2", "pc", "gtatool"}, "grass": {"ps2", "gtatool"}, "ps2data": {"ps2", "gtatool"},
+    "timecyc": {"ps2"}, "drawdist": {"ps2"}, "stream": {"ps2"}, "carfxcache": set(), "skin": set(), "minfo": {"gtatool"},
+}
+
 # PS2 game files copied as they are (PS2 path, game path)
 PS2_DATA = [("DATA/HANDLING.CFG", "data/handling.cfg"), ("DATA/OBJECT.DAT", "data/object.dat"),
             ("DATA/POPCYCLE.DAT", "data/popcycle.dat"), ("DATA/WEAPON.DAT", "data/weapon.dat"),
@@ -108,7 +116,7 @@ def ps2map(s):
     _need(s.tool and all(paths), "need_ps2")
     lst, out = os.path.join(s.work, "list.txt"), os.path.join(s.work, "out")
     open(lst, "w", encoding="utf-8").write("ps2 map | whole-map allow-resize | " + " | ".join(paths) + "\n")
-    r = subprocess.run([s.tool, "game", "build", s.usrdir, lst, out, "--mapcache"], capture_output=True, text=True,
+    r = subprocess.run([s.tool, "game", "build", s.usrdir, lst, out], capture_output=True, text=True,
                        errors="replace", creationflags=NOWIN)
     if r.returncode:
         raise RuntimeError("GTASAtool game build failed (code %d):\n%s" % (r.returncode, (r.stdout + r.stderr)[-2000:]))
@@ -316,6 +324,12 @@ def run(steps, usrdir, ps2, pc, gtatool, scripts, work, log, run_script, skin_na
         s = Step(usrdir, ps2, pc, gtatool, scripts, sub, log, run_script)
         try:
             log("%s:" % key)
+            if key == "prelit" and "ps2map" in steps:
+                # the PS2 map's models are the PS2's own, with their own vertex light; matching them again by place
+                # gives some vertices the colour of another PS2 vertex at the same spot (7,195 models changed)
+                notes.append(("step_prelit_in_map", (key,)))
+                log("  the PS2 map already has the PS2 light")
+                continue
             if key == "grass":
                 s.close()
                 _need(ps2 and gtatool, "need_ps2")

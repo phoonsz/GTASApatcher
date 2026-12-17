@@ -1,0 +1,52 @@
+{
+  "id": "moon",
+  "name": "PS2 moon phases",
+  "group": "Sky",
+  "order": 93,
+  "default": false,
+  "status": "testing",
+  "release": true,
+  "scripts": [
+    "patch_moon.py"
+  ],
+  "summary": "The moon shows its phases (crescent, half, full) as on the PS2.",
+  "details": "The moon is drawn through a mask that writes the screen's alpha channel. On the PS3 the alpha test threw the mask away and the alpha was blended like the colour, so the moon was always full. Like SkyGfx, the mask is now drawn with the alpha test off and its own alpha blend (the PS2 result: screen alpha = mask alpha).",
+  "rank": 14,
+  "version": "1.0.0",
+  "good": [
+    "Fixes a PS3 bug: the moon was always full; now it changes with the game days as on the PS2.",
+    "Done the way SkyGfx fixes it on PC, with the PS2's own alpha rule."
+  ],
+  "bad": [
+    "Not yet confirmed on a console."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Fases da lua do PS2",
+    "summary": "A lua mostra as fases (crescente, meia, cheia) como no PS2.",
+    "good": [
+      "Corrige um bug do PS3: a lua era sempre cheia; agora muda com os dias do jogo como no PS2.",
+      "Feito como o SkyGfx corrige no PC, com a regra de alfa do próprio PS2."
+    ],
+    "bad": [
+      "Ainda não confirmado num console."
+    ],
+    "contribute": []
+  },
+  "tab": "image",
+  "required": false,
+  "addresses": [
+    [
+      "0x53D24",
+      4
+    ],
+    [
+      "0x541A4",
+      8
+    ],
+    [
+      "0x5C5680",
+      4
+    ]
+  ]
+}

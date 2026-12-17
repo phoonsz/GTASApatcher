@@ -15,6 +15,7 @@ import contextlib, hashlib, io, json, os, runpy, shutil, sys, tempfile, time, tr
 # modules the patch scripts import (so the frozen exe contains them)
 import ast, base64, math, re, struct, subprocess  # noqa: F401
 
+import gamesteps
 import toolcache
 
 FROZEN = getattr(sys, "frozen", False)
@@ -161,6 +162,8 @@ class Patch:
         self.pt = m.get("pt") or {}
         self.problems = [s for s in self.scripts if not os.path.exists(os.path.join(SCRIPTS, s)) and
                          not (self.frozen and os.path.exists(os.path.join(FREEZE, s[:-3] + ".json")))]
+        # the folders / files this patch needs (PS2 game, PC game, GTASAtool): the union over its game steps
+        self.folder_needs = set().union(*(gamesteps.STEP_NEEDS.get(s, set()) for s in self.steps))
 
     def docstrings(self):
         out = []
@@ -218,6 +221,22 @@ def missing_files(p):
     return have
 
 
+# patches merged into one (2.0.0): saved selections and "known" lists from before the merge map to the new id
+RENAMED = {"carrefl": "ps2cars", "carlight": "ps2cars", "carspeconly": "ps2cars", "carfxps2": "ps2cars"}
+
+
+def renamed_ids(ids):
+    """The ids with the merged patches renamed, in the same order, without repeats (None stays None)."""
+    if ids is None:
+        return None
+    out = []
+    for i in ids:
+        i = RENAMED.get(i, i)
+        if i not in out:
+            out.append(i)
+    return out
+
+
 def closure(pats, on):
     by = {p.id: p for p in pats}
     out, todo = set(on), list(on)
@@ -230,9 +249,91 @@ def closure(pats, on):
     return out
 
 
+def conflicts_of(pats, pid):
+    """Every patch that cannot be used with pid, declared on either side (pid lists it, or it lists pid)."""
+    by = {p.id: p for p in pats}
+    out = set(by[pid].conflicts) if pid in by else set()
+    out |= {q.id for q in pats if pid in q.conflicts}
+    out.discard(pid)
+    return out
+
+
+def dependents(pats, pid):
+    """The patches that need pid, directly or through other patches."""
+    out, todo = set(), [pid]
+    while todo:
+        x = todo.pop()
+        for p in pats:
+            if x in p.needs and p.id not in out:
+                out.add(p.id)
+                todo.append(p.id)
+    return out
+
+
+def unmet(p, valid):
+    """The folder keys (sorted) patch p needs that valid(key) says are not there."""
+    return sorted(k for k in p.folder_needs if not valid(k))
+
+
+def drop_unmet(pats, on, valid):
+    """(kept, dropped): on without the patches whose folders are not valid, and without what needs them."""
+    by = {p.id: p for p in pats}
+    kept, dropped = set(on), set()
+    while True:
+        bad = {i for i in kept if i in by and unmet(by[i], valid)} | {i for i in kept if i not in by}
+        bad |= {i for i in kept if i in by and any(n not in kept for n in by[i].needs)}
+        if not bad:
+            return kept, dropped
+        kept -= bad
+        dropped |= bad
+
+
+def resolve_conflicts(pats, on):
+    """(kept, dropped): on with every conflicting pair settled (saved settings from before both-way conflicts).
+    The patch that declares the conflict stays (it is the larger one, e.g. ps2map over prelit); when both declare it,
+    the one first in the patch order stays. What needs a dropped patch goes too."""
+    by = {p.id: p for p in pats}
+    rank = {p.id: n for n, p in enumerate(pats)}
+    kept, dropped = set(on), set()
+    for i in sorted(kept, key=lambda x: rank.get(x, 0)):
+        if i not in kept or i not in by:
+            continue
+        for c in sorted(conflicts_of(pats, i), key=lambda x: rank.get(x, 0)):
+            if c not in kept:
+                continue
+            i_declares, c_declares = c in by[i].conflicts, c in by.get(c, by[i]).conflicts and i in by[c].conflicts
+            loser = i if (c_declares and not i_declares) else c
+            drop = {loser} | (dependents(pats, loser) & kept)
+            kept -= drop
+            dropped |= drop
+            if loser == i:
+                break
+    return kept, dropped
+
+
+def turn_on(pats, on, pid, valid):
+    """Turning pid on. Returns (new_on, dropped_by_conflict, missing): missing is [(patch id, folder key)] for the
+    patches that would come on (pid and what it needs) and lack a folder; then nothing changes."""
+    by = {p.id: p for p in pats}
+    add = closure(pats, {pid})
+    missing = [(a, k) for a in sorted(add) if a in by for k in unmet(by[a], valid)]
+    if missing:
+        return set(on), set(), missing
+    new, dropped = set(on), set()
+    for a in add:
+        for c in conflicts_of(pats, a):
+            if c in new:
+                drop = {c} | (dependents(pats, c) & new)
+                new -= drop
+                dropped |= drop
+    new |= add
+    return new, dropped, []
+
+
 def check(pats, on):
     by = {p.id: p for p in pats}
     errs = []
+    seen = set()
     for i in on:
         p = by.get(i)
         if not p:
@@ -241,8 +342,9 @@ def check(pats, on):
         for n in p.needs:
             if n not in on:
                 errs.append("%s needs %s" % (p.name, by[n].name if n in by else n))
-        for c in p.conflicts:
-            if c in on:
+        for c in conflicts_of(pats, i):
+            if c in on and frozenset((i, c)) not in seen:
+                seen.add(frozenset((i, c)))
                 errs.append("%s cannot be used with %s" % (p.name, by[c].name if c in by else c))
         for s in p.problems:
             errs.append("%s: script %s is missing" % (p.name, s))
@@ -788,7 +890,7 @@ def save(name, elf, binary, pats, on, install=None, log=print):
 
 
 # ---------- patches from GitHub ----------
-APP_VERSION = "3.3.0"
+APP_VERSION = "3.4.0"
 MIN_APP = "3.2.0"              # oldest program that understands the published patches
 REPO = "phoonsz/sa_patches"
 RAW = "https://raw.githubusercontent.com/%s/main/patches/" % REPO

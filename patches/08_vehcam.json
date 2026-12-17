@@ -8,32 +8,36 @@
   "scripts": [
     "patch_vehcam.py"
   ],
-  "summary": "The right stick turns the camera in planes and helicopters.",
-  "details": "Camera: the right stick now works in planes and helicopters (the game ignored it there). Cars, bikes and boats keep the original camera.\nHydra: it uses exactly the camera of an ordinary car (like a Phoenix or Sabre), so the right stick moves the view even when it stands still.\nHydra thrust lever (only the Hydra): it starts hovering; d-pad Down = jet flight; Up from jet = hover; Up again = reverse thrust (moves backwards); Down = back to hover. Radio stations: d-pad Left/Right.\nNot changed: in a car with hydraulics (lowriders) the right stick still works the hydraulics.\n1.7.0: car cameras back to the original, Hydra gets the car camera. 1.3.0-1.6.0: camera experiments. 1.2.0: nozzle toggle on d-pad Right. 1.1.0: Hydra left out. 1.0.0: first version.",
+  "summary": "The right stick turns the camera all the way round in planes and helicopters, and it stays where you leave it.",
+  "details": "Camera: the right stick now works in planes and helicopters (the game ignored it there). Cars, bikes and boats keep the original camera.\nHydra: it uses exactly the camera of an ordinary car (like a Phoenix or Sabre), so the right stick moves the view even when it stands still.\nHydra thrust lever (only the Hydra): it starts hovering; d-pad Down = jet flight; Up from jet = hover; Up again = reverse thrust (moves backwards); Down = back to hover. Radio stations: d-pad Left/Right.\nNot changed: in a car with hydraulics (lowriders) the right stick still works the hydraulics.\n1.7.0: car cameras back to the original, Hydra gets the car camera. 1.3.0-1.6.0: camera experiments. 1.2.0: nozzle toggle on d-pad Right. 1.1.0: Hydra left out. 1.0.0: first version.\n1.9.0 (2026-12-16): the mobile rule that kept the camera behind any aircraft (GetCamDirectlyBehind) is gone, as on the PS2; in every plane and helicopter the camera does not pull back while the right stick is used and 2 s after. 1.8.0: the same for the Hydra only; nozzles on d-pad Up/Down.",
   "rank": 5,
-  "version": "1.7.0",
+  "version": "1.9.0",
   "good": [
-    "Look around while flying. The Hydra gets the car camera and a thrust lever on the d-pad."
+    "Look around while flying.",
+    "No more camera locked behind aircraft (a mobile rule the PS2 does not have).",
+    "The Hydra gets the car camera; nozzles on d-pad Up/Down."
   ],
   "bad": [
-    "Hydra controls change: radio moves to d-pad Left/Right.",
+    "Hydra radio moves to d-pad Left/Right.",
     "Not yet confirmed on a console."
   ],
   "contribute": [
-    "Test on a real PS3; a better camera for cars."
+    "Test on a real PS3."
   ],
   "pt": {
     "name": "Câmera de aviões e Hydra",
-    "summary": "O analógico direito gira a câmera em aviões e helicópteros.",
+    "summary": "O analógico direito gira a câmera a volta toda em aviões e helicópteros, e ela fica onde você deixou.",
     "good": [
-      "Olhe em volta voando. O Hydra ganha a câmera de carro e uma alavanca de empuxo no direcional."
+      "Olhe em volta voando.",
+      "A câmera não fica mais presa atrás das aeronaves (uma regra do celular que o PS2 não tem).",
+      "O Hydra ganha a câmera de carro; bocais no direcional Cima/Baixo."
     ],
     "bad": [
-      "Os controles do Hydra mudam: o rádio vai para Esquerda/Direita.",
+      "O rádio do Hydra vai para Esquerda/Direita.",
       "Ainda não confirmado num console."
     ],
     "contribute": [
-      "Testar num PS3 real; uma câmera melhor para carros."
+      "Testar num PS3 real."
     ]
   },
   "tab": "gameplay",
@@ -48,11 +52,19 @@
       4
     ],
     [
+      "0x30A230",
+      4
+    ],
+    [
       "0x30F840",
       4
     ],
     [
       "0x310818",
+      4
+    ],
+    [
+      "0x310AF8",
       4
     ],
     [
@@ -75,5 +87,6 @@
       "0x588CB8",
       4
     ]
-  ]
+  ],
+  "release": true
 }

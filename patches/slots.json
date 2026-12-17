@@ -118,5 +118,17 @@
  "patch_grassmem.py": [
   12902144,
   1024
+ ],
+ "patch_modsimg.py": [
+  12903168,
+  4096
+ ],
+ "patch_moon.py": [
+  12907264,
+  6144
+ ],
+ "patch_noicons.py": [
+  12913408,
+  4096
  ]
 }

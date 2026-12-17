@@ -8,23 +8,21 @@
   "scripts": [],
   "needs": [
     "modsmem",
-    "minfo",
-    "mapcache"
+    "minfo"
   ],
   "conflicts": [
-    "prelit",
     "texclash",
     "farclip"
   ],
   "summary": "The whole PS2 map, made from your own PS2 game: buildings, interiors, collision, textures and placements.",
-  "details": "The whole PS2 map from your own PS2 game: buildings, objects, interiors, collision, textures, placements and paths. GTASAtool (game build, list option whole-map) converts the PS2 models and collision, translates the PS2 model ids to the PS3's numbering and puts every PS2 picture on the row the game reads for each texture dictionary. Needs the patch Map read from its files: the PS3's map cache is made for its own map. History: 1.0.0 (2026-12-15) - the build the owner tested in RPCS3 (\"loaded and looks fine\").",
+  "details": "The whole PS2 map from your own PS2 game: buildings, objects, interiors, collision, textures, placements and paths. GTASAtool (game build, list option whole-map) converts the PS2 models and collision, translates the PS2 model ids to the PS3's numbering and puts every PS2 picture on the row the game reads for each texture dictionary. GTASAtool also makes the map cache (models/CINFO.BIN) for the new map, so the patch Map read from its files is not needed (it crashed at the end of loading on a console, 2026-12-16). History: 1.0.0 (2026-12-15) - the build the owner tested in RPCS3 (\"loaded and looks fine\"). 1.1.0 (2026-12-16): own map cache instead of Map read from its files; works with PS2 light on buildings (the map keeps its PS2 light).",
   "data": [
     "USRDIR/mods: texdb/gta3, texdb/gta_int, data/maps, data/paths, models/MINFO.BIN (made from your PS2 game)"
   ],
   "rank": 2,
   "required": false,
   "indispensable": false,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "tab": "world",
   "steps": [
     "ps2map"
@@ -36,9 +34,9 @@
   ],
   "bad": [
     "Needs your PS2 game folder and GTASAtool 1.2.0 or newer in Game folders.",
-    "Cannot be used with PS2 light on buildings, Textures with the same name or PS2 draw distance: they change the same files.",
+    "Cannot be used with Textures with the same name or PS2 draw distance: they change the same files. With PS2 light on buildings on, the map keeps its own PS2 light (the light step is skipped).",
     "The build takes several minutes.",
-    "Not tested on a console yet."
+    "On a console it loads with its own map cache; loading is slow (being checked)."
   ],
   "contribute": [
     "Test on a console.",
@@ -53,9 +51,9 @@
     ],
     "bad": [
       "Precisa da pasta do jogo de PS2 e do GTASAtool 1.2.0 ou mais novo em Pastas do jogo.",
-      "Não pode ser usado com Luz dos prédios do PS2, Texturas com o mesmo nome ou Distância de visão do PS2: eles mudam os mesmos arquivos.",
+      "Não pode ser usado com Texturas com o mesmo nome ou Distância de visão do PS2: eles mudam os mesmos arquivos. Com Luz dos prédios do PS2 ligado, o mapa mantém a própria luz do PS2 (o passo da luz é pulado).",
       "A montagem demora vários minutos.",
-      "Ainda não testado num console."
+      "No console ele carrega com o próprio cache do mapa; o carregamento é lento (em análise)."
     ],
     "contribute": [
       "Testar num console.",

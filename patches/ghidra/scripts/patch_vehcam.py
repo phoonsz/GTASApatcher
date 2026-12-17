@@ -28,11 +28,15 @@ field) and fixed pitch. Owner: give it the same camera as an ordinary car, chang
                                  (0.004 x time step per step along -forward, up to 0.15 backwards)
      2 reverse        --Down-->  1 hover
    The nozzles move 25 x time step per step (the game's rate, about 4 s end to end). Buttons: CHID::IsReleased
-   (0xdec1c) of RADIO_PREV_STATION (0xc, d-pad Up) / RADIO_NEXT_STATION (0xd, Down), the same in both PS3 tables.
+   (0xdec1c) of GANG_FOLLOW (0x2c, d-pad Up) / GANG_HOLD_POSITION (0x2d, Down): d-pad Up / Down in both stock tables
+   and in the controls patches' tables (1.x read the radio mappings 0xc / 0xd, which the controls patches move).
    A different Hydra than last time (pointer kept in 0xa5fbd8, a keyboard-camera static) starts in hover.
 4. Radio on d-pad Left / Right in the Hydra. CPad::ChangeStationUp/DownJustDown (0x120250 / 0x1202d8) read mapping
-   0xc / 0xd; they are rewritten (same logic) to read VITAL_STATS (0xe, d-pad Left) / GANG_IGNORE (0x2b, Right) when
-   FindPlayerVehicle (0x361354) is a Hydra (model 520).
+   0xc / 0xd; they are rewritten (same logic) to read VITAL_STATS (0xe, d-pad Left) / HELI_MAGNET_DOWN (0x54, Right;
+   1.x: GANG_IGNORE 0x2b, which the controls patches move to Down) when FindPlayerVehicle (0x361354) is a Hydra.
+5. Aircraft camera turns freely with the right stick: GetCamDirectlyBehind 0x30a1f0 no longer locks it behind
+   aircraft (returns the flag only, as on the PS2), and in every helicopter and plane the string pull is left out while
+   the stick is used and 2 s after (0x310af8, "cam"). 1.8 did this for the Hydra only; 1.9 for all (owner 2026-12-16).
 v1.7.0: car cameras back to stock (the 360/offset/pull changes of 1.3-1.6 are gone).
 """
 import os, struct, sys
@@ -132,6 +136,9 @@ FIND_PLAYER_VEHICLE = 0x361354
 STATE_HI, STATE = 0x7C, 0x7F18           # 0x7c7f18 lever (int), 0x7c7f04 nozzle limit (short), 0x7c7ee8 rate
 LAST = 0xA5FBD8                          # last Hydra pointer
 TS = 0xA77E1C                            # CTimer::ms_fTimeStep
+LEVER_UP, LEVER_DN = 0x2C, 0x2D          # GANG_FOLLOW / GANG_HOLD_POSITION: d-pad Up / Down in every table
+NOW = 0xA77DF0                           # CTimer::m_snTimeInMilliseconds
+STICK_T = 0xA5FBD4                       # last time the right stick turned the Hydra camera (unused word)
 
 # ---- checks on the original code -----------------------------------------------------------------------------------
 for at in (0x34F0D4, 0x34F3C0):
@@ -145,6 +152,8 @@ assert get(0x588F14) == lis(4, 0x7C) and get(0x588F1C) == lhz(3, 0x87C, 29), "no
 for entry, m in ((0x120250, 0xC), (0x1202D8, 0xD)):
     assert get(entry) == stdu(1, -0x80, 1) and get(entry + 0x14) == li(3, m), "radio function %x moved" % entry
 assert struct.unpack_from(">i", d, cavelib.fileoff(d, 0x7C7F18))[0] == 1
+assert get(0x30A230) == lwz(3, 0x5A0, 3) and get(0x30A278) == 0x887F001A, "GetCamDirectlyBehind moved"
+assert get(0x310AF8) == fmadds(2, 25, 29, 27) and get(0x310B00) == fmr(22, 1), "camera stick sum moved"
 for at_ in (0x34F148, 0x34F42C):
     assert get(at_) == lwz(3, 0x38C, 3) and get(at_ + 4) == 0x5463039C, "hydraulics test moved at %x" % at_
 
@@ -162,12 +171,12 @@ a.L("noz")
 a(lis(9, LH), lwz(4, LL, 9), cmpw(4, 29)); a.j("beq", "noz_same")
 a(stw(29, LL, 9), li(4, 1), lis(8, STATE_HI), stw(4, STATE, 8))
 a.L("noz_same")
-a(li(3, 0xC)); a.j("bl", IS_RELEASED)
+a(li(3, LEVER_UP)); a.j("bl", IS_RELEASED)
 a(cmpwi(3, 0)); a.j("beq", "noz_noup")
 a(lis(8, STATE_HI), lwz(4, STATE, 8), cmpwi(4, 2)); a.j("bge", "noz_noup")
 a(addi(4, 4, 1), stw(4, STATE, 8))
 a.L("noz_noup")
-a(li(3, 0xD)); a.j("bl", IS_RELEASED)
+a(li(3, LEVER_DN)); a.j("bl", IS_RELEASED)
 a(cmpwi(3, 0)); a.j("beq", "noz_nodn")
 a(lis(8, STATE_HI), lwz(4, STATE, 8), cmpwi(4, 0)); a.j("ble", "noz_nodn")
 a(addi(4, 4, -1), stw(4, STATE, 8))
@@ -240,7 +249,40 @@ def radio(name, normal, hydra):
 
 
 radio("rup", 0xC, 0xE)
-radio("rdn", 0xD, 0x2B)
+radio("rdn", 0xD, 0x54)
+
+
+# ---- 5. Hydra camera: the right stick turns it freely (2026-12-16) ----
+# Process_FollowCar_SA 0x310af8 `fmadds f2, f25, f29, f27`: beta speed = stick (f25) * fStickMult (f29) + the "camera on
+# a string" pull towards the direction of travel (f27, from the target history). The PS3 joypad stick formula is about
+# a third of the PS2 one, so in fast flight the pull matched the stick ~10-25 degrees from straight behind. For every
+# helicopter and plane (+0x5a0 = 3 / 4; 1.8: Hydra only), while the stick is turned and for 2 s after, the pull is left out: the view turns all the way round and stays
+# where it was left; then the car camera's own pull comes back. Uses f0 r11 r12 cr0 (not read in the rest of the
+# function); f1 (read at 0x310b00) is not touched.
+# ---- 6. Hydra: no "camera directly behind" lock (2026-12-16; the cause of the stuck view) ----
+# CCamera::GetCamDirectlyBehind (0x30a1f0) is a mobile function: it returns true whenever FindPlayerVehicle is a heli
+# or plane (type +0x5a0 = 3 / 4) or an RC flyer, else m_bCamDirectlyBehind (+0x1a). Process_FollowCar_SA calls it at
+# 0x30fe74 and, when true, resets Beta to the vehicle heading and BetaSpeed to 0 every frame (android Camera.cpp
+# "if (ResetStatics || TheCamera.GetCamDirectlyBehind() ...)"). So in the Hydra (car camera since 1.x) the stick only
+# added one frame's turn to the heading: a few degrees, held while the stick is held, back at once even standing still.
+# The PS2 has no such rule (the flag alone). 1.9: it returns the flag for every vehicle, as on the PS2 (1.8: Hydra only;
+# owner 2026-12-16: free the camera in all aircraft). The other caller (0x30d798, FUN_0030d440) gets the PS2 result too.
+
+NH, NL = hi_lo(NOW)
+SH, SL = hi_lo(STICK_T)
+cmplwi = lambda a_, v_: 10 << 26 | a_ << 16 | (v_ & 0xFFFF)
+a.L("cam")
+a(lwz(11, 0x5A0, 31), cmpwi(11, 3)); a.j("beq", "cam_air")     # helicopter
+a(cmpwi(11, 4)); a.j("bne", "cam_o")                            # plane (the Hydra is one)
+a.L("cam_air")
+a(lis(11, NH), lwz(11, NL, 11), fsubs(0, 25, 25), fcmpu(25, 0)); a.j("beq", "cam_rel")
+a(lis(12, SH), stw(11, SL, 12)); a.j("b", "cam_free")
+a.L("cam_rel")
+a(lis(12, SH), lwz(12, SL, 12), subf(11, 12, 11), cmplwi(11, 2000)); a.j("bge", "cam_o")
+a.L("cam_free")
+a(fmuls(2, 25, 29)); a.j("b", 0x310AFC)
+a.L("cam_o")
+a(fmadds(2, 25, 29, 27)); a.j("b", 0x310AFC)
 blob = a.link()
 cavelib.commit(d, at, blob)
 
@@ -254,6 +296,8 @@ put(0x34F42C, b(0x34F42C, a.labels["hyd_ud"]))
 put(0x588CB8, b(0x588CB8, a.labels["noz"]))
 put(0x120250, b(0x120250, a.labels["rup"]))
 put(0x1202D8, b(0x1202D8, a.labels["rdn"]))
+put(0x310AF8, b(0x310AF8, a.labels["cam"]))
+put(0x30A230, b(0x30A230, 0x30A278))              # GetCamDirectlyBehind = the flag only, as on the PS2
 open(dst, "wb").write(d)
 print("vehicle camera: right stick in aircraft, Hydra uses the car camera; Hydra lever on d-pad Up/Down, radio on Left/Right "
       "(%d bytes at %x)" % (len(blob), at))

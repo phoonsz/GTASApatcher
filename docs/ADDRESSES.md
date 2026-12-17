@@ -144,21 +144,115 @@ the docstring of each `scripts\patch_*.py`. Add every new find here with the pat
 - CAtomicModelInfo store 0x92cdac (count 0x92cda8), 14000 x 56 bytes; ms_modelInfoPtrs 0x9f0990. LoadObject 0x3e88e8.
 - patch_mapcache.py turns the cache off (DECISIONS 104 in gtatool for the limit).
 
+## Mods image (USRDIR/mods/MODS.IMG) - patch_modsimg.py - 2026-12-16
+- ms_files (CStreaming image list) 0x89f0e4, 8 x 0x30: name +0 (0x28), bRegister +0x28, m_lsn +0x2c (= CdStream handle
+  << 24). AddImageToList 0x19f820(name, bRegister) (index calls it "CdStream__Open"); CdStreamOpen 0x127088 -> handles
+  0x80ab78 (32); InitImageList 0x19f8e0; gta.dat IMG lines 0x3ed4e0/0x3ed4f4 (LoadLevel 0x3ed22c); CClothes::Init
+  (in "CClothesBuilder__Initialise" 0x3d12b8, call 0x3d1340) adds TEXDB\PLAYER.IMG with bRegister 0, id 0xab3e2c.
+- CStreaming::Init2 0x3eb4c0: MInfo Load 0x2a4b5c(&0xa3dbc8, "MODELS\MINFO.BIN") call 0x3eb8e4; image loop
+  0x3eb920..0x3eb99c (LoadCdDirectory_all 0x3eb3b8 has no caller); MInfo SaveAndFree 0x2a4ba8 call 0x3eb9c0;
+  ms_streamingBufferSize 0x89f0a4 read at 0x3eb9cc.
+- LoadCdDirectory(name, img) 0x3eacfc: OpenFile 0x33d274(name, "rb" 0x729e80), CFileMgr::Read 0x33d488 (VER2),
+  raw read 0x134b0(fid, buf, n) = 0 when ok, entries malloc'd in r28/r29, swapped 0x3eae40..0x3eae80, CloseFile
+  0x33d7fc at 0x3eae8c (r29 entries, r30 image, count 0x80(r1)). Bases: TXD 20000, COL 25000, IPL 0x62a7, DAT 0x63a7,
+  IFP 0x63e7, RRR 0x649b, SCM 0x6676. DFF not in MINFO -> extra objects CDirectory *0x89f0ac (posn |= img << 24,
+  AddItem 0x331a94). CStreamingInfo 0x81e6fc (20 bytes, 26316): next +4, flags +6, image +7, posn +8, size +0xc.
+  GetCdPosnAndSize 0x197980, Set 0x1979d0.
+- CDirectory: entries +0, size +4, count +8; Init 0x331a7c, ReadDirFile 0x331b38(dir, name), FindItem(name)
+  0x331e60, FindItem(key) 0x331f50. Clothes dir gPlayerImageDir 0xab8320 read at 0x3d4b50, 0x3d4c10; RequestFile
+  0x1a1074(id, posn, size, image, flags) at 0x3d2bd0 0x3d2cf0 0x3d2d8c (image = lwz 0x3e2c from 0xab0000).
+- Cutscenes: ms_pCutsceneDir *0xa4f528 read at 0x2b6228, 0x3e2614 ("ANIM\CUTS.IMG"); .CUT loader 0x3e15c0, .IFP
+  0x3e0fa0; RwStreamOpen 0x788b4(2, 1, name), RwStreamSkip 0x78584 (calls 0x3e19a8 .CUT, 0x3e1074 .IFP), RwStreamRead
+  0x780cc, RwStreamClose 0x78740(s, 0); stream file pointer +0xc. Cutscene .DAT = loose "anim/cuts/%s.DAT".
+- anim/anim.img: only in the system-cache list 0x77e358 (0x13924); never read; its IFPs come from gta3/gta_int.
+- File open 0x13b14: modsmem hook 0x13cd4, then the 7 IMG cache 0x13924, archives 0x1970d0, cellFsOpen.
+- patch_modsimg.py: hooks the 12 calls above (all `bl` + nop), state in MODS.IMG's ms_files slot (+0x20 dir,
+  +0x24 count). Code in its slot 0xc4e300.
+
+## Controls tables, per-vehicle buttons, sprint taps, Hydra camera (patch_controls 3.0 / patch_vehcam 1.8) - 2026-12-16
+- CHID wrappers (mapping in r3): Implements 0xde9b4 (vt+0), Replaces 0xdea20 (vt+4), DoubleTapped 0xdea8c,
+  IsJustPressed 0xdeb10, IsPressed(m, float*) 0xdeb94, IsReleased 0xdec1c, Released/Pressed Pos/Neg 0xdeca0 0xded24
+  0xdeda8 0xdee2c, MappingIsAnalog 0xdeeb0, Weight 0xdef20, DrawHelpIcon 0xdef94. (Older lines above call 0xde9b4
+  "pressed-style" and 0xdea20 "analog": they are Implements / Replaces.) CHID::Update 0xdf2c4 (once a frame).
+- Tables: classic ctor 0xe4e80 (vtable 0x73b158, icons vt21 0xe56b0, epilogue 0xe5678), Standard ctor 0xe5a78
+  (vtable 0x73b1b8, icons 0xe62a8, epilogue 0xe6270); 100 x AddMapping 0xe0730(this, button, mapping); entries 20 bytes
+  {button, mapping, u8, u8, float, float} at this+0xc, count this+8. Buttons 0 X 1 O 2 Sq 3 Tri 4 Start 5 Select 6 L1
+  7 R1 8-11 dU dD dL dR 12 L3 13 R3, axes 0x40-0x43 sticks, 0x44 L2, 0x45 R2. Lookups (this r3, mapping r4): df898
+  Implements, df8e8 Replaces (id list returns 0), dfa68, dfbe4, dfd38 IsPressed, e0058 IsReleased, e0228 e0310 e03f8
+  e0488, e0514 IsAnalog, e0878 InternalUpdate.
+- Aim-lock fire button (lock-on ped+0x71c or camera 0x2d counts an extra button as ATTACK): raw axis read 0x16a10
+  (li r4,0x44 at 0xdf400 0xdffc4 0xe08ac), raw button 0x1969c4 (li r4,6 at 0xdf438 0xdffe8 0xe08dc).
+- patch_controls context byte 0xa5fbd0 (was a keyboard-only static of Process_FollowCar_SA): 0 foot, 1 car/other,
+  2 heli/plane, 3 bicycle; set by the hook at 0xdf2d0; mapping id becomes ctx<<8|id when the context's bit is set.
+  3.0: the masks are per scheme (setting 0x7e5810 read live: 1 classic, else standard), both constructors edited, the
+  six setting reads left alone. CVehicle driver = +0x460 (CBmx::ProcessControl 0x575c88 -> IsPlayer 0x430018); 2.0 read
+  +0x464 so every vehicle was "car" (bicycle ACCELERATE stayed on R2). Vehicle type +0x5a0 (3 heli 4 plane 9 bike
+  10 bmx), base class +0x59c, ped type +0x598.
+- Control scheme menu row "FEA_CSC" (key 0x70ac28), value list 0x788fa8 = {"MOB_STD" 0x70aa68, "MOB_ORG" 0x70aa70, ""}
+  (only these pointers). CText::Get(this, key) 0x54c7e8 (missing key -> empty GxtErrorString); GXT text is UTF-16
+  big-endian in memory (loader 0x54c3e0 swaps the little-endian file). patch_controls 3.0 hooks Get to answer the two
+  keys with "Definitive" / "Classic". Settings table rows 0x1c bytes {.., type, name, values, ..} near 0x7893b0 (file
+  0x7793b0); values 0x7e53d0 + 0x20*n (n 34 = scheme, +8 = 0x7e5810). The settings apply switch 0x666150 / 0x66a408
+  calls CheckForInputChange for row 34 (0x666808 / 0x66abb4), so a menu change rebuilds the table at once.
+- Swimming dive = WIDGET_BUTTON_DIVE, mapping ATTACK (android TouchInterface.cpp); aircraft guns = FLIGHT_PRIMARY
+  (WIDGET_AIR_GUN) / FLIGHT_SECONDARY (rocket widget); drive-by = LOOK_LEFT/RIGHT held + ATTACK (WidgetButtonVehicleShoot).
+- Vehicle look-behind (WidgetRegionLook::IsHeldDown, also 0x119d38): PED_DRIVING -> LOOK_LEFT+LOOK_RIGHT both, or
+  VEH_LOOK_BACK 0x15; on foot PED_LOOK_BACK 0x12.
+- Sprint: CPad::SprintJustDown 0x34e320 (vehicle test 0x34e34c, swim test 0x34e380, widget release 0x34e3b4), GetSprint
+  0x34e1a8 (widget part 0x34e268, return 0x34e30c), CBmx bSprint `li r30,1` 0x5761ec, ControlButtonSprint 0x46e780.
+- CPad::GetFreeAimAssistance 0x34edc8 (NULL ped -> 0). CTimer ms time 0xa77df0.
+- Process_FollowCar_SA stick sum 0x310af8 `fmadds f2,f25,f29,f27` (stick*fStickMult + string pull), cap 0x7bbaf8 row
+  field; f1 live to 0x310b00; f0 r11 r12 unused in the function. vehcam 1.8 Hydra stick-time word 0xa5fbd4 (no refs).
+- CCamera::GetCamDirectlyBehind 0x30a1f0 (mobile: true for any heli/plane/RC flyer; else byte +0x1a). Process_FollowCar_SA
+  calls it at 0x30fe74 (true -> Beta = heading, BetaSpeed 0 each frame), 0x310948, 0x310bac (true -> Beta += stick
+  once), 0x310e9c. vehcam 1.8 makes it return the flag for the Hydra (0x30a230).
+
+## Touch widgets / mobile icons (patch_noicons.py, 2026-12-16)
+- CTouchInterface::m_pWidgets 0x789428 (0xbd entries; android enum up to 0x9e, then one lower: WIDGET_REPLAY missing,
+  0x9f PLAYER_INFO, 0xa0 RADAR, 0xa1 HELP_TEXT, 0xa2 TAP_METER ... 0xba PARACHUTE, 0xbb TATTOO_PREVIEW, 0xbc SAVE_NOTIF).
+  Texture names 0x78971c + id*0x80 (filled by 0xffa30, "Adjustable.cfg"). CreateAll 0xfc428; CWidgetButton ctor
+  0x105bf0 (this, tex, pos, buttonFlags, flags, mapping); MissionStart ctor 0x108190, MissionCancel 0x109cf8,
+  CWidgetRegion 0x117850. Widget: +4 HID mapping, +0x80 flags (0x10 after fade, 0x400 render with pad, 0x800 help
+  icon), +0x4d enabled, +0x4e cached, vtable +0x14 Draw, +0x24 used by 0xfb188.
+- CTouchInterface::DrawAll(bAfterFade) 0x100318 (callers 0x345144, 0x3a3a50): Replaces 0xdea20 test, flag 0x400 test,
+  stock index exclusions 0x100428..0x1004ac (0x25-0x29, 0x2b, 0x30, 0x31, 0x69-0x6f, 0xa2), Draw call 0x1004b0,
+  no-draw 0x1004d8. noicons hooks 0x100428 with a 0xbd-bit table.
+
+## Moon phases (patch_moon.py) - 2026-12-16
+- CClouds::Render 0x5c5270 moon: black sprite call 0x5c55ac, lunarm raster *0xbb0548 (0x5c55c4), mask draw `bl
+  RenderOneXLUSprite 0x5fd730` at 0x5c5680 (stack args at caller 0x70 intensity, 0x80 alpha, 0x88/0x90 flips),
+  moon DESTALPHA at 0x5c5688, coronamoon raster *0x7c8f18. Clock: days byte 0xa5fc99 (1..31), hours 0xa5fc9a,
+  minutes 0xa5fc9b; moon only while |minutes since midnight - 220| < 220 (00:00..07:20).
+- RW renderstate (PS3 _rwOpenGLSetRenderState) 0x243c8; RenderState 0x7cdae8 (+0x24 srcBlend, +0x28 destBlend);
+  RW->RQ blend tables src 0x77ea04, dst 0x77ea34 (RQ: 0 ZERO 1 ONE 4 SRC_ALPHA 6 DST_ALPHA). RQ command ids =
+  Android RQCommand + 1 from 0x10: rqBlendFunc 0x24, rqSetAlphaTest 0x28, rqTargetCreate 0x1b; RenderQueue
+  commands[] at +0 (handler descriptors 0x7527xx, rqBlendFunc 0x752a98 -> 0x53d24, rqTargetCreate 0x752b68 -> 0x558d8).
+- RQ blend: handler 0x53d24 (RQ->GCM map 0x53a00), pending 0x7e44fc {+0 src, +4 unused, +8 dst, +0xc unused},
+  current 0x7e44e8, enable 0x7e450c/0x7e44f8, dirty 0x77ee1c, force 0x77ee2a (set by 0x5440c); flush 0x540c4 calls
+  cellGcmSetBlendFunc 0x636cac(ctx, src, dst, src, dst) at 0x541ac (alpha factors = colour). cellGcmSetBlendEquation
+  0x636c08 (FUNC_ADD both), colour mask 0x636f54 always 0x1010101 (0x16ebc, 0x1722c, 0x17e40).
+- Surfaces: cellGcmSetSurface 0x630f04 (wrapper 0x6311ec, target select 0x55938); display surfaces A8R8G8B8 (0x172c0);
+  RQRenderTarget create 0x56360(w, h, colour, depth) -> 0x555c4: colour 1 = A8R8G8B8, 0 = R5G6B5; alt RT made with 1.
+- patch_moon.py: 0x5c5680 -> wrapper (alpha test bit 0 of 0x7d9938 off, rqBlendFunc with separate alpha ONE/ZERO
+  in source-word bits 8-23, draw, plain SRCALPHA/ONE, bit back), 0x53d24 -> handler copy filling +4/+0xc
+  (factor|0x10000 = separate, 0 = as colour), 0x541a4 -> bl alpha-factor pick, 0x541a8 nop. Slot 0xc4f300.
+
 ## Places each patch changes
 
 Generated from the built EBOOT (addresses in the game's own code and data).
 
 | patch | addresses |
 |---|---|
-| controlsmodern | `0xDDE48` (4 B), `0xDE6C4` (4 B), `0xDF1BC` (4 B), `0xDF3EC` (4 B), `0xDFFB4` (4 B), `0xE0894` (4 B), `0x629C5C` (4 B), `0x629C88` (4 B), `0x629D68` (24 B), `0x629DF4` (20 B) |
-| controlsclassic | `0xDDE48` (4 B), `0xDE6C4` (4 B), `0xDF1BC` (4 B), `0xDF3EC` (4 B), `0xDFFB4` (4 B), `0xE0894` (4 B), `0x629C5C` (4 B), `0x629C88` (4 B), `0x629D68` (24 B), `0x629DF4` (20 B) |
-| vehcam | `0x120250` (4 B), `0x1202D8` (4 B), `0x30F840` (4 B), `0x310818` (4 B), `0x34F0D4` (4 B), `0x34F148` (4 B), `0x34F3C0` (4 B), `0x34F42C` (4 B), `0x588CB8` (4 B) |
+| controls | `0xDF2D0` (4 B), `0xDF400` (4 B), `0xDF438` (4 B), `0xDF898` (4 B), `0xDFA68` (4 B), `0xDFBE4` (4 B), `0xDFD38` (4 B), `0xDFFC4` (4 B), `0xDFFE8` (4 B), `0xE0058` (4 B), `0xE0228` (4 B), `0xE0310` (4 B), `0xE03F8` (4 B), `0xE0488` (4 B), `0xE0514` (4 B), `0xE08AC` (4 B), `0xE08DC` (4 B), `0xE5064` (4 B), `0xE51B8` (4 B), `0xE51CC` (4 B), `0xE5678` (4 B), `0xE56B0` (4 B), `0xE5B44` (8 B), `0xE5B58` (4 B), `0xE5B80` (4 B), `0xE5B94` (4 B), `0xE5BA8` (4 B), `0xE5C48` (4 B), `0xE5C5C` (4 B), `0xE5C70` (4 B), `0xE5CAC` (4 B), `0xE5DB0` (4 B), `0xE5DC4` (4 B), `0xE5E78` (4 B), `0xE5E8C` (4 B), `0xE6134` (4 B), `0xE6148` (4 B), `0xE6170` (4 B), `0xE6270` (4 B), `0xE62A8` (4 B), `0x34E268` (20 B), `0x34E34C` (4 B), `0x34E380` (4 B), `0x34E3B4` (16 B), `0x54C7E8` (4 B), `0x5761EC` (4 B), `0x629C5C` (4 B), `0x629C88` (4 B), `0x629D68` (4 B), `0x629D7C` (4 B), `0x629DF4` (4 B), `0x629E04` (4 B) |
+| vehcam | `0x120250` (4 B), `0x1202D8` (4 B), `0x30A230` (4 B), `0x30F840` (4 B), `0x310818` (4 B), `0x310AF8` (4 B), `0x34F0D4` (4 B), `0x34F148` (4 B), `0x34F3C0` (4 B), `0x34F42C` (4 B), `0x588CB8` (4 B) |
+| noicons | `0x100428` (4 B) |
 | skin | `0x2AA8B8` (4 B), `0x2AF8A4` (4 B), `0x2AF9A8` (4 B), `0x2AFA88` (4 B), `0x2B0804` (4 B), `0x2B0FD4` (4 B), `0x3CFCB8` (4 B), `0x3E2458` (4 B), `0x3E2C40` (4 B), `0x46A960` (4 B) |
 | plants | `0x12F678` (4 B) |
 | grassdraw | `0x4E26C` (4 B), `0x12DBB0` (4 B), `0x12E008` (4 B), `0x344E40` (4 B), `0x752AC0` (4 B) |
 | ps2colour | `0x5E7470` (4 B), `0x5E7580` (4 B) |
 | alphadual | `0x240E8` (4 B), `0x7527F0` (12 B) |
 | alphamode3 | `0x240E8` (4 B) |
+| modsimg | `0x3EB8E4` (4 B), `0x3EAE8C` (4 B), `0x3EB9C0` (4 B), `0x3D4B50` (4 B), `0x3D4C10` (4 B), `0x2B6228` (4 B), `0x3E2614` (4 B), `0x3D2BD0` (4 B), `0x3D2CF0` (4 B), `0x3D2D8C` (4 B), `0x3E1074` (4 B), `0x3E19A8` (4 B) |
 | modsmem | `0x13CD4` (4 B), `0x33CF28` (4 B), `0x33CF60` (4 B) |
 | ps2brightness | `0x5E78F4` (4 B) |
 | mapcache | `0x3E3BAC` (4 B), `0x3E3CF4` (4 B), `0x3E42D4` (4 B) |
@@ -172,10 +266,8 @@ Generated from the built EBOOT (addresses in the game's own code and data).
 | novsync | `0x77E5F4` (4 B) |
 | coronaz | `0x5CA520` (4 B) |
 | sundim | `0x37D60C` (4 B), `0x60C454` (24 B), `0x60C480` (4 B), `0x60C498` (4 B), `0x60C4C0` (4 B), `0x60C4DC` (4 B), `0x60C56C` (4 B) |
-| carrefl | `0x12B070` (4 B), `0x12B1C0` (12 B), `0x12B25C` (4 B) |
-| carlight | `0x36E450` (4 B) |
-| carspeconly | `0x12B00C` (4 B) |
-| carfxps2 | `0x3B8BC` (4 B), `0x12B3F8` (4 B) |
+| ps2cars | `0x3B8BC` (4 B), `0x12B00C` (4 B), `0x12B070` (4 B), `0x12B1C0` (12 B), `0x12B25C` (4 B), `0x12B3F8` (4 B), `0x36E450` (4 B) |
+| moon | `0x53D24` (4 B), `0x541A4` (8 B), `0x5C5680` (4 B) |
 | weatherfx | `0x344FAC` (4 B) |
 | raingrain | `0x5E6718` (4 B) |
 | gputile | `0x178D8` (4 B), `0x17E10` (4 B), `0x19954` (20 B), `0x6FDD18` (24 B), `0x77E62C` (4 B) |

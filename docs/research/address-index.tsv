@@ -10,6 +10,8 @@ address	file	line	context
 0x12c0c	addresses.md	53	thread 0x12c0c), close 0x12704, memory read 0x130a8. Archive search 0x196f90(name,&archive) (entries 20 bytes at
 0x130a8	README.md	164	free the buffer on close). 0x196e58 then returns a memory handle and 0x130a8 reads it by memcpy.
 0x130a8	addresses.md	53	thread 0x12c0c), close 0x12704, memory read 0x130a8. Archive search 0x196f90(name,&archive) (entries 20 bytes at
+0x134b0	patch_modsimg.py	113	OPENF, RB, RAW_READ, CLOSEF = 0x33D274, 0x729E80, 0x134B0, 0x33D7FC
+0x134b0	patch_modsimg.v1.py	113	OPENF, RB, RAW_READ, CLOSEF = 0x33D274, 0x729E80, 0x134B0, 0x33D7FC
 0x134b0	patch_skin.py	17	OPEN, SIZE, READ, CLOSE = 0x13B14, 0x13620, 0x134B0, 0x12704
 0x134b0	README.md	55	- Game file calls: open 0x13b14(0,&h,name,0) (0 = ok; archives, then disk), size 0x13620(h), read 0x134b0(h,buf,n), close 0x12704(h).
 0x134b0	addresses.md	52	- File open 0x13b14(0,&h,name,0) (archive/cache open call 0x13cd4 -> 0x13924), size 0x13620, read 0x134b0 (I/O
@@ -17,11 +19,11 @@ address	file	line	context
 0x13620	README.md	55	- Game file calls: open 0x13b14(0,&h,name,0) (0 = ok; archives, then disk), size 0x13620(h), read 0x134b0(h,buf,n), close 0x12704(h).
 0x13620	addresses.md	52	- File open 0x13b14(0,&h,name,0) (archive/cache open call 0x13cd4 -> 0x13924), size 0x13620, read 0x134b0 (I/O
 0x13924	patch_modsdir.py	9	3. otherwise runs 0x13924 as before (cache, then the caller tries the archives, then the disk).
+0x13924	patch_modsimg.py	32	- anim/anim.img: only in the system-cache list 0x77e358 (0x13924); no loader reads it. Its 133 IFP files are all in
+0x13924	patch_modsimg.v1.py	32	- anim/anim.img: only in the system-cache list 0x77e358 (0x13924); no loader reads it. Its 133 IFP files are all in
 0x13924	patch_modsmem.py	4	The file open 0x13b14 (read modes) calls the cache/archive open 0x13924 at 0x13cd4 (r29 = name the game asked for, r31 = full
 0x13924	patch_modsorig.py	9	3. cellFsOpen it read only: found -> return the handle; else run 0x13924 as before (cache, archives, disk).
 0x13924	patch_override.py	3	The game's file open (0x13b14, read modes 0/3/4) asks, in this order: the disk cache (0x13924), the archives (0x1970d0),
-0x13924	README.md	143	tries cellFsOpen; found -> handle, else 0x13924 as before. Loose USRDIR files no longer override archives.
-0x13924	addresses.md	52	- File open 0x13b14(0,&h,name,0) (archive/cache open call 0x13cd4 -> 0x13924), size 0x13620, read 0x134b0 (I/O
 0x13b14	patch_lowercase.py	3	The game's file open (0x13b14, read modes) now lower-cases the part of the path after the game folder, just before it
 0x13b14	patch_modsdir.py	4	0x13b14 (read modes; its only users, the other cellFsOpen wrappers 0x1508c / 0x156bc are dead code) calls, at 0x13cd4,
 0x13b14	patch_modsmem.py	4	The file open 0x13b14 (read modes) calls the cache/archive open 0x13924 at 0x13cd4 (r29 = name the game asked for, r31 = full
@@ -41,6 +43,10 @@ address	file	line	context
 0x1508c	addresses.md	55	cellFsOpen with disc-error hang 0x1508c (dead code).
 0x156bc	patch_modsdir.py	4	0x13b14 (read modes; its only users, the other cellFsOpen wrappers 0x1508c / 0x156bc are dead code) calls, at 0x13cd4,
 0x156bc	README.md	61	- Not covered: opens that skip 0x13b14 (functions 0x1508c, 0x156bc call cellFsOpen too; no direct callers found).
+0x16a10	addresses.md	178	- Aim-lock fire button (lock-on ped+0x71c or camera 0x2d counts an extra button as ATTACK): raw axis read 0x16a10
+0x16ebc	addresses.md	228	0x636c08 (FUNC_ADD both), colour mask 0x636f54 always 0x1010101 (0x16ebc, 0x1722c, 0x17e40).
+0x1722c	addresses.md	228	0x636c08 (FUNC_ADD both), colour mask 0x636f54 always 0x1010101 (0x16ebc, 0x1722c, 0x17e40).
+0x172c0	addresses.md	229	- Surfaces: cellGcmSetSurface 0x630f04 (wrapper 0x6311ec, target select 0x55938); display surfaces A8R8G8B8 (0x172c0);
 0x17410	patch_gputile.py	34	SETUP, SITES = 0x17410, (0x17E10,)
 0x17410	addresses.md	127	scriptors 0x7527xx); rqSetAlphaTest 0x53fc8 (descriptor 0x752ac0), swap 0x19430 (command 0x2f). Screen set-up 0x17410 (called 0x17e10),
 0x177e4	patch_gputile.py	6	Pool 0x7ccd60 (16 bytes each: size, align, used, address), made by 0x177e4: depth, then five screen buffers of 0x384000
@@ -57,6 +63,7 @@ address	file	line	context
 0x17b40	patch_1080p.py	9	available it continues at 0x17b40 with id 1, otherwise it makes the original 720p call.
 0x17e10	patch_gputile.py	34	SETUP, SITES = 0x17410, (0x17E10,)
 0x17e10	addresses.md	127	xx); rqSetAlphaTest 0x53fc8 (descriptor 0x752ac0), swap 0x19430 (command 0x2f). Screen set-up 0x17410 (called 0x17e10),
+0x17e40	addresses.md	228	0x636c08 (FUNC_ADD both), colour mask 0x636f54 always 0x1010101 (0x16ebc, 0x1722c, 0x17e40).
 0x18f7c	patch_novsync.py	3	What the PS3 does: the end-of-frame routine 0x18f7c compares the setting word 0x77e5f4 with the last mode it set
 0x18f7c	GRASS-PS2-PIPELINE.md	362	s costs somewhere between just above 0 and 33 ms in that view. Flip mode HSYNC (0x77e5f4 = 0, stock switch in 0x18f7c)
 0x18f7c	addresses.md	74	- Frame end / vsync: 0x18f7c, flip-mode setting 0x77e5f4 (patch_novsync.py). Scene-scale setting 0x7e53f0 read at
@@ -71,6 +78,8 @@ address	file	line	context
 0x19954	patch_gputile.py	18	The two imports: the flip handler 0x19944 calls cellGcmGetLastFlipTime (0x19954) and cellGcmGetLastSecondVTime (0x19960)
 0x19960	patch_gputile.py	18	e two imports: the flip handler 0x19944 calls cellGcmGetLastFlipTime (0x19954) and cellGcmGetLastSecondVTime (0x19960)
 0x1a1d8	patch_ps2menu.py	422	assert word(LOGO_CALL) == bl_(LOGO_CALL, 0x1A1D8), hex(word(LOGO_CALL))
+0x1aee4	patch_moon.py	48	MUTEX_LOCK, MUTEX_UNLOCK, RQ_PROCESS, RQ_FLUSH = 0x1AEE4, 0x1AF10, 0x56EEC, 0x57A70
+0x1af10	patch_moon.py	48	MUTEX_LOCK, MUTEX_UNLOCK, RQ_PROCESS, RQ_FLUSH = 0x1AEE4, 0x1AF10, 0x56EEC, 0x57A70
 0x1ffff	rsxfp.py	227	s = (((w[1] & 0xFF) << 9) | (w[2] >> 23), (w[2] >> 6) & 0x1FFFF, ((w[2] & 0x3F) << 11) | (w[3] >> 21))[n]
 0x21e50	README.md	302	BeginUpdate 0x21e50 selects ext+0x18 and sets the viewport (0x5a42c x,y,w,h) only for camera-texture rasters;
 0x2367c	README.md	300	experiments\postfx_test_C / _D (hard links of grass_mods). Raster ext (PS3 RasterCreate 0x2367c): ext =
@@ -84,6 +93,8 @@ address	file	line	context
 0x240e8	addresses.md	63	- Render queue: ctx *0x77ef5c (write ptr +0x298); draws 0x37538; texture bind 0x240b8/0x240e8 (alphamode
 0x24120	patch_alphadual.py	61	AT, BACK = 0x240E8, 0x24120
 0x24120	patch_alphamode3.py	17	AT, BACK = 0x240E8, 0x24120
+0x243c8	addresses.md	221	- RW renderstate (PS3 _rwOpenGLSetRenderState) 0x243c8; RenderState 0x7cdae8 (+0x24 srcBlend, +0x28 destBlend);
+0x24850	patch_moon.py	75	assert word(0x24850) == 0x38E00024, "rqBlendFunc is not command 0x24"
 0x24ef0	patch_radiosity.py	180	# NEAREST, 2 = LINEAR_LINEAR / LINEAR; the filter render state (0x24ef0) only changes textures with mips (+0xc), so a
 0x24ef0	README.md	420	(setter near 0x24ef0) only changes textures with mips (+0xc). patch_radiosity.py now stores 2 (LINEAR_LINEAR /
 0x25e58	README.md	280	0x25e58 -> 0x648b8 -> FUN_00022b40 (raster lock/unlock on the CPU, "RasterUnlock", CPU mipmaps) -> indirect call ->
@@ -173,10 +184,21 @@ address	file	line	context
 0x3b8c0	patch_carfxps2.py	37	SEL_HOOK, SEL_BACK = 0x3B8BC, 0x3B8C0
 0x3c164	PATCHES.md	59	Build Z2 gave a dark red world in game (Y, same patches with alphamode3, was fine). Cause: 0x3c164 clears bit 0x200 of DAT_007d9938 (a lighting key bit)
 0x3c690	patch_alphadual.py	6	PS3 mobile: alphamode != 0 turns on the alpha test (bit 0 of DAT_007d9938); 0x3c690 queues rqSetAlphaTest (command 0x28, func 4 = GREATER,
+0x3c690	patch_moon.py	13	and AssignShader 0x3c690 queues rqSetAlphaTest(GREATER, 0.2) for the draw;
 0x3c690	README.md	510	with its own ref (0x3c690), RW states 29/30 are ignored; with the test on, the alphadual wrapper drew all grass twice
 0x3c690	GRASS-PS2-PIPELINE.md	183	0x30c64, then emu_glEnd 0x2c61c (flags 0x7d9938 shader / 0x7d993c emulator, AssignShader 0x3c690, glEndInternal 0x2c484):
 0x3c690	PATCHES.md	65	function for pass 2: 0x3c690 queues rqSetAlphaTest(func 4 = GREATER, ref) at 0x3c920 (`li r5,4`); that li is replaced by r5 = 4 - [0xc27e10] and the wrapper
 0x3c690	addresses.md	115	0x30c64, glEnd 0x2c61c; shader flags 0x7d9938, emulator flags 0x7d993c, AssignShader 0x3c690, glEndInternal 0x2c484).
+0x3c6d8	patch_moon.py	71	# queueing as in AssignShader 0x3c6d8.. (command id, work pointer +0x298, ApplyQueued)
+0x3c6e4	patch_moon.py	72	assert word(0x3C6E4) == 0x809FEF5C and word(0x3C6E8) == 0x9064029C and word(0x3C6F0) == 0x80840298
+0x3c6e8	patch_moon.py	72	assert word(0x3C6E4) == 0x809FEF5C and word(0x3C6E8) == 0x9064029C and word(0x3C6F0) == 0x80840298
+0x3c6f0	patch_moon.py	72	assert word(0x3C6E4) == 0x809FEF5C and word(0x3C6E8) == 0x9064029C and word(0x3C6F0) == 0x80840298
+0x3c764	patch_moon.py	73	assert word(0x3C764) == bl(0x3C764, MUTEX_LOCK) and word(0x3C7AC) == bl(0x3C7AC, MUTEX_UNLOCK)
+0x3c7ac	patch_moon.py	73	assert word(0x3C764) == bl(0x3C764, MUTEX_LOCK) and word(0x3C7AC) == bl(0x3C7AC, MUTEX_UNLOCK)
+0x3c7c4	patch_moon.py	74	assert word(0x3C7C4) == bl(0x3C7C4, RQ_PROCESS) and word(0x3C7E4) == bl(0x3C7E4, RQ_FLUSH)
+0x3c7e4	patch_moon.py	74	assert word(0x3C7C4) == bl(0x3C7C4, RQ_PROCESS) and word(0x3C7E4) == bl(0x3C7E4, RQ_FLUSH)
+0x3c7e8	patch_moon.py	143	# --- queue rqBlendFunc(r3, r4): as AssignShader queues its commands (0x3c6d8..0x3c7e8)
+0x3c8a8	patch_moon.py	76	assert word(0x3C8A8) == 0x57E307FE, "AssignShader does not test bit 0 for the alpha test"
 0x3c920	PATCHES.md	65	function for pass 2: 0x3c690 queues rqSetAlphaTest(func 4 = GREATER, ref) at 0x3c920 (`li r5,4`); that li is replaced by r5 = 4 - [0xc27e10] and the wrapper
 0x3e000	spubuild.py	59	assert start + size <= 0x3E000, "local store too full for the stack (%#x)" % (start + size)
 0x3ffe0	GRASS-PS2-PIPELINE.md	200	(crt0: stack 0x3ffe0, $3 = control block), .bss filled with zero by the image's FILL segment.
@@ -210,14 +232,24 @@ address	file	line	context
 0x533fb	grass_ps2.rs	907	/// The GS alpha test of the PS2 grass: GEQUAL 63 (TEST 0x533fb), on the PS3 scale: 63 * 255 / 128 = 125.5.
 0x533fb	GRASS-PS2-PIPELINE.md	116	textures TBP 0x533fb / ...).
 0x533fb	SKYGFX-DISSECTION.md	105	- Grass TEST 0x533fb (ref 63, AFAIL RGB_ONLY) is not an immediate in the code (no 0x33fb/0x533fb constant, nor in the data): built another way, still open.
+0x53a00	patch_moon.py	44	HANDLER, MAP = 0x53D24, 0x53A00 # rqBlendFunc handler, RQ factor -> GCM factor
+0x53a00	addresses.md	225	- RQ blend: handler 0x53d24 (RQ->GCM map 0x53a00), pending 0x7e44fc {+0 src, +4 unused, +8 dst, +0xc unused},
 0x53c00	patch_alphadual.py	75	assert word(0x53C00) == lbz(5, 0x450C, 3) and word(0x53DF0) == stw(3, -0x11D4, 4), "blend enable / depth func cache moved"
 0x53c20	patch_alphadual.py	77	assert word(0x53CAC) == stb(6, -0x11D0, 5) and word(0x53C20) == stb(6, -0x11E4, 5), "dirty bytes moved"
 0x53c2c	patch_alphadual.py	73	# consumer-side cached state (written by handlers 0x53c2c/53c70/53be8/53d24/53dc0)
 0x53c50	patch_alphadual.py	74	assert word(0x53C94) == lbz(5, 0x452B, 3) and word(0x53C50) == lbz(5, 0x452A, 3), "depth read/write cache moved"
 0x53c94	patch_alphadual.py	74	assert word(0x53C94) == lbz(5, 0x452B, 3) and word(0x53C50) == lbz(5, 0x452A, 3), "depth read/write cache moved"
 0x53cac	patch_alphadual.py	77	assert word(0x53CAC) == stb(6, -0x11D0, 5) and word(0x53C20) == stb(6, -0x11E4, 5), "dirty bytes moved"
+0x53d24	patch_moon.py	14	(b) the render-queue blend state (handler rqBlendFunc 0x53d24, pending factors 0x7e44fc +0 src / +8 dst) is sent by
+0x53d24	addresses.md	224	commands[] at +0 (handler descriptors 0x7527xx, rqBlendFunc 0x752a98 -> 0x53d24, rqTargetCreate 0x752b68 -> 0x558d8).
+0x53d50	patch_moon.py	63	assert word(0x53D50) == bl(0x53D50, MAP) and word(0x53D6C) == bl(0x53D6C, MAP)
+0x53d6c	patch_moon.py	63	assert word(0x53D50) == bl(0x53D50, MAP) and word(0x53D6C) == bl(0x53D6C, MAP)
+0x53d74	patch_moon.py	64	assert word(0x53D74) == 0x308544FC and word(0x53D9C) == 0x93E544FC and word(0x53DA0) == 0x90640008, "pending blend moved"
 0x53d78	patch_alphadual.py	76	assert word(0x53D78) == lwz(5, 0x44FC, 5) and word(0x53DA0) == stw(3, 8, 4), "blend func cache moved"
+0x53d9c	patch_moon.py	64	assert word(0x53D74) == 0x308544FC and word(0x53D9C) == 0x93E544FC and word(0x53DA0) == 0x90640008, "pending blend moved"
 0x53da0	patch_alphadual.py	76	assert word(0x53D78) == lwz(5, 0x44FC, 5) and word(0x53DA0) == stw(3, 8, 4), "blend func cache moved"
+0x53da0	patch_moon.py	64	assert word(0x53D74) == 0x308544FC and word(0x53D9C) == 0x93E544FC and word(0x53DA0) == 0x90640008, "pending blend moved"
+0x53da4	patch_moon.py	65	assert word(0x53DA4) == 0x98E6EE1C, "blend dirty byte moved"
 0x53df0	patch_alphadual.py	75	assert word(0x53C00) == lbz(5, 0x450C, 3) and word(0x53DF0) == stw(3, -0x11D4, 4), "blend enable / depth func cache moved"
 0x53fc8	patch_alphadual.py	7	ref) and the render thread sets the RSX alpha function (handler 0x53fc8, cache: func 0x77ee3c, ref float 0x77ee40).
 0x53fc8	patch_grassdraw_ps2.py	241	# v22: wrapper of the render-thread handler rqSetAlphaTest (0x53fc8, descriptor 0x752ac0). Function 0x100 = the grass
@@ -228,21 +260,43 @@ address	file	line	context
 0x54080	patch_alphadual.py	71	assert word(0x5408C) == bl(0x5408C, ALPHAFUNC_GCM) and word(0x54080) == lwz(3, 0x55A8, 30), "rqSetAlphaTest changed"
 0x5408c	patch_alphadual.py	71	assert word(0x5408C) == bl(0x5408C, ALPHAFUNC_GCM) and word(0x54080) == lwz(3, 0x55A8, 30), "rqSetAlphaTest changed"
 0x540c4	patch_alphadual.py	11	0x7e450c, blend func 0x7e44fc / 0x7e4504, dirty bytes 0x77ee30 / 0x77ee1c) that the flush 0x540c4 sends to the RSX inside each draw.
+0x540c4	patch_moon.py	15	the state flush 0x540c4 with cellGcmSetBlendFunc(ctx, src, dst, src, dst) (0x541ac): alpha = colour factors.
+0x540c4	addresses.md	226	current 0x7e44e8, enable 0x7e450c/0x7e44f8, dirty 0x77ee1c, force 0x77ee2a (set by 0x5440c); flush 0x540c4 calls
+0x54154	patch_moon.py	67	assert word(0x54154) == 0x33FF44FC and word(0x5419C) == 0x5484043E and word(0x541A0) == 0x54A5043E
+0x5419c	patch_moon.py	67	assert word(0x54154) == 0x33FF44FC and word(0x5419C) == 0x5484043E and word(0x541A0) == 0x54A5043E
+0x541a0	patch_moon.py	67	assert word(0x54154) == 0x33FF44FC and word(0x5419C) == 0x5484043E and word(0x541A0) == 0x54A5043E
+0x541a4	patch_moon.py	24	- the flush 0x541a4/0x541a8 (ori r6,r4 / ori r7,r5) -> bl a routine that takes the alpha factors from +4 / +0xc
+0x541a4	addresses.md	233	(factor|0x10000 = separate, 0 = as colour), 0x541a4 -> bl alpha-factor pick, 0x541a8 nop. Slot 0xc4f300.
+0x541a8	patch_moon.py	24	- the flush 0x541a4/0x541a8 (ori r6,r4 / ori r7,r5) -> bl a routine that takes the alpha factors from +4 / +0xc
+0x541a8	addresses.md	233	(factor|0x10000 = separate, 0 = as colour), 0x541a4 -> bl alpha-factor pick, 0x541a8 nop. Slot 0xc4f300.
+0x541ac	patch_moon.py	15	the state flush 0x540c4 with cellGcmSetBlendFunc(ctx, src, dst, src, dst) (0x541ac): alpha = colour factors.
+0x541ac	addresses.md	227	cellGcmSetBlendFunc 0x636cac(ctx, src, dst, src, dst) at 0x541ac (alpha factors = colour). cellGcmSetBlendEquation
+0x541bc	patch_moon.py	70	assert word(0x541BC) == 0x80BF0004 and word(0x541D4) == 0x80BF000C, "the flush no longer copies all 16 bytes"
+0x541d4	patch_moon.py	70	assert word(0x541BC) == 0x80BF0004 and word(0x541D4) == 0x80BF000C, "the flush no longer copies all 16 bytes"
+0x5440c	addresses.md	226	current 0x7e44e8, enable 0x7e450c/0x7e44f8, dirty 0x77ee1c, force 0x77ee2a (set by 0x5440c); flush 0x540c4 calls
 0x545c8	GRASS-PS2-PIPELINE.md	386	path (record 0x1401 -> type 0 -> 0x85/0xA5 in 0x545c8), not tried.
 0x54a78	patch_radiosity.py	179	# Linear sampling for S and F. PS3 texture bind (0x54a78): the RQ texture's mip mode (+0x60) 0 = filter NEAREST /
 0x54a78	README.md	418	(RPCS3.log 21:2x: mods/PS3Cache.dat opened, 1.72 MB read). Bloom blocky because PS3 texture bind (0x54a78) samples
 0x55200	README.md	275	at 0x55200. Bisect builds: patch_postfx_render.py --only-setup (A: PC buffer, Render not called) and --only-render
 0x555c4	patch_gputile.py	13	0x384000, pitch 0x1400, from this pool (0x555c4): the same rule covers them. The pool's first entry (display depth, Zcull) and the scene's
+0x555c4	patch_moon.py	17	0x555c4; colour mask 0x1010101, blend equation FUNC_ADD for both), so destination alpha exists.
 0x555c4	GRASS-PS2-PIPELINE.md	366	against ps2_grass_12. Render targets (0x555c4) take colour AND depth from this pool, same size and pitch. Console stays on ps2_grass_12.
+0x555c4	addresses.md	230	RQRenderTarget create 0x56360(w, h, colour, depth) -> 0x555c4: colour 1 = A8R8G8B8, 0 = R5G6B5; alt RT made with 1.
+0x558d8	addresses.md	224	commands[] at +0 (handler descriptors 0x7527xx, rqBlendFunc 0x752a98 -> 0x53d24, rqTargetCreate 0x752b68 -> 0x558d8).
 0x55938	PATCHES.md	101	- Render-target select (RQ 0x1c handler 0x55ac4 -> 0x55938) resets viewport + scissor to the full target; RQ scissor
+0x55938	addresses.md	229	- Surfaces: cellGcmSetSurface 0x630f04 (wrapper 0x6311ec, target select 0x55938); display surfaces A8R8G8B8 (0x172c0);
 0x55ac4	PATCHES.md	101	- Render-target select (RQ 0x1c handler 0x55ac4 -> 0x55938) resets viewport + scissor to the full target; RQ scissor
+0x56360	patch_moon.py	16	The scene target is A8R8G8B8 (alt render target 0x77ec04 made by 0x56360(w, h, 1, 2) -> surface colour format 8 in
 0x56360	README.md	301	raster + *(0x7cdae0); type 5 -> ext+0x18 = RQRenderTarget (0x56360(w,h,1,1)), ext+0 = its texture. Camera
+0x56360	addresses.md	230	RQRenderTarget create 0x56360(w, h, colour, depth) -> 0x555c4: colour 1 = A8R8G8B8, 0 = R5G6B5; alt RT made with 1.
 0x5685c	patch_postfx_render.py	79	SELECT, VIEWPORT, IS_ALT = 0x5685C, 0x5A42C, 0x34238
 0x5685c	patch_radiosity.py	70	SELECT, VIEWPORT, CURRENT_RT = 0x5685C, 0x5A42C, 0x7E4670 # as patch_postfx_render.py's copy routine
 0x5685c	README.md	289	rqDrawNonIndexed, 0x21/0x23 depth/blend); 0x5685c = RQRenderTarget::Select(rt, force) (current target in
 0x5685c	PATCHES.md	97	limit steps into F's corner (Select 0x5685c(raster+*(0x7cdae0)+24, 1) + Viewport 0x5a42c, as the copy routine), then
 0x5685c	addresses.md	65	command names 0x703894; RQRenderTarget::Select 0x5685c (current 0x7e4670), viewport 0x5a42c, alt RT 0x77ec04
+0x56eec	patch_moon.py	48	MUTEX_LOCK, MUTEX_UNLOCK, RQ_PROCESS, RQ_FLUSH = 0x1AEE4, 0x1AF10, 0x56EEC, 0x57A70
 0x579f0	PATCHES.md	50	 0x37538 only append commands to a render queue (ctx *0x77ef5c, write ptr +0x298, tail +0x294, table built at 0x579f0: rqDrawIndexed 0xe,
+0x57a70	patch_moon.py	48	MUTEX_LOCK, MUTEX_UNLOCK, RQ_PROCESS, RQ_FLUSH = 0x1AEE4, 0x1AF10, 0x56EEC, 0x57A70
 0x57a70	grass_ps2.rs	729	call2(0x57a70, GAME_TOC, queue as u64, 0);
 0x57a70	addresses.md	126	+0x294 write, +0x298 work); queue-full flush 0x57a70; handler table order = RQCommands.inl but shifted by one from 0x10
 0x59308	SKYGFX-DISSECTION.md	120	primitive draw 0x594c0 / 0x59308). RW render states go through 0x73d2c (RwEngineInstance[8]): ZWRITEENABLE = 8, SRCBLEND = 10, DESTBLEND = 11
@@ -282,15 +336,27 @@ address	file	line	context
 0x73d2c	patch_carfxps2.py	12	twice like the PS2: without FX, then FX only, ONE/ONE, black fog (RwRenderStateSet 0x73d2c / Get 0x73dac,
 0x73d2c	patch_coronaz.py	16	RS_SET, CALL, TEXTURE = 0x73D2C, 0x5CA520, 0x5CA534
 0x73d2c	patch_grain.py	43	RS_SET, RS_GET = 0x73D2C, 0x73DAC
+0x73d2c	patch_moon.py	43	RS_SET = 0x73D2C
 0x73d2c	patch_ps2blur.py	26	RS_SET, RS_GET, DRAW_QUAD = 0x73D2C, 0x73DAC, 0x5E11DC
 0x73d2c	patch_radiosity.py	47	RASTER_CREATE, RS_SET = 0x64F70, 0x73D2C
-0x73d2c	sim_radiosity.py	34	cr = 0; pc = ENTRY; steps = 0; names = {0x73D2C: 'RsSet', 0x73DAC: 'RsGet', 0x5E11DC: 'DrawQuad', 0x74F360: 'Copy', 0x64F70: 'RasterCreate'}
 0x73dac	patch_carfxps2.py	12	twice like the PS2: without FX, then FX only, ONE/ONE, black fog (RwRenderStateSet 0x73d2c / Get 0x73dac,
 0x73dac	patch_grain.py	43	RS_SET, RS_GET = 0x73D2C, 0x73DAC
 0x73dac	patch_ps2blur.py	26	RS_SET, RS_GET, DRAW_QUAD = 0x73D2C, 0x73DAC, 0x5E11DC
 0x73dac	patch_radiosity.py	301	targets = dict(RASTER_CREATE=RASTER_CREATE, RS_SET=RS_SET, RS_GET=0x73DAC, DRAW_QUAD=DRAW_QUAD, COPY=COPY,
 0x73dac	sim_radiosity.py	34	cr = 0; pc = ENTRY; steps = 0; names = {0x73D2C: 'RsSet', 0x73DAC: 'RsGet', 0x5E11DC: 'DrawQuad', 0x74F360: 'Copy', 0x64F70: 'RasterCreate'}
 0x73dac	README.md	378	RwRenderStateSet 0x73d2c / Get 0x73dac, RsGlobal 0xb8927c. 0x5e5028 is DarknessFilter, not NightVision.
+0x780cc	patch_modsimg.py	29	posn << 11) 0x78584 (calls 0x3e19a8 / 0x3e1074), RwStreamRead 0x780cc; the stream's file is at +0xc
+0x780cc	patch_modsimg.v1.py	29	posn << 11) 0x78584 (calls 0x3e19a8 / 0x3e1074), RwStreamRead 0x780cc; the stream's file is at +0xc
+0x780cc	addresses.md	161	0x780cc, RwStreamClose 0x78740(s, 0); stream file pointer +0xc. Cutscene .DAT = loose "anim/cuts/%s.DAT".
+0x78584	patch_modsimg.py	29	posn << 11) 0x78584 (calls 0x3e19a8 / 0x3e1074), RwStreamRead 0x780cc; the stream's file is at +0xc
+0x78584	patch_modsimg.v1.py	29	posn << 11) 0x78584 (calls 0x3e19a8 / 0x3e1074), RwStreamRead 0x780cc; the stream's file is at +0xc
+0x78584	addresses.md	160	0x3e0fa0; RwStreamOpen 0x788b4(2, 1, name), RwStreamSkip 0x78584 (calls 0x3e19a8 .CUT, 0x3e1074 .IFP), RwStreamRead
+0x78740	patch_modsimg.py	30	(RwStreamClose 0x78740 closes it). The cutscene .DAT is NOT read from cuts.img: from "anim/cuts/<name>.DAT"
+0x78740	patch_modsimg.v1.py	30	(RwStreamClose 0x78740 closes it). The cutscene .DAT is NOT read from cuts.img: from "anim/cuts/<name>.DAT"
+0x78740	addresses.md	161	0x780cc, RwStreamClose 0x78740(s, 0); stream file pointer +0xc. Cutscene .DAT = loose "anim/cuts/%s.DAT".
+0x788b4	patch_modsimg.py	28	(0x3e15c0) and the .IFP (0x3e0fa0) are read with RwStreamOpen(2, 1, "ANIM\\CUTS.IMG") 0x788b4, RwStreamSkip(stream,
+0x788b4	patch_modsimg.v1.py	28	(0x3e15c0) and the .IFP (0x3e0fa0) are read with RwStreamOpen(2, 1, "ANIM\\CUTS.IMG") 0x788b4, RwStreamSkip(stream,
+0x788b4	addresses.md	160	0x3e0fa0; RwStreamOpen 0x788b4(2, 1, name), RwStreamSkip 0x78584 (calls 0x3e19a8 .CUT, 0x3e1074 .IFP), RwStreamRead
 0x7a820	refs2.py	14	if 0x10000 <= slot < 0x750000 + 0x7a820:
 0x7a820	refs3.py	9	for slot in range(max(TOC - 0x8000, 0x750000), min(TOC + 0x8000, 0x750000 + 0x7a820), 4):
 0x7a820	tocrefs.py	12	if 0x750000 <= a < 0x750000 + 0x7a820: return 0x740000 + a - 0x750000
@@ -303,34 +369,133 @@ address	file	line	context
 0xce86c	research-log	0	material alpha -> AlphaModulate = A/255 (0xce86c loop, bit 4), alpha = tex.a*A/255
 0xce8dc	patch_carfxps2.py	10	2. car pipeline 0x12acc0, at the draw `ori r3,r28,0; bl 0xce8dc` (0x12b3f8): cave calls carfx_compute(atomic=r17,
 0xce8dc	addresses.md	106	0xce068 (material, flags); _rwOpenGLLightingEnabled 0x7e5098; DrawStored 0xce8dc; emu_EnableAlphaModulate 0x32cc8,
-0xdddcc	patch_controls.py	3	PS3 gameplay input is the mobile CHID mapping table (button -> action), built by CHID::CheckForInputChange 0xdddcc from
+0xdddcc	patch_controls.py	4	PS3 gameplay input is the mobile CHID mapping table (button -> action), built by CHID::CheckForInputChange 0xdddcc from
+0xdddcc	patch_controls.v1.py	3	PS3 gameplay input is the mobile CHID mapping table (button -> action), built by CHID::CheckForInputChange 0xdddcc from
+0xdddcc	patch_controls.v2.py	4	PS3 gameplay input is the mobile CHID mapping table (button -> action), built by CHID::CheckForInputChange 0xdddcc from
 0xdddcc	patch_ps2menu.py	360	# (FEA_CSC: Standard = 2014 layout, R2 fire / L2 aim; Original = PS2 layout, see CHID::CheckForInputChange 0xdddcc), shown with the
 0xdddcc	PS2MENU-NOTES.md	49	(CHID::CheckForInputChange 0xdddcc) - the patch recreated it after the toggle (stub at 0x39cdc8). PS2 "Setup 1-4" (FEC_CF1..4) are not in
 0xdddcc	addresses.md	9	- CHID::CheckForInputChange 0xdddcc; control-scheme setting 0x7e5810 (1 classic "ButtonsPS3" table FUN_000e4e80,
-0xdde48	patch_controls.py	9	Six places read the setting (two table choosers 0xdde48 / 0xde6c4, the Xbox chooser 0xdf1bc and the three aim-button
+0xdde48	patch_controls.py	231	for va in (0xDDE48, 0xDE6C4, 0xDF1BC, 0xDF3EC, 0xDFFB4, 0xE0894):
+0xdde48	patch_controls.v1.py	9	Six places read the setting (two table choosers 0xdde48 / 0xde6c4, the Xbox chooser 0xdf1bc and the three aim-button
+0xdde48	patch_controls.v2.py	12	1. Scheme fixed: the six reads of the setting (0xdde48 0xde6c4 0xdf1bc 0xdf3ec 0xdffb4 0xe0894, `lwz r3,0x448(r3)`)
 0xdde48	addresses.md	11	0xdde48 0xde6c4 0xdf1bc 0xdf3ec 0xdffb4 0xe0894 (patch_controls.py).
 0xddf20	addresses.md	12	- CHID input type 0xddf20 (0/1 pad, 2 keyboard). CHID::IsReleased(mapping) 0xdec1c, pressed-style check 0xde9b4,
-0xde6c4	patch_controls.py	9	Six places read the setting (two table choosers 0xdde48 / 0xde6c4, the Xbox chooser 0xdf1bc and the three aim-button
+0xde6c4	patch_controls.py	231	for va in (0xDDE48, 0xDE6C4, 0xDF1BC, 0xDF3EC, 0xDFFB4, 0xE0894):
+0xde6c4	patch_controls.v1.py	9	Six places read the setting (two table choosers 0xdde48 / 0xde6c4, the Xbox chooser 0xdf1bc and the three aim-button
+0xde6c4	patch_controls.v2.py	12	1. Scheme fixed: the six reads of the setting (0xdde48 0xde6c4 0xdf1bc 0xdf3ec 0xdffb4 0xe0894, `lwz r3,0x448(r3)`)
 0xde6c4	addresses.md	11	0xdde48 0xde6c4 0xdf1bc 0xdf3ec 0xdffb4 0xe0894 (patch_controls.py).
 0xde9b4	patch_ps2menu.py	240	for fn in (0xDE9B4, 0xDEC1C, 0xDECA0, 0xDEDA8, 0xDEE2C):
-0xde9b4	patch_vehcam.py	130	IS_RELEASED, IS_ANALOG, IS_MAPPED, TOUCH_RADIO = 0xDEC1C, 0xDEA20, 0xDE9B4, 0x104684
+0xde9b4	patch_vehcam.py	134	IS_RELEASED, IS_ANALOG, IS_MAPPED, TOUCH_RADIO = 0xDEC1C, 0xDEA20, 0xDE9B4, 0x104684
+0xde9b4	patch_vehcam.v1.py	130	IS_RELEASED, IS_ANALOG, IS_MAPPED, TOUCH_RADIO = 0xDEC1C, 0xDEA20, 0xDE9B4, 0x104684
 0xde9b4	addresses.md	12	- CHID input type 0xddf20 (0/1 pad, 2 keyboard). CHID::IsReleased(mapping) 0xdec1c, pressed-style check 0xde9b4,
-0xdea20	patch_vehcam.py	130	IS_RELEASED, IS_ANALOG, IS_MAPPED, TOUCH_RADIO = 0xDEC1C, 0xDEA20, 0xDE9B4, 0x104684
+0xdea20	patch_noicons.py	10	CTouchInterface::DrawAll(bool bAfterFade) 0x100318 draws widget i when CHID::Replaces(mapping) 0xdea20 is false (the
+0xdea20	patch_vehcam.py	134	IS_RELEASED, IS_ANALOG, IS_MAPPED, TOUCH_RADIO = 0xDEC1C, 0xDEA20, 0xDE9B4, 0x104684
+0xdea20	patch_vehcam.v1.py	130	IS_RELEASED, IS_ANALOG, IS_MAPPED, TOUCH_RADIO = 0xDEC1C, 0xDEA20, 0xDE9B4, 0x104684
 0xdea20	addresses.md	13	analog-mapping check 0xdea20. Mapping ids = position in android `FrontEnd\HID.h` enum (RADIO_PREV 0xc, RADIO_NEXT
+0xdea8c	addresses.md	168	- CHID wrappers (mapping in r3): Implements 0xde9b4 (vt+0), Replaces 0xdea20 (vt+4), DoubleTapped 0xdea8c,
+0xdeb10	patch_controls.py	358	IS_JUST_PRESSED, IS_PRESSED = 0xDEB10, 0xDEB94
+0xdeb10	patch_controls.v2.py	313	IS_JUST_PRESSED, IS_PRESSED = 0xDEB10, 0xDEB94
+0xdeb10	addresses.md	169	IsJustPressed 0xdeb10, IsPressed(m, float*) 0xdeb94, IsReleased 0xdec1c, Released/Pressed Pos/Neg 0xdeca0 0xded24
+0xdeb94	patch_controls.py	358	IS_JUST_PRESSED, IS_PRESSED = 0xDEB10, 0xDEB94
+0xdeb94	patch_controls.v2.py	313	IS_JUST_PRESSED, IS_PRESSED = 0xDEB10, 0xDEB94
+0xdeb94	addresses.md	169	IsJustPressed 0xdeb10, IsPressed(m, float*) 0xdeb94, IsReleased 0xdec1c, Released/Pressed Pos/Neg 0xdeca0 0xded24
 0xdec1c	patch_ps2menu.py	240	for fn in (0xDE9B4, 0xDEC1C, 0xDECA0, 0xDEDA8, 0xDEE2C):
-0xdec1c	patch_vehcam.py	31	(0xdec1c) of RADIO_PREV_STATION (0xc, d-pad Up) / RADIO_NEXT_STATION (0xd, Down), the same in both PS3 tables.
+0xdec1c	patch_vehcam.py	31	(0xdec1c) of GANG_FOLLOW (0x2c, d-pad Up) / GANG_HOLD_POSITION (0x2d, Down): d-pad Up / Down in both stock tables
+0xdec1c	patch_vehcam.v1.py	31	(0xdec1c) of RADIO_PREV_STATION (0xc, d-pad Up) / RADIO_NEXT_STATION (0xd, Down), the same in both PS3 tables.
 0xdec1c	addresses.md	12	- CHID input type 0xddf20 (0/1 pad, 2 keyboard). CHID::IsReleased(mapping) 0xdec1c, pressed-style check 0xde9b4,
 0xdeca0	patch_ps2menu.py	240	for fn in (0xDE9B4, 0xDEC1C, 0xDECA0, 0xDEDA8, 0xDEE2C):
+0xdeca0	addresses.md	169	IsJustPressed 0xdeb10, IsPressed(m, float*) 0xdeb94, IsReleased 0xdec1c, Released/Pressed Pos/Neg 0xdeca0 0xded24
+0xded24	addresses.md	169	IsJustPressed 0xdeb10, IsPressed(m, float*) 0xdeb94, IsReleased 0xdec1c, Released/Pressed Pos/Neg 0xdeca0 0xded24
 0xdeda8	patch_ps2menu.py	240	for fn in (0xDE9B4, 0xDEC1C, 0xDECA0, 0xDEDA8, 0xDEE2C):
+0xdeda8	addresses.md	170	0xdeda8 0xdee2c, MappingIsAnalog 0xdeeb0, Weight 0xdef20, DrawHelpIcon 0xdef94. (Older lines above call 0xde9b4
 0xdee2c	patch_ps2menu.py	240	for fn in (0xDE9B4, 0xDEC1C, 0xDECA0, 0xDEDA8, 0xDEE2C):
-0xdf1bc	patch_controls.py	9	Six places read the setting (two table choosers 0xdde48 / 0xde6c4, the Xbox chooser 0xdf1bc and the three aim-button
+0xdee2c	addresses.md	170	0xdeda8 0xdee2c, MappingIsAnalog 0xdeeb0, Weight 0xdef20, DrawHelpIcon 0xdef94. (Older lines above call 0xde9b4
+0xdeeb0	addresses.md	170	0xdeda8 0xdee2c, MappingIsAnalog 0xdeeb0, Weight 0xdef20, DrawHelpIcon 0xdef94. (Older lines above call 0xde9b4
+0xdef20	addresses.md	170	0xdeda8 0xdee2c, MappingIsAnalog 0xdeeb0, Weight 0xdef20, DrawHelpIcon 0xdef94. (Older lines above call 0xde9b4
+0xdef94	addresses.md	170	0xdeda8 0xdee2c, MappingIsAnalog 0xdeeb0, Weight 0xdef20, DrawHelpIcon 0xdef94. (Older lines above call 0xde9b4
+0xdf1bc	patch_controls.py	231	for va in (0xDDE48, 0xDE6C4, 0xDF1BC, 0xDF3EC, 0xDFFB4, 0xE0894):
+0xdf1bc	patch_controls.v1.py	9	Six places read the setting (two table choosers 0xdde48 / 0xde6c4, the Xbox chooser 0xdf1bc and the three aim-button
+0xdf1bc	patch_controls.v2.py	12	1. Scheme fixed: the six reads of the setting (0xdde48 0xde6c4 0xdf1bc 0xdf3ec 0xdffb4 0xe0894, `lwz r3,0x448(r3)`)
 0xdf1bc	addresses.md	11	0xdde48 0xde6c4 0xdf1bc 0xdf3ec 0xdffb4 0xe0894 (patch_controls.py).
-0xdf3ec	patch_controls.py	10	checks 0xdf3ec / 0xdffb4 / 0xe0894, which test L2 for standard and L1 for classic). Each `lwz r3, 0x448(r3)` becomes
+0xdf2c4	patch_controls.py	21	CHID::Update 0xdf2c4 (once a frame, before the game reads the pad) stores a context byte in 0xa5fbd0 (a keyboard-only
+0xdf2c4	patch_controls.v2.py	18	a bicycle. CHID::Update 0xdf2c4 (once a frame, before the game reads the pad) now stores a context byte in 0xa5fbd0
+0xdf2c4	addresses.md	171	"pressed-style" and 0xdea20 "analog": they are Implements / Replaces.) CHID::Update 0xdf2c4 (once a frame).
+0xdf2d0	patch_controls.py	256	# 4a. context, once a frame at CHID::Update 0xdf2d0 (LR already saved there; nothing live)
+0xdf2d0	patch_controls.v2.py	231	# 4a. context, once a frame at CHID::Update 0xdf2d0 (LR already saved there; nothing live)
+0xdf2d0	addresses.md	181	2 heli/plane, 3 bicycle; set by the hook at 0xdf2d0; mapping id becomes ctx<<8|id when the context's bit is set.
+0xdf2d4	patch_controls.py	271	a(lis(4, 0x7E)); a.j("b", 0xDF2D4)
+0xdf2d4	patch_controls.v2.py	246	a(lis(4, 0x7E)); a.j("b", 0xDF2D4)
+0xdf3ec	patch_controls.py	231	for va in (0xDDE48, 0xDE6C4, 0xDF1BC, 0xDF3EC, 0xDFFB4, 0xE0894):
+0xdf3ec	patch_controls.v1.py	10	checks 0xdf3ec / 0xdffb4 / 0xe0894, which test L2 for standard and L1 for classic). Each `lwz r3, 0x448(r3)` becomes
+0xdf3ec	patch_controls.v2.py	12	1. Scheme fixed: the six reads of the setting (0xdde48 0xde6c4 0xdf1bc 0xdf3ec 0xdffb4 0xe0894, `lwz r3,0x448(r3)`)
 0xdf3ec	addresses.md	11	0xdde48 0xde6c4 0xdf1bc 0xdf3ec 0xdffb4 0xe0894 (patch_controls.py).
-0xdffb4	patch_controls.py	10	checks 0xdf3ec / 0xdffb4 / 0xe0894, which test L2 for standard and L1 for classic). Each `lwz r3, 0x448(r3)` becomes
+0xdf400	patch_controls.py	186	HACK=[(0xDF400, 0x44, 0x45), (0xDFFC4, 0x44, 0x45), (0xE08AC, 0x44, 0x45)]),
+0xdf400	patch_controls.v2.py	178	HACK = [(0xDF400, 0x44, 0x45), (0xDFFC4, 0x44, 0x45), (0xE08AC, 0x44, 0x45)]
+0xdf400	addresses.md	179	(li r4,0x44 at 0xdf400 0xdffc4 0xe08ac), raw button 0x1969c4 (li r4,6 at 0xdf438 0xdffe8 0xe08dc).
+0xdf438	patch_controls.py	196	HACK=[(0xDF438, 6, 1), (0xDFFE8, 6, 1), (0xE08DC, 6, 1)]),
+0xdf438	patch_controls.v2.py	188	HACK = [(0xDF438, 6, 1), (0xDFFE8, 6, 1), (0xE08DC, 6, 1)]
+0xdf438	addresses.md	179	(li r4,0x44 at 0xdf400 0xdffc4 0xe08ac), raw button 0x1969c4 (li r4,6 at 0xdf438 0xdffe8 0xe08dc).
+0xdf898	patch_controls.py	296	STUBS = [(f, "x4") for f in (0xDF898, 0xDFA68, 0xDFBE4, 0xDFD38, 0xE0058, 0xE0228, 0xE0310, 0xE03F8, 0xE0488, 0xE0514)]
+0xdf898	patch_controls.v2.py	270	STUBS = [(f, "x4") for f in (0xDF898, 0xDFA68, 0xDFBE4, 0xDFD38, 0xE0058, 0xE0228, 0xE0310, 0xE03F8, 0xE0488, 0xE0514)]
+0xdfa68	patch_controls.py	296	STUBS = [(f, "x4") for f in (0xDF898, 0xDFA68, 0xDFBE4, 0xDFD38, 0xE0058, 0xE0228, 0xE0310, 0xE03F8, 0xE0488, 0xE0514)]
+0xdfa68	patch_controls.v2.py	270	STUBS = [(f, "x4") for f in (0xDF898, 0xDFA68, 0xDFBE4, 0xDFD38, 0xE0058, 0xE0228, 0xE0310, 0xE03F8, 0xE0488, 0xE0514)]
+0xdfbe4	patch_controls.py	296	STUBS = [(f, "x4") for f in (0xDF898, 0xDFA68, 0xDFBE4, 0xDFD38, 0xE0058, 0xE0228, 0xE0310, 0xE03F8, 0xE0488, 0xE0514)]
+0xdfbe4	patch_controls.v2.py	270	STUBS = [(f, "x4") for f in (0xDF898, 0xDFA68, 0xDFBE4, 0xDFD38, 0xE0058, 0xE0228, 0xE0310, 0xE03F8, 0xE0488, 0xE0514)]
+0xdfd38	patch_controls.py	296	STUBS = [(f, "x4") for f in (0xDF898, 0xDFA68, 0xDFBE4, 0xDFD38, 0xE0058, 0xE0228, 0xE0310, 0xE03F8, 0xE0488, 0xE0514)]
+0xdfd38	patch_controls.v2.py	270	STUBS = [(f, "x4") for f in (0xDF898, 0xDFA68, 0xDFBE4, 0xDFD38, 0xE0058, 0xE0228, 0xE0310, 0xE03F8, 0xE0488, 0xE0514)]
+0xdffb4	patch_controls.py	231	for va in (0xDDE48, 0xDE6C4, 0xDF1BC, 0xDF3EC, 0xDFFB4, 0xE0894):
+0xdffb4	patch_controls.v1.py	10	checks 0xdf3ec / 0xdffb4 / 0xe0894, which test L2 for standard and L1 for classic). Each `lwz r3, 0x448(r3)` becomes
+0xdffb4	patch_controls.v2.py	12	1. Scheme fixed: the six reads of the setting (0xdde48 0xde6c4 0xdf1bc 0xdf3ec 0xdffb4 0xe0894, `lwz r3,0x448(r3)`)
 0xdffb4	addresses.md	11	0xdde48 0xde6c4 0xdf1bc 0xdf3ec 0xdffb4 0xe0894 (patch_controls.py).
-0xe0894	patch_controls.py	10	checks 0xdf3ec / 0xdffb4 / 0xe0894, which test L2 for standard and L1 for classic). Each `lwz r3, 0x448(r3)` becomes
+0xdffc4	patch_controls.py	186	HACK=[(0xDF400, 0x44, 0x45), (0xDFFC4, 0x44, 0x45), (0xE08AC, 0x44, 0x45)]),
+0xdffc4	patch_controls.v2.py	178	HACK = [(0xDF400, 0x44, 0x45), (0xDFFC4, 0x44, 0x45), (0xE08AC, 0x44, 0x45)]
+0xdffc4	addresses.md	179	(li r4,0x44 at 0xdf400 0xdffc4 0xe08ac), raw button 0x1969c4 (li r4,6 at 0xdf438 0xdffe8 0xe08dc).
+0xdffe8	patch_controls.py	196	HACK=[(0xDF438, 6, 1), (0xDFFE8, 6, 1), (0xE08DC, 6, 1)]),
+0xdffe8	patch_controls.v2.py	188	HACK = [(0xDF438, 6, 1), (0xDFFE8, 6, 1), (0xE08DC, 6, 1)]
+0xdffe8	addresses.md	179	(li r4,0x44 at 0xdf400 0xdffc4 0xe08ac), raw button 0x1969c4 (li r4,6 at 0xdf438 0xdffe8 0xe08dc).
+0xe0058	patch_controls.py	296	STUBS = [(f, "x4") for f in (0xDF898, 0xDFA68, 0xDFBE4, 0xDFD38, 0xE0058, 0xE0228, 0xE0310, 0xE03F8, 0xE0488, 0xE0514)]
+0xe0058	patch_controls.v2.py	270	STUBS = [(f, "x4") for f in (0xDF898, 0xDFA68, 0xDFBE4, 0xDFD38, 0xE0058, 0xE0228, 0xE0310, 0xE03F8, 0xE0488, 0xE0514)]
+0xe0228	patch_controls.py	296	STUBS = [(f, "x4") for f in (0xDF898, 0xDFA68, 0xDFBE4, 0xDFD38, 0xE0058, 0xE0228, 0xE0310, 0xE03F8, 0xE0488, 0xE0514)]
+0xe0228	patch_controls.v2.py	270	STUBS = [(f, "x4") for f in (0xDF898, 0xDFA68, 0xDFBE4, 0xDFD38, 0xE0058, 0xE0228, 0xE0310, 0xE03F8, 0xE0488, 0xE0514)]
+0xe0310	patch_controls.py	296	STUBS = [(f, "x4") for f in (0xDF898, 0xDFA68, 0xDFBE4, 0xDFD38, 0xE0058, 0xE0228, 0xE0310, 0xE03F8, 0xE0488, 0xE0514)]
+0xe0310	patch_controls.v2.py	270	STUBS = [(f, "x4") for f in (0xDF898, 0xDFA68, 0xDFBE4, 0xDFD38, 0xE0058, 0xE0228, 0xE0310, 0xE03F8, 0xE0488, 0xE0514)]
+0xe03f8	patch_controls.py	296	STUBS = [(f, "x4") for f in (0xDF898, 0xDFA68, 0xDFBE4, 0xDFD38, 0xE0058, 0xE0228, 0xE0310, 0xE03F8, 0xE0488, 0xE0514)]
+0xe03f8	patch_controls.v2.py	270	STUBS = [(f, "x4") for f in (0xDF898, 0xDFA68, 0xDFBE4, 0xDFD38, 0xE0058, 0xE0228, 0xE0310, 0xE03F8, 0xE0488, 0xE0514)]
+0xe0488	patch_controls.py	296	STUBS = [(f, "x4") for f in (0xDF898, 0xDFA68, 0xDFBE4, 0xDFD38, 0xE0058, 0xE0228, 0xE0310, 0xE03F8, 0xE0488, 0xE0514)]
+0xe0488	patch_controls.v2.py	270	STUBS = [(f, "x4") for f in (0xDF898, 0xDFA68, 0xDFBE4, 0xDFD38, 0xE0058, 0xE0228, 0xE0310, 0xE03F8, 0xE0488, 0xE0514)]
+0xe0514	patch_controls.py	296	STUBS = [(f, "x4") for f in (0xDF898, 0xDFA68, 0xDFBE4, 0xDFD38, 0xE0058, 0xE0228, 0xE0310, 0xE03F8, 0xE0488, 0xE0514)]
+0xe0514	patch_controls.v2.py	270	STUBS = [(f, "x4") for f in (0xDF898, 0xDFA68, 0xDFBE4, 0xDFD38, 0xE0058, 0xE0228, 0xE0310, 0xE03F8, 0xE0488, 0xE0514)]
+0xe0730	patch_controls.py	7	Each table is a list of 20-byte entries {button, mapping, ...} at this+0xc, count this+8, added by AddMapping 0xe0730
+0xe0730	patch_controls.v2.py	7	Each table is a list of 20-byte entries {button, mapping, ...} at this+0xc, count this+8, added by AddMapping 0xe0730
+0xe0730	addresses.md	173	(vtable 0x73b1b8, icons 0xe62a8, epilogue 0xe6270); 100 x AddMapping 0xe0730(this, button, mapping); entries 20 bytes
+0xe0894	patch_controls.py	231	for va in (0xDDE48, 0xDE6C4, 0xDF1BC, 0xDF3EC, 0xDFFB4, 0xE0894):
+0xe0894	patch_controls.v1.py	10	checks 0xdf3ec / 0xdffb4 / 0xe0894, which test L2 for standard and L1 for classic). Each `lwz r3, 0x448(r3)` becomes
+0xe0894	patch_controls.v2.py	12	1. Scheme fixed: the six reads of the setting (0xdde48 0xde6c4 0xdf1bc 0xdf3ec 0xdffb4 0xe0894, `lwz r3,0x448(r3)`)
 0xe0894	addresses.md	11	0xdde48 0xde6c4 0xdf1bc 0xdf3ec 0xdffb4 0xe0894 (patch_controls.py).
+0xe08ac	patch_controls.py	186	HACK=[(0xDF400, 0x44, 0x45), (0xDFFC4, 0x44, 0x45), (0xE08AC, 0x44, 0x45)]),
+0xe08ac	patch_controls.v2.py	178	HACK = [(0xDF400, 0x44, 0x45), (0xDFFC4, 0x44, 0x45), (0xE08AC, 0x44, 0x45)]
+0xe08ac	addresses.md	179	(li r4,0x44 at 0xdf400 0xdffc4 0xe08ac), raw button 0x1969c4 (li r4,6 at 0xdf438 0xdffe8 0xe08dc).
+0xe08dc	patch_controls.py	196	HACK=[(0xDF438, 6, 1), (0xDFFE8, 6, 1), (0xE08DC, 6, 1)]),
+0xe08dc	patch_controls.v2.py	188	HACK = [(0xDF438, 6, 1), (0xDFFE8, 6, 1), (0xE08DC, 6, 1)]
+0xe08dc	addresses.md	179	(li r4,0x44 at 0xdf400 0xdffc4 0xe08ac), raw button 0x1969c4 (li r4,6 at 0xdf438 0xdffe8 0xe08dc).
+0xe4e80	patch_controls.py	188	CTOR=0xE4E80, EPI=0xE5678, ICON=0xE56B0,
+0xe4e80	patch_controls.v2.py	180	CTOR, EPI = 0xE4E80, 0xE5678
+0xe4e80	addresses.md	172	- Tables: classic ctor 0xe4e80 (vtable 0x73b158, icons vt21 0xe56b0, epilogue 0xe5678), Standard ctor 0xe5a78
+0xe5678	patch_controls.py	19	by a loop at each constructor's epilogue (0xe6270 standard / 0xe5678 classic).
+0xe5678	patch_controls.v2.py	16	extra entries are added by a loop at the constructor's epilogue (0xe6270 standard / 0xe5678 classic).
+0xe5678	addresses.md	172	- Tables: classic ctor 0xe4e80 (vtable 0x73b158, icons vt21 0xe56b0, epilogue 0xe5678), Standard ctor 0xe5a78
+0xe56b0	patch_controls.py	188	CTOR=0xE4E80, EPI=0xE5678, ICON=0xE56B0,
+0xe56b0	patch_controls.v2.py	269	ICON = 0xE62A8 if V == 0 else 0xE56B0
+0xe56b0	addresses.md	172	- Tables: classic ctor 0xe4e80 (vtable 0x73b158, icons vt21 0xe56b0, epilogue 0xe5678), Standard ctor 0xe5a78
+0xe5a78	patch_controls.py	157	CTOR=0xE5A78, EPI=0xE6270, ICON=0xE62A8,
+0xe5a78	patch_controls.v2.py	150	CTOR, EPI = 0xE5A78, 0xE6270
+0xe5a78	addresses.md	172	- Tables: classic ctor 0xe4e80 (vtable 0x73b158, icons vt21 0xe56b0, epilogue 0xe5678), Standard ctor 0xe5a78
+0xe6270	patch_controls.py	19	by a loop at each constructor's epilogue (0xe6270 standard / 0xe5678 classic).
+0xe6270	patch_controls.v2.py	16	extra entries are added by a loop at the constructor's epilogue (0xe6270 standard / 0xe5678 classic).
+0xe6270	addresses.md	173	(vtable 0x73b1b8, icons 0xe62a8, epilogue 0xe6270); 100 x AddMapping 0xe0730(this, button, mapping); entries 20 bytes
+0xe62a8	patch_controls.py	157	CTOR=0xE5A78, EPI=0xE6270, ICON=0xE62A8,
+0xe62a8	patch_controls.v2.py	269	ICON = 0xE62A8 if V == 0 else 0xE56B0
+0xe62a8	addresses.md	173	(vtable 0x73b1b8, icons 0xe62a8, epilogue 0xe6270); 100 x AddMapping 0xe0730(this, button, mapping); entries 20 bytes
 0xed860	MENU-ANALYSIS.md	112	DAT_007e52c5 = 1 (start request) and DAT_00a66060 = 0, resets pools (0xed860, 0xf6070).
 0xeefb4	patch_ps2menu.py	259	# Other mobile paths that start a game: CGame__ResumeSavedGame 0x674cc8, CGame__NewGameConfirmed 0xeefb4, FUN_000f6228 (sets the flag, vtable).
 0xeefb4	PS2MENU-NOTES.md	34	0x66BB30/0x66B974 (+0xEEFB4, 0xF6228) are `blr`ed.
@@ -358,9 +523,38 @@ address	file	line	context
 0xfa560	README.md	536	both quality presets (0xfa560, 0xfa8b4) -> live scene sphere-map mirror (SetReflMap 0x127e6c), faint reflection,
 0xfa8b4	patch_carrefl.py	9	written by the two quality presets (0x7e53c8 + 0xe8: 0xfa560 and 0xfa8b4, both 3):
 0xfa8b4	README.md	536	both quality presets (0xfa560, 0xfa8b4) -> live scene sphere-map mirror (SetReflMap 0x127e6c), faint reflection,
-0x104684	patch_vehcam.py	130	IS_RELEASED, IS_ANALOG, IS_MAPPED, TOUCH_RADIO = 0xDEC1C, 0xDEA20, 0xDE9B4, 0x104684
+0xfb188	addresses.md	211	icon), +0x4d enabled, +0x4e cached, vtable +0x14 Draw, +0x24 used by 0xfb188.
+0xfc428	patch_noicons.py	4	made by CTouchInterface::CreateAll 0xfc428 (textures named by 0xffa30, 0x80 bytes per widget from 0x78971c) and live in
+0xfc428	addresses.md	208	Texture names 0x78971c + id*0x80 (filled by 0xffa30, "Adjustable.cfg"). CreateAll 0xfc428; CWidgetButton ctor
+0xffa30	patch_noicons.py	4	made by CTouchInterface::CreateAll 0xfc428 (textures named by 0xffa30, 0x80 bytes per widget from 0x78971c) and live in
+0xffa30	addresses.md	208	Texture names 0x78971c + id*0x80 (filled by 0xffa30, "Adjustable.cfg"). CreateAll 0xfc428; CWidgetButton ctor
+0x100318	patch_noicons.py	10	CTouchInterface::DrawAll(bool bAfterFade) 0x100318 draws widget i when CHID::Replaces(mapping) 0xdea20 is false (the
+0x100318	addresses.md	212	- CTouchInterface::DrawAll(bAfterFade) 0x100318 (callers 0x345144, 0x3a3a50): Replaces 0xdea20 test, flag 0x400 test,
+0x100390	patch_noicons.py	79	for va, w in ((0x100390, 0x7F7A07B4), # extsw r26, r27 (loop top)
+0x100394	patch_noicons.py	80	(0x100394, 0x7C9DD02E), # lwzx r4, r29, r26
+0x100424	patch_noicons.py	81	(0x100424, 0x40820000 | (0x1004d8 - 0x100424)), # bne -> SKIP (draw-after-fade test)
+0x100428	patch_noicons.py	17	with a chain of compares at 0x100428..0x1004ac.
+0x100428	addresses.md	213	stock index exclusions 0x100428..0x1004ac (0x25-0x29, 0x2b, 0x30, 0x31, 0x69-0x6f, 0xa2), Draw call 0x1004b0,
+0x10042c	patch_noicons.py	83	(0x10042c, 0x2F9900A2), # cmpwi cr7, r25, 0xa2
+0x1004ac	patch_noicons.py	17	with a chain of compares at 0x100428..0x1004ac.
+0x1004ac	addresses.md	213	stock index exclusions 0x100428..0x1004ac (0x25-0x29, 0x2b, 0x30, 0x31, 0x69-0x6f, 0xa2), Draw call 0x1004b0,
+0x1004b0	patch_noicons.py	21	stock exclusions), clear -> 0x1004b0 (the virtual Draw call). The table = the stock exclusions + every touch button.
+0x1004b0	addresses.md	213	stock index exclusions 0x100428..0x1004ac (0x25-0x29, 0x2b, 0x30, 0x31, 0x69-0x6f, 0xa2), Draw call 0x1004b0,
+0x1004b4	patch_noicons.py	86	(0x1004b4, 0x80840000), # lwz r4, 0(r4)
+0x1004bc	patch_noicons.py	87	(0x1004bc, 0x80840014), # lwz r4, 0x14(r4) (vtable Draw)
+0x1004c0	patch_noicons.py	88	(0x1004c0, 0x80A40000), # lwz r5, 0(r4)
+0x1004d8	patch_noicons.py	20	0xbd-bit table (in this script's slot): set -> 0x1004d8 (no Draw; the cached-enabled copy still runs, as for the
+0x1004d8	addresses.md	214	no-draw 0x1004d8. noicons hooks 0x100428 with a 0xbd-bit table.
+0x1004e8	patch_noicons.py	26	next set at 0x1004e8; cr1/cr6/cr7 were only read by the replaced chain.
+0x102220	patch_controls.py	364	put(0x34E3C0, bto(0x34E3C0, 0x34E3F8), bto(0x34E3C0, 0x102220, True))
+0x102220	patch_controls.v2.py	319	put(0x34E3C0, bto(0x34E3C0, 0x34E3F8), bto(0x34E3C0, 0x102220, True))
+0x104684	patch_vehcam.py	134	IS_RELEASED, IS_ANALOG, IS_MAPPED, TOUCH_RADIO = 0xDEC1C, 0xDEA20, 0xDE9B4, 0x104684
+0x104684	patch_vehcam.v1.py	130	IS_RELEASED, IS_ANALOG, IS_MAPPED, TOUCH_RADIO = 0xDEC1C, 0xDEA20, 0xDE9B4, 0x104684
 0x104684	addresses.md	18	Down 0x1202d8 (touch fallback 0x104684). Cheat shoulder li words 0x629c5c 0x629c88 0x629d68 0x629d7c 0x629df4
 0x105820	PATCHES.md	102	= cmd 0x20 (x, y, w, h; all 0 = off), producer 0x105820(CRect). Surface window origin = 1 (bottom).
+0x105bf0	addresses.md	209	0x105bf0 (this, tex, pos, buttonFlags, flags, mapping); MissionStart ctor 0x108190, MissionCancel 0x109cf8,
+0x108190	addresses.md	209	0x105bf0 (this, tex, pos, buttonFlags, flags, mapping); MissionStart ctor 0x108190, MissionCancel 0x109cf8,
+0x109cf8	addresses.md	209	0x105bf0 (this, tex, pos, buttonFlags, flags, mapping); MissionStart ctor 0x108190, MissionCancel 0x109cf8,
 0x110000	test_host.c	14	u32 atomic=0x100000, inst=0x110000, mat=0x120000, env=0x130000, spec=0x140000, clump=0x150000, frame=0x160000, frameA=0x170000;
 0x111330	patch_sundim.py	3	PS2 SetLightsWithTimeOfDayColour (0x111330) multiplies the world ambient, the ped/car/object ambient and the
 0x111330	README.md	219	3. Per frame 0x111330 (SetLightsWithTimeOfDayColour): ambient x lights mult (gp-17576) -> 0x679c10 (world),
@@ -368,11 +562,18 @@ address	file	line	context
 0x111a60	README.md	221	directional light from timecyc +0x1a4 (29668) / 256 x mult -> 0x679c30. 0x111a60 SetAmbientColours = world value
 0x111a70	README.md	222	into the RW ambient light (0x37d398 RpLightSetColor), 0x111a70/80 = other colours (peds/cars).
 0x111a90	CARFX-PS2-PLAN.md	56	## Car base light (2026-12-11): PS2 0x111a90 = SetLightColoursForPedsCarsAndObjects: amb_obj*mult, dir*mult (frame
+0x117850	addresses.md	210	CWidgetRegion 0x117850. Widget: +4 HID mapping, +0x80 flags (0x10 after fade, 0x400 render with pad, 0x800 help
+0x119d38	addresses.md	194	- Vehicle look-behind (WidgetRegionLook::IsHeldDown, also 0x119d38): PED_DRIVING -> LOOK_LEFT+LOOK_RIGHT both, or
 0x120000	test_host.c	14	u32 atomic=0x100000, inst=0x110000, mat=0x120000, env=0x130000, spec=0x140000, clump=0x150000, frame=0x160000, frameA=0x170000;
-0x120250	patch_vehcam.py	33	4. Radio on d-pad Left / Right in the Hydra. CPad::ChangeStationUp/DownJustDown (0x120250 / 0x1202d8) read mapping
+0x120250	patch_vehcam.py	34	4. Radio on d-pad Left / Right in the Hydra. CPad::ChangeStationUp/DownJustDown (0x120250 / 0x1202d8) read mapping
+0x120250	patch_vehcam.v1.py	33	4. Radio on d-pad Left / Right in the Hydra. CPad::ChangeStationUp/DownJustDown (0x120250 / 0x1202d8) read mapping
 0x120250	addresses.md	17	0x34f0d4 / 0x34f3c0). GetCarGunUpDown-style 0x34aa08, pad from vehicle 0x3489e0. ChangeStationUpJustDown 0x120250,
-0x1202d8	patch_vehcam.py	33	4. Radio on d-pad Left / Right in the Hydra. CPad::ChangeStationUp/DownJustDown (0x120250 / 0x1202d8) read mapping
+0x1202d8	patch_vehcam.py	34	4. Radio on d-pad Left / Right in the Hydra. CPad::ChangeStationUp/DownJustDown (0x120250 / 0x1202d8) read mapping
+0x1202d8	patch_vehcam.v1.py	33	4. Radio on d-pad Left / Right in the Hydra. CPad::ChangeStationUp/DownJustDown (0x120250 / 0x1202d8) read mapping
 0x1202d8	addresses.md	18	Down 0x1202d8 (touch fallback 0x104684). Cheat shoulder li words 0x629c5c 0x629c88 0x629d68 0x629d7c 0x629df4
+0x127088	patch_modsimg.py	12	index << 24). AddImageToList 0x19f820(name, bRegister) -> slot (0 when all 8 are used); CdStreamOpen 0x127088;
+0x127088	patch_modsimg.v1.py	12	index << 24). AddImageToList 0x19f820(name, bRegister) -> slot (0 when all 8 are used); CdStreamOpen 0x127088;
+0x127088	addresses.md	144	<< 24). AddImageToList 0x19f820(name, bRegister) (index calls it "CdStream__Open"); CdStreamOpen 0x127088 -> handles
 0x1273e0	patch_carlight.py	7	SetFxEnvMapLightMult 0x1273e0 (bl at 0x36e448, the reflection light factor) and then to
 0x1273e0	patch_carlightmult.py	6	SetFxEnvMapLightMult 0x1273e0, global 0x78f8bc). The measured colours were 9/128 (env) and 0..10/128 (spec) for
 0x1273e0	carfx.c	36	#define LIGHTMULT 0x78f8bcu /* m_EnvMapLightingMult (SetFxEnvMapLightMult 0x1273e0) */
@@ -468,6 +669,7 @@ address	file	line	context
 0x190000	test_host.c	28	u32 geom=0x190000, vb=0x1a0000; int hasuv2 = rand()%2;
 0x194acc	README.md	45	- 0x33cee8 opens DataText, DataText2, Data, DataMain (searched in that order); 0x194acc loads `<archive>.idx`, or scans the
 0x194acc	addresses.md	54	*(archive+0xc), name ptr +8); archives opened 0x33cee8 (.idx 0x194acc; text zips loaded 0x196bc0, handle 0x196e58).
+0x1969c4	addresses.md	179	(li r4,0x44 at 0xdf400 0xdffc4 0xe08ac), raw button 0x1969c4 (li r4,6 at 0xdf438 0xdffe8 0xe08dc).
 0x196bc0	patch_modsmem.py	14	PS3DataText.zip and PS3DataText2.zip into memory at start (0x196bc0, called at 0x33cf28 and 0x33cf60; entry +0xc =
 0x196bc0	README.md	162	- 0x33cee8 opens the four archives and calls 0x196bc0 on PS3DataText.zip (flag 0) and PS3DataText2.zip (flag 1): every
 0x196bc0	addresses.md	54	*(archive+0xc), name ptr +8); archives opened 0x33cee8 (.idx 0x194acc; text zips loaded 0x196bc0, handle 0x196e58).
@@ -478,17 +680,35 @@ address	file	line	context
 0x196f90	README.md	151	- Hook 0x13cd4 -> new code at 0x7499d0 (end 0x749b88). The name asked is looked up in the archives (0x196f90, ignores
 0x196f90	addresses.md	53	thread 0x12c0c), close 0x12704, memory read 0x130a8. Archive search 0x196f90(name,&archive) (entries 20 bytes at
 0x1970d0	patch_override.py	3	The game's file open (0x13b14, read modes 0/3/4) asks, in this order: the disk cache (0x13924), the archives (0x1970d0),
+0x1970d0	addresses.md	163	- File open 0x13b14: modsmem hook 0x13cd4, then the 7 IMG cache 0x13924, archives 0x1970d0, cellFsOpen.
+0x197980	patch_modsimg.py	22	next on cd +4 (s16), flags +6, image +7, posn +8, size +0xc; GetCdPosn = posn + ms_files[image].m_lsn (0x197980).
+0x197980	patch_modsimg.v1.py	22	next on cd +4 (s16), flags +6, image +7, posn +8, size +0xc; GetCdPosn = posn + ms_files[image].m_lsn (0x197980).
+0x197980	addresses.md	155	GetCdPosnAndSize 0x197980, Set 0x1979d0.
+0x1979d0	addresses.md	155	GetCdPosnAndSize 0x197980, Set 0x1979d0.
 0x197f70	patch_cutscene.py	15	FIND_PLAYER, REMOVE_MODEL = 0x361574, 0x197F70
 0x197f70	README.md	70	(0x3e2458); deletion (0x3e2668, call 0x3e2c40) keeps model 299. FindPlayerPed = 0x361574, RemoveModel = 0x197f70.
 0x197f70	addresses.md	46	0x81e70c + id*20), models without info 0x89f0ac, RemoveModel 0x197f70; model RwObject at info +0x34.
 0x198b10	patch_grassload.py	14	SITE, PROBE, REQUEST = 0x3418FC, 0x749500, 0x198B10
 0x198b10	grass.rs	13	const REQUEST_MODEL: u64 = 0x198b10;
 0x198b10	grass_ps2.rs	22	const REQUEST_MODEL: u64 = 0x198b10;
+0x199470	patch_modsimg.py	389	# ---- 6. stream file name (0x199470, used when a model is loaded): strrchr(name, '\\') + 1. The game's own images are
+0x199550	patch_modsimg.py	402	assert get(FNAME_AT) == D(12, 3, 3, 1) and get(0x199550) == bl_word(0x199550, 0x64A710), "stream file name code moved"
+0x199558	patch_modsimg.py	393	FNAME_AT, FNAME_RET = 0x199558, 0x19955C
+0x19955c	patch_modsimg.py	393	FNAME_AT, FNAME_RET = 0x199558, 0x19955C
+0x19f820	patch_modsimg.py	12	index << 24). AddImageToList 0x19f820(name, bRegister) -> slot (0 when all 8 are used); CdStreamOpen 0x127088;
+0x19f820	patch_modsimg.v1.py	12	index << 24). AddImageToList 0x19f820(name, bRegister) -> slot (0 when all 8 are used); CdStreamOpen 0x127088;
+0x19f820	addresses.md	144	<< 24). AddImageToList 0x19f820(name, bRegister) (index calls it "CdStream__Open"); CdStreamOpen 0x127088 -> handles
+0x19f8e0	patch_modsimg.py	13	InitImageList 0x19f8e0 (GTA3 0, GTA_INT 1); gta.dat IMG lines 0x3ed4e0/0x3ed4f4 (cutscene, carrec, scriptps3);
+0x19f8e0	patch_modsimg.v1.py	13	InitImageList 0x19f8e0 (GTA3 0, GTA_INT 1); gta.dat IMG lines 0x3ed4e0/0x3ed4f4 (cutscene, carrec, scriptps3);
+0x19f8e0	addresses.md	145	0x80ab78 (32); InitImageList 0x19f8e0; gta.dat IMG lines 0x3ed4e0/0x3ed4f4 (LoadLevel 0x3ed22c); CClothes::Init
 0x1a0000	test_host.c	28	u32 geom=0x190000, vb=0x1a0000; int hasuv2 = rand()%2;
 0x1a02f8	patch_miku.py	4	RequestSpecialModel(299, "miku", 0x1A) (0x1a0b10), LoadAllRequestedModels(1) (0x1a02f8), SetModelIndex(player, 299).
 0x1a02f8	patch_skin.py	19	REQUEST_SPECIAL, LOAD_ALL, SET_MODEL = 0x1A0B10, 0x1A02F8, 0x431900
 0x1a0b10	patch_miku.py	4	RequestSpecialModel(299, "miku", 0x1A) (0x1a0b10), LoadAllRequestedModels(1) (0x1a02f8), SetModelIndex(player, 299).
 0x1a0b10	patch_skin.py	19	REQUEST_SPECIAL, LOAD_ALL, SET_MODEL = 0x1A0B10, 0x1A02F8, 0x431900
+0x1a1074	patch_modsimg.py	25	at 0x3d4b50 and 0x3d4c10 (again before every clothes rebuild); FindItem(key) 0x331f50, then RequestFile 0x1a1074
+0x1a1074	patch_modsimg.v1.py	25	at 0x3d4b50 and 0x3d4c10 (again before every clothes rebuild); FindItem(key) 0x331f50, then RequestFile 0x1a1074
+0x1a1074	addresses.md	158	0x1a1074(id, posn, size, image, flags) at 0x3d2bd0 0x3d2cf0 0x3d2d8c (image = lwz 0x3e2c from 0xab0000).
 0x1fffff	rsxfp.py	239	w[3] = (w[3] & 0x1FFFFF) | ((s & 0x7FF) << 21)
 0x209be0	README.md	336	PS3 loader 0x3e94b4 maps 52/53 to models 368/369 and calls 0x209be0 (GenerateNewOne, type 2); cause not found.
 0x26f9b0	README.md	582	RenderRoads 0x26f9b0 and RenderEverythingBarRoads 0x26fb60, same as PS3 0x5cabd0 (IDE road flags equal PS2).
@@ -511,6 +731,12 @@ address	file	line	context
 0x2a0fe0	README.md	88	- Stage 3 confirmed: info=FF load=FF. Model's RwObject is at model info +0x34 (from 0x2a0fe0).
 0x2a377c	patch_cutsceneanim.py	16	SITE, GET_MODEL_INFO, FIND_PLAYER, SLOT = 0x2AA8B8, 0x2A377C, 0x361574, 299
 0x2a3e90	CARFX-PS2-PLAN.md	58	lights(0x2a3e90) * (0.95*x + 0.05), same as mobile CVehicle::SetupLighting. So carlight x0.667 is literal. Test 7 adds
+0x2a4b5c	patch_modsimg.py	15	- CStreaming::Init2 0x3eb4c0: MInfo Load 0x2a4b5c (call 0x3eb8e4), then LoadCdDirectory(name, img) 0x3eacfc for every
+0x2a4b5c	patch_modsimg.v1.py	15	- CStreaming::Init2 0x3eb4c0: MInfo Load 0x2a4b5c (call 0x3eb8e4), then LoadCdDirectory(name, img) 0x3eacfc for every
+0x2a4b5c	addresses.md	147	- CStreaming::Init2 0x3eb4c0: MInfo Load 0x2a4b5c(&0xa3dbc8, "MODELS\MINFO.BIN") call 0x3eb8e4; image loop
+0x2a4ba8	patch_modsimg.py	16	slot with bRegister (call 0x3eb95c), then MInfo SaveAndFree 0x2a4ba8 (call 0x3eb9c0), then the streaming buffers
+0x2a4ba8	patch_modsimg.v1.py	16	slot with bRegister (call 0x3eb95c), then MInfo SaveAndFree 0x2a4ba8 (call 0x3eb9c0), then the streaming buffers
+0x2a4ba8	addresses.md	148	0x3eb920..0x3eb99c (LoadCdDirectory_all 0x3eb3b8 has no caller); MInfo SaveAndFree 0x2a4ba8 call 0x3eb9c0;
 0x2a6e80	carfx.c	39	#define WHEEL_CB 0x77aed0u /* descriptor of CVisibilityPlugins::RenderWheelAtomicCB 0x612c74 (set at 0x2a6e80) */
 0x2a6e80	addresses.md	96	- 2026-12-11: CVisibilityPlugins::RenderWheelAtomicCB 0x612c74 (descriptor 0x77aed0, set at 0x2a6e80);
 0x2aa6b4	patch_cutsceneanim.py	4	The cutscene loader builds the animation associations (0x2aa6b4) from the model named in the .cut file, "csplay": one
@@ -533,16 +759,33 @@ address	file	line	context
 0x2b0fd4	patch_skinbones.py	21	WEIGHT_SITES = (0x2B0804, 0x2B0FD4)
 0x2b6148	README.md	69	clothes (0x3d0bfc, called by 0x2b6148/0x2b61b0). Loader 0x3e15c0 now gives csplay model 299 while the player uses it
 0x2b61b0	README.md	69	clothes (0x3d0bfc, called by 0x2b6148/0x2b61b0). Loader 0x3e15c0 now gives csplay model 299 while the player uses it
+0x2b6228	patch_modsimg.py	27	- Cutscenes: ms_pCutsceneDir *0xa4f528, ReadDirFile at 0x2b6228 and 0x3e2614 ("ANIM\\CUTS.IMG"); the .CUT
+0x2b6228	patch_modsimg.v1.py	27	- Cutscenes: ms_pCutsceneDir *0xa4f528, ReadDirFile at 0x2b6228 and 0x3e2614 ("ANIM\\CUTS.IMG"); the .CUT
+0x2b6228	addresses.md	159	- Cutscenes: ms_pCutsceneDir *0xa4f528 read at 0x2b6228, 0x3e2614 ("ANIM\CUTS.IMG"); .CUT loader 0x3e15c0, .IFP
 0x2beb20	README.md	581	- PS2 RenderRainStreaks 0x2beb20 = mobile 0x607228 (same start). PS2 RenderReflections 0x297f10 called between
 0x3078f0	README.md	577	- Rain grain: PS2 0x515fc8 (counter gp+5772, Grain 0x51aee0 (strength, 1), CamNoRain 0x3078f0, PlayerNoRain 0x307900,
 0x307900	README.md	577	- Rain grain: PS2 0x515fc8 (counter gp+5772, Grain 0x51aee0 (strength, 1), CamNoRain 0x3078f0, PlayerNoRain 0x307900,
+0x30a1f0	patch_vehcam.py	37	5. Aircraft camera turns freely with the right stick: GetCamDirectlyBehind 0x30a1f0 no longer locks it behind
+0x30a1f0	addresses.md	201	- CCamera::GetCamDirectlyBehind 0x30a1f0 (mobile: true for any heli/plane/RC flyer; else byte +0x1a). Process_FollowCar_SA
+0x30a230	patch_vehcam.py	155	assert get(0x30A230) == lwz(3, 0x5A0, 3) and get(0x30A278) == 0x887F001A, "GetCamDirectlyBehind moved"
+0x30a230	addresses.md	203	once), 0x310e9c. vehcam 1.8 makes it return the flag for the Hydra (0x30a230).
+0x30a278	patch_vehcam.py	155	assert get(0x30A230) == lwz(3, 0x5A0, 3) and get(0x30A278) == 0x887F001A, "GetCamDirectlyBehind moved"
+0x30d798	patch_vehcam.py	269	# owner 2026-12-16: free the camera in all aircraft). The other caller (0x30d798, FUN_0030d440) gets the PS2 result too.
 0x30f5d0	patch_vehcam.py	4	How the game picks a vehicle camera (CCam::Process_FollowCar_SA 0x30f5d0, android Camera.cpp):
+0x30f5d0	patch_vehcam.v1.py	4	How the game picks a vehicle camera (CCam::Process_FollowCar_SA 0x30f5d0, android Camera.cpp):
 0x30f5d0	addresses.md	23	- CCam::Process_FollowCar_SA 0x30f5d0 (r31 = vehicle, f26 = 0.0): stick reads 0x310698/0x3106c0 (pad 0x310724/
 0x30f730	patch_vehcam.py	6	0 car (default, 0x30f730), RC car 5 (models 0x1b9 0x1d0 0x234 0x252), RC heli 6 (0x1d1 0x1f5), bike 1 (type 2 or
+0x30f730	patch_vehcam.v1.py	6	0 car (default, 0x30f730), RC car 5 (models 0x1b9 0x1d0 0x234 0x252), RC heli 6 (0x1d1 0x1f5), bike 1 (type 2 or
 0x30f840	patch_vehcam.py	20	2. Hydra = car camera: the plane row choice (`cmpwi r3, 0x21b` at 0x30f840, the Vortex exception) also sends model
-0x30f844	patch_vehcam.py	139	assert get(0x30F840) == cmpwi(3, 0x21B) and get(0x30F844) == 0x4082_0008 and get(0x30F848) == mr(27, 29), \
-0x30f848	patch_vehcam.py	139	assert get(0x30F840) == cmpwi(3, 0x21B) and get(0x30F844) == 0x4082_0008 and get(0x30F848) == mr(27, 29), \
-0x30f84c	patch_vehcam.py	212	a.j("b", 0x30F84C) # other planes: plane row
+0x30f840	patch_vehcam.v1.py	20	2. Hydra = car camera: the plane row choice (`cmpwi r3, 0x21b` at 0x30f840, the Vortex exception) also sends model
+0x30f844	patch_vehcam.py	146	assert get(0x30F840) == cmpwi(3, 0x21B) and get(0x30F844) == 0x4082_0008 and get(0x30F848) == mr(27, 29), \
+0x30f844	patch_vehcam.v1.py	139	assert get(0x30F840) == cmpwi(3, 0x21B) and get(0x30F844) == 0x4082_0008 and get(0x30F848) == mr(27, 29), \
+0x30f848	patch_vehcam.py	146	assert get(0x30F840) == cmpwi(3, 0x21B) and get(0x30F844) == 0x4082_0008 and get(0x30F848) == mr(27, 29), \
+0x30f848	patch_vehcam.v1.py	139	assert get(0x30F840) == cmpwi(3, 0x21B) and get(0x30F844) == 0x4082_0008 and get(0x30F848) == mr(27, 29), \
+0x30f84c	patch_vehcam.py	221	a.j("b", 0x30F84C) # other planes: plane row
+0x30f84c	patch_vehcam.v1.py	212	a.j("b", 0x30F84C) # other planes: plane row
+0x30fe74	patch_vehcam.py	265	# 0x30fe74 and, when true, resets Beta to the vehicle heading and BetaSpeed to 0 every frame (android Camera.cpp
+0x30fe74	addresses.md	202	calls it at 0x30fe74 (true -> Beta = heading, BetaSpeed 0 each frame), 0x310948, 0x310bac (true -> Beta += stick
 0x3102cc	addresses.md	26	nType*0x3c at 0x7bbae8... f27 = (target - Beta) / max(1, step) at 0x3102cc..0x3102e0 (target f29); f1 = pow(fDiffBetaRate, step)
 0x3102e0	addresses.md	26	nType*0x3c at 0x7bbae8... f27 = (target - Beta) / max(1, step) at 0x3102cc..0x3102e0 (target f29); f1 = pow(fDiffBetaRate, step)
 0x310694	addresses.md	25	(f27 = string pull, f25 = stick), pitch pull stored 0x1d8(r1) at 0x310694, used 0x310cc0. CARCAM_SET rows by
@@ -551,13 +794,25 @@ address	file	line	context
 0x310724	addresses.md	23	- CCam::Process_FollowCar_SA 0x30f5d0 (r31 = vehicle, f26 = 0.0): stick reads 0x310698/0x3106c0 (pad 0x310724/
 0x31073c	addresses.md	24	0x31073c), aircraft/"fix alpha" model list 0x3107f8.., beta blend 0x310af8 `fmadds f2,f25,f29,f27`
 0x3107f8	patch_vehcam.py	11	- fixed pitch (bFixAlphaAngle, model list 0x3107f8..0x31083c + hydraulics cars): dumper, packer, dozer, Hydra,
+0x3107f8	patch_vehcam.v1.py	11	- fixed pitch (bFixAlphaAngle, model list 0x3107f8..0x31083c + hydraulics cars): dumper, packer, dozer, Hydra,
 0x3107f8	addresses.md	24	0x31073c), aircraft/"fix alpha" model list 0x3107f8.., beta blend 0x310af8 `fmadds f2,f25,f29,f27`
 0x310818	patch_vehcam.py	21	520 to row 0, and 0x310818 `cmpwi r5, 0x208` (the Hydra in the fixed-pitch list) compares with 0x7fff instead.
-0x31081c	patch_vehcam.py	142	assert get(0x310818) == cmpwi(5, 0x208) and get(0x31081C) >> 26 == 16, "fixed-pitch model list moved"
+0x310818	patch_vehcam.v1.py	21	520 to row 0, and 0x310818 `cmpwi r5, 0x208` (the Hydra in the fixed-pitch list) compares with 0x7fff instead.
+0x31081c	patch_vehcam.py	149	assert get(0x310818) == cmpwi(5, 0x208) and get(0x31081C) >> 26 == 16, "fixed-pitch model list moved"
+0x31081c	patch_vehcam.v1.py	142	assert get(0x310818) == cmpwi(5, 0x208) and get(0x31081C) >> 26 == 16, "fixed-pitch model list moved"
 0x31083c	patch_vehcam.py	11	- fixed pitch (bFixAlphaAngle, model list 0x3107f8..0x31083c + hydraulics cars): dumper, packer, dozer, Hydra,
+0x31083c	patch_vehcam.v1.py	11	- fixed pitch (bFixAlphaAngle, model list 0x3107f8..0x31083c + hydraulics cars): dumper, packer, dozer, Hydra,
+0x310948	addresses.md	202	calls it at 0x30fe74 (true -> Beta = heading, BetaSpeed 0 each frame), 0x310948, 0x310bac (true -> Beta += stick
+0x310af8	patch_vehcam.py	39	the stick is used and 2 s after (0x310af8, "cam"). 1.8 did this for the Hydra only; 1.9 for all (owner 2026-12-16).
 0x310af8	addresses.md	24	0x31073c), aircraft/"fix alpha" model list 0x3107f8.., beta blend 0x310af8 `fmadds f2,f25,f29,f27`
+0x310afc	patch_vehcam.py	283	a(fmuls(2, 25, 29)); a.j("b", 0x310AFC)
+0x310b00	patch_vehcam.py	156	assert get(0x310AF8) == fmadds(2, 25, 29, 27) and get(0x310B00) == fmr(22, 1), "camera stick sum moved"
 0x310b00	addresses.md	27	read at 0x310b00 (do not clobber). Row select: nType r29 (heli 2, plane 3, car 0, bike 1, boat 4, RC 5/6) ->
+0x310b74	patch_controls.py	226	CTX = 0xA5FBD0 # context byte (keyboard-only static of CCam::Process_FollowCar_SA, 0x310b74)
+0x310b74	patch_controls.v2.py	213	CTX = 0xA5FBD0 # context byte (keyboard-only static of CCam::Process_FollowCar_SA, 0x310b74)
+0x310bac	addresses.md	202	calls it at 0x30fe74 (true -> Beta = heading, BetaSpeed 0 each frame), 0x310948, 0x310bac (true -> Beta += stick
 0x310cc0	addresses.md	25	(f27 = string pull, f25 = stick), pitch pull stored 0x1d8(r1) at 0x310694, used 0x310cc0. CARCAM_SET rows by
+0x310e9c	addresses.md	203	once), 0x310e9c. vehcam 1.8 makes it return the flag for the Hydra (0x30a230).
 0x310fa4	addresses.md	31	(sin/cos 0x62e2bc(angle, r4 1 cos / 0 sin)); the view itself reads Beta at 0x310fa4/0x310fd0.
 0x310fd0	addresses.md	31	(sin/cos 0x62e2bc(angle, r4 1 cos / 0 sin)); the view itself reads Beta at 0x310fa4/0x310fd0.
 0x3110e0	addresses.md	30	String point (m_aTargetHistoryPos[0]/[1]) is placed from Beta at 0x3110e0/0x311100 and 0x31117c/0x31119c
@@ -566,11 +821,27 @@ address	file	line	context
 0x31119c	addresses.md	30	String point (m_aTargetHistoryPos[0]/[1]) is placed from Beta at 0x3110e0/0x311100 and 0x31117c/0x31119c
 0x32b4a0	grass_ps2.rs	43	const CLOCK_HOURS: u32 = 0xa5fc9a; // CClock::Update 0x32b4a0: hours, minutes (bytes), seconds (u16)
 0x32b860	MENU-ANALYSIS.md	39	4. Controls: CControllerConfigManager 0x32b860.. holds the action->button tables; the PS2 default scheme would be copied
+0x331a7c	addresses.md	156	- CDirectory: entries +0, size +4, count +8; Init 0x331a7c, ReadDirFile 0x331b38(dir, name), FindItem(name)
+0x331a94	addresses.md	154	AddItem 0x331a94). CStreamingInfo 0x81e6fc (20 bytes, 26316): next +4, flags +6, image +7, posn +8, size +0xc.
+0x331b38	patch_modsimg.py	24	- Player clothes: gPlayerImageDir 0xab8320 (CDirectory: entries +0, size +4, count +8), read by ReadDirFile 0x331b38
+0x331b38	patch_modsimg.v1.py	24	- Player clothes: gPlayerImageDir 0xab8320 (CDirectory: entries +0, size +4, count +8), read by ReadDirFile 0x331b38
+0x331b38	addresses.md	156	- CDirectory: entries +0, size +4, count +8; Init 0x331a7c, ReadDirFile 0x331b38(dir, name), FindItem(name)
 0x331e60	patch_skin.py	18	FIND_ITEM, EXTRA_DIR = 0x331E60, 0x89F0AC
+0x331e60	addresses.md	157	0x331e60, FindItem(key) 0x331f50. Clothes dir gPlayerImageDir 0xab8320 read at 0x3d4b50, 0x3d4c10; RequestFile
+0x331f50	patch_modsimg.py	25	at 0x3d4b50 and 0x3d4c10 (again before every clothes rebuild); FindItem(key) 0x331f50, then RequestFile 0x1a1074
+0x331f50	patch_modsimg.v1.py	25	at 0x3d4b50 and 0x3d4c10 (again before every clothes rebuild); FindItem(key) 0x331f50, then RequestFile 0x1a1074
+0x331f50	addresses.md	157	0x331e60, FindItem(key) 0x331f50. Clothes dir gPlayerImageDir 0xab8320 read at 0x3d4b50, 0x3d4c10; RequestFile
 0x33cee8	README.md	45	- 0x33cee8 opens DataText, DataText2, Data, DataMain (searched in that order); 0x194acc loads `<archive>.idx`, or scans the
 0x33cee8	addresses.md	54	*(archive+0xc), name ptr +8); archives opened 0x33cee8 (.idx 0x194acc; text zips loaded 0x196bc0, handle 0x196e58).
 0x33cf28	patch_modsmem.py	14	PS3DataText.zip and PS3DataText2.zip into memory at start (0x196bc0, called at 0x33cf28 and 0x33cf60; entry +0xc =
 0x33cf60	patch_modsmem.py	14	PS3DataText.zip and PS3DataText2.zip into memory at start (0x196bc0, called at 0x33cf28 and 0x33cf60; entry +0xc =
+0x33d274	patch_modsimg.py	36	1. 0x3eb8e4 (MInfo Load) -> init: the original call, then: open mods/MODS.IMG (CFileMgr 0x33d274), read and
+0x33d274	patch_modsimg.v1.py	36	1. 0x3eb8e4 (MInfo Load) -> init: the original call, then: open mods/MODS.IMG (CFileMgr 0x33d274), read and
+0x33d274	addresses.md	150	- LoadCdDirectory(name, img) 0x3eacfc: OpenFile 0x33d274(name, "rb" 0x729e80), CFileMgr::Read 0x33d488 (VER2),
+0x33d488	addresses.md	150	- LoadCdDirectory(name, img) 0x3eacfc: OpenFile 0x33d274(name, "rb" 0x729e80), CFileMgr::Read 0x33d488 (VER2),
+0x33d7fc	patch_modsimg.py	113	OPENF, RB, RAW_READ, CLOSEF = 0x33D274, 0x729E80, 0x134B0, 0x33D7FC
+0x33d7fc	patch_modsimg.v1.py	113	OPENF, RB, RAW_READ, CLOSEF = 0x33D274, 0x729E80, 0x134B0, 0x33D7FC
+0x33d7fc	addresses.md	152	0x33d7fc at 0x3eae8c (r29 entries, r30 image, count 0x80(r1)). Bases: TXD 20000, COL 25000, IPL 0x62a7, DAT 0x63a7,
 0x341400	patch_grassprobe.py	3	The surviving grass update (0x12ef30, called from 0x341400 each frame) is wrapped. Every 128th call writes one line to the
 0x3418fc	patch_grassload.py	4	The per-frame call at 0x3418fc goes here; the probe (0x749500, which runs the grass update) is called first. Every 128th
 0x3418fc	README.md	74	- Survives on PS3: update 0x12ef30 (per frame, called at 0x3418fc), full update 0x12f108 (from 0x3e06f0), entity scan
@@ -600,6 +871,7 @@ address	file	line	context
 0x345048	patch_postfx_render.py	64	CALL_MOBILE = 0x345048 # bl MobileRender in RenderEffects
 0x345048	README.md	251	- 0x344f08 = RenderEffects (Android Main.cpp RenderEffects); it ends with `bl 0x5e6d18` (at 0x345048) = CPostEffects::MobileRender:
 0x345048	addresses.md	58	- RenderScene 0x344b20, RenderEffects 0x344f08 (ends bl MobileRender at 0x345048). CPostEffects::MobileRender
+0x345144	addresses.md	212	- CTouchInterface::DrawAll(bAfterFade) 0x100318 (callers 0x345144, 0x3a3a50): Replaces 0xdea20 test, flag 0x400 test,
 0x345250	patch_ps2menu.py	4	+0x38 selected entry). Nothing calls them: the game shows the mobile menu (draw 0xf3be8, called at 0x345250, 0x345c60,
 0x345250	MENU-ANALYSIS.md	69	- scripts\patch_ps2menu.py (IN OUT): the three calls of the mobile menu draw (0xf3be8 at 0x345250, 0x345c60, 0x345efc) go to a
 0x345778	patch_scenescale.py	4	every frame in 0x345778:
@@ -617,24 +889,74 @@ address	file	line	context
 0x349bb8	MENU-ANALYSIS.md	70	routine at 0x74d000: first time LoadAllTextures(0x3973f8) + page 34, then CPad::UpdatePads(0x349bb8), Process, DrawFrontEnd
 0x349bb8	addresses.md	16	- CPad::UpdatePads 0x349bb8. CPad::AimWeaponLeftRight 0x34f058 / AimWeaponUpDown 0x34f350 (aircraft test at
 0x34aa08	addresses.md	17	0x34f0d4 / 0x34f3c0). GetCarGunUpDown-style 0x34aa08, pad from vehicle 0x3489e0. ChangeStationUpJustDown 0x120250,
+0x34e1a8	patch_controls.py	38	widget's release; GetSprint (0x34e1a8) was always 0 on a bicycle; and CBmx::ProcessControl (0x575bd0) added "hold
+0x34e1a8	patch_controls.v2.py	32	widget's release; GetSprint (0x34e1a8) was always 0 on a bicycle; and CBmx::ProcessControl (0x575bd0) added "hold
+0x34e1a8	addresses.md	197	0x34e1a8 (widget part 0x34e268, return 0x34e30c), CBmx bSprint `li r30,1` 0x5761ec, ControlButtonSprint 0x46e780.
+0x34e268	patch_controls.py	365	put(0x34E268, li(3, SPRINT), lis(3, 0x79)) # GetSprint (any type) = CHID::IsPressed(SPRINT, NULL)
+0x34e268	patch_controls.v2.py	320	put(0x34E268, li(3, SPRINT), lis(3, 0x79)) # GetSprint (any type) = CHID::IsPressed(SPRINT, NULL)
+0x34e268	addresses.md	197	0x34e1a8 (widget part 0x34e268, return 0x34e30c), CBmx bSprint `li r30,1` 0x5761ec, ControlButtonSprint 0x46e780.
+0x34e26c	patch_controls.py	366	put(0x34E26C, li(4, 0), 0x3063_9428)
+0x34e26c	patch_controls.v2.py	321	put(0x34E26C, li(4, 0), 0x3063_9428)
+0x34e270	patch_controls.py	367	put(0x34E270, bto(0x34E270, IS_PRESSED, True), lwz(3, 0x7C, 3))
+0x34e270	patch_controls.v2.py	322	put(0x34E270, bto(0x34E270, IS_PRESSED, True), lwz(3, 0x7C, 3))
+0x34e274	patch_controls.py	368	put(0x34E274, clrlwi(3, 3, 24), cmpwi(3, 0))
+0x34e274	patch_controls.v2.py	323	put(0x34E274, clrlwi(3, 3, 24), cmpwi(3, 0))
+0x34e278	patch_controls.py	369	put(0x34E278, bto(0x34E278, 0x34E30C), 0x4182_0064)
+0x34e278	patch_controls.v2.py	324	put(0x34E278, bto(0x34E278, 0x34E30C), 0x4182_0064)
+0x34e30c	patch_controls.py	369	put(0x34E278, bto(0x34E278, 0x34E30C), 0x4182_0064)
+0x34e30c	patch_controls.v2.py	324	put(0x34E278, bto(0x34E278, 0x34E30C), 0x4182_0064)
+0x34e30c	addresses.md	197	0x34e1a8 (widget part 0x34e268, return 0x34e30c), CBmx bSprint `li r30,1` 0x5761ec, ControlButtonSprint 0x46e780.
+0x34e320	patch_controls.py	37	SprintJustDown (0x34e320) returned 0 in any vehicle (0x34e34c) and while swimming (0x34e380) and fired on the touch
+0x34e320	patch_controls.v2.py	31	SprintJustDown (0x34e320) returned 0 in any vehicle (0x34e34c) and while swimming (0x34e380) and fired on the touch
+0x34e320	addresses.md	196	- Sprint: CPad::SprintJustDown 0x34e320 (vehicle test 0x34e34c, swim test 0x34e380, widget release 0x34e3b4), GetSprint
+0x34e34c	patch_controls.py	37	SprintJustDown (0x34e320) returned 0 in any vehicle (0x34e34c) and while swimming (0x34e380) and fired on the touch
+0x34e34c	patch_controls.v2.py	31	SprintJustDown (0x34e320) returned 0 in any vehicle (0x34e34c) and while swimming (0x34e380) and fired on the touch
+0x34e34c	addresses.md	196	- Sprint: CPad::SprintJustDown 0x34e320 (vehicle test 0x34e34c, swim test 0x34e380, widget release 0x34e3b4), GetSprint
+0x34e380	patch_controls.py	37	SprintJustDown (0x34e320) returned 0 in any vehicle (0x34e34c) and while swimming (0x34e380) and fired on the touch
+0x34e380	patch_controls.v2.py	31	SprintJustDown (0x34e320) returned 0 in any vehicle (0x34e34c) and while swimming (0x34e380) and fired on the touch
+0x34e380	addresses.md	196	- Sprint: CPad::SprintJustDown 0x34e320 (vehicle test 0x34e34c, swim test 0x34e380, widget release 0x34e3b4), GetSprint
+0x34e3b4	patch_controls.py	361	put(0x34E3B4, li(3, SPRINT), li(3, 0xA7)) # ... = CHID::IsJustPressed(SPRINT)
+0x34e3b4	patch_controls.v2.py	316	put(0x34E3B4, li(3, SPRINT), li(3, 0xA7)) # ... = CHID::IsJustPressed(SPRINT)
+0x34e3b4	addresses.md	196	- Sprint: CPad::SprintJustDown 0x34e320 (vehicle test 0x34e34c, swim test 0x34e380, widget release 0x34e3b4), GetSprint
+0x34e3b8	patch_controls.py	362	put(0x34E3B8, bto(0x34E3B8, IS_JUST_PRESSED, True), li(4, 0))
+0x34e3b8	patch_controls.v2.py	317	put(0x34E3B8, bto(0x34E3B8, IS_JUST_PRESSED, True), li(4, 0))
+0x34e3bc	patch_controls.py	363	put(0x34E3BC, clrlwi(3, 3, 24), li(5, 1))
+0x34e3bc	patch_controls.v2.py	318	put(0x34E3BC, clrlwi(3, 3, 24), li(5, 1))
+0x34e3c0	patch_controls.py	364	put(0x34E3C0, bto(0x34E3C0, 0x34E3F8), bto(0x34E3C0, 0x102220, True))
+0x34e3c0	patch_controls.v2.py	319	put(0x34E3C0, bto(0x34E3C0, 0x34E3F8), bto(0x34E3C0, 0x102220, True))
+0x34e3f8	patch_controls.py	364	put(0x34E3C0, bto(0x34E3C0, 0x34E3F8), bto(0x34E3C0, 0x102220, True))
+0x34e3f8	patch_controls.v2.py	319	put(0x34E3C0, bto(0x34E3C0, 0x34E3F8), bto(0x34E3C0, 0x102220, True))
+0x34edc8	addresses.md	198	- CPad::GetFreeAimAssistance 0x34edc8 (NULL ped -> 0). CTimer ms time 0xa77df0.
 0x34f058	patch_vehcam.py	16	1. Right stick in aircraft. The aircraft test in AimWeaponLeftRight 0x34f058 / UpDown 0x34f350 (`lwz r3,
+0x34f058	patch_vehcam.v1.py	16	1. Right stick in aircraft. The aircraft test in AimWeaponLeftRight 0x34f058 / UpDown 0x34f350 (`lwz r3,
 0x34f058	addresses.md	16	- CPad::UpdatePads 0x349bb8. CPad::AimWeaponLeftRight 0x34f058 / AimWeaponUpDown 0x34f350 (aircraft test at
 0x34f0d4	patch_vehcam.py	17	0x5a0(r28)` at 0x34f0d4 / 0x34f3c0) becomes a branch past it (-> 0x34f120 / 0x34f404): helicopters and planes
+0x34f0d4	patch_vehcam.v1.py	17	0x5a0(r28)` at 0x34f0d4 / 0x34f3c0) becomes a branch past it (-> 0x34f120 / 0x34f404): helicopters and planes
 0x34f0d4	addresses.md	17	0x34f0d4 / 0x34f3c0). GetCarGunUpDown-style 0x34aa08, pad from vehicle 0x3489e0. ChangeStationUpJustDown 0x120250,
 0x34f120	patch_vehcam.py	17	0x5a0(r28)` at 0x34f0d4 / 0x34f3c0) becomes a branch past it (-> 0x34f120 / 0x34f404): helicopters and planes
+0x34f120	patch_vehcam.v1.py	17	0x5a0(r28)` at 0x34f0d4 / 0x34f3c0) becomes a branch past it (-> 0x34f120 / 0x34f404): helicopters and planes
 0x34f148	patch_vehcam.py	18	get the stick with their own (stock) camera. The hydraulics test (0x34f148 / 0x34f42c) is skipped for model 520
+0x34f148	patch_vehcam.v1.py	18	get the stick with their own (stock) camera. The hydraulics test (0x34f148 / 0x34f42c) is skipped for model 520
 0x34f148	addresses.md	32	- AimWeapon also returns 0 when the vehicle has hydraulics (+0x38c & 0x20000, tests 0x34f148 / 0x34f42c); the
-0x34f158	patch_vehcam.py	199	for name, after, ret0 in (("hyd_lr", 0x34F168, 0x34F158), ("hyd_ud", 0x34F444, 0x34F43C)):
-0x34f168	patch_vehcam.py	199	for name, after, ret0 in (("hyd_lr", 0x34F168, 0x34F158), ("hyd_ud", 0x34F444, 0x34F43C)):
+0x34f158	patch_vehcam.py	208	for name, after, ret0 in (("hyd_lr", 0x34F168, 0x34F158), ("hyd_ud", 0x34F444, 0x34F43C)):
+0x34f158	patch_vehcam.v1.py	199	for name, after, ret0 in (("hyd_lr", 0x34F168, 0x34F158), ("hyd_ud", 0x34F444, 0x34F43C)):
+0x34f168	patch_vehcam.py	208	for name, after, ret0 in (("hyd_lr", 0x34F168, 0x34F158), ("hyd_ud", 0x34F444, 0x34F43C)):
+0x34f168	patch_vehcam.v1.py	199	for name, after, ret0 in (("hyd_lr", 0x34F168, 0x34F158), ("hyd_ud", 0x34F444, 0x34F43C)):
 0x34f350	patch_vehcam.py	16	1. Right stick in aircraft. The aircraft test in AimWeaponLeftRight 0x34f058 / UpDown 0x34f350 (`lwz r3,
+0x34f350	patch_vehcam.v1.py	16	1. Right stick in aircraft. The aircraft test in AimWeaponLeftRight 0x34f058 / UpDown 0x34f350 (`lwz r3,
 0x34f350	addresses.md	16	- CPad::UpdatePads 0x349bb8. CPad::AimWeaponLeftRight 0x34f058 / AimWeaponUpDown 0x34f350 (aircraft test at
 0x34f3c0	patch_vehcam.py	17	0x5a0(r28)` at 0x34f0d4 / 0x34f3c0) becomes a branch past it (-> 0x34f120 / 0x34f404): helicopters and planes
+0x34f3c0	patch_vehcam.v1.py	17	0x5a0(r28)` at 0x34f0d4 / 0x34f3c0) becomes a branch past it (-> 0x34f120 / 0x34f404): helicopters and planes
 0x34f3c0	addresses.md	17	0x34f0d4 / 0x34f3c0). GetCarGunUpDown-style 0x34aa08, pad from vehicle 0x3489e0. ChangeStationUpJustDown 0x120250,
 0x34f404	patch_vehcam.py	17	0x5a0(r28)` at 0x34f0d4 / 0x34f3c0) becomes a branch past it (-> 0x34f120 / 0x34f404): helicopters and planes
+0x34f404	patch_vehcam.v1.py	17	0x5a0(r28)` at 0x34f0d4 / 0x34f3c0) becomes a branch past it (-> 0x34f120 / 0x34f404): helicopters and planes
 0x34f42c	patch_vehcam.py	18	get the stick with their own (stock) camera. The hydraulics test (0x34f148 / 0x34f42c) is skipped for model 520
+0x34f42c	patch_vehcam.v1.py	18	get the stick with their own (stock) camera. The hydraulics test (0x34f148 / 0x34f42c) is skipped for model 520
 0x34f42c	addresses.md	32	- AimWeapon also returns 0 when the vehicle has hydraulics (+0x38c & 0x20000, tests 0x34f148 / 0x34f42c); the
-0x34f43c	patch_vehcam.py	199	for name, after, ret0 in (("hyd_lr", 0x34F168, 0x34F158), ("hyd_ud", 0x34F444, 0x34F43C)):
-0x34f444	patch_vehcam.py	199	for name, after, ret0 in (("hyd_lr", 0x34F168, 0x34F158), ("hyd_ud", 0x34F444, 0x34F43C)):
+0x34f43c	patch_vehcam.py	208	for name, after, ret0 in (("hyd_lr", 0x34F168, 0x34F158), ("hyd_ud", 0x34F444, 0x34F43C)):
+0x34f43c	patch_vehcam.v1.py	199	for name, after, ret0 in (("hyd_lr", 0x34F168, 0x34F158), ("hyd_ud", 0x34F444, 0x34F43C)):
+0x34f444	patch_vehcam.py	208	for name, after, ret0 in (("hyd_lr", 0x34F168, 0x34F158), ("hyd_ud", 0x34F444, 0x34F43C)):
+0x34f444	patch_vehcam.v1.py	199	for name, after, ret0 in (("hyd_lr", 0x34F168, 0x34F158), ("hyd_ud", 0x34F444, 0x34F43C)):
 0x3502b4	SKYGFX-DISSECTION.md	93	- Depth-off variants use TEST = (TEST & 0xfff8ffff) | 0x50000 / 0x30000 (0x35b988, 0x3502b4).
 0x3506c0	SKYGFX-DISSECTION.md	92	TEST = flag ? TEST | 1 : TEST & ~1. The same flag sets PRIM.ABE (0x3506c0: |= 64). So alpha test and blending are on together, which is why every alpha-tested primitive in the dump is blended.
 0x3507d8	SKYGFX-DISSECTION.md	88	- RwRenderStateSet cases (0x3507d8 switch, 0x350800..0x350884): alpha test function 1..8 -> ATE|ATST<<1 = 1,5,9,7,13,15,11,2
@@ -648,13 +970,17 @@ address	file	line	context
 0x3597bc	SKYGFX-DISSECTION.md	87	- Init (0x3597bc): TEST |= 0x140b = ATE on, ATST GEQUAL (5), AREF 0x40, **AFAIL = FB_ONLY (1)**. Nothing in the render-state code ever sets AFAIL again.
 0x35b008	SKYGFX-DISSECTION.md	100	ATE off, GREATER, AFAIL FB_ONLY, then draws (0x290ce0) and restores the saved TEST (0x35b008 saves into gp+2608). This is the per-object
 0x35b988	SKYGFX-DISSECTION.md	93	- Depth-off variants use TEST = (TEST & 0xfff8ffff) | 0x50000 / 0x30000 (0x35b988, 0x3502b4).
-0x361354	patch_vehcam.py	35	FindPlayerVehicle (0x361354) is a Hydra (model 520).
+0x361354	patch_controls.py	257	FIND_VEH, FIND_PED = 0x361354, 0x361574
+0x361354	patch_controls.v2.py	232	FIND_VEH, FIND_PED = 0x361354, 0x361574
+0x361354	patch_vehcam.py	36	1.x: GANG_IGNORE 0x2b, which the controls patches move to Down) when FindPlayerVehicle (0x361354) is a Hydra.
+0x361354	patch_vehcam.v1.py	35	FindPlayerVehicle (0x361354) is a Hydra (model 520).
 0x361354	addresses.md	44	- FindPlayerVehicle(-1, 0) 0x361354, FindPlayerPed 0x361574. CPlayerPed ctor 0x46a8f8 (SetModelIndex call 0x46a960).
+0x361574	patch_controls.py	257	FIND_VEH, FIND_PED = 0x361354, 0x361574
+0x361574	patch_controls.v2.py	232	FIND_VEH, FIND_PED = 0x361354, 0x361574
 0x361574	patch_cutscene.py	15	FIND_PLAYER, REMOVE_MODEL = 0x361574, 0x197F70
 0x361574	patch_cutsceneanim.py	16	SITE, GET_MODEL_INFO, FIND_PLAYER, SLOT = 0x2AA8B8, 0x2A377C, 0x361574, 299
 0x361574	patch_skinbones.py	18	GET_SKIN, FIRST_ATOMIC, FIND_PLAYER = 0x4A09C, 0x60ACC8, 0x361574
 0x361574	README.md	70	(0x3e2458); deletion (0x3e2668, call 0x3e2c40) keeps model 299. FindPlayerPed = 0x361574, RemoveModel = 0x197f70.
-0x361574	addresses.md	44	- FindPlayerVehicle(-1, 0) 0x361354, FindPlayerPed 0x361574. CPlayerPed ctor 0x46a8f8 (SetModelIndex call 0x46a960).
 0x36e278	addresses.md	82	- SetupLighting wrappers (opd): CEntity 0x36e278 (0x767c80), vehicles 0x36e358 (0x767c90; 11 vehicle vtables
 0x36e34c	addresses.md	84	Mult = pointLights * (lightingFromCol*0.95 + 0.05): literals 0x36e34c (0.95) / 0x36e350 (0.05), private to the vehicle one.
 0x36e350	addresses.md	84	Mult = pointLights * (lightingFromCol*0.95 + 0.05): literals 0x36e34c (0.95) / 0x36e350 (0.05), private to the vehicle one.
@@ -733,19 +1059,63 @@ address	file	line	context
 0x39ceb0	PS2MENU-NOTES.md	17	ProcessMenuOptions 0x398660, SwitchToNewScreen 0x39257c, DrawControllerSetupScreen 0x39ceb0). The patch calls the classic one from
 0x3a0000	patch_gputile.py	12	of 0x3A0000. The allocation is made that big (560 KiB more VRAM for the five), on 64 KiB. Render targets also take depth buffers of
 0x3a0000	GRASS-PS2-PIPELINE.md	346	736 rows = 0x398000 -> region 0x3A0000. v2 gave 0x390000: the last half block (bottom of the picture) spills up to 0x8000 bytes past the region into the
+0x3a3a50	addresses.md	212	- CTouchInterface::DrawAll(bAfterFade) 0x100318 (callers 0x345144, 0x3a3a50): Replaces 0xdea20 test, flag 0x400 test,
 0x3aa984	SKYGFX-DISSECTION.md	91	- ATE follows the "alpha blend" flag gp+4388: every pipeline (0x38e080, 0x3aa984, 0x4ac7fc, 0x48c24c, 0x58a8b4 ...) does
 0x3cfcb8	patch_miku.py	5	2. CClothes::RebuildPlayer (0x3cfcb8) returns at once, so clothes are never built over the model.
 0x3cfcb8	patch_skin.py	8	2. CClothes::RebuildPlayer (0x3cfcb8) returns at once only while the player uses slot 299.
 0x3cfcb8	README.md	22	- CClothes::RebuildPlayer 0x3cfcb8 first instruction = blr. Result: confirmed working on RPCS3 (Miku replaces CJ).
 0x3cfcb8	addresses.md	45	CClothes::RebuildPlayer 0x3cfcb8. Model info pointers 0xa2a344, streaming info 0x81e6fc (20 bytes/id, state byte
 0x3d0bfc	README.md	69	clothes (0x3d0bfc, called by 0x2b6148/0x2b61b0). Loader 0x3e15c0 now gives csplay model 299 while the player uses it
+0x3d12b8	patch_modsimg.py	14	CClothes::Init 0x3d12b8 adds TEXDB\\PLAYER.IMG with bRegister 0 (id in 0xab3e2c).
+0x3d12b8	patch_modsimg.v1.py	14	CClothes::Init 0x3d12b8 adds TEXDB\\PLAYER.IMG with bRegister 0 (id in 0xab3e2c).
+0x3d12b8	addresses.md	146	(in "CClothesBuilder__Initialise" 0x3d12b8, call 0x3d1340) adds TEXDB\PLAYER.IMG with bRegister 0, id 0xab3e2c.
+0x3d1340	addresses.md	146	(in "CClothesBuilder__Initialise" 0x3d12b8, call 0x3d1340) adds TEXDB\PLAYER.IMG with bRegister 0, id 0xab3e2c.
+0x3d2bc8	patch_modsimg.py	136	assert get(0x3D2BC8) == lwz(6, 0x3E2C, 6), "RequestFile call of the clothes moved"
+0x3d2bc8	patch_modsimg.v1.py	136	assert get(0x3D2BC8) == lwz(6, 0x3E2C, 6), "RequestFile call of the clothes moved"
+0x3d2bd0	patch_modsimg.py	26	(index, posn, size, image, flags) at 0x3d2bd0 0x3d2cf0 0x3d2d8c with the clothes image.
+0x3d2bd0	patch_modsimg.v1.py	26	(index, posn, size, image, flags) at 0x3d2bd0 0x3d2cf0 0x3d2d8c with the clothes image.
+0x3d2bd0	addresses.md	158	0x1a1074(id, posn, size, image, flags) at 0x3d2bd0 0x3d2cf0 0x3d2d8c (image = lwz 0x3e2c from 0xab0000).
+0x3d2cf0	patch_modsimg.py	26	(index, posn, size, image, flags) at 0x3d2bd0 0x3d2cf0 0x3d2d8c with the clothes image.
+0x3d2cf0	patch_modsimg.v1.py	26	(index, posn, size, image, flags) at 0x3d2bd0 0x3d2cf0 0x3d2d8c with the clothes image.
+0x3d2cf0	addresses.md	158	0x1a1074(id, posn, size, image, flags) at 0x3d2bd0 0x3d2cf0 0x3d2d8c (image = lwz 0x3e2c from 0xab0000).
+0x3d2d8c	patch_modsimg.py	26	(index, posn, size, image, flags) at 0x3d2bd0 0x3d2cf0 0x3d2d8c with the clothes image.
+0x3d2d8c	patch_modsimg.v1.py	26	(index, posn, size, image, flags) at 0x3d2bd0 0x3d2cf0 0x3d2d8c with the clothes image.
+0x3d2d8c	addresses.md	158	0x1a1074(id, posn, size, image, flags) at 0x3d2bd0 0x3d2cf0 0x3d2d8c (image = lwz 0x3e2c from 0xab0000).
+0x3d4b44	patch_modsimg.py	135	assert get(0x3D4B44) == lis(4, 0x72) and get(0x3D4C04) == lis(4, 0x72), "clothes ReadDirFile calls moved"
+0x3d4b44	patch_modsimg.v1.py	135	assert get(0x3D4B44) == lis(4, 0x72) and get(0x3D4C04) == lis(4, 0x72), "clothes ReadDirFile calls moved"
+0x3d4b50	patch_modsimg.py	25	at 0x3d4b50 and 0x3d4c10 (again before every clothes rebuild); FindItem(key) 0x331f50, then RequestFile 0x1a1074
+0x3d4b50	patch_modsimg.v1.py	25	at 0x3d4b50 and 0x3d4c10 (again before every clothes rebuild); FindItem(key) 0x331f50, then RequestFile 0x1a1074
+0x3d4b50	addresses.md	157	0x331e60, FindItem(key) 0x331f50. Clothes dir gPlayerImageDir 0xab8320 read at 0x3d4b50, 0x3d4c10; RequestFile
+0x3d4c04	patch_modsimg.py	135	assert get(0x3D4B44) == lis(4, 0x72) and get(0x3D4C04) == lis(4, 0x72), "clothes ReadDirFile calls moved"
+0x3d4c04	patch_modsimg.v1.py	135	assert get(0x3D4B44) == lis(4, 0x72) and get(0x3D4C04) == lis(4, 0x72), "clothes ReadDirFile calls moved"
+0x3d4c10	patch_modsimg.py	25	at 0x3d4b50 and 0x3d4c10 (again before every clothes rebuild); FindItem(key) 0x331f50, then RequestFile 0x1a1074
+0x3d4c10	patch_modsimg.v1.py	25	at 0x3d4b50 and 0x3d4c10 (again before every clothes rebuild); FindItem(key) 0x331f50, then RequestFile 0x1a1074
+0x3d4c10	addresses.md	157	0x331e60, FindItem(key) 0x331f50. Clothes dir gPlayerImageDir 0xab8320 read at 0x3d4b50, 0x3d4c10; RequestFile
 0x3e06f0	README.md	74	- Survives on PS3: update 0x12ef30 (per frame, called at 0x3418fc), full update 0x12f108 (from 0x3e06f0), entity scan
+0x3e0fa0	patch_modsimg.py	28	(0x3e15c0) and the .IFP (0x3e0fa0) are read with RwStreamOpen(2, 1, "ANIM\\CUTS.IMG") 0x788b4, RwStreamSkip(stream,
+0x3e0fa0	patch_modsimg.v1.py	28	(0x3e15c0) and the .IFP (0x3e0fa0) are read with RwStreamOpen(2, 1, "ANIM\\CUTS.IMG") 0x788b4, RwStreamSkip(stream,
+0x3e0fa0	addresses.md	160	0x3e0fa0; RwStreamOpen 0x788b4(2, 1, name), RwStreamSkip 0x78584 (calls 0x3e19a8 .CUT, 0x3e1074 .IFP), RwStreamRead
+0x3e1070	patch_modsimg.py	137	assert get(0x3E1070) == slwi(4, 4, 11), "cutscene IFP skip offset moved"
+0x3e1070	patch_modsimg.v1.py	137	assert get(0x3E1070) == slwi(4, 4, 11), "cutscene IFP skip offset moved"
+0x3e1074	patch_modsimg.py	29	posn << 11) 0x78584 (calls 0x3e19a8 / 0x3e1074), RwStreamRead 0x780cc; the stream's file is at +0xc
+0x3e1074	patch_modsimg.v1.py	29	posn << 11) 0x78584 (calls 0x3e19a8 / 0x3e1074), RwStreamRead 0x780cc; the stream's file is at +0xc
+0x3e1074	addresses.md	160	0x3e0fa0; RwStreamOpen 0x788b4(2, 1, name), RwStreamSkip 0x78584 (calls 0x3e19a8 .CUT, 0x3e1074 .IFP), RwStreamRead
 0x3e15c0	patch_cutscene.py	3	1. The cutscene loader (0x3e15c0) gives the actor "csplay" model 1 (at 0x3e2458). While the player uses the skin slot (299),
+0x3e15c0	patch_modsimg.py	28	(0x3e15c0) and the .IFP (0x3e0fa0) are read with RwStreamOpen(2, 1, "ANIM\\CUTS.IMG") 0x788b4, RwStreamSkip(stream,
+0x3e15c0	patch_modsimg.v1.py	28	(0x3e15c0) and the .IFP (0x3e0fa0) are read with RwStreamOpen(2, 1, "ANIM\\CUTS.IMG") 0x788b4, RwStreamSkip(stream,
 0x3e15c0	README.md	69	clothes (0x3d0bfc, called by 0x2b6148/0x2b61b0). Loader 0x3e15c0 now gives csplay model 299 while the player uses it
 0x3e15c0	addresses.md	47	- Cutscenes: loader 0x3e15c0 (csplay model at 0x3e2458), delete 0x3e2668 (remove call 0x3e2c40), anim associations
+0x3e19a4	patch_modsimg.py	138	assert get(0x3E19A4) == lwz(4, 0xB4, 1), "cutscene CUT skip offset moved"
+0x3e19a4	patch_modsimg.v1.py	138	assert get(0x3E19A4) == lwz(4, 0xB4, 1), "cutscene CUT skip offset moved"
+0x3e19a8	patch_modsimg.py	29	posn << 11) 0x78584 (calls 0x3e19a8 / 0x3e1074), RwStreamRead 0x780cc; the stream's file is at +0xc
+0x3e19a8	patch_modsimg.v1.py	29	posn << 11) 0x78584 (calls 0x3e19a8 / 0x3e1074), RwStreamRead 0x780cc; the stream's file is at +0xc
+0x3e19a8	addresses.md	160	0x3e0fa0; RwStreamOpen 0x788b4(2, 1, name), RwStreamSkip 0x78584 (calls 0x3e19a8 .CUT, 0x3e1074 .IFP), RwStreamRead
 0x3e2458	patch_cutscene.py	3	1. The cutscene loader (0x3e15c0) gives the actor "csplay" model 1 (at 0x3e2458). While the player uses the skin slot (299),
 0x3e2458	README.md	70	(0x3e2458); deletion (0x3e2668, call 0x3e2c40) keeps model 299. FindPlayerPed = 0x361574, RemoveModel = 0x197f70.
 0x3e2458	addresses.md	47	- Cutscenes: loader 0x3e15c0 (csplay model at 0x3e2458), delete 0x3e2668 (remove call 0x3e2c40), anim associations
+0x3e2614	patch_modsimg.py	27	- Cutscenes: ms_pCutsceneDir *0xa4f528, ReadDirFile at 0x2b6228 and 0x3e2614 ("ANIM\\CUTS.IMG"); the .CUT
+0x3e2614	patch_modsimg.v1.py	27	- Cutscenes: ms_pCutsceneDir *0xa4f528, ReadDirFile at 0x2b6228 and 0x3e2614 ("ANIM\\CUTS.IMG"); the .CUT
+0x3e2614	addresses.md	159	- Cutscenes: ms_pCutsceneDir *0xa4f528 read at 0x2b6228, 0x3e2614 ("ANIM\CUTS.IMG"); .CUT loader 0x3e15c0, .IFP
 0x3e2668	patch_cutscene.py	5	2. When the cutscene is deleted (0x3e2668) every actor's model is removed (call at 0x3e2c40). Slot 299 is now kept, since
 0x3e2668	README.md	70	(0x3e2458); deletion (0x3e2668, call 0x3e2c40) keeps model 299. FindPlayerPed = 0x361574, RemoveModel = 0x197f70.
 0x3e2668	addresses.md	47	- Cutscenes: loader 0x3e15c0 (csplay model at 0x3e2458), delete 0x3e2668 (remove call 0x3e2c40), anim associations
@@ -772,8 +1142,48 @@ address	file	line	context
 0x3e4554	patch_mapcache.py	8	names model ids that no longer exist (the whole-PS2-map test wrote through a null model at 0x3e4554).
 0x3e88e8	addresses.md	139	- CAtomicModelInfo store 0x92cdac (count 0x92cda8), 14000 x 56 bytes; ms_modelInfoPtrs 0x9f0990. LoadObject 0x3e88e8.
 0x3e94b4	README.md	336	PS3 loader 0x3e94b4 maps 52/53 to models 368/369 and calls 0x209be0 (GenerateNewOne, type 2); cause not found.
+0x3eacfc	patch_modsimg.py	15	- CStreaming::Init2 0x3eb4c0: MInfo Load 0x2a4b5c (call 0x3eb8e4), then LoadCdDirectory(name, img) 0x3eacfc for every
+0x3eacfc	patch_modsimg.v1.py	15	- CStreaming::Init2 0x3eb4c0: MInfo Load 0x2a4b5c (call 0x3eb8e4), then LoadCdDirectory(name, img) 0x3eacfc for every
+0x3eacfc	addresses.md	150	- LoadCdDirectory(name, img) 0x3eacfc: OpenFile 0x33d274(name, "rb" 0x729e80), CFileMgr::Read 0x33d488 (VER2),
+0x3ead10	patch_modsimg.py	132	assert get(0x3EAD10) == ori(30, 4, 0), "LoadCdDirectory: image is not kept in r30"
+0x3ead10	patch_modsimg.v1.py	132	assert get(0x3EAD10) == ori(30, 4, 0), "LoadCdDirectory: image is not kept in r30"
+0x3eae24	patch_modsimg.py	133	assert get(0x3EAE24) == ori(29, 28, 0) and get(0x3EAE94) == lwz(3, 0x80, 1), "LoadCdDirectory: entries/count moved"
+0x3eae24	patch_modsimg.v1.py	133	assert get(0x3EAE24) == ori(29, 28, 0) and get(0x3EAE94) == lwz(3, 0x80, 1), "LoadCdDirectory: entries/count moved"
+0x3eae40	addresses.md	151	raw read 0x134b0(fid, buf, n) = 0 when ok, entries malloc'd in r28/r29, swapped 0x3eae40..0x3eae80, CloseFile
+0x3eae80	addresses.md	151	raw read 0x134b0(fid, buf, n) = 0 when ok, entries malloc'd in r28/r29, swapped 0x3eae40..0x3eae80, CloseFile
+0x3eae8c	patch_modsimg.py	19	closes the file (call 0x3eae8c), then registers each entry: DFF through MINFO (model id by position) or the extra
+0x3eae8c	patch_modsimg.v1.py	19	closes the file (call 0x3eae8c), then registers each entry: DFF through MINFO (model id by position) or the extra
+0x3eae8c	addresses.md	152	0x33d7fc at 0x3eae8c (r29 entries, r30 image, count 0x80(r1)). Bases: TXD 20000, COL 25000, IPL 0x62a7, DAT 0x63a7,
+0x3eae94	patch_modsimg.py	133	assert get(0x3EAE24) == ori(29, 28, 0) and get(0x3EAE94) == lwz(3, 0x80, 1), "LoadCdDirectory: entries/count moved"
+0x3eae94	patch_modsimg.v1.py	133	assert get(0x3EAE24) == ori(29, 28, 0) and get(0x3EAE94) == lwz(3, 0x80, 1), "LoadCdDirectory: entries/count moved"
+0x3eb3b8	addresses.md	148	0x3eb920..0x3eb99c (LoadCdDirectory_all 0x3eb3b8 has no caller); MInfo SaveAndFree 0x2a4ba8 call 0x3eb9c0;
+0x3eb4c0	patch_modsimg.py	15	- CStreaming::Init2 0x3eb4c0: MInfo Load 0x2a4b5c (call 0x3eb8e4), then LoadCdDirectory(name, img) 0x3eacfc for every
+0x3eb4c0	patch_modsimg.v1.py	15	- CStreaming::Init2 0x3eb4c0: MInfo Load 0x2a4b5c (call 0x3eb8e4), then LoadCdDirectory(name, img) 0x3eacfc for every
+0x3eb4c0	addresses.md	147	- CStreaming::Init2 0x3eb4c0: MInfo Load 0x2a4b5c(&0xa3dbc8, "MODELS\MINFO.BIN") call 0x3eb8e4; image loop
+0x3eb8e4	patch_modsimg.py	15	- CStreaming::Init2 0x3eb4c0: MInfo Load 0x2a4b5c (call 0x3eb8e4), then LoadCdDirectory(name, img) 0x3eacfc for every
+0x3eb8e4	patch_modsimg.v1.py	15	- CStreaming::Init2 0x3eb4c0: MInfo Load 0x2a4b5c (call 0x3eb8e4), then LoadCdDirectory(name, img) 0x3eacfc for every
+0x3eb8e4	addresses.md	147	- CStreaming::Init2 0x3eb4c0: MInfo Load 0x2a4b5c(&0xa3dbc8, "MODELS\MINFO.BIN") call 0x3eb8e4; image loop
+0x3eb920	addresses.md	148	0x3eb920..0x3eb99c (LoadCdDirectory_all 0x3eb3b8 has no caller); MInfo SaveAndFree 0x2a4ba8 call 0x3eb9c0;
+0x3eb95c	patch_modsimg.py	16	slot with bRegister (call 0x3eb95c), then MInfo SaveAndFree 0x2a4ba8 (call 0x3eb9c0), then the streaming buffers
+0x3eb95c	patch_modsimg.v1.py	16	slot with bRegister (call 0x3eb95c), then MInfo SaveAndFree 0x2a4ba8 (call 0x3eb9c0), then the streaming buffers
+0x3eb99c	addresses.md	148	0x3eb920..0x3eb99c (LoadCdDirectory_all 0x3eb3b8 has no caller); MInfo SaveAndFree 0x2a4ba8 call 0x3eb9c0;
+0x3eb9c0	patch_modsimg.py	16	slot with bRegister (call 0x3eb95c), then MInfo SaveAndFree 0x2a4ba8 (call 0x3eb9c0), then the streaming buffers
+0x3eb9c0	patch_modsimg.v1.py	16	slot with bRegister (call 0x3eb95c), then MInfo SaveAndFree 0x2a4ba8 (call 0x3eb9c0), then the streaming buffers
+0x3eb9c0	addresses.md	148	0x3eb920..0x3eb99c (LoadCdDirectory_all 0x3eb3b8 has no caller); MInfo SaveAndFree 0x2a4ba8 call 0x3eb9c0;
+0x3eb9cc	patch_modsimg.py	17	from the largest entry (ms_streamingBufferSize 0x89f0a4, read at 0x3eb9cc).
+0x3eb9cc	patch_modsimg.v1.py	17	from the largest entry (ms_streamingBufferSize 0x89f0a4, read at 0x3eb9cc).
+0x3eb9cc	addresses.md	149	ms_streamingBufferSize 0x89f0a4 read at 0x3eb9cc.
+0x3ed22c	addresses.md	145	0x80ab78 (32); InitImageList 0x19f8e0; gta.dat IMG lines 0x3ed4e0/0x3ed4f4 (LoadLevel 0x3ed22c); CClothes::Init
+0x3ed4e0	patch_modsimg.py	13	InitImageList 0x19f8e0 (GTA3 0, GTA_INT 1); gta.dat IMG lines 0x3ed4e0/0x3ed4f4 (cutscene, carrec, scriptps3);
+0x3ed4e0	patch_modsimg.v1.py	13	InitImageList 0x19f8e0 (GTA3 0, GTA_INT 1); gta.dat IMG lines 0x3ed4e0/0x3ed4f4 (cutscene, carrec, scriptps3);
+0x3ed4e0	addresses.md	145	0x80ab78 (32); InitImageList 0x19f8e0; gta.dat IMG lines 0x3ed4e0/0x3ed4f4 (LoadLevel 0x3ed22c); CClothes::Init
+0x3ed4f4	patch_modsimg.py	13	InitImageList 0x19f8e0 (GTA3 0, GTA_INT 1); gta.dat IMG lines 0x3ed4e0/0x3ed4f4 (cutscene, carrec, scriptps3);
+0x3ed4f4	patch_modsimg.v1.py	13	InitImageList 0x19f8e0 (GTA3 0, GTA_INT 1); gta.dat IMG lines 0x3ed4e0/0x3ed4f4 (cutscene, carrec, scriptps3);
+0x3ed4f4	addresses.md	145	0x80ab78 (32); InitImageList 0x19f8e0; gta.dat IMG lines 0x3ed4e0/0x3ed4f4 (LoadLevel 0x3ed22c); CClothes::Init
 0x4161a8	patch_ps2menu.py	182	# confirm dialog ("FESZ_MF") calls FUN_000eefb4 = FUN_000f5cb8(0,0x1e) + FUN_000f5d98 (slot 9 = new game: 0x4161a8(9,1),
 0x4161a8	MENU-ANALYSIS.md	111	`DAT_00788e24 = 8` (slot 8 = new game): it checks 0x4161a8(slot,1), then 0x0f5d0c(slot) sets DAT_007e52c8 = slot,
+0x430018	patch_controls.py	24	+0x460 (CBmx::ProcessControl 0x575c88 reads it and calls IsPlayer 0x430018 on it); 2.0 read +0x464 (a passenger
+0x430018	addresses.md	183	six setting reads left alone. CVehicle driver = +0x460 (CBmx::ProcessControl 0x575c88 -> IsPlayer 0x430018); 2.0 read
 0x431900	patch_miku.py	3	1. CPlayerPed's constructor (0x46a8f8) calls SetModelIndex(player, 0) (0x431900). That call now goes to a new routine:
 0x431900	patch_skin.py	19	REQUEST_SPECIAL, LOAD_ALL, SET_MODEL = 0x1A0B10, 0x1A02F8, 0x431900
 0x435f28	README.md	347	Not a PS3 removal: PS3 ClearWeapon 0x435f28 is only called by script 0555, used for goggles only in a mission.
@@ -783,6 +1193,9 @@ address	file	line	context
 0x46a8f8	addresses.md	44	- FindPlayerVehicle(-1, 0) 0x361354, FindPlayerPed 0x361574. CPlayerPed ctor 0x46a8f8 (SetModelIndex call 0x46a960).
 0x46a960	README.md	20	- CPlayerPed constructor 0x46a8f8 calls SetModelIndex(player, 0) at 0x46a960: redirected to a routine at 0x749100 that does
 0x46a960	addresses.md	44	- FindPlayerVehicle(-1, 0) 0x361354, FindPlayerPed 0x361574. CPlayerPed ctor 0x46a8f8 (SetModelIndex call 0x46a960).
+0x46e780	patch_controls.py	41	CPlayerPed::ControlButtonSprint (0x46e780) and PLAYER_SPRINT_SET (0x7c5f2c) are the PS2 ones, so each tap adds to
+0x46e780	patch_controls.v2.py	35	CPlayerPed::ControlButtonSprint (0x46e780) and PLAYER_SPRINT_SET (0x7c5f2c) are the PS2 ones, so each tap adds to
+0x46e780	addresses.md	197	0x34e1a8 (widget part 0x34e268, return 0x34e30c), CBmx bSprint `li r30,1` 0x5761ec, ControlButtonSprint 0x46e780.
 0x4895d4	grass_ps2.rs	239	// The PS2 sways its grass with one wave of 4096 ms whatever the weather (0x4897e0, called from its update at 0x4895d4):
 0x489650	README.md	225	ambient*255 + colour byte x factor (CPU side); grass adds the ambient (0x489650).
 0x4897e0	grass_ps2.rs	239	/// The PS2 sways its grass with one wave of 4096 ms whatever the weather (0x4897e0, called from its update at 0x4895d4):
@@ -835,21 +1248,36 @@ address	file	line	context
 0x51a670	patch_ps2colour.py	3	PS2 (SLUS_209.46, 0x514210 -> filter 0x51a670), per channel, from the two filter colours of timecyc.dat:
 0x51a670	ps2/colour_compare.py	42	print(" screen filter multiply (formula of 0x51a670)", [round(a / 128 + b / 128 * a2 / 128, 3) for a, b in zip(r1, r2)])
 0x51aee0	README.md	577	- Rain grain: PS2 0x515fc8 (counter gp+5772, Grain 0x51aee0 (strength, 1), CamNoRain 0x3078f0, PlayerNoRain 0x307900,
+0x54c3e0	addresses.md	188	big-endian in memory (loader 0x54c3e0 swaps the little-endian file). patch_controls 3.0 hooks Get to answer the two
+0x54c7e8	patch_controls.py	14	The menu shows the names: CText::Get (0x54c7e8, r4 = key) answers the two value keys of the scheme row, "MOB_STD"
+0x54c7e8	addresses.md	187	(only these pointers). CText::Get(this, key) 0x54c7e8 (missing key -> empty GxtErrorString); GXT text is UTF-16
 0x54f458	patch_grain.py	9	Mobile / PS3: Grain is an empty function (android 1.08 0x54f458 returns at once) and the PS3 calls are gone.
 0x54f458	README.md	370	- Grain (2026-12-08, owner: "Rewrite grain", "check pc grain", "use android"): android 1.08 Grain 0x54f458 is empty
 0x5668d0	PS2MENU-NOTES.md	59	PS2 has no list menu: it is a tab UI (FEH_STA/MAP/LOA/BRI/DIS/GAL/CON/AUD, 4 orders at 0x5668d0). The controller page (24 FEH_CON) is
 0x56b900	compare_funcs.py	16	if 0x100000 <= a < 0x100000 + 0x56b900: return SLUS[a - 0x100000 + 0x180: a - 0x100000 + 0x180 + n]
 0x56b900	match_code.py	34	PS2_BASE, PS2_END = 0x100000, 0x100000 + 0x56b900
 0x56b900	ps2/mips.py	7	if 0x100000 <= a < 0x100000 + 0x56b900: return SLUS[a - 0x100000 + 0x180: a - 0x100000 + 0x180 + n]
+0x575bd0	patch_controls.py	38	widget's release; GetSprint (0x34e1a8) was always 0 on a bicycle; and CBmx::ProcessControl (0x575bd0) added "hold
+0x575bd0	patch_controls.v2.py	32	widget's release; GetSprint (0x34e1a8) was always 0 on a bicycle; and CBmx::ProcessControl (0x575bd0) added "hold
+0x575c88	patch_controls.py	24	+0x460 (CBmx::ProcessControl 0x575c88 reads it and calls IsPlayer 0x430018 on it); 2.0 read +0x464 (a passenger
+0x575c88	addresses.md	183	six setting reads left alone. CVehicle driver = +0x460 (CBmx::ProcessControl 0x575c88 -> IsPlayer 0x430018); 2.0 read
+0x5761ec	patch_controls.py	39	accelerate with the bars straight = sprint pedalling" (bSprint, `li r30,1` at 0x5761ec). Now: SprintJustDown =
+0x5761ec	patch_controls.v2.py	33	accelerate with the bars straight = sprint pedalling" (bSprint, `li r30,1` at 0x5761ec). Now: SprintJustDown =
+0x5761ec	addresses.md	197	0x34e1a8 (widget part 0x34e268, return 0x34e30c), CBmx bSprint `li r30,1` 0x5761ec, ControlButtonSprint 0x46e780.
 0x587bb0	addresses.md	42	0x587bb0.
 0x5885a8	patch_vehcam.py	22	3. Hydra thrust lever on d-pad Up / Down. CPlane::ProcessControlInputs (0x5885a8) moved the nozzles (+0x87c,
+0x5885a8	patch_vehcam.v1.py	22	3. Hydra thrust lever on d-pad Up / Down. CPlane::ProcessControlInputs (0x5885a8) moved the nozzles (+0x87c,
 0x5885a8	addresses.md	39	- CPlane::ProcessControlInputs 0x5885a8 (Hydra nozzle input 0x588cb8, keyboard nozzle branch 0x588e48; statics:
-0x588cb0	patch_vehcam.py	143	assert get(0x588CB0) == cmpwi(3, 0x208) and get(0x588CB8) == 0x4BB55269, "Hydra nozzle input not found"
+0x588cb0	patch_vehcam.py	150	assert get(0x588CB0) == cmpwi(3, 0x208) and get(0x588CB8) == 0x4BB55269, "Hydra nozzle input not found"
+0x588cb0	patch_vehcam.v1.py	143	assert get(0x588CB0) == cmpwi(3, 0x208) and get(0x588CB8) == 0x4BB55269, "Hydra nozzle input not found"
 0x588cb8	patch_vehcam.py	23	0 = jet, 5000 = vertical) with the right stick Y; that branch (0x588cb8) now goes to new code: a lever with three
+0x588cb8	patch_vehcam.v1.py	23	0 = jet, 5000 = vertical) with the right stick Y; that branch (0x588cb8) now goes to new code: a lever with three
 0x588cb8	addresses.md	39	- CPlane::ProcessControlInputs 0x5885a8 (Hydra nozzle input 0x588cb8, keyboard nozzle branch 0x588e48; statics:
 0x588e48	addresses.md	39	- CPlane::ProcessControlInputs 0x5885a8 (Hydra nozzle input 0x588cb8, keyboard nozzle branch 0x588e48; statics:
-0x588f14	patch_vehcam.py	144	assert get(0x588F14) == lis(4, 0x7C) and get(0x588F1C) == lhz(3, 0x87C, 29), "nozzle clamp moved"
-0x588f1c	patch_vehcam.py	144	assert get(0x588F14) == lis(4, 0x7C) and get(0x588F1C) == lhz(3, 0x87C, 29), "nozzle clamp moved"
+0x588f14	patch_vehcam.py	151	assert get(0x588F14) == lis(4, 0x7C) and get(0x588F1C) == lhz(3, 0x87C, 29), "nozzle clamp moved"
+0x588f14	patch_vehcam.v1.py	144	assert get(0x588F14) == lis(4, 0x7C) and get(0x588F1C) == lhz(3, 0x87C, 29), "nozzle clamp moved"
+0x588f1c	patch_vehcam.py	151	assert get(0x588F14) == lis(4, 0x7C) and get(0x588F1C) == lhz(3, 0x87C, 29), "nozzle clamp moved"
+0x588f1c	patch_vehcam.v1.py	144	assert get(0x588F14) == lis(4, 0x7C) and get(0x588F1C) == lhz(3, 0x87C, 29), "nozzle clamp moved"
 0x589210	addresses.md	41	Plane PreRender 0x58a118, plane physics with Hydra hover switch 0x589210 (FlyingControl 0x59e8d0), plane setup
 0x58a118	addresses.md	41	Plane PreRender 0x58a118, plane physics with Hydra hover switch 0x589210 (FlyingControl 0x59e8d0), plane setup
 0x58a8b4	SKYGFX-DISSECTION.md	91	- ATE follows the "alpha blend" flag gp+4388: every pipeline (0x38e080, 0x3aa984, 0x4ac7fc, 0x48c24c, 0x58a8b4 ...) does
@@ -857,7 +1285,24 @@ address	file	line	context
 0x5c1620	patch_weatherfx.py	8	the same source (no callers): RenderWaterFog 0x5c1620, MovingFogRender 0x5c93f8 (calls MovingFog_Update itself),
 0x5c1620	README.md	575	CWaterCannons::Render; mobile dropped them. PS3: RenderWaterFog 0x5c1620, MovingFogRender 0x5c93f8,
 0x5c1620	addresses.md	109	CClouds::Render 0x5c5270, RenderWaterFog 0x5c1620, MovingFogRender 0x5c93f8, VolumetricCloudsRender 0x5c8490,
+0x5c5270	patch_moon.py	3	PS2 / Android CClouds::Render (PS3 0x5c5270) draws the moon in three sprites (CSprite::RenderOneXLUSprite 0x5fd730):
 0x5c5270	addresses.md	109	CClouds::Render 0x5c5270, RenderWaterFog 0x5c1620, MovingFogRender 0x5c93f8, VolumetricCloudsRender 0x5c8490,
+0x5c55ac	patch_moon.py	54	assert word(0x5C55AC) == bl(0x5C55AC, SPRITE), "black moon sprite call moved"
+0x5c55ac	addresses.md	217	- CClouds::Render 0x5c5270 moon: black sprite call 0x5c55ac, lunarm raster *0xbb0548 (0x5c55c4), mask draw `bl
+0x5c55c4	addresses.md	217	- CClouds::Render 0x5c5270 moon: black sprite call 0x5c55ac, lunarm raster *0xbb0548 (0x5c55c4), mask draw `bl
+0x5c55cc	patch_moon.py	55	assert [word(a) for a in (0x5C55CC, 0x5C55D0, 0x5C55DC, 0x5C55E0)] == [0x3860000A, 0x38800005, 0x3860000B, 0x38800002], \
+0x5c55d0	patch_moon.py	55	assert [word(a) for a in (0x5C55CC, 0x5C55D0, 0x5C55DC, 0x5C55E0)] == [0x3860000A, 0x38800005, 0x3860000B, 0x38800002], \
+0x5c55d4	patch_moon.py	57	assert word(0x5C55D4) == bl(0x5C55D4, RS_SET) and word(0x5C55E4) == bl(0x5C55E4, RS_SET)
+0x5c55dc	patch_moon.py	55	assert [word(a) for a in (0x5C55CC, 0x5C55D0, 0x5C55DC, 0x5C55E0)] == [0x3860000A, 0x38800005, 0x3860000B, 0x38800002], \
+0x5c55e0	patch_moon.py	55	assert [word(a) for a in (0x5C55CC, 0x5C55D0, 0x5C55DC, 0x5C55E0)] == [0x3860000A, 0x38800005, 0x3860000B, 0x38800002], \
+0x5c55e4	patch_moon.py	57	assert word(0x5C55D4) == bl(0x5C55D4, RS_SET) and word(0x5C55E4) == bl(0x5C55E4, RS_SET)
+0x5c5634	patch_moon.py	60	assert [word(a) for a in range(0x5C5634, 0x5C5644, 4)] == [0xFBC10070, 0xFB410080, 0xFBC10088, 0xFBC10090]
+0x5c5644	patch_moon.py	60	assert [word(a) for a in range(0x5C5634, 0x5C5644, 4)] == [0xFBC10070, 0xFB410080, 0xFBC10088, 0xFBC10090]
+0x5c5680	patch_moon.py	6	(GetGameClockDays() / 31 - 0.5) * moon size * 5.4 (call at 0x5c5680)
+0x5c5680	addresses.md	218	RenderOneXLUSprite 0x5fd730` at 0x5c5680 (stack args at caller 0x70 intensity, 0x80 alpha, 0x88/0x90 flips),
+0x5c5688	patch_moon.py	58	assert [word(a) for a in (0x5C5688, 0x5C568C)] == [0x3860000A, 0x38800007], "moon is not drawn with DESTALPHA"
+0x5c5688	addresses.md	219	moon DESTALPHA at 0x5c5688, coronamoon raster *0x7c8f18. Clock: days byte 0xa5fc99 (1..31), hours 0xa5fc9a,
+0x5c568c	patch_moon.py	58	assert [word(a) for a in (0x5C5688, 0x5C568C)] == [0x3860000A, 0x38800007], "moon is not drawn with DESTALPHA"
 0x5c6e78	addresses.md	108	- 2026-12-11 weather: RenderBottomFromHeight 0x5c6e78, RenderRainStreaks 0x607228, RenderSunReflection 0x5cb260,
 0x5c8490	patch_weatherfx.py	9	VolumetricCloudsRender 0x5c8490. Their data is still set up (CClouds::Init calls VolumetricCloudsInit and
 0x5c8490	README.md	576	VolumetricCloudsRender 0x5c8490 (no callers), CWaterCannons::Render 0x604510 (bl at 0x344fac). patch_weatherfx.py.
@@ -879,15 +1324,11 @@ address	file	line	context
 0x5cabd0	README.md	582	RenderRoads 0x26f9b0 and RenderEverythingBarRoads 0x26fb60, same as PS3 0x5cabd0 (IDE road flags equal PS2).
 0x5cabd0	addresses.md	110	CCoronas::RenderReflections 0x5cabd0, CWaterCannons::Render 0x604510, CamNoRain 0x609ffc, PlayerNoRain 0x60a020,
 0x5cb260	addresses.md	108	- 2026-12-11 weather: RenderBottomFromHeight 0x5c6e78, RenderRainStreaks 0x607228, RenderSunReflection 0x5cb260,
-0x5d2600	ps2/vu.py	1	"""Disassembler for the grass VU1 microcode (DMA chain at 0x5d2600 of SLUS_209.46)."""
 0x5d2600	ps2/vu1sim.py	1	"""VU1 micro-mode interpreter for the PS2 grass microcode (SLUS_209.46 DMA chain at 0x5d2600, disassembly vu.txt).
 0x5d2600	grass_ps2.rs	8	//! Read from its VU1 program (0x5d2600), per plant: colour = lit * min(1, (I + VarI * rand) / 256), drawn 1x (not
 0x5d2600	GRASS-PS2-PIPELINE.md	5	0x5d2600, disassembler `vu.py`), PS2 save states and GS dumps (`work\gsdump`: frame dump + `ee.bin` = EE RAM at dump
-0x5d2610	ps2/vu.py	5	BLOCKS = ((0x000, 256, 0x5d2610), (0x100, 256, 0x5d2e18), (0x200, 72, 0x5d3620))
 0x5d2610	ps2/vu1sim.py	15	BLOCKS = ((0x000, 256, 0x5d2610), (0x100, 256, 0x5d2e18), (0x200, 72, 0x5d3620))
-0x5d2e18	ps2/vu.py	5	BLOCKS = ((0x000, 256, 0x5d2610), (0x100, 256, 0x5d2e18), (0x200, 72, 0x5d3620))
 0x5d2e18	ps2/vu1sim.py	15	BLOCKS = ((0x000, 256, 0x5d2610), (0x100, 256, 0x5d2e18), (0x200, 72, 0x5d3620))
-0x5d3620	ps2/vu.py	5	BLOCKS = ((0x000, 256, 0x5d2610), (0x100, 256, 0x5d2e18), (0x200, 72, 0x5d3620))
 0x5d3620	ps2/vu1sim.py	15	BLOCKS = ((0x000, 256, 0x5d2610), (0x100, 256, 0x5d2e18), (0x200, 72, 0x5d3620))
 0x5e0998	patch_postfx_render.py	11	ImmediateModeFilterStuffInitialize 0x5e0998 already assumes for its UVs), quad = screen W x H,
 0x5e0998	README.md	295	render target with mult 1 / add 0 (front buffer = exactly screen size, UVs 0..1, 0x5e0998's U2/V2 = 1), then
@@ -1020,6 +1461,8 @@ address	file	line	context
 0x5fbbf0	patch_carrefl.py	41	# particles with v3's level 1; other code reads that level: 0x344d34, 0x5fbbf0, 0x5fc508, 0x5fd020). Only the car
 0x5fc508	patch_carrefl.py	41	# particles with v3's level 1; other code reads that level: 0x344d34, 0x5fbbf0, 0x5fc508, 0x5fd020). Only the car
 0x5fd020	patch_carrefl.py	41	# particles with v3's level 1; other code reads that level: 0x344d34, 0x5fbbf0, 0x5fc508, 0x5fd020). Only the car
+0x5fd730	patch_moon.py	3	PS2 / Android CClouds::Render (PS3 0x5c5270) draws the moon in three sprites (CSprite::RenderOneXLUSprite 0x5fd730):
+0x5fd730	addresses.md	218	RenderOneXLUSprite 0x5fd730` at 0x5c5680 (stack args at caller 0x70 intensity, 0x80 alpha, 0x88/0x90 flips),
 0x604510	patch_weatherfx.py	11	This patch: the `bl 0x604510` (CWaterCannons::Render) at 0x344fac goes to a cave that calls it and then the three
 0x604510	README.md	576	VolumetricCloudsRender 0x5c8490 (no callers), CWaterCannons::Render 0x604510 (bl at 0x344fac). patch_weatherfx.py.
 0x604510	addresses.md	110	CCoronas::RenderReflections 0x5cabd0, CWaterCannons::Render 0x604510, CamNoRain 0x609ffc, PlayerNoRain 0x60a020,
@@ -1050,6 +1493,7 @@ address	file	line	context
 0x60c56c	patch_sundim.py	15	SITES = [0x37D60C, 0x60C454, 0x60C468, 0x60C480, 0x60C498, 0x60C4C0, 0x60C4DC, 0x60C56C]
 0x60d0e0	patch_carlight.py	8	SetLightColoursForPedsCarsAndObjects 0x60d0e0 (fmr f1,f31 at 0x36e450; bl at 0x36e454), which scales ambient and
 0x60d0e0	addresses.md	80	Amb_Obj 0xc10358, directional 0xc10368. 0x60d0e0 = SetLightColoursForPedsCarsAndObjects(f1 = Mult) -> 0xc10388 (ambient)
+0x610240	patch_modsimg.py	391	# crash reading 0x1 at 0x610240 (RPCS3, 2026-12-16, the first time a MODS.IMG model was used). No backslash = the
 0x611f78	patch_carfxps2.py	43	assert word(0x611F78 + 0) is not None
 0x611f78	carfx.c	37	#define VIS_PLUGIN_OFFSET 0x7ca15cu /* CVisibilityPlugins atomic plugin offset (GetAtomicId 0x611f78) */
 0x612c74	carfx.c	39	#define WHEEL_CB 0x77aed0u /* descriptor of CVisibilityPlugins::RenderWheelAtomicCB 0x612c74 (set at 0x2a6e80) */
@@ -1058,39 +1502,47 @@ address	file	line	context
 0x613784	addresses.md	97	SetAtomicRenderCallback 0x613784 (atomic+0x48); AtomicDefaultRenderCallBack 0xb3700; RpMatFXMaterialGetEffects
 0x628444	patch_ps2menu.py	420	LOGO_CALL = 0x628444
 0x628444	PS2MENU-NOTES.md	51	- Rockstar logo: FUN_00628398 state 1 plays movies/Logo.bik; nop the bl at 0x628444 to skip (state 2 setup still runs).
-0x629c5c	patch_controls.py	35	for site, rt, old, new in ((0x629C5C, 3, 32, 128), (0x629C88, 3, 16, 64), (0x629D68, 29, 16, 64), (0x629D7C, 29, 32, 128),
+0x629c5c	patch_controls.py	142	for site, rt, old, new in ((0x629C5C, 3, 32, 128), (0x629C88, 3, 16, 64), (0x629D68, 29, 16, 64),
+0x629c5c	patch_controls.v1.py	35	for site, rt, old, new in ((0x629C5C, 3, 32, 128), (0x629C88, 3, 16, 64), (0x629D68, 29, 16, 64), (0x629D7C, 29, 32, 128),
+0x629c5c	patch_controls.v2.py	136	for site, rt, old, new in ((0x629C5C, 3, 32, 128), (0x629C88, 3, 16, 64), (0x629D68, 29, 16, 64),
 0x629c5c	patch_pad.py	10	for site, rt, old, new in ((0x629C5C, 3, 32, 128), (0x629C88, 3, 16, 64), (0x629D68, 29, 16, 64), (0x629D7C, 29, 32, 128),
 0x629c5c	patch_ps2menu.py	408	for site, rt, old, new in ((0x629C5C, 3, 32, 128), (0x629C88, 3, 16, 64), (0x629D68, 29, 16, 64), (0x629D7C, 29, 32, 128),
 0x629c5c	PS2MENU-NOTES.md	45	0x629c5c(32->128), 0x629c88(16->64), 0x629d68(16->64), 0x629d7c(32->128), 0x629df4(64->16), 0x629e04(128->32). Verified: the jetpack
-0x629c5c	addresses.md	18	Down 0x1202d8 (touch fallback 0x104684). Cheat shoulder li words 0x629c5c 0x629c88 0x629d68 0x629d7c 0x629df4
-0x629c88	patch_controls.py	35	for site, rt, old, new in ((0x629C5C, 3, 32, 128), (0x629C88, 3, 16, 64), (0x629D68, 29, 16, 64), (0x629D7C, 29, 32, 128),
+0x629c88	patch_controls.py	142	for site, rt, old, new in ((0x629C5C, 3, 32, 128), (0x629C88, 3, 16, 64), (0x629D68, 29, 16, 64),
+0x629c88	patch_controls.v1.py	35	for site, rt, old, new in ((0x629C5C, 3, 32, 128), (0x629C88, 3, 16, 64), (0x629D68, 29, 16, 64), (0x629D7C, 29, 32, 128),
+0x629c88	patch_controls.v2.py	136	for site, rt, old, new in ((0x629C5C, 3, 32, 128), (0x629C88, 3, 16, 64), (0x629D68, 29, 16, 64),
 0x629c88	patch_pad.py	10	for site, rt, old, new in ((0x629C5C, 3, 32, 128), (0x629C88, 3, 16, 64), (0x629D68, 29, 16, 64), (0x629D7C, 29, 32, 128),
 0x629c88	patch_ps2menu.py	408	for site, rt, old, new in ((0x629C5C, 3, 32, 128), (0x629C88, 3, 16, 64), (0x629D68, 29, 16, 64), (0x629D7C, 29, 32, 128),
 0x629c88	PS2MENU-NOTES.md	45	0x629c5c(32->128), 0x629c88(16->64), 0x629d68(16->64), 0x629d7c(32->128), 0x629df4(64->16), 0x629e04(128->32). Verified: the jetpack
-0x629c88	addresses.md	18	Down 0x1202d8 (touch fallback 0x104684). Cheat shoulder li words 0x629c5c 0x629c88 0x629d68 0x629d7c 0x629df4
-0x629d68	patch_controls.py	35	for site, rt, old, new in ((0x629C5C, 3, 32, 128), (0x629C88, 3, 16, 64), (0x629D68, 29, 16, 64), (0x629D7C, 29, 32, 128),
+0x629d68	patch_controls.py	142	for site, rt, old, new in ((0x629C5C, 3, 32, 128), (0x629C88, 3, 16, 64), (0x629D68, 29, 16, 64),
+0x629d68	patch_controls.v1.py	35	for site, rt, old, new in ((0x629C5C, 3, 32, 128), (0x629C88, 3, 16, 64), (0x629D68, 29, 16, 64), (0x629D7C, 29, 32, 128),
+0x629d68	patch_controls.v2.py	136	for site, rt, old, new in ((0x629C5C, 3, 32, 128), (0x629C88, 3, 16, 64), (0x629D68, 29, 16, 64),
 0x629d68	patch_pad.py	10	for site, rt, old, new in ((0x629C5C, 3, 32, 128), (0x629C88, 3, 16, 64), (0x629D68, 29, 16, 64), (0x629D7C, 29, 32, 128),
 0x629d68	patch_ps2menu.py	408	for site, rt, old, new in ((0x629C5C, 3, 32, 128), (0x629C88, 3, 16, 64), (0x629D68, 29, 16, 64), (0x629D7C, 29, 32, 128),
 0x629d68	PS2MENU-NOTES.md	45	0x629c5c(32->128), 0x629c88(16->64), 0x629d68(16->64), 0x629d7c(32->128), 0x629df4(64->16), 0x629e04(128->32). Verified: the jetpack
-0x629d68	addresses.md	18	Down 0x1202d8 (touch fallback 0x104684). Cheat shoulder li words 0x629c5c 0x629c88 0x629d68 0x629d7c 0x629df4
-0x629d7c	patch_controls.py	35	for site, rt, old, new in ((0x629C5C, 3, 32, 128), (0x629C88, 3, 16, 64), (0x629D68, 29, 16, 64), (0x629D7C, 29, 32, 128),
+0x629d7c	patch_controls.py	143	(0x629D7C, 29, 32, 128), (0x629DF4, 3, 64, 16), (0x629E04, 3, 128, 32)):
+0x629d7c	patch_controls.v1.py	35	for site, rt, old, new in ((0x629C5C, 3, 32, 128), (0x629C88, 3, 16, 64), (0x629D68, 29, 16, 64), (0x629D7C, 29, 32, 128),
+0x629d7c	patch_controls.v2.py	137	(0x629D7C, 29, 32, 128), (0x629DF4, 3, 64, 16), (0x629E04, 3, 128, 32)):
 0x629d7c	patch_pad.py	10	for site, rt, old, new in ((0x629C5C, 3, 32, 128), (0x629C88, 3, 16, 64), (0x629D68, 29, 16, 64), (0x629D7C, 29, 32, 128),
 0x629d7c	patch_ps2menu.py	408	for site, rt, old, new in ((0x629C5C, 3, 32, 128), (0x629C88, 3, 16, 64), (0x629D68, 29, 16, 64), (0x629D7C, 29, 32, 128),
 0x629d7c	PS2MENU-NOTES.md	45	0x629c5c(32->128), 0x629c88(16->64), 0x629d68(16->64), 0x629d7c(32->128), 0x629df4(64->16), 0x629e04(128->32). Verified: the jetpack
-0x629d7c	addresses.md	18	Down 0x1202d8 (touch fallback 0x104684). Cheat shoulder li words 0x629c5c 0x629c88 0x629d68 0x629d7c 0x629df4
-0x629df4	patch_controls.py	36	(0x629DF4, 3, 64, 16), (0x629E04, 3, 128, 32)):
+0x629df4	patch_controls.py	143	(0x629D7C, 29, 32, 128), (0x629DF4, 3, 64, 16), (0x629E04, 3, 128, 32)):
+0x629df4	patch_controls.v1.py	36	(0x629DF4, 3, 64, 16), (0x629E04, 3, 128, 32)):
+0x629df4	patch_controls.v2.py	137	(0x629D7C, 29, 32, 128), (0x629DF4, 3, 64, 16), (0x629E04, 3, 128, 32)):
 0x629df4	patch_pad.py	11	(0x629DF4, 3, 64, 16), (0x629E04, 3, 128, 32)):
 0x629df4	patch_ps2menu.py	409	(0x629DF4, 3, 64, 16), (0x629E04, 3, 128, 32)):
 0x629df4	PS2MENU-NOTES.md	45	0x629c5c(32->128), 0x629c88(16->64), 0x629d68(16->64), 0x629d7c(32->128), 0x629df4(64->16), 0x629e04(128->32). Verified: the jetpack
-0x629df4	addresses.md	18	Down 0x1202d8 (touch fallback 0x104684). Cheat shoulder li words 0x629c5c 0x629c88 0x629d68 0x629d7c 0x629df4
-0x629e04	patch_controls.py	36	(0x629DF4, 3, 64, 16), (0x629E04, 3, 128, 32)):
+0x629e04	patch_controls.py	143	(0x629D7C, 29, 32, 128), (0x629DF4, 3, 64, 16), (0x629E04, 3, 128, 32)):
+0x629e04	patch_controls.v1.py	36	(0x629DF4, 3, 64, 16), (0x629E04, 3, 128, 32)):
+0x629e04	patch_controls.v2.py	137	(0x629D7C, 29, 32, 128), (0x629DF4, 3, 64, 16), (0x629E04, 3, 128, 32)):
 0x629e04	patch_pad.py	11	(0x629DF4, 3, 64, 16), (0x629E04, 3, 128, 32)):
 0x629e04	patch_ps2menu.py	409	(0x629DF4, 3, 64, 16), (0x629E04, 3, 128, 32)):
 0x629e04	PS2MENU-NOTES.md	45	0x629c5c(32->128), 0x629c88(16->64), 0x629d68(16->64), 0x629d7c(32->128), 0x629df4(64->16), 0x629e04(128->32). Verified: the jetpack
-0x629e04	addresses.md	19	0x629e04 (patch_controls.py).
 0x62aef8	README.md	281	0x62aef8 -> 0x653b3c -> 0x650594 -> abort (most likely a failed allocation; the full build's 230 MB request fits).
 0x62b844	GRASS-PS2-PIPELINE.md	240	ps2_grass_5_only_startinit: the grass script now hooks the entry routine 0x62B844 (first word li r2,0) and calls
 0x62e2bc	addresses.md	31	(sin/cos 0x62e2bc(angle, r4 1 cos / 0 sin)); the view itself reads Beta at 0x310fa4/0x310fd0.
+0x630f04	addresses.md	229	- Surfaces: cellGcmSetSurface 0x630f04 (wrapper 0x6311ec, target select 0x55938); display surfaces A8R8G8B8 (0x172c0);
+0x6311ec	addresses.md	229	- Surfaces: cellGcmSetSurface 0x630f04 (wrapper 0x6311ec, target select 0x55938); display surfaces A8R8G8B8 (0x172c0);
 0x63379c	patch_grassdraw_ps2.py	265	DRAW_SITE, DRAW = 0x4E26C, 0x63379C
 0x63379c	grass_ps2.rs	906	const GCM_DRAW_INDEXED: u64 = 0x63379c; // (ctx, primitive, count, 16-bit, location, offset)
 0x636abc	patch_alphadual.py	21	AlphaFunc(ctx = *0xc255a8, LEQUAL 0x203, ref) through 0x636abc (as rqSetAlphaTest does)
@@ -1098,6 +1550,9 @@ address	file	line	context
 0x636abc	README.md	457	LEQUAL alpha func via 0x636abc, ENTER/LEAVE cached depth/blend). Producer-side repeat of 0x37538 was the cause of Z2..Z6 dark/red.
 0x636abc	PATCHES.md	79	AlphaFunc(LEQUAL, same ref) via 0x636abc, the same handler again with its argument pointer rewound, LEAVE, AlphaFunc(GREATER) back.
 0x636abc	addresses.md	131	0x637e34 (0x304), alpha func+ref 0x636abc (0x308), blend 0x637ec4 (0x310), colour mask 0x636f54 (0x324), cull 0x638098 (0x183C). Read the method number in
+0x636c08	addresses.md	228	0x636c08 (FUNC_ADD both), colour mask 0x636f54 always 0x1010101 (0x16ebc, 0x1722c, 0x17e40).
+0x636cac	patch_moon.py	45	FLUSH, GCM_BLEND = 0x541A4, 0x636CAC # ori r6,r4 / ori r7,r5 before cellGcmSetBlendFunc
+0x636cac	addresses.md	227	cellGcmSetBlendFunc 0x636cac(ctx, src, dst, src, dst) at 0x541ac (alpha factors = colour). cellGcmSetBlendEquation
 0x636f54	addresses.md	131	0x637e34 (0x304), alpha func+ref 0x636abc (0x308), blend 0x637ec4 (0x310), colour mask 0x636f54 (0x324), cull 0x638098 (0x183C). Read the method number in
 0x637074	grass_ps2.rs	949	call2(0x637074, GAME_TOC, ctx, 0x408);
 0x637104	addresses.md	130	- RSX state setters (ctx *0xc255a8, value): depth func 0x637104 (0xA6C), depth WRITE 0x637194 (0xA70), depth TEST 0x6381b8 (0xA74), alpha test
@@ -1114,16 +1569,25 @@ address	file	line	context
 0x6381b8	addresses.md	130	X state setters (ctx *0xc255a8, value): depth func 0x637104 (0xA6C), depth WRITE 0x637194 (0xA70), depth TEST 0x6381b8 (0xA74), alpha test
 0x63b378	CARFX-PS2-PLAN.md	21	- Raw vertex constant write: 0x63b378(ctx = *(u32*)0xc255a8, startReg, countFloats, data). SetVectorConstant
 0x63b378	addresses.md	92	raw write 0x63b378(ctx *0xc255a8, reg, nfloats, data)). EmuShader::Select 0x3acd8 (this r29, epilogue 0x3b8bc).
+0x64a710	patch_modsimg.py	402	assert get(FNAME_AT) == D(12, 3, 3, 1) and get(0x199550) == bl_word(0x199550, 0x64A710), "stream file name code moved"
 0x650594	README.md	281	0x62aef8 -> 0x653b3c -> 0x650594 -> abort (most likely a failed allocation; the full build's 230 MB request fits).
 0x6513cc	addresses.md	118	- malloc(size) 0x653b68 (game heap: lwz r3,-0x75c0(r2) then 0x6513cc; needs the game TOC 0x7855e8). 1418 callers.
+0x653b3c	patch_modsimg.py	114	MALLOC, FREE, ADDIMG = 0x653B68, 0x653B3C, 0x19F820
+0x653b3c	patch_modsimg.v1.py	114	MALLOC, FREE, ADDIMG = 0x653B68, 0x653B3C, 0x19F820
 0x653b3c	patch_modsmem.py	31	ALLOC, FREE, READ, SEEK, CLOSE = 0x653B68, 0x653B3C, 0x6FCD4C, 0x6FCDCC, 0x6FCD2C
 0x653b3c	README.md	281	0x62aef8 -> 0x653b3c -> 0x650594 -> abort (most likely a failed allocation; the full build's 230 MB request fits).
+0x653b68	patch_modsimg.py	114	MALLOC, FREE, ADDIMG = 0x653B68, 0x653B3C, 0x19F820
+0x653b68	patch_modsimg.v1.py	114	MALLOC, FREE, ADDIMG = 0x653B68, 0x653B3C, 0x19F820
 0x653b68	patch_modsmem.py	31	ALLOC, FREE, READ, SEEK, CLOSE = 0x653B68, 0x653B3C, 0x6FCD4C, 0x6FCDCC, 0x6FCD2C
 0x653b68	grass_ps2.rs	544	const MALLOC: u64 = 0x653b68; // the game's malloc(size)
 0x653b68	GRASS-PS2-PIPELINE.md	201	- Protocol (control block from the game's malloc 0x653b68, 128-aligned, 0x90200 bytes): header 0..128 (PPU: camera,
 0x653b68	addresses.md	118	- malloc(size) 0x653b68 (game heap: lwz r3,-0x75c0(r2) then 0x6513cc; needs the game TOC 0x7855e8). 1418 callers.
 0x661f44	MENU-ANALYSIS.md	7	- The PS3 menu is the **mobile (Android) menu**: classes MainMenuScreen (ctor 0x661f44, OnSettings 0x675464), MenuScreen,
+0x666150	addresses.md	190	0x7793b0); values 0x7e53d0 + 0x20*n (n 34 = scheme, +8 = 0x7e5810). The settings apply switch 0x666150 / 0x66a408
+0x666808	addresses.md	191	calls CheckForInputChange for row 34 (0x666808 / 0x66abb4), so a menu change rebuilds the table at once.
 0x6680b0	SKYGFX-DISSECTION.md	107	### Grass TEST found (2026-12-09, PCSX2 debugger: write breakpoint on the global gp-14272 = 0x6680B0 with condition on the registers)
+0x66a408	addresses.md	190	0x7793b0); values 0x7e53d0 + 0x20*n (n 34 = scheme, +8 = 0x7e5810). The settings apply switch 0x666150 / 0x66a408
+0x66abb4	addresses.md	191	calls CheckForInputChange for row 34 (0x666808 / 0x66abb4), so a menu change rebuilds the table at once.
 0x66b870	ps2/mips.py	3	GP = 0x66b870
 0x66b870	SKYGFX-DISSECTION.md	85	### Same note, from the PS2 executable (SLUS_209.46, tools: ps2code\mips.py dis/func/refs; gp = 0x66b870)
 0x66b974	patch_ps2menu.py	260	for site in (() if os.environ.get("NOHANDLERS") else (0x66BB30, 0x66B974) + (() if os.environ.get("NOMOB") else (0xEEFB4, 0xF6228))): # 0x674cc8 is the pause Resume now
@@ -1198,6 +1662,12 @@ address	file	line	context
 0x707340	README.md	215	1. Time cycle 0x278290 (CalcColoursForPoint) writes the current colour set 0x707340: +0 ambient RGB (world),
 0x70734c	README.md	565	darkest colour 28:26:25 = Amb_Obj 0.788:0.749:0.722 (RAM 0x70734c / frame copy 0x679c20; directional 0x679c30 = 0.996).
 0x7084c0	patch_casetest.py	11	assert at == 0x7084c0 and d.count(OLD) == 1, "string not where expected"
+0x70aa68	patch_controls.py	15	(0x70aa68) and "MOB_ORG" (0x70aa70; only pointers: the row's value list 0x788fa8), with "Definitive" / "Classic"
+0x70aa68	addresses.md	186	- Control scheme menu row "FEA_CSC" (key 0x70ac28), value list 0x788fa8 = {"MOB_STD" 0x70aa68, "MOB_ORG" 0x70aa70, ""}
+0x70aa70	patch_controls.py	15	(0x70aa68) and "MOB_ORG" (0x70aa70; only pointers: the row's value list 0x788fa8), with "Definitive" / "Classic"
+0x70aa70	addresses.md	186	- Control scheme menu row "FEA_CSC" (key 0x70ac28), value list 0x788fa8 = {"MOB_STD" 0x70aa68, "MOB_ORG" 0x70aa70, ""}
+0x70ac28	patch_controls.py	325	assert bytes(d[cavelib.fileoff(d, 0x70AC28):][:8]) == b"FEA_CSC\0"
+0x70ac28	addresses.md	186	- Control scheme menu row "FEA_CSC" (key 0x70ac28), value list 0x788fa8 = {"MOB_STD" 0x70aa68, "MOB_ORG" 0x70aa70, ""}
 0x70b000	sim2.py	31	if 0x70b000 <= new < 0x731000 and op != 15:
 0x70d000	opd.py	10	slots = [(o + 0x10000, w(o)) for o in range(0x740000, 0x7ba820 - 3, 4) if 0x70D000 <= w(o) <= 0x70EAFC]
 0x70eaf0	chk.py	3	for v in (0x72bd20, 0x70eaf0, 0x70eafc, 0x725b0c, 0x718524, 0x730888):
@@ -1212,6 +1682,9 @@ address	file	line	context
 0x70eafc	refs3.py	7	targets = (0x70EAF0, 0x70EAFC)
 0x718524	chk.py	3	for v in (0x72bd20, 0x70eaf0, 0x70eafc, 0x725b0c, 0x718524, 0x730888):
 0x725b0c	chk.py	3	for v in (0x72bd20, 0x70eaf0, 0x70eafc, 0x725b0c, 0x718524, 0x730888):
+0x729e80	patch_modsimg.py	113	OPENF, RB, RAW_READ, CLOSEF = 0x33D274, 0x729E80, 0x134B0, 0x33D7FC
+0x729e80	patch_modsimg.v1.py	113	OPENF, RB, RAW_READ, CLOSEF = 0x33D274, 0x729E80, 0x134B0, 0x33D7FC
+0x729e80	addresses.md	150	- LoadCdDirectory(name, img) 0x3eacfc: OpenFile 0x33d274(name, "rb" 0x729e80), CFileMgr::Read 0x33d488 (VER2),
 0x72bd20	chk.py	3	for v in (0x72bd20, 0x70eaf0, 0x70eafc, 0x725b0c, 0x718524, 0x730888):
 0x72bd20	near.py	6	for t in (0x70eaf0, 0x72bd20):
 0x730888	chk.py	3	for v in (0x72bd20, 0x70eaf0, 0x70eafc, 0x725b0c, 0x718524, 0x730888):
@@ -1221,6 +1694,12 @@ address	file	line	context
 0x7390d0	README.md	19	- Space after the code segment is free: file 0x7390d0..0x740000. Extend the first PT_LOAD's filesz/memsz to use it.
 0x7390d0	MENU-ANALYSIS.md	37	after the code segment (file 0x7390d0..0x740000), as the Miku/grass patches do (scripts\patch_*.py).
 0x7390d0	addresses.md	4	(slots in `SA_Patcher\patches\slots.json`). Free text gap 0x7390d0..0x740000 (legacy builds). Names follow the
+0x73b158	patch_controls.py	6	1 -> FUN_000e4e80 "ButtonsPS3" classic table (vtable 0x73b158), else FUN_000e5a78 "Standard" table (vtable 0x73b1b8).
+0x73b158	patch_controls.v2.py	6	1 -> FUN_000e4e80 "ButtonsPS3" classic table (vtable 0x73b158), 0 -> FUN_000e5a78 "Standard" table (vtable 0x73b1b8).
+0x73b158	addresses.md	172	- Tables: classic ctor 0xe4e80 (vtable 0x73b158, icons vt21 0xe56b0, epilogue 0xe5678), Standard ctor 0xe5a78
+0x73b1b8	patch_controls.py	6	1 -> FUN_000e4e80 "ButtonsPS3" classic table (vtable 0x73b158), else FUN_000e5a78 "Standard" table (vtable 0x73b1b8).
+0x73b1b8	patch_controls.v2.py	6	1 -> FUN_000e4e80 "ButtonsPS3" classic table (vtable 0x73b158), 0 -> FUN_000e5a78 "Standard" table (vtable 0x73b1b8).
+0x73b1b8	addresses.md	173	(vtable 0x73b1b8, icons 0xe62a8, epilogue 0xe6270); 100 x AddMapping 0xe0730(this, button, mapping); entries 20 bytes
 0x73bf00	MENU-ANALYSIS.md	12	0x73bf00..0x73c100). Backgrounds are texdb\menu: mobilesc0-6, menu_main1-4, menu_char0-8, menu_bg*.
 0x73bf44	patch_ps2menu.py	187	 Game only "worked" because the mobile menu underneath took the same X presses: its Start Game screen (vtable 0x73bf44)
 0x73bfc4	patch_ps2menu.py	104	# classic menu to the pause page; while a mobile screen other than the pause screen (vtable 0x73bfc4) or the legal screen (0x73c07c)
@@ -1308,17 +1787,23 @@ address	file	line	context
 0x7527f8	addresses.md	64	(flags+0x14)>>8&15); handlers rqDrawIndexed 0x4e184 / rqDrawNonIndexed 0x4e35c (descriptors 0x7527f0/0x7527f8);
 0x752898	PATCHES.md	55	(rqDebugMarker/rqShutdown, no producers) have their function descriptors 0x7528c8/0x752898 pointed at ENTER/LEAVE. Save area 0xc27e00.
 0x7528c8	PATCHES.md	55	(rqDebugMarker/rqShutdown, no producers) have their function descriptors 0x7528c8/0x752898 pointed at ENTER/LEAVE. Save area 0xc27e00.
+0x752a98	addresses.md	224	commands[] at +0 (handler descriptors 0x7527xx, rqBlendFunc 0x752a98 -> 0x53d24, rqTargetCreate 0x752b68 -> 0x558d8).
 0x752ac0	patch_grassdraw_ps2.py	241	# v22: wrapper of the render-thread handler rqSetAlphaTest (0x53fc8, descriptor 0x752ac0). Function 0x100 = the grass
 0x752ac0	addresses.md	127	(descriptors 0x7527xx); rqSetAlphaTest 0x53fc8 (descriptor 0x752ac0), swap 0x19430 (command 0x2f). Screen set-up 0x17410 (called 0x17e10),
+0x752b68	addresses.md	224	commands[] at +0 (handler descriptors 0x7527xx, rqBlendFunc 0x752a98 -> 0x53d24, rqTargetCreate 0x752b68 -> 0x558d8).
 0x754f18	test_host.c	17	int wheel=rand()%5==0; PUT32(atomic+0x48, wheel?WHEEL_CB:0x754f18);
 0x767c80	addresses.md	82	- SetupLighting wrappers (opd): CEntity 0x36e278 (0x767c80), vehicles 0x36e358 (0x767c90; 11 vehicle vtables
 0x767c90	addresses.md	82	- SetupLighting wrappers (opd): CEntity 0x36e278 (0x767c80), vehicles 0x36e358 (0x767c90; 11 vehicle vtables
 0x767ca0	addresses.md	83	0x746748..0x7472e8), CObject 0x36e4d0 (0x767ca0), 0x36e698 (0x767cb0, 1 vtable), 0x36e810 (0x767cc0, 5 vtables).
 0x767cb0	addresses.md	83	0x746748..0x7472e8), CObject 0x36e4d0 (0x767ca0), 0x36e698 (0x767cb0, 1 vtable), 0x36e810 (0x767cc0, 5 vtables).
 0x767cc0	addresses.md	83	0x746748..0x7472e8), CObject 0x36e4d0 (0x767ca0), 0x36e698 (0x767cb0, 1 vtable), 0x36e810 (0x767cc0, 5 vtables).
+0x7793b0	addresses.md	190	0x7793b0); values 0x7e53d0 + 0x20*n (n 34 = scheme, +8 = 0x7e5810). The settings apply switch 0x666150 / 0x66a408
 0x779d68	README.md	256	its .opd entry 0x779d68 is never referenced (the five lis 0x7d/0x9d68 matches load data 0x7c9d68). So none of those
 0x77aed0	CARFX-PS2-PLAN.md	46	## Test 5 (2026-12-11, not tested): wheels no spec (atomic+0x48 == 0x77aed0, RenderWheelAtomicCB 0x612c74),
 0x77aed0	addresses.md	96	- 2026-12-11: CVisibilityPlugins::RenderWheelAtomicCB 0x612c74 (descriptor 0x77aed0, set at 0x2a6e80);
+0x77e358	patch_modsimg.py	32	- anim/anim.img: only in the system-cache list 0x77e358 (0x13924); no loader reads it. Its 133 IFP files are all in
+0x77e358	patch_modsimg.v1.py	32	- anim/anim.img: only in the system-cache list 0x77e358 (0x13924); no loader reads it. Its 133 IFP files are all in
+0x77e358	addresses.md	162	- anim/anim.img: only in the system-cache list 0x77e358 (0x13924); never read; its IFPs come from gta3/gta_int.
 0x77e5f4	patch_novsync.py	3	What the PS3 does: the end-of-frame routine 0x18f7c compares the setting word 0x77e5f4 with the last mode it set
 0x77e5f4	GRASS-PS2-PIPELINE.md	362	surement snaps to vblank: grass costs somewhere between just above 0 and 33 ms in that view. Flip mode HSYNC (0x77e5f4 = 0, stock switch in 0x18f7c)
 0x77e5f4	PATCHES.md	93	- Full set at 1080p: 15 fps locked (vsync) -> patch_novsync.py (0x77e5f4 1->0: cellGcmSetFlipMode HSYNC): 18 fps.
@@ -1328,6 +1813,9 @@ address	file	line	context
 0x77e620	patch_gputile.py	109	assert word(COUNT) == 5 and 1 + sum(word(0x77E620 + 12 * i) for i in range(8)) == 106, "buffer table changed"
 0x77e62c	patch_gputile.py	62	COUNT = 0x77E62C # table of 0x177e4: count, size, align; entry 1 = screen buffers
 0x77e62c	GRASS-PS2-PIPELINE.md	374	(CA9B0700). Count at 0x77e62c 5 -> 6; the pool has 106 places and the counts add up to 106 now (full). webMAN: regions (C2FF78) must be 6, and in game
+0x77ea04	addresses.md	222	RW->RQ blend tables src 0x77ea04, dst 0x77ea34 (RQ: 0 ZERO 1 ONE 4 SRC_ALPHA 6 DST_ALPHA). RQ command ids =
+0x77ea34	addresses.md	222	RW->RQ blend tables src 0x77ea04, dst 0x77ea34 (RQ: 0 ZERO 1 ONE 4 SRC_ALPHA 6 DST_ALPHA). RQ command ids =
+0x77ec04	patch_moon.py	16	The scene target is A8R8G8B8 (alt render target 0x77ec04 made by 0x56360(w, h, 1, 2) -> surface colour format 8 in
 0x77ec04	README.md	290	0x7e4670); 0x34238 = emu_IsAltRenderTarget (alt RT object 0x77ec04); 0x35318 = emu_FlushAltRenderTarget: selects
 0x77ec04	addresses.md	65	command names 0x703894; RQRenderTarget::Select 0x5685c (current 0x7e4670), viewport 0x5a42c, alt RT 0x77ec04
 0x77ec38	CARFX-PS2-PLAN.md	23	- Shader Select uploads EnvMapCoefficient at 0x3ae60.. (bl 0x3a940 reads global 0x77ec38 set by emu_SetEnvMap 0x3a960).
@@ -1335,11 +1823,14 @@ address	file	line	context
 0x77ec60	addresses.md	117	(ArrayState::Draw 0x37538, curSelectedShader *0x77ec60). PS3 plant tri +0x48: 0x80 plants, 0x40 objects, 0x20 made.
 0x77edd8	grass_ps2.rs	934	let buffer: u32 = rd(0x77edd8);
 0x77ee1c	patch_alphadual.py	11	0x7e450c, blend func 0x7e44fc / 0x7e4504, dirty bytes 0x77ee30 / 0x77ee1c) that the flush 0x540c4 sends to the RSX inside each draw.
+0x77ee1c	addresses.md	226	current 0x7e44e8, enable 0x7e450c/0x7e44f8, dirty 0x77ee1c, force 0x77ee2a (set by 0x5440c); flush 0x540c4 calls
+0x77ee2a	addresses.md	226	current 0x7e44e8, enable 0x7e450c/0x7e44f8, dirty 0x77ee1c, force 0x77ee2a (set by 0x5440c); flush 0x540c4 calls
 0x77ee30	patch_alphadual.py	11	0x7e450c, blend func 0x7e44fc / 0x7e4504, dirty bytes 0x77ee30 / 0x77ee1c) that the flush 0x540c4 sends to the RSX inside each draw.
 0x77ee3c	patch_alphadual.py	7	ref) and the render thread sets the RSX alpha function (handler 0x53fc8, cache: func 0x77ee3c, ref float 0x77ee40).
 0x77ee3c	PATCHES.md	78	pass 1 as the game; if the cached alpha func (0x77ee3c) is GREATER and depth test is on: ENTER (depth write off, blend SRC_ALPHA/INV),
 0x77ee40	patch_alphadual.py	7	ref) and the render thread sets the RSX alpha function (handler 0x53fc8, cache: func 0x77ee3c, ref float 0x77ee40).
 0x77ef5c	patch_alphadual.py	9	The PS3 is a producer/consumer: GL emulation calls only append commands to a render queue (ctx *0x77ef5c); the render thread runs them
+0x77ef5c	patch_moon.py	47	RQ_PTR = 0x77EF5C # renderQueue
 0x77ef5c	grass_ps2.rs	715	let queue: u32 = rd(0x77ef5c);
 0x77ef5c	GRASS-PS2-PIPELINE.md	279	- The 41..51 ms are waiting, not work. Render queue on the console (object *0x77ef5c: +0x27c multithread, +0x284/288
 0x77ef5c	PATCHES.md	50	draw 0x37538 only append commands to a render queue (ctx *0x77ef5c, write ptr +0x298, tail +0x294, table built at 0x579f0: rqDrawIndexed 0xe,
@@ -1355,6 +1846,13 @@ address	file	line	context
 0x786fb0	grass_ps2.rs	46	const RW_GLOBALS: u32 = 0x786fb0; // pointer to the RenderWare globals; their first word is the current camera
 0x786fb0	README.md	119	*(0x786fb0) -> curCamera, frame +4, LTM at +0x70/pos +0x80). Not done: wind, day/night balance. Unverified on screen:
 0x788e24	MENU-ANALYSIS.md	113	- Patch: 0x398c6c `lis/li/stb` -> `bl 0x74d400; nop; nop`; the routine at 0x74d400 stores 8 into 0x788e24 and calls 0x674cc8.
+0x788fa8	patch_controls.py	15	(0x70aa68) and "MOB_ORG" (0x70aa70; only pointers: the row's value list 0x788fa8), with "Definitive" / "Classic"
+0x788fa8	addresses.md	186	- Control scheme menu row "FEA_CSC" (key 0x70ac28), value list 0x788fa8 = {"MOB_STD" 0x70aa68, "MOB_ORG" 0x70aa70, ""}
+0x7893b0	addresses.md	189	keys with "Definitive" / "Classic". Settings table rows 0x1c bytes {.., type, name, values, ..} near 0x7893b0 (file
+0x789428	patch_noicons.py	5	m_pWidgets 0x789428 (0xbd entries; the PS3 enum is the android one up to 0x9e, then one lower: WIDGET_REPLAY is
+0x789428	addresses.md	206	- CTouchInterface::m_pWidgets 0x789428 (0xbd entries; android enum up to 0x9e, then one lower: WIDGET_REPLAY missing,
+0x78971c	patch_noicons.py	4	made by CTouchInterface::CreateAll 0xfc428 (textures named by 0xffa30, 0x80 bytes per widget from 0x78971c) and live in
+0x78971c	addresses.md	208	Texture names 0x78971c + id*0x80 (filled by 0xffa30, "Adjustable.cfg"). CreateAll 0xfc428; CWidgetButton ctor
 0x78f8b4	addresses.md	93	Car pipeline draw call 0x12b3fc (atomic r17, mesh r28). Spec plugin offset 0x78f8c8, env 0x78f8b4, GetAtomicId
 0x78f8bc	patch_carlightmult.py	6	SetFxEnvMapLightMult 0x1273e0, global 0x78f8bc). The measured colours were 9/128 (env) and 0..10/128 (spec) for
 0x78f8bc	CARFX-PS2-PLAN.md	12	- env colour = 192/128 * shininess * lightmult (lightmult = m_EnvMapLightingMult, PS3 global 0x78f8bc).
@@ -1375,8 +1873,10 @@ address	file	line	context
 0x7ba820	opd.py	5	for o in range(0x740000, 0x7ba820 - 7, 8):
 0x7ba820	refs4.py	10	if 0x740000 <= o < 0x7ba820 - 3:
 0x7bbad4	patch_vehcam.py	5	- settings row nType (r29, row = 0x7bbad4 + nType*0x3c: distances, heights, turn rates/caps, pitch limits):
+0x7bbad4	patch_vehcam.v1.py	5	- settings row nType (r29, row = 0x7bbad4 + nType*0x3c: distances, heights, turn rates/caps, pitch limits):
 0x7bbad4	addresses.md	28	r20 = 0x7bbad4 + nType*0x3c. Keyboard-only statics 0xa5fbd0/0xa5fbe0 (guard bytes) and 0xa5fbd8/0xa5fbe8
 0x7bbae8	addresses.md	26	nType*0x3c at 0x7bbae8... f27 = (target - Beta) / max(1, step) at 0x3102cc..0x3102e0 (target f29); f1 = pow(fDiffBetaRate, step)
+0x7bbaf8	addresses.md	199	- Process_FollowCar_SA stick sum 0x310af8 `fmadds f2,f25,f29,f27` (stick*fStickMult + string pull), cap 0x7bbaf8 row
 0x7bc7a8	grass_ps2.rs	42	const AMBIENT_SCALE: u32 = 0x7bc7a8;
 0x7bd900	MENU-ANALYSIS.md	19	- The page table of the classic menu IS present but cut down, like on Android: at 0x7bd900.. it has the pages Stats
 0x7bd95c	patch_ps2menu.py	2	The PS3 EBOOT still holds the whole classic CMenuManager (PC/PS2 menu): page table 0x7bd95c (226-byte pages), Process 0x392dd0,
@@ -1389,15 +1889,21 @@ address	file	line	context
 0x7c0028	PS2MENU-NOTES.md	33	gated to return 0 while the classic menu drew within the last 100 ms (stamp 0x7c0028 vs timer 0xa77e0c). Mobile load-screen handlers
 0x7c1b94	addresses.md	137	0x7c1b94 (0x30 each, count 0xababa4), IPL items 0x7c1b98 (0x14 each), sections 0xababb0, ipl defs 0xababb8 (0x3400),
 0x7c1b98	addresses.md	137	0x7c1b94 (0x30 each, count 0xababa4), IPL items 0x7c1b98 (0x14 each), sections 0xababb0, ipl defs 0xababb8 (0x3400),
-0x7c7ee8	patch_vehcam.py	132	STATE_HI, STATE = 0x7C, 0x7F18 # 0x7c7f18 lever (int), 0x7c7f04 nozzle limit (short), 0x7c7ee8 rate
+0x7c5f2c	patch_controls.py	41	CPlayerPed::ControlButtonSprint (0x46e780) and PLAYER_SPRINT_SET (0x7c5f2c) are the PS2 ones, so each tap adds to
+0x7c5f2c	patch_controls.v2.py	35	CPlayerPed::ControlButtonSprint (0x46e780) and PLAYER_SPRINT_SET (0x7c5f2c) are the PS2 ones, so each tap adds to
+0x7c7ee8	patch_vehcam.py	136	STATE_HI, STATE = 0x7C, 0x7F18 # 0x7c7f18 lever (int), 0x7c7f04 nozzle limit (short), 0x7c7ee8 rate
+0x7c7ee8	patch_vehcam.v1.py	132	STATE_HI, STATE = 0x7C, 0x7F18 # 0x7c7f18 lever (int), 0x7c7f04 nozzle limit (short), 0x7c7ee8 rate
 0x7c7ee8	addresses.md	40	direction/lever 0x7c7f18 (int, 1), nozzle limits 0x7c7f04 = 5000 / 0x7c7f06 = 3000, rate 0x7c7ee8 = 25.0).
-0x7c7f04	patch_vehcam.py	132	STATE_HI, STATE = 0x7C, 0x7F18 # 0x7c7f18 lever (int), 0x7c7f04 nozzle limit (short), 0x7c7ee8 rate
+0x7c7f04	patch_vehcam.py	136	STATE_HI, STATE = 0x7C, 0x7F18 # 0x7c7f18 lever (int), 0x7c7f04 nozzle limit (short), 0x7c7ee8 rate
+0x7c7f04	patch_vehcam.v1.py	132	STATE_HI, STATE = 0x7C, 0x7F18 # 0x7c7f18 lever (int), 0x7c7f04 nozzle limit (short), 0x7c7ee8 rate
 0x7c7f04	addresses.md	40	direction/lever 0x7c7f18 (int, 1), nozzle limits 0x7c7f04 = 5000 / 0x7c7f06 = 3000, rate 0x7c7ee8 = 25.0).
 0x7c7f06	addresses.md	40	direction/lever 0x7c7f18 (int, 1), nozzle limits 0x7c7f04 = 5000 / 0x7c7f06 = 3000, rate 0x7c7ee8 = 25.0).
 0x7c7f18	patch_vehcam.py	24	positions, kept in the keyboard-only static 0x7c7f18 (1 at start; the PS3 has no keyboard):
+0x7c7f18	patch_vehcam.v1.py	24	positions, kept in the keyboard-only static 0x7c7f18 (1 at start; the PS3 has no keyboard):
 0x7c7f18	addresses.md	40	direction/lever 0x7c7f18 (int, 1), nozzle limits 0x7c7f04 = 5000 / 0x7c7f06 = 3000, rate 0x7c7ee8 = 25.0).
 0x7c87c8	README.md	80	- Run 2: free=0x100, surf=0x62, tris=0. Plant table 0x7c87c8 (per surface id) is zeroed by 0x12f4c8 and never filled;
 0x7c87c8	addresses.md	73	0x12f458, plant table 0x7c87c8; grass draw 0x5f7860 -> batch 0x5f6e80 -> DrawTriPlants 0x5f68d0, init 0x5f9900.
+0x7c8f18	addresses.md	219	moon DESTALPHA at 0x5c5688, coronamoon raster *0x7c8f18. Clock: days byte 0xa5fc99 (1..31), hours 0xa5fc9a,
 0x7c95f8	patch_sundim.py	7	(0x37d60c, the 1/mult term of the PS2 0x27890c) read 0x7c95f8, which is 1.0 and never written. So the dimming never
 0x7c95f8	README.md	453	- 2026-12-09: PS3 lighting (0x60c400, 0x37d60c) reads LightsMult 0x7c95f8 (always 1.0) while the corona code writes ScreenMult 0x7c95fc (0.6 when sun in view): the PS2 sun dimming never reached the lights. patch_sundim.py T.ELF V.ELF (8 off
 0x7c95f8	addresses.md	69	RpLightSetColor 0x37d398, sun dim value 0x7c95fc (0x7c95f8 read by mistake, patch_sundim.py), brightness setting
@@ -1438,6 +1944,7 @@ address	file	line	context
 0x7cdae0	sim_radiosity.py	25	w(0x7CDAE0, 4, 0x60); w(0x1060, 4, 0x3000); w(0x2060, 4, 0x4000)
 0x7cdae0	README.md	301	raster + *(0x7cdae0); type 5 -> ext+0x18 = RQRenderTarget (0x56360(w,h,1,1)), ext+0 = its texture. Camera
 0x7cdae0	PATCHES.md	97	limit steps into F's corner (Select 0x5685c(raster+*(0x7cdae0)+24, 1) + Viewport 0x5a42c, as the copy routine), then
+0x7cdae8	addresses.md	221	- RW renderstate (PS3 _rwOpenGLSetRenderState) 0x243c8; RenderState 0x7cdae8 (+0x24 srcBlend, +0x28 destBlend);
 0x7d0000	patch_gputile.py	60	POOL = 0x7CCD60 - 0x7D0000
 0x7d68e4	README.md	291	target 0, contrast shader 0x7d68e4 with mult 0x7d68e8 / add 0x7d68f8 (or grading shader if 0x7d6940), binds the alt
 0x7d68e8	patch_coronapost.py	5	picture. The PS3 filters in the final blit (multiplier m per channel at 0x7d68e8, last frame's), so everything drawn
@@ -1456,6 +1963,7 @@ address	file	line	context
 0x7d6950	addresses.md	66	(size 0x7d694c/0x7d6950), emu_FlushAltRenderTarget 0x35318, raster ext offset *(0x7cdae0), RasterCreate 0x2367c.
 0x7d6954	README.md	293	sets flushed flag 0x7d6954. Blit shader text at 0x701454 (out = tex*ContrastMult + ContrastAdd).
 0x7d6958	addresses.md	102	type 0 pos, 1 uv, 2 normal, 3 colour, 4 weight, 5 index, 6 colour2); static array state 0x7d6958;
+0x7d9938	patch_moon.py	12	(a) the mask raster has alpha, so _rwGLHandleBlend turns on GL_ALPHA_TEST (bit 0 of curShaderStateFlags 0x7d9938)
 0x7d9938	GRASS-PS2-PIPELINE.md	183	0x30c64, then emu_glEnd 0x2c61c (flags 0x7d9938 shader / 0x7d993c emulator, AssignShader 0x3c690, glEndInternal 0x2c484):
 0x7d9938	addresses.md	67	Shader generator 0x50bb8 (shaders precompiled in PS3Cache.dat), lighting key 0x7d9938, shader text 0x702870...
 0x7d993c	GRASS-PS2-PIPELINE.md	183	0x30c64, then emu_glEnd 0x2c61c (flags 0x7d9938 shader / 0x7d993c emulator, AssignShader 0x3c690, glEndInternal 0x2c484):
@@ -1466,9 +1974,14 @@ address	file	line	context
 0x7db5e0	CARFX-PS2-PLAN.md	42	Constant table: 0x7db5e0 + id*28 = [reg, dirty, x, y, z, w, count]; game-thread setter 0x5006c (no program check).
 0x7db5e0	addresses.md	90	- 2026-12-11 carfx_ps2: shader constants go through a game-thread table 0x7db5e0 (id*28: reg, dirty, xyzw, count),
 0x7e0000	patch_alphadual.py	80	STATE_HI = 0x7E # 0x7e0000 + 0x452a/b, 0x450c, 0x44fc, 0x4504
+0x7e44e8	addresses.md	226	current 0x7e44e8, enable 0x7e450c/0x7e44f8, dirty 0x77ee1c, force 0x77ee2a (set by 0x5440c); flush 0x540c4 calls
+0x7e44f8	addresses.md	226	current 0x7e44e8, enable 0x7e450c/0x7e44f8, dirty 0x77ee1c, force 0x77ee2a (set by 0x5440c); flush 0x540c4 calls
 0x7e44fc	patch_alphadual.py	11	0x7e450c, blend func 0x7e44fc / 0x7e4504, dirty bytes 0x77ee30 / 0x77ee1c) that the flush 0x540c4 sends to the RSX inside each draw.
+0x7e44fc	patch_moon.py	14	(b) the render-queue blend state (handler rqBlendFunc 0x53d24, pending factors 0x7e44fc +0 src / +8 dst) is sent by
+0x7e44fc	addresses.md	225	- RQ blend: handler 0x53d24 (RQ->GCM map 0x53a00), pending 0x7e44fc {+0 src, +4 unused, +8 dst, +0xc unused},
 0x7e4504	patch_alphadual.py	11	0x7e450c, blend func 0x7e44fc / 0x7e4504, dirty bytes 0x77ee30 / 0x77ee1c) that the flush 0x540c4 sends to the RSX inside each draw.
 0x7e450c	patch_alphadual.py	11	0x7e450c, blend func 0x7e44fc / 0x7e4504, dirty bytes 0x77ee30 / 0x77ee1c) that the flush 0x540c4 sends to the RSX inside each draw.
+0x7e450c	addresses.md	226	current 0x7e44e8, enable 0x7e450c/0x7e44f8, dirty 0x77ee1c, force 0x77ee2a (set by 0x5440c); flush 0x540c4 calls
 0x7e452a	patch_alphadual.py	10	through a handler table (descriptors at 0x7527xx..). Handlers keep cached state (depth read 0x7e452a, depth write 0x7e452b, blend enable
 0x7e452b	patch_alphadual.py	10	ugh a handler table (descriptors at 0x7527xx..). Handlers keep cached state (depth read 0x7e452a, depth write 0x7e452b, blend enable
 0x7e4670	patch_gputile.py	8	*0x7e4670: colour 0x14D0000, its depth is elsewhere in VRAM).
@@ -1490,9 +2003,11 @@ address	file	line	context
 0x7e52c5	patch_ps2menu.py	42	wn/up, cr = Cross (new state, CPad +0x12/+0x10/+0x20); ma = gMenuActive (0xa66060), sr = gStartGameRequested (0x7e52c5),
 0x7e52e5	PS2MENU-NOTES.md	39	screens (map flag 0x7e52e5, StatsScreen 0x66ee98, briefs 0x66e9e0) and the cave delegates draw+input to the mobile menu while open.
 0x7e53c8	patch_carrefl.py	9	written by the two quality presets (0x7e53c8 + 0xe8: 0xfa560 and 0xfa8b4, both 3):
+0x7e53c8	patch_controls.py	5	the "Control Scheme" setting (value at 0x7e5810 = 0x7e53c8 + 0x448; android MobileSettings 34, menu row "FEA_CSC"):
 0x7e53c8	patch_ps2menu.py	376	# wrapping max->min in the table 0x7e53c8, 32 bytes each: +8 value, +16 min, +20 max) both compute idx = action - 71 and are only
 0x7e53c8	README.md	535	- 2026-12-11 PS2 car reflections (patch_carrefl.py v3): PS3 MobileSettings CarReflections (0x7e53c8+0xe8) = 3 from
 0x7e53c8	PS2MENU-NOTES.md	26	- Mobile-setting rows (actions 71..82) are drawn by `FUN_0068ef30(action-71)` from the table at 0x7e53c8 (32 bytes x 36; +8 value,
+0x7e53d0	addresses.md	190	0x7793b0); values 0x7e53d0 + 0x20*n (n 34 = scheme, +8 = 0x7e5810). The settings apply switch 0x666150 / 0x66a408
 0x7e53f0	patch_scenescale.py	7	percent is the settings entry at 0x7e53f0 (default 100), read by `lwz r30, 0x28(r30)` at 0x3457d4.
 0x7e53f0	PATCHES.md	85	patch_scenescale.py IN OUT PERCENT: `lwz r30,0x28(r30)` at 0x3457d4 (settings entry 0x7e53f0, default 100) -> `li r30,PERCENT`.
 0x7e53f0	addresses.md	74	- Frame end / vsync: 0x18f7c, flip-mode setting 0x77e5f4 (patch_novsync.py). Scene-scale setting 0x7e53f0 read at
@@ -1500,7 +2015,9 @@ address	file	line	context
 0x7e55d0	grass_ps2.rs	72	const BRIGHTNESS: u32 = 0x7e55d0;
 0x7e55d0	README.md	206	- PS3 (scale 0..100?, 60 = neutral, value 0x7e55d0): the same ambient formula rescaled (0x378000 area: 0.2+0.8*B/60;
 0x7e55d0	addresses.md	70	0x7e55d0. Time cycle far-clip cap 0x37c774..0x37c88c (patch_farclip.py).
-0x7e5810	patch_controls.py	4	the "Control Scheme" setting (value at 0x7e5810, menu Settings > Redefine Controls; android MobileSettings 34):
+0x7e5810	patch_controls.py	5	the "Control Scheme" setting (value at 0x7e5810 = 0x7e53c8 + 0x448; android MobileSettings 34, menu row "FEA_CSC"):
+0x7e5810	patch_controls.v1.py	4	the "Control Scheme" setting (value at 0x7e5810, menu Settings > Redefine Controls; android MobileSettings 34):
+0x7e5810	patch_controls.v2.py	5	the "Control Scheme" setting (value at 0x7e5810; android MobileSettings 34):
 0x7e5810	patch_ps2menu.py	391	# The control scheme (setting 34, value at 0x7e5810) is only read when the pad's HID object is created (CHID::CheckForInputChange
 0x7e5810	PS2MENU-NOTES.md	48	L2 brake->Square, L1 grab/phone). Choice = setting 34 (value at 0x7e5810), applied only when the HID object is created
 0x7e5810	addresses.md	9	- CHID::CheckForInputChange 0xdddcc; control-scheme setting 0x7e5810 (1 classic "ButtonsPS3" table FUN_000e4e80,
@@ -1509,12 +2026,15 @@ address	file	line	context
 0x7fffff	ps2/vu1sim.py	97	self.R = (r & 0x7fffff) | 0x3f800000
 0x7fffff	README.md	385	the VU random generator (R = 0x3F800000 | seed & 0x7FFFFF; advance x = bit 4, y = bit 22, R <<= 1, R ^= x ^ y,
 0x7fffff	GRASS-PS2-PIPELINE.md	120	R = the VU's LFSR (PCSX2 rule: x = bit 4, y = bit 22, R = ((R << 1) ^ x ^ y) & 0x7fffff | 0x3f800000), set per record by
+0x80ab78	addresses.md	145	0x80ab78 (32); InitImageList 0x19f8e0; gta.dat IMG lines 0x3ed4e0/0x3ed4f4 (LoadLevel 0x3ed22c); CClothes::Init
 0x80b7e8	grass.rs	20	const CAMERA: u32 = 0x80b7e8; // where the update keeps the camera position (0x12cd1c)
 0x80b7e8	grass_ps2.rs	47	const CAMERA: u32 = 0x80b7e8; // where the update keeps the camera position (0x12cd1c)
 0x80b7f8	research-log	0	PS3 still computes global wind each frame (float 0x80b7f8, from 0x12ec78) and grass ambient (bytes 0x810f22..24)
 0x810f20	grass.rs	15	const SCAN_CODE: u32 = 0x810f20;
 0x810f20	grass_ps2.rs	24	const SCAN_CODE: u32 = 0x810f20;
 0x810f22	research-log	0	PS3 still computes global wind each frame (float 0x80b7f8, from 0x12ec78) and grass ambient (bytes 0x810f22..24)
+0x81e6fc	patch_modsimg.py	21	RRR +25755, SCM +26230. The first image that has a name wins. CStreamingInfo 0x81e6fc, 20 bytes, 26316 of them:
+0x81e6fc	patch_modsimg.v1.py	21	RRR +25755, SCM +26230. The first image that has a name wins. CStreamingInfo 0x81e6fc, 20 bytes, 26316 of them:
 0x81e6fc	README.md	25	- 0xa2a344 model info pointers by id; 0x81e6fc streaming info (20 bytes per id); 0x89f0ac directory of models without info.
 0x81e6fc	addresses.md	45	CClothes::RebuildPlayer 0x3cfcb8. Model info pointers 0xa2a344, streaming info 0x81e6fc (20 bytes/id, state byte
 0x81e70c	patch_grassload.py	15	INFOS, STATE = 0xA2A344, 0x81E70C
@@ -1539,9 +2059,19 @@ address	file	line	context
 0x89d5b0	ps2/grass_ps2_model.py	91	"""the 6 qwords the VIF unpacks per record (cluster order of the pipeline 0x89d5b0, fill callback 0x48be10)"""
 0x89d5b0	GRASS-PS2-PIPELINE.md	51	## 2. Instance upload (pipeline built at 0x89d5b0)
 0x89d9e4	SKYGFX-DISSECTION.md	109	(registered in the pipeline table at 0x89d9e4, near the plant code 0x489870). The value is built from compile-time constants:
+0x89f0a4	patch_modsimg.py	17	from the largest entry (ms_streamingBufferSize 0x89f0a4, read at 0x3eb9cc).
+0x89f0a4	patch_modsimg.v1.py	17	from the largest entry (ms_streamingBufferSize 0x89f0a4, read at 0x3eb9cc).
+0x89f0a4	addresses.md	149	ms_streamingBufferSize 0x89f0a4 read at 0x3eb9cc.
+0x89f0ac	patch_modsimg.py	20	objects directory *0x89f0ac (posn |= image << 24), TXD +20000, COL +25000, IPL +25255, DAT +25511, IFP +25575,
+0x89f0ac	patch_modsimg.v1.py	20	objects directory *0x89f0ac (posn |= image << 24), TXD +20000, COL +25000, IPL +25255, DAT +25511, IFP +25575,
 0x89f0ac	patch_skin.py	18	FIND_ITEM, EXTRA_DIR = 0x331E60, 0x89F0AC
 0x89f0ac	README.md	25	- 0xa2a344 model info pointers by id; 0x81e6fc streaming info (20 bytes per id); 0x89f0ac directory of models without info.
 0x89f0ac	addresses.md	46	0x81e70c + id*20), models without info 0x89f0ac, RemoveModel 0x197f70; model RwObject at info +0x34.
+0x89f0e4	patch_modsimg.py	11	- CStreaming::ms_files 0x89f0e4, 8 slots of 0x30 bytes: name[0x28], bRegister +0x28, m_lsn +0x2c (= CdStream handle
+0x89f0e4	patch_modsimg.v1.py	11	- CStreaming::ms_files 0x89f0e4, 8 slots of 0x30 bytes: name[0x28], bRegister +0x28, m_lsn +0x2c (= CdStream handle
+0x89f0e4	addresses.md	143	- ms_files (CStreaming image list) 0x89f0e4, 8 x 0x30: name +0 (0x28), bRegister +0x28, m_lsn +0x2c (= CdStream handle
+0x89f110	patch_modsimg.py	112	MSF, LSN = 0x89F0E4, 0x89F110 # ms_files, ms_files[0].m_lsn
+0x89f110	patch_modsimg.v1.py	112	MSF, LSN = 0x89F0E4, 0x89F110 # ms_files, ms_files[0].m_lsn
 0x8b6540	patch_mapcache.py	5	COL file bounds. CColAccel::startCache (0x3e3c..) reads it when the file opens AND bDontBuildPaths (0x8b6540, set by
 0x8b6540	addresses.md	135	- startCache 0x3e3c..: opens CINFO.BIN; uses it when open and bDontBuildPaths (byte 0x8b6540, ini "dontbuildpaths")
 0x92cda8	README.md	96	- EBOOT_grass5 crashed at load: atomic model store (0x92cdac, 56 bytes each, count 0x92cda8) holds 14000; 25 new IDE
@@ -1556,18 +2086,30 @@ address	file	line	context
 0xa2a344	grass_ps2.rs	21	const MODEL_INFOS: u32 = 0xa2a344;
 0xa2a344	README.md	25	- 0xa2a344 model info pointers by id; 0x81e6fc streaming info (20 bytes per id); 0x89f0ac directory of models without info.
 0xa2a344	addresses.md	45	CClothes::RebuildPlayer 0x3cfcb8. Model info pointers 0xa2a344, streaming info 0x81e6fc (20 bytes/id, state byte
+0xa3dbc8	addresses.md	147	- CStreaming::Init2 0x3eb4c0: MInfo Load 0x2a4b5c(&0xa3dbc8, "MODELS\MINFO.BIN") call 0x3eb8e4; image loop
 0xa43414	GRASS-PS2-PIPELINE.md	239	(li r11,0xa9; li r3,6; li r4,0; sc at 0xa43414) from its start-up code, once; everything else goes through SPURS.
+0xa4f528	patch_modsimg.py	27	- Cutscenes: ms_pCutsceneDir *0xa4f528, ReadDirFile at 0x2b6228 and 0x3e2614 ("ANIM\\CUTS.IMG"); the .CUT
+0xa4f528	patch_modsimg.v1.py	27	- Cutscenes: ms_pCutsceneDir *0xa4f528, ReadDirFile at 0x2b6228 and 0x3e2614 ("ANIM\\CUTS.IMG"); the .CUT
+0xa4f528	addresses.md	159	- Cutscenes: ms_pCutsceneDir *0xa4f528 read at 0x2b6228, 0x3e2614 ("ANIM\CUTS.IMG"); .CUT loader 0x3e15c0, .IFP
 0xa5eac0	README.md	579	CamNoRain 0x609ffc, PlayerNoRain 0x60a020, UnderWaterness 0xc09754, currArea 0xa66068, TheCamera 0xa5eac0 (matrix
 0xa5eac0	addresses.md	111	CWeather::Rain 0xc09760, WetRoads 0xc09740, UnderWaterness 0xc09754, currArea 0xa66068, TheCamera 0xa5eac0,
 0xa5eac4	patch_raingrain.py	16	(position +0x30) / placement position 0xa5eac4.
 0xa5ead4	patch_raingrain.py	15	PS3 addresses: counter 0x7c9d24, UnderWaterness 0xc09754, currArea 0xa66068, TheCamera matrix pointer 0xa5ead4
+0xa5fbd0	patch_controls.py	21	CHID::Update 0xdf2c4 (once a frame, before the game reads the pad) stores a context byte in 0xa5fbd0 (a keyboard-only
+0xa5fbd0	patch_controls.v2.py	18	a bicycle. CHID::Update 0xdf2c4 (once a frame, before the game reads the pad) now stores a context byte in 0xa5fbd0
 0xa5fbd0	addresses.md	28	r20 = 0x7bbad4 + nType*0x3c. Keyboard-only statics 0xa5fbd0/0xa5fbe0 (guard bytes) and 0xa5fbd8/0xa5fbe8
-0xa5fbd8	patch_vehcam.py	32	A different Hydra than last time (pointer kept in 0xa5fbd8, a keyboard-camera static) starts in hover.
+0xa5fbd4	patch_vehcam.py	141	STICK_T = 0xA5FBD4 # last time the right stick turned the Hydra camera (unused word)
+0xa5fbd4	addresses.md	200	field; f1 live to 0x310b00; f0 r11 r12 unused in the function. vehcam 1.8 Hydra stick-time word 0xa5fbd4 (no refs).
+0xa5fbd8	patch_vehcam.py	33	A different Hydra than last time (pointer kept in 0xa5fbd8, a keyboard-camera static) starts in hover.
+0xa5fbd8	patch_vehcam.v1.py	32	A different Hydra than last time (pointer kept in 0xa5fbd8, a keyboard-camera static) starts in hover.
 0xa5fbd8	addresses.md	28	r20 = 0x7bbad4 + nType*0x3c. Keyboard-only statics 0xa5fbd0/0xa5fbe0 (guard bytes) and 0xa5fbd8/0xa5fbe8
 0xa5fbe0	addresses.md	28	r20 = 0x7bbad4 + nType*0x3c. Keyboard-only statics 0xa5fbd0/0xa5fbe0 (guard bytes) and 0xa5fbd8/0xa5fbe8
 0xa5fbe8	addresses.md	28	r20 = 0x7bbad4 + nType*0x3c. Keyboard-only statics 0xa5fbd0/0xa5fbe0 (guard bytes) and 0xa5fbd8/0xa5fbe8
+0xa5fc99	addresses.md	219	moon DESTALPHA at 0x5c5688, coronamoon raster *0x7c8f18. Clock: days byte 0xa5fc99 (1..31), hours 0xa5fc9a,
 0xa5fc9a	grass_ps2.rs	43	const CLOCK_HOURS: u32 = 0xa5fc9a; // CClock::Update 0x32b4a0: hours, minutes (bytes), seconds (u16)
+0xa5fc9a	addresses.md	219	moon DESTALPHA at 0x5c5688, coronamoon raster *0x7c8f18. Clock: days byte 0xa5fc99 (1..31), hours 0xa5fc9a,
 0xa5fc9b	grass_ps2.rs	44	const CLOCK_MINUTES: u32 = 0xa5fc9b;
+0xa5fc9b	addresses.md	220	minutes 0xa5fc9b; moon only while |minutes since midnight - 220| < 220 (00:00..07:20).
 0xa5fc9c	grass_ps2.rs	45	const CLOCK_SECONDS: u32 = 0xa5fc9c;
 0xa66060	patch_ps2menu.py	42	# dn/up = D-pad down/up, cr = Cross (new state, CPad +0x12/+0x10/+0x20); ma = gMenuActive (0xa66060), sr = gStartGameRequested (0x7e52c5),
 0xa66068	patch_raingrain.py	15	PS3 addresses: counter 0x7c9d24, UnderWaterness 0xc09754, currArea 0xa66068, TheCamera matrix pointer 0xa5ead4
@@ -1578,15 +2120,25 @@ address	file	line	context
 0xa7254c	patch_grassprobe.py	84	# surfaces (179) whose flags at 0xa7254c + id*12 + 0x94 have a plant (0x100) or object (0x80) bit
 0xa7756c	grass_ps2.rs	41	const AMBIENT: u32 = 0xa7756c; // time cycle ambient colour, three floats (getters 0x37ecf4..)
 0xa77608	research-log	0	5e33a8 (filter passes 2, render 1, intensity 35, limit from timecyc 0xa77608) behind pe_bRadiosity (DAT_00bd4815) in stream.ini, which the PS3 file lacks -> off
+0xa77df0	patch_vehcam.py	140	NOW = 0xA77DF0 # CTimer::m_snTimeInMilliseconds
 0xa77df0	grass_ps2.rs	36	const TIME_MS: u32 = 0xa77df0; // game time in milliseconds
 0xa77df0	GRASS-PS2-PIPELINE.md	230	- 2026-12-12, real PS3: ps2_grass_5_only (SPU) freezes the game when the grass first draws (game clock 0xA77DF0 stops);
+0xa77df0	addresses.md	198	- CPad::GetFreeAimAssistance 0x34edc8 (NULL ped -> 0). CTimer ms time 0xa77df0.
 0xa77e0c	patch_ps2menu.py	126	lis(9, (0xA77E0C + 0x8000) >> 16), lwz(8, ((0xA77E0C & 0xFFFF) ^ 0x8000) - 0x8000, 9),
 0xa77e0c	PS2MENU-NOTES.md	33	gated to return 0 while the classic menu drew within the last 100 ms (stamp 0x7c0028 vs timer 0xa77e0c). Mobile load-screen handlers
-0xa77e1c	patch_vehcam.py	134	TS = 0xA77E1C # CTimer::ms_fTimeStep
+0xa77e1c	patch_vehcam.py	138	TS = 0xA77E1C # CTimer::ms_fTimeStep
+0xa77e1c	patch_vehcam.v1.py	134	TS = 0xA77E1C # CTimer::ms_fTimeStep
 0xa77e1c	addresses.md	43	- CTimer::ms_fTimeStep float 0xa77e1c.
 0xa9ba00	patch_ps2menu.py	3	DrawFrontEnd 0x3972f0, LoadAllTextures 0x3973f8, object FrontEndMenuManager 0xa9ba00 (+0x120 textures loaded, +0x121 page,
 0xa9ba00	MENU-ANALYSIS.md	13	- The **classic CMenuManager** (PC/PS2 code) is also in the EBOOT, object FrontEndMenuManager = 0xa9ba00 (+0x121 = current
 0xa9ba00	PS2MENU-NOTES.md	15	FUN_000f46b0, draw FUN_000f3be8) and the old **CMenuManager** (FrontEndMenuManager 0xa9ba00; +0x38 cursor, +0x3d, +0x120 textures
+0xab0000	addresses.md	158	0x1a1074(id, posn, size, image, flags) at 0x3d2bd0 0x3d2cf0 0x3d2d8c (image = lwz 0x3e2c from 0xab0000).
+0xab3e2c	patch_modsimg.py	14	CClothes::Init 0x3d12b8 adds TEXDB\\PLAYER.IMG with bRegister 0 (id in 0xab3e2c).
+0xab3e2c	patch_modsimg.v1.py	14	CClothes::Init 0x3d12b8 adds TEXDB\\PLAYER.IMG with bRegister 0 (id in 0xab3e2c).
+0xab3e2c	addresses.md	146	(in "CClothesBuilder__Initialise" 0x3d12b8, call 0x3d1340) adds TEXDB\PLAYER.IMG with bRegister 0, id 0xab3e2c.
+0xab8320	patch_modsimg.py	24	- Player clothes: gPlayerImageDir 0xab8320 (CDirectory: entries +0, size +4, count +8), read by ReadDirFile 0x331b38
+0xab8320	patch_modsimg.v1.py	24	- Player clothes: gPlayerImageDir 0xab8320 (CDirectory: entries +0, size +4, count +8), read by ReadDirFile 0x331b38
+0xab8320	addresses.md	157	0x331e60, FindItem(key) 0x331f50. Clothes dir gPlayerImageDir 0xab8320 read at 0x3d4b50, 0x3d4c10; RequestFile
 0xababa0	addresses.md	136	is on (test at 0x3e3cf4 bne -> load branch 0x3e3da8). State 0xababa0 (1 saving, 2 loading). Tables: col items
 0xababa4	addresses.md	137	0x7c1b94 (0x30 each, count 0xababa4), IPL items 0x7c1b98 (0x14 each), sections 0xababb0, ipl defs 0xababb8 (0x3400),
 0xababb0	addresses.md	137	0x7c1b94 (0x30 each, count 0xababa4), IPL items 0x7c1b98 (0x14 each), sections 0xababb0, ipl defs 0xababb8 (0x3400),
@@ -1601,6 +2153,7 @@ address	file	line	context
 0xb89284	sim_radiosity.py	24	w(0x7C9D1C, 4, 0x1000); w(0xB89280, 4, 1280); w(0xB89284, 4, 720); w(0xC271A4, 4, 0x2000)
 0xb892b8	patch_postfx_render.py	99	# In SetupBackBufferVertex: r31 = 0xb892b8 (camera = 4(r31)), frame 192 bytes, r28-r31 and f28-f31 saved.
 0xb892b8	patch_radiosity.py	51	RSGLOBAL, SCENE = 0xB8927C, 0xB892B8 # width +4 / height +8; camera at +4, its raster at +96 (width +12, depth +20)
+0xbb0548	addresses.md	217	- CClouds::Render 0x5c5270 moon: black sprite call 0x5c55ac, lunarm raster *0xbb0548 (0x5c55c4), mask draw `bl
 0xbd3d88	patch_postfx_render.py	8	filter quad (0xbd3d88, 4 x 28 bytes) to 64x64 px.
 0xbd3d88	README.md	260	The PS3 reads the keys (0x7c9c50..5c) but nothing uses them. ColourFilter's quad: buffer 0xbd3d88, 28-byte vertices,
 0xbd466c	patch_grain.py	45	QUAD = 0xBD466C + 136 # ms_imf.quad[4], 28-byte RwIm2DVertex, u at +20, v at +24
@@ -1670,3 +2223,5 @@ address	file	line	context
 0xc35280	GRASS-PS2-PIPELINE.md	222	structures, image address 0xC35280 = 128-aligned copy of grass_spu.bin).
 0xc40900	GRASS-PS2-PIPELINE.md	224	about 55 KB; the section ends at about 0xC40900).
 0xc43000	research-log	0	CarReflections preset 3->1 at 0xfa548 + 0xfa8b4 via slot 0xc43000 (new slot appended in slots.json), 0x12b1c0 nop (x-map x0.125), 0x12b1c8 b (no colour boost))
+0xc4e300	addresses.md	165	+0x24 count). Code in its slot 0xc4e300.
+0xc4f300	addresses.md	233	(factor|0x10000 = separate, 0 = as colour), 0x541a4 -> bl alpha-factor pick, 0x541a8 nop. Slot 0xc4f300.

@@ -1,0 +1,107 @@
+{
+  "id": "ps2cars",
+  "name": "PS2 cars",
+  "group": "Cars",
+  "order": 92,
+  "rank": 19,
+  "default": false,
+  "status": "tested",
+  "version": "2.0.0",
+  "release": true,
+  "scripts": [
+    "patch_carrefl.py",
+    "patch_carlight.py",
+    "patch_carspeconly.py",
+    "patch_carfxps2.py"
+  ],
+  "args": [],
+  "needs": [
+    "grain",
+    "radiosity"
+  ],
+  "conflicts": [],
+  "deps": [
+    "carfx/carfx.c",
+    "carfx/env1frame.h",
+    "patch_carfxcache.py",
+    "patch_fogcache.py",
+    "rsxfp.py"
+  ],
+  "summary": "The full PS2 car look: each car reflects its own reflection picture, with the PS2 car light, sun glint on trims and the PS2 shine and glass formulas.",
+  "details": "The PS3 used the mobile phone's highest reflection setting: cars mirrored a live render of the city around you (an extra scene render every frame), coloured parts without a reflection got a faint chrome, light/dark paints were boosted and the 'x' reflection maps were cut to 1/8.\nNow every car uses the reflection texture and strength from its own model (DFF), like the PS2: no city mirror, no fake chrome, no colour boost.\nStill different from the PS2: the reflection is blended instead of added and the PS2's small specular dot is not drawn.\n1.0.0: first version.\nThe mobile code multiplies the light of cars by 1.5; the PS2 does not (measured in a PS2 GS dump). Only the paint light call of CVehicle::SetupLighting is scaled by 1/1.5.\nThe PS3 skipped the FX path for materials with specular and no reflection; the PS2 draws the spec dot on them.\nC code (carfx.c) computes the PS2 env matrix, Env1/Env2 offsets, colours and spec per material and sends them to the shaders (needs mods/PS3Cache.dat v5 and PS2 vehicles imported with --uv2-in-weights). Glass: two passes like the PS2.\n2.0.0 (2026-12-16): carrefl, carlight, carspeconly and carfxps2 merged into one patch.",
+  "data": [
+    "USRDIR/mods/PS3Cache.dat (made from your game)"
+  ],
+  "good": [
+    "Cars look like on the PS2: paint and chrome reflect the car's own picture, not a mirror of the street, and no fake chrome is added.",
+    "Cars are no longer too bright and flat: the extra x1.5 light of the PS3 is removed.",
+    "The small sun sparkles on trims and lamps come back, and the glass uses the PS2 formulas.",
+    "The PS2 vehicle models are imported from your own PS2 game.",
+    "Approved in RPCS3 as \"perfect\" together with the other car patches.",
+    "The program writes mods/PS3Cache.dat (the game's shaders) from your own game when you build."
+  ],
+  "bad": [
+    "Replaces mods/PS3Cache.dat: another mod that changes the shaders cannot be used with it.",
+    "The reflection is blended instead of added, and the PS2's small specular dot is not drawn on the paint.",
+    "Not tried on a real PS3 yet."
+  ],
+  "contribute": [
+    "Test on a console."
+  ],
+  "pt": {
+    "name": "Carros do PS2",
+    "summary": "O visual completo dos carros do PS2: cada carro reflete a própria imagem de reflexo, com a luz de carro do PS2, brilho do sol nos frisos e as fórmulas de brilho e vidro do PS2.",
+    "good": [
+      "Os carros ficam como no PS2: pintura e cromados refletem a imagem do próprio carro, e não um espelho da rua, sem cromado falso.",
+      "Os carros não ficam mais claros e chapados demais: sai o brilho extra de x1,5 que o PS3 coloca nos carros.",
+      "Os pequenos brilhos do sol em frisos e faróis voltam, e o vidro usa as fórmulas do PS2.",
+      "Os modelos de veículos do PS2 são importados do seu próprio jogo de PS2.",
+      "Aprovado no RPCS3 como \"perfeito\" junto com os outros patches de carro.",
+      "O programa grava mods/PS3Cache.dat (os shaders do jogo) a partir do seu próprio jogo ao montar."
+    ],
+    "bad": [
+      "Substitui o mods/PS3Cache.dat: outro mod que mude os shaders não pode ser usado junto.",
+      "O reflexo é misturado em vez de somado, e o pequeno ponto especular do PS2 não é desenhado na pintura.",
+      "Ainda não testado num PS3 de verdade."
+    ],
+    "contribute": [
+      "Testar num console."
+    ]
+  },
+  "tab": "image",
+  "required": false,
+  "steps": [
+    "ps2cars",
+    "carfxcache"
+  ],
+  "addresses": [
+    [
+      "0x3B8BC",
+      4
+    ],
+    [
+      "0x12B00C",
+      4
+    ],
+    [
+      "0x12B070",
+      4
+    ],
+    [
+      "0x12B1C0",
+      12
+    ],
+    [
+      "0x12B25C",
+      4
+    ],
+    [
+      "0x12B3F8",
+      4
+    ],
+    [
+      "0x36E450",
+      4
+    ]
+  ]
+}
