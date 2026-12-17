@@ -3,7 +3,7 @@
   "name": "PS2 building light",
   "group": "Colour and light",
   "order": 94,
-  "default": false,
+  "default": true,
   "status": "tested",
   "release": true,
   "scripts": [

@@ -1,6 +1,6 @@
 {
-  "default": false,
-  "status": "testing",
+  "default": true,
+  "status": "tested",
   "args": [],
   "conflicts": [],
   "deps": [],
@@ -21,10 +21,10 @@
     "The PS2 fog over water, the drifting fog and the volumetric clouds come back: the code was still in the game, only the calls were removed."
   ],
   "bad": [
-    "Not tested in game yet."
+    "Tested in RPCS3 only, not yet on a console."
   ],
   "contribute": [
-    "Test in RPCS3 and on a console."
+    "Test on a console."
   ],
   "pt": {
     "name": "Neblina do clima do PS2",
@@ -33,10 +33,10 @@
       "A neblina sobre a água, a neblina que passa e as nuvens volumétricas do PS2 voltam: o código ainda estava no jogo, só as chamadas foram removidas."
     ],
     "bad": [
-      "Ainda não testado no jogo."
+      "Testado só no RPCS3, ainda não num console."
     ],
     "contribute": [
-      "Testar no RPCS3 e num console."
+      "Testar num console."
     ]
   },
   "tab": "image",

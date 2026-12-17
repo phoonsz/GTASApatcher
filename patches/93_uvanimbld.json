@@ -3,7 +3,7 @@
   "name": "UV animations on buildings",
   "group": "Colour and light",
   "order": 93,
-  "default": false,
+  "default": true,
   "status": "tested",
   "release": true,
   "scripts": [

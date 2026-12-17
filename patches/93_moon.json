@@ -3,8 +3,8 @@
   "name": "PS2 moon phases",
   "group": "Sky",
   "order": 93,
-  "default": false,
-  "status": "testing",
+  "default": true,
+  "status": "tested",
   "release": true,
   "scripts": [
     "patch_moon.py"

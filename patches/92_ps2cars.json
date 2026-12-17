@@ -4,7 +4,7 @@
   "group": "Cars",
   "order": 92,
   "rank": 19,
-  "default": false,
+  "default": true,
   "status": "tested",
   "version": "2.0.0",
   "release": true,

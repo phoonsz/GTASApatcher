@@ -4,7 +4,7 @@
   "group": "Base",
   "order": 44,
   "default": true,
-  "status": "testing",
+  "status": "tested",
   "scripts": [],
   "needs": [
     "modsmem"
@@ -16,7 +16,6 @@
   ],
   "rank": 2,
   "required": false,
-  "indispensable": false,
   "version": "1.0.0",
   "tab": "gameplay",
   "good": [

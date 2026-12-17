@@ -1,6 +1,6 @@
 {
-  "default": false,
-  "status": "testing",
+  "default": true,
+  "status": "tested",
   "args": [],
   "conflicts": [],
   "deps": [],
@@ -24,10 +24,10 @@
     "The PS2 film grain during rain comes back, stronger as the rain gets heavier."
   ],
   "bad": [
-    "Not tested in game yet."
+    "Tested in RPCS3 only, not yet on a console."
   ],
   "contribute": [
-    "Test in RPCS3 and on a console."
+    "Test on a console."
   ],
   "pt": {
     "name": "Granulado da chuva do PS2",
@@ -36,10 +36,10 @@
       "O granulado do PS2 durante a chuva volta, mais forte quanto mais forte a chuva."
     ],
     "bad": [
-      "Ainda não testado no jogo."
+      "Testado só no RPCS3, ainda não num console."
     ],
     "contribute": [
-      "Testar no RPCS3 e num console."
+      "Testar num console."
     ]
   },
   "tab": "image",

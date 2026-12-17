@@ -15,8 +15,7 @@
     "USRDIR/mods/models/MINFO.BIN (only when needed)"
   ],
   "rank": 2,
-  "required": true,
-  "indispensable": true,
+  "required": false,
   "version": "1.0.0",
   "tab": "base",
   "good": [

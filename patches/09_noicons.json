@@ -4,7 +4,7 @@
   "group": "HUD",
   "order": 100,
   "default": false,
-  "status": "testing",
+  "status": "tested",
   "scripts": [
     "patch_noicons.py"
   ],
