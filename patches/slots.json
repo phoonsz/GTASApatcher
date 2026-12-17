@@ -134,5 +134,9 @@
  "patch_ps2bld.py": [
   12917504,
   4096
+ ],
+ "patch_uvanimbld.py": [
+  12921600,
+  1024
  ]
 }

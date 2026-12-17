@@ -3,7 +3,8 @@ Needs C:\\msys64\\ucrt64\\bin (clang). Pairs with the cache patch patch_ps2bldca
 
 v4 uses the game's own shader path (v1..v3 wrote c39..c41 beside it: those registers belong to the colour grading,
 GreenGrade/BlueGrade, ids 21/22 of the uniform table, which is what flickered and went black).
-  1. Both building pipelines draw each mesh with `ori r3,r26,0; bl 0xce8dc (DrawStored); nop`:
+  1. Both building pipelines draw each mesh with `ori r3,r26,0; bl 0xce8dc (DrawStored); nop` (the bl may already
+     call patch_uvanimbld.py's uvdraw, a DrawStored wrapper; the glue calls whatever it names):
      DN pipeline CustomPipeRenderCB 0x1287d0 at 0x128a84, CustomBuildingPipeline CB 0x129b18 at 0x129cf8.
      r26 = the mesh's instance data (material at +0x30), r28 = geometry flags. The glue calls
      ps2bld\\ps2bld.c ps2bld_begin(material, flags, state) before the draw and ps2bld_end(state) after it.
@@ -59,7 +60,7 @@ LOOKUPS = (0x4F9EC, 0x4FB2C)
 # ---- every assumption, checked on the input
 for h in HOOKS:
     assert word(h) == 0x63430000, "not ori r3,r26,0 at %x" % h
-    assert word(h + 4) == bl(h + 4, DRAW), "not bl 0xce8dc at %x" % (h + 4)
+    assert word(h + 4) >> 26 == 18 and word(h + 4) & 3 == 1, "not a bl at %x" % (h + 4)
     assert word(h + 8) == 0x60000000, "not nop at %x" % (h + 8)
 assert word(0x1287FC) == 0x60DC0000 and word(0x129B30) == 0x60DC0000, "r28 is not the flags argument"
 assert word(0x1289FC) == 0x82FA0030 and word(0x129C70) == 0x831A0030, "material is not at instance + 0x30"
@@ -124,13 +125,21 @@ def asm(items, at, names):
     return out
 
 
+def target(h):
+    """What the hooked bl calls: DrawStored 0xce8dc, or patch_uvanimbld.py's uvdraw wrapper (same contract)."""
+    w = word(h + 4)
+    t = (h + 4 + ((w & 0x03FFFFFC) ^ 0x02000000) - 0x02000000) & 0xFFFFFFFF
+    assert t == DRAW or word(t) == 0xF821FF81, "bl at %x calls %x, neither DrawStored nor uvdraw" % (h + 4, t)
+    return t
+
+
 def glue(back):
     """Hook: begin, draw, end. The C code is PPC32: it keeps only the low halves of r14..r31, so all are saved."""
     w = [stdu(1, -FRAME, 1), MFLR0, std(0, FRAME + 0x10, 1)]
     w += [std(r, SAVE + 8 * (r - 14), 1) for r in range(14, 32)]
     w += [lwz(3, 0x30, 26), ori(4, 28, 0), lis(5, ha(STATE)), addi(5, 5, lo(STATE)), ("bl", "begin")]
     w += [ld(r, SAVE + 8 * (r - 14), 1) for r in range(14, 32)]
-    w += [ori(3, 26, 0), ("bl", DRAW), NOP]
+    w += [ori(3, 26, 0), ("bl", target(back - 12)), NOP]
     w += [lis(3, ha(STATE)), addi(3, 3, lo(STATE)), ("bl", "end")]
     w += [ld(r, SAVE + 8 * (r - 14), 1) for r in range(14, 32)]
     w += [ld(0, FRAME + 0x10, 1), MTLR0, addi(1, 1, FRAME), ("b", back)]

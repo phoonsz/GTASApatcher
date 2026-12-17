@@ -39,7 +39,7 @@
   "bad": [
     "Replaces mods/PS3Cache.dat (made with the PS2 cars patch when both are on).",
     "The last step of the pixel is rounded, not truncated like the PS2's GS: up to one colour step of difference.",
-    "In the RPCS3 test (with the PS2 map) all UV animations were frozen: water, neon and scrolling signs do not move.",
+    "UV animations (water, neon, scrolling signs) need the UV animations on buildings patch.",
     "Tested in RPCS3 only, not yet on a console."
   ],
   "contribute": [
@@ -58,7 +58,7 @@
     "bad": [
       "Substitui o mods/PS3Cache.dat (feito junto com o patch de carros do PS2 quando os dois estão ligados).",
       "O último passo do pixel é arredondado, não truncado como no GS do PS2: até um passo de cor de diferença.",
-      "No teste no RPCS3 (com o mapa do PS2) todas as animações UV ficaram paradas: água, neon e letreiros que rolam não se mexem.",
+      "As animações UV (água, neon, letreiros que rolam) precisam do patch Animações UV em prédios.",
       "Testado só no RPCS3, ainda não num console."
     ],
     "contribute": [

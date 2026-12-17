@@ -1,0 +1,76 @@
+{
+  "id": "uvanimbld",
+  "name": "UV animations on buildings",
+  "group": "Colour and light",
+  "order": 93,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_uvanimbld.py"
+  ],
+  "deps": [
+    "patch_uvanimcache.py",
+    "rsxfp.py"
+  ],
+  "data": [
+    "USRDIR/mods/PS3Cache.dat (made from your game)"
+  ],
+  "summary": "Water, neon and scrolling signs drawn as buildings move again, as on the PS2.",
+  "details": "The game moves a material's UV matrix every frame (MatFX UV animation), but on the PS3 only the generic MatFX draw passes it to the shader. A model drawn by the building pipelines (night colours, or the building pipeline id, as every model of the PS2 map) keeps a still picture; the PS2's building pipeline animates it. The patch wraps the draw of both building pipelines: a textured mesh whose material has a UV animation gets the texture matrix set before the draw and cleared after it, as the MatFX draw does. mods/PS3Cache.dat gets texture-matrix copies of the vertex programs (o7 = matrix x (uv, 1), like the game's own texture-matrix programs). 0.1.0 (2026-12-17): first test; the pictures came out as stripes. 1.0.0 (2026-12-17), tested in RPCS3 (the casino ceiling and wheel, stars and dollars): the game uploads the texture matrix as 9 packed floats while its shaders read it as rows, so the second coordinate was lost (stripes) even in the game's own MatFX draw; the matrix is now stored so the shaders compute u' = u*right.x + v*up.x + pos.x, v' = u*right.y + v*up.y + pos.y, as RenderWare on the PS2 and PC.",
+  "rank": 10,
+  "version": "1.0.0",
+  "tab": "image",
+  "required": false,
+  "needs": [
+    "modsmem"
+  ],
+  "conflicts": [],
+  "steps": [
+    "uvcache"
+  ],
+  "good": [
+    "Every UV animation of the PS2 map moves: casino ceilings and signs, neon, waterfalls.",
+    "Also fixes the game's own UV animation maths: the PS3 sent the texture matrix in a layout its shaders read wrongly (stretched stripes)."
+  ],
+  "bad": [
+    "Replaces mods/PS3Cache.dat (made together with the other shader patches when they are on).",
+    "Tested in RPCS3 only, not yet on a console."
+  ],
+  "contribute": [
+    "Test on a console."
+  ],
+  "pt": {
+    "name": "Animações UV em prédios",
+    "summary": "Água, neon e letreiros que rolam desenhados como prédio voltam a se mexer, como no PS2.",
+    "good": [
+      "Todas as animações UV do mapa do PS2 se mexem: tetos e letreiros de cassino, neon, cachoeiras.",
+      "Também corrige a conta da própria animação UV do jogo: o PS3 mandava a matriz de textura num formato que os shaders liam errado (listras esticadas)."
+    ],
+    "bad": [
+      "Substitui o mods/PS3Cache.dat (feito junto com os outros patches de shader quando estão ligados).",
+      "Testado só no RPCS3, ainda não num console."
+    ],
+    "contribute": [
+      "Testar num console."
+    ]
+  },
+  "addresses": [
+    [
+      "0x2BFD4",
+      36
+    ],
+    [
+      "0x4EF38",
+      8
+    ],
+    [
+      "0x128A88",
+      4
+    ],
+    [
+      "0x129CFC",
+      4
+    ]
+  ]
+}

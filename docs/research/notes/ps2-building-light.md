@@ -77,3 +77,18 @@ the PS3's own files. The cause is in the PS3 code:
 - The stock cache has texture-matrix vertex programs only for a few generic flag sets (`0x202002a`, `0x2020030`, ...),
   none for building flags. A texture-matrix program differs from the plain one only in the UV output:
   `o7.x = dot((uv, 1), c16)`, `o7.y = dot((uv, 1), c17)` (NormalMatrix c16..c18 used as the texture matrix).
+
+## UV animations on buildings (uvanimbld 1.0.0, 2026-12-17, tested in RPCS3)
+
+- Both building pipelines draw with `bl 0xce8dc` at 0x128a88 / 0x129cfc and never set the material's UV matrix; the
+  patch replaces those calls with a wrapper that does what openglUVAnimRender (0x41808) does around the draw:
+  emu_SetTextureMatrixEnabled 0x2bf6c (matrix, 1), draw, (0, 0), for a textured mesh whose material has MatFX
+  effect 5 (UV transform).
+- The texture-matrix vertex programs for the building flags were never compiled into PS3Cache.dat; `patch_uvanimcache.py`
+  adds a copy of each (flags | 0x2000000): o7.x = dot((u, v, 1), c16), o7.y = dot((u, v, 1), c17), like the stock ones.
+- Matrix layout: NormalMatrix (id 3) is uploaded as 9 packed floats T[0,1,2,4,5,6,8,9,10] from c16 (0x4ef28 ->
+  0x63b378, a contiguous constant load), so c16 = (T0,T1,T2,T4) and c17 = (T5,T6,T8,T9). With the stock store order
+  (GL column order) the second coordinate was lost and every UV animation became a stretched stripe, in the game's own
+  MatFX draw too. The patch makes 0x2bf6c store right.x, up.x, pos.x at T0..T2 and right.y, up.y, pos.y at T5, T6,
+  T8, so u' = u*right.x + v*up.x + pos.x and v' = u*right.y + v*up.y + pos.y (RenderWare, as on the PS2 and PC).
+  0x4ef28 packs by table entry instead of by the shared count (written by two threads).

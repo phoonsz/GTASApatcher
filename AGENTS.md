@@ -85,16 +85,22 @@ a Cell SPU GCC to be made again.
 SA_Patcher 3.1.1 and later download from `patches/`. The `manifest.json` in the top folder only tells 3.1.0 to get the
 new program; `publish` writes it.
 
-## Status (2026-12-17, SA_Patcher 3.5.0)
+## Status (2026-12-17, SA_Patcher 3.5.0 + patch update)
 
+- 2026-12-17 (patches only, program still 3.5.0): `uvanimbld` 1.0.0 (UV animations on buildings: both building
+  pipelines set the material's UV matrix like the MatFX draw; texture-matrix copies of the vertex programs in
+  mods/PS3Cache.dat, step `uvcache`; 0x2bf6c stores the matrix in the layout the shaders read, the game's packed
+  3x3 upload had made every UV animation a stretched stripe). Tested by the owner in RPCS3. Removed: `alphamode3`
+  (replaced by `alphadual`) and `mapcache` (crashed at the end of loading with the PS2 map on a console; GTASAtool's
+  CINFO.BIN replaces it).
 - New in 3.5.0: `ps2bld` 1.0.0 (PS2 building light: the PS2 formula in the game's own shader system, extra shaders
   in mods/PS3Cache.dat, step `bldcache`). Tested by the owner in RPCS3 with the PS2 map; all UV animations were
   frozen in that test. `ps2map` 1.2.0 needs GTASAtool 1.3.0 (building pipeline marker, DECISIONS 125 there).
 - Confirmed by the owner on the console: the PS2 grass set (`plants`, `grassdraw`, `grassmem`, `gputile`, 30 fps,
   "99 % done"), the mods folder loader, the custom skin, PS2 film grain.
 - New in 3.3.0: `ps2map` (the whole PS2 map from the user's PS2 game, built by GTASAtool 1.2.0 `game build` with the
-  list option `whole-map`; needs `mapcache`, `minfo`, `modsmem`). Tested by the owner in RPCS3 ("loaded and looks
-  fine"), not on a console; `mapcache` tested with it.
+  list option `whole-map`; needs `minfo`, `modsmem`). Tested by the owner in RPCS3 ("loaded and looks
+  fine"); on a console it loads with GTASAtool's CINFO.BIN.
 - Published but not all confirmed one by one; the SA_Patcher 3.x program itself has not been tried on a console.
 - EBOOT.BIN is decrypted and signed only by the user's own scetool (`resigner\`); the program has no decryptor.
 - Open: with one grass card right in front of the camera, distant grass can seem in front of the ground next to it;

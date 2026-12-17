@@ -34,10 +34,10 @@
   ],
   "bad": [
     "Needs your PS2 game folder and GTASAtool 1.3.0 or newer in Game folders (1.3.0 marks the PS2 buildings so the game lights them as buildings).",
-    "UV animations (water, neon, scrolling signs) are all frozen.",
+    "UV animations (water, neon, scrolling signs) move only with the UV animations on buildings patch.",
     "Cannot be used with Textures with the same name or PS2 draw distance: they change the same files. With PS2 light on buildings on, the map keeps its own PS2 light (the light step is skipped).",
     "The build takes several minutes.",
-    "On a console it loads with its own map cache; loading is slow (being checked)."
+    "On a console it loads with the map cache GTASAtool makes (CINFO.BIN); loading is slow (being checked)."
   ],
   "contribute": [
     "Test on a console.",
@@ -52,10 +52,10 @@
     ],
     "bad": [
       "Precisa da pasta do jogo de PS2 e do GTASAtool 1.3.0 ou mais novo em Pastas do jogo (o 1.3.0 marca os prédios do PS2 para o jogo iluminá-los como prédios).",
-      "As animações UV (água, neon, letreiros que rolam) estão todas paradas.",
+      "As animações UV (água, neon, letreiros que rolam) só se mexem com o patch Animações UV em prédios.",
       "Não pode ser usado com Texturas com o mesmo nome ou Distância de visão do PS2: eles mudam os mesmos arquivos. Com Luz dos prédios do PS2 ligado, o mapa mantém a própria luz do PS2 (o passo da luz é pulado).",
       "A montagem demora vários minutos.",
-      "No console ele carrega com o próprio cache do mapa; o carregamento é lento (em análise)."
+      "No console ele carrega com o cache do mapa que o GTASAtool faz (CINFO.BIN); o carregamento é lento (em análise)."
     ],
     "contribute": [
       "Testar num console.",

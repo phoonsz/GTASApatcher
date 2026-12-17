@@ -99,8 +99,13 @@ address	file	line	context
 0x24ef0	README.md	420	(setter near 0x24ef0) only changes textures with mips (+0xc). patch_radiosity.py now stores 2 (LINEAR_LINEAR /
 0x25e58	README.md	280	0x25e58 -> 0x648b8 -> FUN_00022b40 (raster lock/unlock on the CPU, "RasterUnlock", CPU mipmaps) -> indirect call ->
 0x2682c	README.md	279	(tty) shows the path: Render 0x5e5b00 -> RwRasterRenderFast 0x64988 (camera raster -> front buffer) -> 0x2682c ->
-0x2c188	patch_ps2bld.py	79	assert word(0x3B850) == bl(0x3B850, 0x2C188) and word(0x2C188) == lis(3, 0x78) and word(0x2C18C) == 0x3063EB90
-0x2c18c	patch_ps2bld.py	79	assert word(0x3B850) == bl(0x3B850, 0x2C188) and word(0x2C188) == lis(3, 0x78) and word(0x2C18C) == 0x3063EB90
+0x2bf6c	patch_uvanimbld.py	6	0x20000) calls emu_SetTextureMatrixEnabled(matrix, 1) 0x2bf6c, draws (DrawStored 0xce8dc), then
+0x2bf6c	patch_uvanimcache.py	6	frame, and the MatFX draw (openglUVAnimRender, PS3 0x41808) passes it to emu_SetTextureMatrixEnabled (0x2bf6c),
+0x2bf6c	PS2BLD-NOTES.md	70	`emu_SetTextureMatrixEnabled(matrix, 1)` (`0x2bf6c`, sets shader flag `0x2000000` TEXMATRIX), draws, then
+0x2bf6c	addresses.md	234	- UV animation / texture matrix (2026-12-17): emu_SetTextureMatrixEnabled 0x2bf6c(r3 = float* GL matrix, r4 = enable;
+0x2bfc8	patch_uvanimbld.py	82	# emu_SetTextureMatrixEnabled copy: (load m+src, store T+dst) pairs from 0x2bfc8; RwMatrix right +0, up +0x10, pos +0x30
+0x2c188	patch_ps2bld.py	80	assert word(0x3B850) == bl(0x3B850, 0x2C188) and word(0x2C188) == lis(3, 0x78) and word(0x2C18C) == 0x3063EB90
+0x2c18c	patch_ps2bld.py	80	assert word(0x3B850) == bl(0x3B850, 0x2C188) and word(0x2C188) == lis(3, 0x78) and word(0x2C18C) == 0x3063EB90
 0x2c1c4	README.md	292	RT texture (vcall +0x18), draws a full-screen quad (0x2c1c4 begin, 0x30b4c/0x2f214 per vertex, 0x2c61c end),
 0x2c484	GRASS-PS2-PIPELINE.md	183	30c64, then emu_glEnd 0x2c61c (flags 0x7d9938 shader / 0x7d993c emulator, AssignShader 0x3c690, glEndInternal 0x2c484):
 0x2c484	addresses.md	115	0x30c64, glEnd 0x2c61c; shader flags 0x7d9938, emulator flags 0x7d993c, AssignShader 0x3c690, glEndInternal 0x2c484).
@@ -179,9 +184,10 @@ address	file	line	context
 0x3acd8	patch_carfxps2.py	14	3. EmuShader::Select 0x3acd8, at its epilogue (0x3b8bc `ld r0,0xd0(r1)`, r29 = this): for a program with the env
 0x3acd8	addresses.md	92	raw write 0x63b378(ctx *0xc255a8, reg, nfloats, data)). EmuShader::Select 0x3acd8 (this r29, epilogue 0x3b8bc).
 0x3ace8	patch_carfxps2.py	42	assert word(0x3ACE8) == 0x7C7D1B78 or word(0x3ACE8) == 0x607D0000, "Select does not keep this in r29"
+0x3ae14	patch_uvanimbld.py	27	openglUVAnimRender and uvdraw; T is read only by the upload at 0x3ae14) now stores right.x, up.x, pos.x at T0,T1,T2
 0x3ae60	CARFX-PS2-PLAN.md	23	- Shader Select uploads EnvMapCoefficient at 0x3ae60.. (bl 0x3a940 reads global 0x77ec38 set by emu_SetEnvMap 0x3a960).
-0x3b850	patch_ps2bld.py	79	assert word(0x3B850) == bl(0x3B850, 0x2C188) and word(0x2C188) == lis(3, 0x78) and word(0x2C18C) == 0x3063EB90
-0x3b8b8	patch_ps2bld.py	80	assert word(0x3B8B8) == 0x9BE30000, "Select no longer clears the uniforms-changed byte"
+0x3b850	patch_ps2bld.py	80	assert word(0x3B850) == bl(0x3B850, 0x2C188) and word(0x2C188) == lis(3, 0x78) and word(0x2C18C) == 0x3063EB90
+0x3b8b8	patch_ps2bld.py	81	assert word(0x3B8B8) == 0x9BE30000, "Select no longer clears the uniforms-changed byte"
 0x3b8bc	patch_carfxps2.py	14	3. EmuShader::Select 0x3acd8, at its epilogue (0x3b8bc `ld r0,0xd0(r1)`, r29 = this): for a program with the env
 0x3b8bc	CARFX-PS2-PLAN.md	39	Hooks: car draw 0x12b3f8 (atomic r17, mesh r28), Select epilogue 0x3b8bc (r29). State = .bss end + 0x70.
 0x3b8bc	addresses.md	92	raw write 0x63b378(ctx *0xc255a8, reg, nfloats, data)). EmuShader::Select 0x3acd8 (this r29, epilogue 0x3b8bc).
@@ -202,7 +208,7 @@ address	file	line	context
 0x3c7c4	patch_moon.py	74	assert word(0x3C7C4) == bl(0x3C7C4, RQ_PROCESS) and word(0x3C7E4) == bl(0x3C7E4, RQ_FLUSH)
 0x3c7e4	patch_moon.py	74	assert word(0x3C7C4) == bl(0x3C7C4, RQ_PROCESS) and word(0x3C7E4) == bl(0x3C7E4, RQ_FLUSH)
 0x3c7e8	patch_moon.py	143	# --- queue rqBlendFunc(r3, r4): as AssignShader queues its commands (0x3c6d8..0x3c7e8)
-0x3c880	patch_ps2bld.py	82	assert word(0x3C880) == lwz(29, -0x66C8, 30)
+0x3c880	patch_ps2bld.py	83	assert word(0x3C880) == lwz(29, -0x66C8, 30)
 0x3c8a8	patch_moon.py	76	assert word(0x3C8A8) == 0x57E307FE, "AssignShader does not test bit 0 for the alpha test"
 0x3c920	PATCHES.md	65	function for pass 2: 0x3c690 queues rqSetAlphaTest(func 4 = GREATER, ref) at 0x3c920 (`li r5,4`); that li is replaced by r5 = 4 - [0xc27e10] and the wrapper
 0x3e000	spubuild.py	59	assert start + size <= 0x3E000, "local store too full for the stack (%#x)" % (start + size)
@@ -210,7 +216,18 @@ address	file	line	context
 0x3fffc	GRASS-PS2-PIPELINE.md	228	RPCS3 checks (rpcs3 sys_spu.cpp, copy in gtasas\refs\rpcs3src): user image entry <= 0x3fffc, 1..32 segments, COPY
 0x3ffff	patch_carfxcache.py	50	return (w & ~0x3FFFF) | rsxfp.enc_src(typ, reg, half, swz, neg)
 0x3ffff	patch_ps2bldcache.py	73	keep = lambda w, s: (w & ~0x3FFFF) | s
+0x41808	patch_uvanimbld.py	4	The PS3 animates UVs only in the MatFX draw: openglUVAnimRender 0x41808 takes the material's UV matrix (MatFX data
+0x41808	patch_uvanimcache.py	6	frame, and the MatFX draw (openglUVAnimRender, PS3 0x41808) passes it to emu_SetTextureMatrixEnabled (0x2bf6c),
+0x41808	PS2BLD-NOTES.md	68	- Only the generic MatFX draw uses it: `openglUVAnimRender` (`0x41808`) takes the matrix (MatFX material data pass 0,
+0x41808	addresses.md	235	sets shader flag 0x2000000 TEXMATRIX in 0x7d9938, matrix at 0x7e461c + dirty byte +0x40). openglUVAnimRender 0x41808
+0x418c0	patch_uvanimbld.py	73	assert word(0x418C0) == bl(0x418C0, DRAW) and word(0x418D0) == bl(0x418D0, TEXMAT)
+0x418c0	addresses.md	237	0x418c0, 0x2bf6c(0,0)). MatFX material data = *(material + *(s32*)0x7d9ac0) (RpMatFXMaterialGetEffects 0x45f80),
+0x418c8	patch_uvanimbld.py	74	assert word(0x418C8) == li(3, 0) and word(0x418CC) == li(4, 0)
+0x418cc	patch_uvanimbld.py	74	assert word(0x418C8) == li(3, 0) and word(0x418CC) == li(4, 0)
+0x418d0	patch_uvanimbld.py	73	assert word(0x418C0) == bl(0x418C0, DRAW) and word(0x418D0) == bl(0x418D0, TEXMAT)
+0x45f80	patch_uvanimbld.py	15	0x45f80 reads it) it does what openglUVAnimRender does around the draw. Every other mesh draws exactly as before.
 0x45f80	carfx.c	38	#define MATFX_PLUGIN_OFFSET 0x7d9ac0u /* RpMatFXMaterialGetEffects 0x45f80: *(*(mat + off) + 0x30) */
+0x45f80	PS2BLD-NOTES.md	76	`RpMatFXMaterialGetEffects` (`0x45f80`) reads it.
 0x45f80	addresses.md	98	0x45f80 (plugin offset 0x7d9ac0, effects at +0x30, 2 = envmap); car material setup 0x12aa40 (pass bits at mat+0x10);
 0x4a09c	patch_skinbones.py	18	GET_SKIN, FIRST_ATOMIC, FIND_PLAYER = 0x4A09C, 0x60ACC8, 0x361574
 0x4a09c	patch_skinface.py	17	GET_SKIN, FIRST_ATOMIC = 0x4A09C, 0x60ACC8
@@ -227,42 +244,63 @@ address	file	line	context
 0x4e35c	patch_alphadual.py	17	2. The handlers rqDrawIndexed 0x4e184 and rqDrawNonIndexed 0x4e35c (descriptors 0x7527f0 / 0x7527f8) go to a wrapper:
 0x4e35c	PATCHES.md	77	the producer alone and wraps the render-thread handlers rqDrawIndexed 0x4e184 / rqDrawNonIndexed 0x4e35c (descriptors 0x7527f0 / 0x7527f8):
 0x4e35c	addresses.md	64	(flags+0x14)>>8&15); handlers rqDrawIndexed 0x4e184 / rqDrawNonIndexed 0x4e35c (descriptors 0x7527f0/0x7527f8);
-0x4ea54	patch_ps2bld.py	73	# uniform table registers: id 15 -> c36, 16 -> c37, 20 -> c38 (init 0x4ea54, r8 = 0x7db5e0)
-0x4ea74	patch_ps2bld.py	77	assert word(0x4EA74) == 0x3104B5E0, "table base is not 0x7db5e0"
-0x4eb14	patch_ps2bld.py	74	assert word(0x4EB14) == li(9, 0x24) and word(0x4EB38) == stw(9, 0x1A4, 8)
-0x4eb1c	patch_ps2bld.py	75	assert word(0x4EB1C) == li(5, 0x25) and word(0x4EB3C) == stw(5, 0x1C0, 8)
-0x4eb24	patch_ps2bld.py	76	assert word(0x4EB24) == li(4, 0x26) and word(0x4EB40) == stw(4, 0x230, 8)
-0x4eb38	patch_ps2bld.py	74	assert word(0x4EB14) == li(9, 0x24) and word(0x4EB38) == stw(9, 0x1A4, 8)
-0x4eb3c	patch_ps2bld.py	75	assert word(0x4EB1C) == li(5, 0x25) and word(0x4EB3C) == stw(5, 0x1C0, 8)
-0x4eb40	patch_ps2bld.py	76	assert word(0x4EB24) == li(4, 0x26) and word(0x4EB40) == stw(4, 0x230, 8)
+0x4ea54	patch_ps2bld.py	74	# uniform table registers: id 15 -> c36, 16 -> c37, 20 -> c38 (init 0x4ea54, r8 = 0x7db5e0)
+0x4ea54	PS2BLD-NOTES.md	30	id -> register set at `0x4ea54`): ids 15/16/20 (registers c36..c38), which the game never sets for these draws.
+0x4ea74	patch_ps2bld.py	78	assert word(0x4EA74) == 0x3104B5E0, "table base is not 0x7db5e0"
+0x4eb14	patch_ps2bld.py	75	assert word(0x4EB14) == li(9, 0x24) and word(0x4EB38) == stw(9, 0x1A4, 8)
+0x4eb1c	patch_ps2bld.py	76	assert word(0x4EB1C) == li(5, 0x25) and word(0x4EB3C) == stw(5, 0x1C0, 8)
+0x4eb24	patch_ps2bld.py	77	assert word(0x4EB24) == li(4, 0x26) and word(0x4EB40) == stw(4, 0x230, 8)
+0x4eb38	patch_ps2bld.py	75	assert word(0x4EB14) == li(9, 0x24) and word(0x4EB38) == stw(9, 0x1A4, 8)
+0x4eb3c	patch_ps2bld.py	76	assert word(0x4EB1C) == li(5, 0x25) and word(0x4EB3C) == stw(5, 0x1C0, 8)
+0x4eb40	patch_ps2bld.py	77	assert word(0x4EB24) == li(4, 0x26) and word(0x4EB40) == stw(4, 0x230, 8)
+0x4ef28	patch_uvanimbld.py	21	4x4 texture matrix T (T[0,1,2, 4,5,6, 8,9,10], 0x4ef28) loaded one after another from c16 (0x63b378 =
+0x4ef28	PS2BLD-NOTES.md	89	- Matrix layout: NormalMatrix (id 3) is uploaded as 9 packed floats T[0,1,2,4,5,6,8,9,10] from c16 (0x4ef28 ->
+0x4ef28	addresses.md	245	(vtable +0xc); queue 0x504e8 (id 3 = NormalMatrix -> count 9); render side 0x4f0d0 -> 0x4ef28 (count 9 = packed
+0x4ef38	patch_uvanimbld.py	89	# matrix upload: 0x4ef38 lwz r4,0x4c(r3); cmpwi r4,9 (9 = packed 3x3); entries 0x50 apart from 0x7db4a0
 0x4efe4	CARFX-PS2-PLAN.md	22	(0x4efe4) always writes 4 floats.
-0x4f0d0	patch_ps2bld.py	13	inside the game's own shader-select command (0x504e8 -> 0x4f0d0), in order with the draws.
+0x4f0d0	patch_ps2bld.py	14	inside the game's own shader-select command (0x504e8 -> 0x4f0d0), in order with the draws.
 0x4f0d0	addresses.md	91	setter 0x5006c (vtable +8 of RQShader, no program check), flushed into the render queue (0x4f0d0 executes,
-0x4f918	patch_ps2bld.py	15	flags 0xffffffff): RQ shader create 0x4f918 (render thread, flags in r26) at its two hash calls 0x4f968
-0x4f94c	patch_ps2bld.py	70	assert word(0x4F94C) == ori(26, 6, 0) and word(0x4F9E8) == ori(5, 26, 0) and word(0x4FB28) == ori(5, 26, 0)
-0x4f968	patch_ps2bld.py	15	flags 0xffffffff): RQ shader create 0x4f918 (render thread, flags in r26) at its two hash calls 0x4f968
-0x4f9e8	patch_ps2bld.py	70	assert word(0x4F94C) == ori(26, 6, 0) and word(0x4F9E8) == ori(5, 26, 0) and word(0x4FB28) == ori(5, 26, 0)
-0x4f9ec	patch_ps2bld.py	18	3. The two lookups 0x4f9ec / 0x4fb2c (bl 0x53824) go through a wrapper: when the twin is missing (0 returned),
-0x4faac	patch_ps2bld.py	16	(fragment text) and 0x4faac (vertex text), and the cache lookup 0x53824 (flags in r30) at 0x53844. So a
-0x4fb28	patch_ps2bld.py	70	assert word(0x4F94C) == ori(26, 6, 0) and word(0x4F9E8) == ori(5, 26, 0) and word(0x4FB28) == ori(5, 26, 0)
-0x4fb2c	patch_ps2bld.py	18	3. The two lookups 0x4f9ec / 0x4fb2c (bl 0x53824) go through a wrapper: when the twin is missing (0 returned),
-0x4fc94	patch_ps2bld.py	72	assert word(0x4FC94) == bl(0x4FC94, 0x4F918), "shader create call moved"
+0x4f1a4	patch_uvanimbld.py	92	assert word(0x4F1A4) == 0x33DEB4A0, "matrix table not at 0x7db4a0"
+0x4f918	patch_ps2bld.py	16	flags 0xffffffff): RQ shader create 0x4f918 (render thread, flags in r26) at its two hash calls 0x4f968
+0x4f918	PS2BLD-NOTES.md	26	The shader text hash is XORed with `0x50533242` when the flag is set (in the RQ shader create `0x4f918` and the cache
+0x4f94c	patch_ps2bld.py	71	assert word(0x4F94C) == ori(26, 6, 0) and word(0x4F9E8) == ori(5, 26, 0) and word(0x4FB28) == ori(5, 26, 0)
+0x4f968	patch_ps2bld.py	16	flags 0xffffffff): RQ shader create 0x4f918 (render thread, flags in r26) at its two hash calls 0x4f968
+0x4f9e8	patch_ps2bld.py	71	assert word(0x4F94C) == ori(26, 6, 0) and word(0x4F9E8) == ori(5, 26, 0) and word(0x4FB28) == ori(5, 26, 0)
+0x4f9ec	patch_ps2bld.py	19	3. The two lookups 0x4f9ec / 0x4fb2c (bl 0x53824) go through a wrapper: when the twin is missing (0 returned),
+0x4faac	patch_ps2bld.py	17	(fragment text) and 0x4faac (vertex text), and the cache lookup 0x53824 (flags in r30) at 0x53844. So a
+0x4fb28	patch_ps2bld.py	71	assert word(0x4F94C) == ori(26, 6, 0) and word(0x4F9E8) == ori(5, 26, 0) and word(0x4FB28) == ori(5, 26, 0)
+0x4fb2c	patch_ps2bld.py	19	3. The two lookups 0x4f9ec / 0x4fb2c (bl 0x53824) go through a wrapper: when the twin is missing (0 returned),
+0x4fc94	patch_ps2bld.py	73	assert word(0x4FC94) == bl(0x4FC94, 0x4F918), "shader create call moved"
 0x5006c	patch_carfxps2.py	15	map flag 0x40: shader->SetVectorConstant (vtable +8, 0x5006c, 4 floats each) of c28 = id 11
 0x5006c	CARFX-PS2-PLAN.md	42	Constant table: 0x7db5e0 + id*28 = [reg, dirty, x, y, z, w, count]; game-thread setter 0x5006c (no program check).
 0x5006c	addresses.md	91	setter 0x5006c (vtable +8 of RQShader, no program check), flushed into the render queue (0x4f0d0 executes,
-0x504e8	patch_ps2bld.py	13	inside the game's own shader-select command (0x504e8 -> 0x4f0d0), in order with the draws.
+0x50240	patch_uvanimbld.py	28	and right.y, up.y, pos.y at T5,T6,T8. The count of the upload is shared state (0x50240 writes 16, 0x504e8 writes 9
+0x50240	addresses.md	244	- Matrix uniforms: table 0x7db4a0 (4 entries x 0x50: reg, dirty, 4x4, count at +0x4c); SetMatrixConstant 0x50240
+0x504e8	patch_ps2bld.py	14	inside the game's own shader-select command (0x504e8 -> 0x4f0d0), in order with the draws.
+0x504e8	patch_uvanimbld.py	28	and right.y, up.y, pos.y at T5,T6,T8. The count of the upload is shared state (0x50240 writes 16, 0x504e8 writes 9
+0x504e8	addresses.md	245	(vtable +0xc); queue 0x504e8 (id 3 = NormalMatrix -> count 9); render side 0x4f0d0 -> 0x4ef28 (count 9 = packed
 0x50bb8	patch_alphamode3.py	6	clip when texture alpha < 0.2 (generator 0x50bb8)
 0x50bb8	patch_ps2bldcache.py	4	How the game finds a program (EBOOT): the shader text is generated from the shader flags (0x50bb8) and hashed
 0x50bb8	addresses.md	67	Shader generator 0x50bb8 (shaders precompiled in PS3Cache.dat), lighting key 0x7d9938, shader text 0x702870...
+0x53230	patch_uvanimcache.py	13	(0x538c0..0x538d0 hand that record to the loader 0x53230), so a new record only needs the right flags. Fragment
+0x53230	PS2BLD-NOTES.md	57	match and the flags are not -1, **that entry is loaded anyway** (`bl 0x53230` at `0x538c8`). So a new record that
+0x53230	addresses.md	243	prog). A (type, flags) match with another hash is loaded anyway (bl 0x53230 at 0x538c8); then by (type, hash).
 0x533fb	ps2/gsdump_grass.py	3	G=[(v,f) for k,v,f in prims if k[2]==0x533fb]
 0x533fb	grass_ps2.rs	907	/// The GS alpha test of the PS2 grass: GEQUAL 63 (TEST 0x533fb), on the PS3 scale: 63 * 255 / 128 = 125.5.
 0x533fb	GRASS-PS2-PIPELINE.md	116	textures TBP 0x533fb / ...).
 0x533fb	SKYGFX-DISSECTION.md	105	- Grass TEST 0x533fb (ref 63, AFAIL RGB_ONLY) is not an immediate in the code (no 0x33fb/0x533fb constant, nor in the data): built another way, still open.
-0x53824	patch_ps2bld.py	16	(fragment text) and 0x4faac (vertex text), and the cache lookup 0x53824 (flags in r30) at 0x53844. So a
+0x53824	patch_ps2bld.py	17	(fragment text) and 0x4faac (vertex text), and the cache lookup 0x53824 (flags in r30) at 0x53844. So a
 0x53824	patch_ps2bldcache.py	5	(0x7af44); the cache 0x53824 is searched by (type, flags, hash), then by (type, hash). File: count, then records
-0x53840	patch_ps2bld.py	71	assert word(0x53840) == ori(30, 5, 0) and word(0x538C0) == cmpwi(30, -1)
-0x53844	patch_ps2bld.py	16	(fragment text) and 0x4faac (vertex text), and the cache lookup 0x53824 (flags in r30) at 0x53844. So a
-0x538c0	patch_ps2bld.py	71	assert word(0x53840) == ori(30, 5, 0) and word(0x538C0) == cmpwi(30, -1)
+0x53824	patch_uvanimcache.py	12	How the game finds them (lookup 0x53824): a record with the same (type, flags) and another text hash is loaded anyway
+0x53824	PS2BLD-NOTES.md	27	lookup `0x53824`), so the game asks for a twin record `(type, hash ^ K, flags | 0x10000000)`. If the twin is
+0x53824	addresses.md	242	- Shader cache lookup 0x53824: table 0x7e44d8 (+4 count, +8 ptr, entries 0x18: type, hash, flags, ?, data, size,
+0x53840	patch_ps2bld.py	72	assert word(0x53840) == ori(30, 5, 0) and word(0x538C0) == cmpwi(30, -1)
+0x53844	patch_ps2bld.py	17	(fragment text) and 0x4faac (vertex text), and the cache lookup 0x53824 (flags in r30) at 0x53844. So a
+0x538c0	patch_ps2bld.py	72	assert word(0x53840) == ori(30, 5, 0) and word(0x538C0) == cmpwi(30, -1)
+0x538c0	patch_uvanimcache.py	13	(0x538c0..0x538d0 hand that record to the loader 0x53230), so a new record only needs the right flags. Fragment
+0x538c8	PS2BLD-NOTES.md	57	match and the flags are not -1, **that entry is loaded anyway** (`bl 0x53230` at `0x538c8`). So a new record that
+0x538c8	addresses.md	243	prog). A (type, flags) match with another hash is loaded anyway (bl 0x53230 at 0x538c8); then by (type, hash).
+0x538d0	patch_uvanimcache.py	13	(0x538c0..0x538d0 hand that record to the loader 0x53230), so a new record only needs the right flags. Fragment
 0x53a00	patch_moon.py	44	HANDLER, MAP = 0x53D24, 0x53A00 # rqBlendFunc handler, RQ factor -> GCM factor
 0x53a00	addresses.md	225	- RQ blend: handler 0x53d24 (RQ->GCM map 0x53a00), pending 0x7e44fc {+0 src, +4 unused, +8 dst, +0xc unused},
 0x53c00	patch_alphadual.py	75	assert word(0x53C00) == lbz(5, 0x450C, 3) and word(0x53DF0) == stw(3, -0x11D4, 4), "blend enable / depth func cache moved"
@@ -391,7 +429,7 @@ address	file	line	context
 0x7a820	refs2.py	14	if 0x10000 <= slot < 0x750000 + 0x7a820:
 0x7a820	refs3.py	9	for slot in range(max(TOC - 0x8000, 0x750000), min(TOC + 0x8000, 0x750000 + 0x7a820), 4):
 0x7a820	tocrefs.py	12	if 0x750000 <= a < 0x750000 + 0x7a820: return 0x740000 + a - 0x750000
-0x7af44	patch_ps2bld.py	53	DRAW, HASH, LOOKUP = 0xCE8DC, 0x7AF44, 0x53824
+0x7af44	patch_ps2bld.py	54	DRAW, HASH, LOOKUP = 0xCE8DC, 0x7AF44, 0x53824
 0x7af44	patch_ps2bldcache.py	5	(0x7af44); the cache 0x53824 is searched by (type, flags, hash), then by (type, hash). File: count, then records
 0x90200	GRASS-PS2-PIPELINE.md	201	- Protocol (control block from the game's malloc 0x653b68, 128-aligned, 0x90200 bytes): header 0..128 (PPU: camera,
 0xb3700	addresses.md	97	SetAtomicRenderCallback 0x613784 (atomic+0x48); AtomicDefaultRenderCallBack 0xb3700; RpMatFXMaterialGetEffects
@@ -401,7 +439,9 @@ address	file	line	context
 0xce068	addresses.md	106	0xce068 (material, flags); _rwOpenGLLightingEnabled 0x7e5098; DrawStored 0xce8dc; emu_EnableAlphaModulate 0x32cc8,
 0xce86c	research-log	0	material alpha -> AlphaModulate = A/255 (0xce86c loop, bit 4), alpha = tex.a*A/255
 0xce8dc	patch_carfxps2.py	10	2. car pipeline 0x12acc0, at the draw `ori r3,r28,0; bl 0xce8dc` (0x12b3f8): cave calls carfx_compute(atomic=r17,
-0xce8dc	patch_ps2bld.py	6	1. Both building pipelines draw each mesh with `ori r3,r26,0; bl 0xce8dc (DrawStored); nop`:
+0xce8dc	patch_ps2bld.py	6	1. Both building pipelines draw each mesh with `ori r3,r26,0; bl 0xce8dc (DrawStored); nop` (the bl may already
+0xce8dc	patch_uvanimbld.py	6	0x20000) calls emu_SetTextureMatrixEnabled(matrix, 1) 0x2bf6c, draws (DrawStored 0xce8dc), then
+0xce8dc	PS2BLD-NOTES.md	32	- **Hook points.** Both building pipelines draw each mesh with `ori r3,r26,0; bl 0xce8dc (DrawStored); nop`:
 0xce8dc	addresses.md	106	0xce068 (material, flags); _rwOpenGLLightingEnabled 0x7e5098; DrawStored 0xce8dc; emu_EnableAlphaModulate 0x32cc8,
 0xdddcc	patch_controls.py	4	PS3 gameplay input is the mobile CHID mapping table (button -> action), built by CHID::CheckForInputChange 0xdddcc from
 0xdddcc	patch_controls.v1.py	3	PS3 gameplay input is the mobile CHID mapping table (button -> action), built by CHID::CheckForInputChange 0xdddcc from
@@ -620,14 +660,32 @@ address	file	line	context
 0x127c78	CARFX-PS2-PLAN.md	24	- SetEnvMapTexture 0x127c78(f1 shininess, r3 tex, f2/f3 scale?, r7 = offset x,y) builds a GL texture matrix that never
 0x127e6c	patch_carenvclamp.py	5	reflection (SetReflMap 0x127e6c -> emu_SetEnvMap mode 1) clamps the coefficient to 0.32 (x1.4 = 0.448 at most), but
 0x127e6c	README.md	536	both quality presets (0xfa560, 0xfa8b4) -> live scene sphere-map mirror (SetReflMap 0x127e6c), faint reflection,
-0x1287d0	patch_ps2bld.py	7	DN pipeline CustomPipeRenderCB 0x1287d0 at 0x128a84, CustomBuildingPipeline CB 0x129b18 at 0x129cf8.
-0x1287fc	patch_ps2bld.py	64	assert word(0x1287FC) == 0x60DC0000 and word(0x129B30) == 0x60DC0000, "r28 is not the flags argument"
-0x1289fc	patch_ps2bld.py	65	assert word(0x1289FC) == 0x82FA0030 and word(0x129C70) == 0x831A0030, "material is not at instance + 0x30"
-0x128a84	patch_ps2bld.py	7	DN pipeline CustomPipeRenderCB 0x1287d0 at 0x128a84, CustomBuildingPipeline CB 0x129b18 at 0x129cf8.
-0x129b18	patch_ps2bld.py	7	DN pipeline CustomPipeRenderCB 0x1287d0 at 0x128a84, CustomBuildingPipeline CB 0x129b18 at 0x129cf8.
-0x129b30	patch_ps2bld.py	64	assert word(0x1287FC) == 0x60DC0000 and word(0x129B30) == 0x60DC0000, "r28 is not the flags argument"
-0x129c70	patch_ps2bld.py	65	assert word(0x1289FC) == 0x82FA0030 and word(0x129C70) == 0x831A0030, "material is not at instance + 0x30"
-0x129cf8	patch_ps2bld.py	7	DN pipeline CustomPipeRenderCB 0x1287d0 at 0x128a84, CustomBuildingPipeline CB 0x129b18 at 0x129cf8.
+0x1287d0	patch_ps2bld.py	8	DN pipeline CustomPipeRenderCB 0x1287d0 at 0x128a84, CustomBuildingPipeline CB 0x129b18 at 0x129cf8.
+0x1287d0	patch_uvanimbld.py	8	The two building pipelines (CustomBuildingDNPipeline CB 0x1287d0, CustomBuildingPipeline CB 0x129b18) draw with
+0x1287d0	PS2BLD-NOTES.md	33	DN pipeline render callback `0x1287d0` (draw at `0x128a84`), plain building pipeline `0x129b18` (draw at
+0x1287d0	addresses.md	239	- Building pipelines: DN render CB 0x1287d0, plain 0x129b18; r26 = mesh instance data (material +0x30), r28 = geometry
+0x1287fc	patch_ps2bld.py	65	assert word(0x1287FC) == 0x60DC0000 and word(0x129B30) == 0x60DC0000, "r28 is not the flags argument"
+0x1287fc	patch_uvanimbld.py	68	assert word(0x1287FC) == 0x60DC0000 and word(0x129B30) == 0x60DC0000, "r28 is not the flags argument"
+0x1289fc	patch_ps2bld.py	66	assert word(0x1289FC) == 0x82FA0030 and word(0x129C70) == 0x831A0030, "material is not at instance + 0x30"
+0x1289fc	patch_uvanimbld.py	69	assert word(0x1289FC) == 0x82FA0030 and word(0x129C70) == 0x831A0030, "material is not at instance + 0x30"
+0x128a84	patch_ps2bld.py	8	DN pipeline CustomPipeRenderCB 0x1287d0 at 0x128a84, CustomBuildingPipeline CB 0x129b18 at 0x129cf8.
+0x128a84	PS2BLD-NOTES.md	33	DN pipeline render callback `0x1287d0` (draw at `0x128a84`), plain building pipeline `0x129b18` (draw at
+0x128a84	addresses.md	240	flags (textured test & 0x84). Draw `ori r3,r26,0; bl 0xce8dc` at 0x128a84/88 and 0x129cf8/fc. ps2bld owns the `ori`
+0x128a88	patch_uvanimbld.py	12	Patch: both `bl 0xce8dc` (0x128a88, 0x129cfc) call uvdraw instead, a drop-in DrawStored(r3 = mesh instance data):
+0x128a88	PS2BLD-NOTES.md	83	- Both building pipelines draw with `bl 0xce8dc` at 0x128a88 / 0x129cfc and never set the material's UV matrix; the
+0x129b18	patch_ps2bld.py	8	DN pipeline CustomPipeRenderCB 0x1287d0 at 0x128a84, CustomBuildingPipeline CB 0x129b18 at 0x129cf8.
+0x129b18	patch_uvanimbld.py	8	The two building pipelines (CustomBuildingDNPipeline CB 0x1287d0, CustomBuildingPipeline CB 0x129b18) draw with
+0x129b18	PS2BLD-NOTES.md	33	DN pipeline render callback `0x1287d0` (draw at `0x128a84`), plain building pipeline `0x129b18` (draw at
+0x129b18	addresses.md	239	- Building pipelines: DN render CB 0x1287d0, plain 0x129b18; r26 = mesh instance data (material +0x30), r28 = geometry
+0x129b30	patch_ps2bld.py	65	assert word(0x1287FC) == 0x60DC0000 and word(0x129B30) == 0x60DC0000, "r28 is not the flags argument"
+0x129b30	patch_uvanimbld.py	68	assert word(0x1287FC) == 0x60DC0000 and word(0x129B30) == 0x60DC0000, "r28 is not the flags argument"
+0x129c70	patch_ps2bld.py	66	assert word(0x1289FC) == 0x82FA0030 and word(0x129C70) == 0x831A0030, "material is not at instance + 0x30"
+0x129c70	patch_uvanimbld.py	69	assert word(0x1289FC) == 0x82FA0030 and word(0x129C70) == 0x831A0030, "material is not at instance + 0x30"
+0x129cf8	patch_ps2bld.py	8	DN pipeline CustomPipeRenderCB 0x1287d0 at 0x128a84, CustomBuildingPipeline CB 0x129b18 at 0x129cf8.
+0x129cf8	PS2BLD-NOTES.md	34	`0x129cf8`). The patch replaces the `ori` with a branch to its glue: begin, the original draw, end, branch back.
+0x129cf8	addresses.md	240	flags (textured test & 0x84). Draw `ori r3,r26,0; bl 0xce8dc` at 0x128a84/88 and 0x129cf8/fc. ps2bld owns the `ori`
+0x129cfc	patch_uvanimbld.py	12	Patch: both `bl 0xce8dc` (0x128a88, 0x129cfc) call uvdraw instead, a drop-in DrawStored(r3 = mesh instance data):
+0x129cfc	PS2BLD-NOTES.md	83	- Both building pipelines draw with `bl 0xce8dc` at 0x128a88 / 0x129cfc and never set the material's UV matrix; the
 0x12aa40	addresses.md	98	0x45f80 (plugin offset 0x7d9ac0, effects at +0x30, 2 = envmap); car material setup 0x12aa40 (pass bits at mat+0x10);
 0x12acc0	patch_carenvclamp.py	4	The car pipeline (0x12acc0) gives SetEnvMapTexture 0x127c78 the shininess f1 (x1.5 inside, unclamped). The mobile live
 0x12acc0	patch_carfxps2.py	10	2. car pipeline 0x12acc0, at the draw `ori r3,r28,0; bl 0xce8dc` (0x12b3f8): cave calls carfx_compute(atomic=r17,
@@ -1277,6 +1335,7 @@ address	file	line	context
 0x4a1510	README.md	224	+ ambient x surface ambient) x material colour, then x2 modulate); 0x4a1510 builds per-entry colours as
 0x4a5a6b	PS2MENU-NOTES.md	56	(unselected 0x4a5a6b, selected 0xaccbf1); unexplained.
 0x4ac7fc	SKYGFX-DISSECTION.md	91	- ATE follows the "alpha blend" flag gp+4388: every pipeline (0x38e080, 0x3aa984, 0x4ac7fc, 0x48c24c, 0x58a8b4 ...) does
+0x4c03f0	PS2BLD-NOTES.md	46	colours). Read in the EE at `0x4c03f0`.
 0x4c2220	SKYGFX-DISSECTION.md	102	0x4c2320 (function 0x4c2220, atomic draw with alpha from 0x290c10): value = 0x0D | ((255-a)>>1)<<4 = ATE on, GREATER, AFAIL KEEP, but the same
 0x4c2320	SKYGFX-DISSECTION.md	102	0x4c2320 (function 0x4c2220, atomic draw with alpha from 0x290c10): value = 0x0D | ((255-a)>>1)<<4 = ATE on, GREATER, AFAIL KEEP, but the same
 0x4c2354	SKYGFX-DISSECTION.md	103	function clears the blend flag gp+4388 (0x4c2354), so the pipelines turn ATE off again: not seen in the dump; KEEP (real discard) is the only path
@@ -1609,7 +1668,9 @@ address	file	line	context
 0x6381b8	grass_ps2.rs	905	const GCM_DEPTH_MASK: u64 = 0x637194; // (ctx, on), method 0xA70 (0x6381b8 is the depth TEST, 0xA74: v23 used it, far wheat over the player)
 0x6381b8	GRASS-PS2-PIPELINE.md	316	- 2026-12-12: v23 in ps2_grass_10/11 used 0x6381b8 as "depth mask": it is the depth TEST enable (method 0xA74), so wheat beyond
 0x6381b8	addresses.md	130	X state setters (ctx *0xc255a8, value): depth func 0x637104 (0xA6C), depth WRITE 0x637194 (0xA70), depth TEST 0x6381b8 (0xA74), alpha test
+0x63b378	patch_uvanimbld.py	21	4x4 texture matrix T (T[0,1,2, 4,5,6, 8,9,10], 0x4ef28) loaded one after another from c16 (0x63b378 =
 0x63b378	CARFX-PS2-PLAN.md	21	- Raw vertex constant write: 0x63b378(ctx = *(u32*)0xc255a8, startReg, countFloats, data). SetVectorConstant
+0x63b378	PS2BLD-NOTES.md	90	0x63b378, a contiguous constant load), so c16 = (T0,T1,T2,T4) and c17 = (T5,T6,T8,T9). With the stock store order
 0x63b378	addresses.md	92	raw write 0x63b378(ctx *0xc255a8, reg, nfloats, data)). EmuShader::Select 0x3acd8 (this r29, epilogue 0x3b8bc).
 0x64a710	patch_modsimg.py	402	assert get(FNAME_AT) == D(12, 3, 3, 1) and get(0x199550) == bl_word(0x199550, 0x64A710), "stream file name code moved"
 0x650594	README.md	281	0x62aef8 -> 0x653b3c -> 0x650594 -> abort (most likely a failed allocation; the full build's 230 MB request fits).
@@ -1857,7 +1918,7 @@ address	file	line	context
 0x77e62c	GRASS-PS2-PIPELINE.md	374	(CA9B0700). Count at 0x77e62c 5 -> 6; the pool has 106 places and the counts add up to 106 now (full). webMAN: regions (C2FF78) must be 6, and in game
 0x77ea04	addresses.md	222	RW->RQ blend tables src 0x77ea04, dst 0x77ea34 (RQ: 0 ZERO 1 ONE 4 SRC_ALPHA 6 DST_ALPHA). RQ command ids =
 0x77ea34	addresses.md	222	RW->RQ blend tables src 0x77ea04, dst 0x77ea34 (RQ: 0 ZERO 1 ONE 4 SRC_ALPHA 6 DST_ALPHA). RQ command ids =
-0x77eb90	patch_ps2bld.py	11	contents saved; "uniforms changed" byte 0x77eb90 = 1; shader flag 0x10000000 set. end: flag cleared, the
+0x77eb90	patch_ps2bld.py	12	contents saved; "uniforms changed" byte 0x77eb90 = 1; shader flag 0x10000000 set. end: flag cleared, the
 0x77ec04	patch_moon.py	16	The scene target is A8R8G8B8 (alt render target 0x77ec04 made by 0x56360(w, h, 1, 2) -> surface colour format 8 in
 0x77ec04	README.md	290	0x7e4670); 0x34238 = emu_IsAltRenderTarget (alt RT object 0x77ec04); 0x35318 = emu_FlushAltRenderTarget: selects
 0x77ec04	addresses.md	65	command names 0x703894; RQRenderTarget::Select 0x5685c (current 0x7e4670), viewport 0x5a42c, alt RT 0x77ec04
@@ -2007,19 +2068,27 @@ address	file	line	context
 0x7d6954	README.md	293	sets flushed flag 0x7d6954. Blit shader text at 0x701454 (out = tex*ContrastMult + ContrastAdd).
 0x7d6958	addresses.md	102	type 0 pos, 1 uv, 2 normal, 3 colour, 4 weight, 5 index, 6 colour2); static array state 0x7d6958;
 0x7d9938	patch_moon.py	12	(a) the mask raster has alpha, so _rwGLHandleBlend turns on GL_ALPHA_TEST (bit 0 of curShaderStateFlags 0x7d9938)
-0x7d9938	patch_ps2bld.py	81	# shader flags word 0x7d9938 (glEnable(GL_LIGHTING) path: lwz/stw -0x66c8)
+0x7d9938	patch_ps2bld.py	82	# shader flags word 0x7d9938 (glEnable(GL_LIGHTING) path: lwz/stw -0x66c8)
 0x7d9938	GRASS-PS2-PIPELINE.md	183	0x30c64, then emu_glEnd 0x2c61c (flags 0x7d9938 shader / 0x7d993c emulator, AssignShader 0x3c690, glEndInternal 0x2c484):
 0x7d9938	addresses.md	67	Shader generator 0x50bb8 (shaders precompiled in PS3Cache.dat), lighting key 0x7d9938, shader text 0x702870...
 0x7d993c	GRASS-PS2-PIPELINE.md	183	0x30c64, then emu_glEnd 0x2c61c (flags 0x7d9938 shader / 0x7d993c emulator, AssignShader 0x3c690, glEndInternal 0x2c484):
 0x7d993c	addresses.md	115	0x30c64, glEnd 0x2c61c; shader flags 0x7d9938, emulator flags 0x7d993c, AssignShader 0x3c690, glEndInternal 0x2c484).
+0x7d9ac0	patch_uvanimbld.py	14	MatFX effect 5 (rpMATFXEFFECTUVTRANSFORM, MatFX data +0x30; plugin offset at 0x7d9ac0 as RpMatFXMaterialGetEffects
 0x7d9ac0	CARFX-PS2-PLAN.md	47	MatFX envmap required (*(*(mat+[0x7d9ac0])+0x30) == 2) and noFx -> zero colours, patch_carspeconly.py (0x12b00c).
+0x7d9ac0	PS2BLD-NOTES.md	75	- MatFX material data: `*(material + *(s32 *)0x7d9ac0)`, effect type at `+0x30` (5 = UV transform), as
 0x7d9ac0	addresses.md	98	0x45f80 (plugin offset 0x7d9ac0, effects at +0x30, 2 = envmap); car material setup 0x12aa40 (pass bits at mat+0x10);
+0x7db4a0	patch_uvanimbld.py	89	# matrix upload: 0x4ef38 lwz r4,0x4c(r3); cmpwi r4,9 (9 = packed 3x3); entries 0x50 apart from 0x7db4a0
+0x7db4a0	addresses.md	244	- Matrix uniforms: table 0x7db4a0 (4 entries x 0x50: reg, dirty, 4x4, count at +0x4c); SetMatrixConstant 0x50240
+0x7db590	patch_uvanimbld.py	29	for id 3 after queueing it, the render thread reads it later), so 0x4ef28 now packs by entry (id 3 = 0x7db590,
 0x7db5e0	patch_carfxps2.py	19	(read back from the constant table, 0x7db5e0 + 11*28 + 8). Any other env draw: c28 = (coefficient, 0, 0, 0), c29 = c23 = c30 = 0, so the cache patch keeps
-0x7db5e0	patch_ps2bld.py	73	# uniform table registers: id 15 -> c36, 16 -> c37, 20 -> c38 (init 0x4ea54, r8 = 0x7db5e0)
+0x7db5e0	patch_ps2bld.py	74	# uniform table registers: id 15 -> c36, 16 -> c37, 20 -> c38 (init 0x4ea54, r8 = 0x7db5e0)
 0x7db5e0	patch_ps2bldcache.py	13	Values (game uniform table 0x7db5e0, set by the EBOOT for each building mesh, restored after it):
 0x7db5e0	CARFX-PS2-PLAN.md	42	Constant table: 0x7db5e0 + id*28 = [reg, dirty, x, y, z, w, count]; game-thread setter 0x5006c (no program check).
+0x7db5e0	PS2BLD-NOTES.md	29	- **Passing the values.** The PS2 values go through the game's own uniform table (`0x7db5e0`, 25 entries of 28 bytes,
 0x7db5e0	addresses.md	90	- 2026-12-11 carfx_ps2: shader constants go through a game-thread table 0x7db5e0 (id*28: reg, dirty, xyzw, count),
 0x7e0000	patch_alphadual.py	80	STATE_HI = 0x7E # 0x7e0000 + 0x452a/b, 0x450c, 0x44fc, 0x4504
+0x7e44d8	PS2BLD-NOTES.md	55	- Table at `0x7e44d8` (+4 count, +8 pointer), entries of 0x18 bytes: type, hash, flags, ?, data, size, program.
+0x7e44d8	addresses.md	242	- Shader cache lookup 0x53824: table 0x7e44d8 (+4 count, +8 ptr, entries 0x18: type, hash, flags, ?, data, size,
 0x7e44e8	addresses.md	226	current 0x7e44e8, enable 0x7e450c/0x7e44f8, dirty 0x77ee1c, force 0x77ee2a (set by 0x5440c); flush 0x540c4 calls
 0x7e44f8	addresses.md	226	current 0x7e44e8, enable 0x7e450c/0x7e44f8, dirty 0x77ee1c, force 0x77ee2a (set by 0x5440c); flush 0x540c4 calls
 0x7e44fc	patch_alphadual.py	11	0x7e450c, blend func 0x7e44fc / 0x7e4504, dirty bytes 0x77ee30 / 0x77ee1c) that the flush 0x540c4 sends to the RSX inside each draw.
@@ -2030,6 +2099,7 @@ address	file	line	context
 0x7e450c	addresses.md	226	current 0x7e44e8, enable 0x7e450c/0x7e44f8, dirty 0x77ee1c, force 0x77ee2a (set by 0x5440c); flush 0x540c4 calls
 0x7e452a	patch_alphadual.py	10	through a handler table (descriptors at 0x7527xx..). Handlers keep cached state (depth read 0x7e452a, depth write 0x7e452b, blend enable
 0x7e452b	patch_alphadual.py	10	ugh a handler table (descriptors at 0x7527xx..). Handlers keep cached state (depth read 0x7e452a, depth write 0x7e452b, blend enable
+0x7e461c	addresses.md	235	sets shader flag 0x2000000 TEXMATRIX in 0x7d9938, matrix at 0x7e461c + dirty byte +0x40). openglUVAnimRender 0x41808
 0x7e4670	patch_gputile.py	8	*0x7e4670: colour 0x14D0000, its depth is elsewhere in VRAM).
 0x7e4670	patch_postfx_render.py	360	# target (0x7e4670) is not the back buffer (= our copy), v = 1 - v, so the front buffer is stored top row first
 0x7e4670	patch_radiosity.py	70	SELECT, VIEWPORT, CURRENT_RT = 0x5685C, 0x5A42C, 0x7E4670 # as patch_postfx_render.py's copy routine
