@@ -4,20 +4,20 @@ and writes it at USRDIR/mods/<path as spelled in the archive>; an existing mods 
 
 prelit uses the PS2 models (no PC game needed).
 Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2cars -> texclash -> grass -> ps2data -> timecyc -> drawdist
--> stream -> carfxcache -> skin -> minfo."""
+-> stream -> carfxcache -> bldcache -> skin -> minfo."""
 import os, re, shutil, subprocess, zipfile
 
 import grassmods
 
 NOWIN = grassmods.NOWIN
-ORDER = ["ps2map", "prelit", "ps2cars", "texclash", "grass", "ps2data", "timecyc", "drawdist", "stream", "carfxcache", "skin", "minfo"]
+ORDER = ["ps2map", "prelit", "ps2cars", "texclash", "grass", "ps2data", "timecyc", "drawdist", "stream", "carfxcache", "bldcache", "skin", "minfo"]
 
 # The folders / files each step needs (the _need calls below and run()): "ps2" = PS2 game folder, "pc" = PC game folder,
 # "gtatool" = GTASAtool.exe. A patch needs the union of the needs of its steps (engine.Patch.folder_needs).
 STEP_NEEDS = {
     "ps2map": {"ps2", "gtatool"}, "prelit": {"ps2", "gtatool"}, "ps2cars": {"ps2", "gtatool"},
     "texclash": {"ps2", "pc", "gtatool"}, "grass": {"ps2", "gtatool"}, "ps2data": {"ps2", "gtatool"},
-    "timecyc": {"ps2"}, "drawdist": {"ps2"}, "stream": {"ps2"}, "carfxcache": set(), "skin": set(), "minfo": {"gtatool"},
+    "timecyc": {"ps2"}, "drawdist": {"ps2"}, "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "skin": set(), "minfo": {"gtatool"},
 }
 
 # PS2 game files copied as they are (PS2 path, game path)
@@ -288,18 +288,36 @@ def stream(s):
     s.put("stream.ini", data=nl.join(lines).encode("latin1"))
 
 
-def carfxcache(s):
-    """PS3Cache.dat with the PS2 car shaders (patch_carfxcache.py) and the PS2 fog (patch_fogcache.py)."""
+def _stock_cache(s):
     stock = s.fetch("PS3Cache.dat") if "ps3cache.dat" in s.game.names else None
     if stock is None:
         raise RuntimeError("the game folder has no PS3Cache.dat")
     own = s.game.names["ps3cache.dat"]
     with own[0].open(own[1]) as f:                   # always from the archives: never patch a patched copy again
         open(stock, "wb").write(f.read())
+    return stock
+
+
+def carfxcache(s):
+    """PS3Cache.dat with the PS2 car shaders (patch_carfxcache.py) and the PS2 fog (patch_fogcache.py); with the
+    building light patch also selected, its shaders too (patch_ps2bldcache.py, step bldcache)."""
+    stock = _stock_cache(s)
     car, fog = os.path.join(s.work, "carfx.dat"), os.path.join(s.work, "carfx_fog.dat")
     s.log("  " + s.script("patch_carfxcache.py", stock, car).strip().splitlines()[-1])
     s.log("  " + s.script("patch_fogcache.py", car, fog).strip().splitlines()[-1])
+    if "bldcache" in s.steps:
+        bld = os.path.join(s.work, "carfx_fog_bld.dat")
+        s.log("  " + s.script("patch_ps2bldcache.py", fog, bld).strip().splitlines()[-1])
+        fog = bld
     s.put("PS3Cache.dat", fog)
+
+
+def bldcache(s):
+    """PS3Cache.dat with the PS2 building light shaders (patch_ps2bldcache.py), from the game's own copy."""
+    stock = _stock_cache(s)
+    bld = os.path.join(s.work, "bld.dat")
+    s.log("  " + s.script("patch_ps2bldcache.py", stock, bld).strip().splitlines()[-1])
+    s.put("PS3Cache.dat", bld)
 
 
 def skin(s, name):
@@ -322,6 +340,7 @@ def run(steps, usrdir, ps2, pc, gtatool, scripts, work, log, run_script, skin_na
         sub = os.path.join(work, key)
         os.makedirs(os.path.join(sub, "in"), exist_ok=True)
         s = Step(usrdir, ps2, pc, gtatool, scripts, sub, log, run_script)
+        s.steps = steps
         try:
             log("%s:" % key)
             if key == "prelit" and "ps2map" in steps:
@@ -329,6 +348,10 @@ def run(steps, usrdir, ps2, pc, gtatool, scripts, work, log, run_script, skin_na
                 # gives some vertices the colour of another PS2 vertex at the same spot (7,195 models changed)
                 notes.append(("step_prelit_in_map", (key,)))
                 log("  the PS2 map already has the PS2 light")
+                continue
+            if key == "bldcache" and "carfxcache" in steps:
+                notes.append(("step_done", (key,)))
+                log("  made with carfxcache")
                 continue
             if key == "grass":
                 s.close()

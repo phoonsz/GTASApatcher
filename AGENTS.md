@@ -85,8 +85,11 @@ a Cell SPU GCC to be made again.
 SA_Patcher 3.1.1 and later download from `patches/`. The `manifest.json` in the top folder only tells 3.1.0 to get the
 new program; `publish` writes it.
 
-## Status (2026-12-15, SA_Patcher 3.3.0)
+## Status (2026-12-17, SA_Patcher 3.5.0)
 
+- New in 3.5.0: `ps2bld` 1.0.0 (PS2 building light: the PS2 formula in the game's own shader system, extra shaders
+  in mods/PS3Cache.dat, step `bldcache`). Tested by the owner in RPCS3 with the PS2 map; all UV animations were
+  frozen in that test. `ps2map` 1.2.0 needs GTASAtool 1.3.0 (building pipeline marker, DECISIONS 125 there).
 - Confirmed by the owner on the console: the PS2 grass set (`plants`, `grassdraw`, `grassmem`, `gputile`, 30 fps,
   "99 % done"), the mods folder loader, the custom skin, PS2 film grain.
 - New in 3.3.0: `ps2map` (the whole PS2 map from the user's PS2 game, built by GTASAtool 1.2.0 `game build` with the

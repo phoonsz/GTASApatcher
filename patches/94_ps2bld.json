@@ -1,0 +1,99 @@
+{
+  "id": "ps2bld",
+  "name": "PS2 building light",
+  "group": "Colour and light",
+  "order": 94,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_ps2bld.py"
+  ],
+  "deps": [
+    "ps2bld/ps2bld.c",
+    "patch_ps2bldcache.py",
+    "rsxfp.py"
+  ],
+  "data": [
+    "USRDIR/mods/PS3Cache.dat (made from your game)"
+  ],
+  "summary": "Buildings are lit with the PS2's formula: its prelight, ambient light, material colour and brightness.",
+  "details": "The PS3 draws buildings with the mobile shader: vertex colours x1.5, ambient times the material colour, sun light on models with normals, all clamped at 1. The PS2 adds ambient x surface ambient to the day/night vertex colour times the material colour, clamps at 255, truncates, and lets the texture reach 2x (128 = 1.0). Before each building mesh the patch puts the PS2 values in the game's own shader constant table (c36-c38, restored after the draw) and sets a shader flag; with that flag the game picks separate shaders from mods/PS3Cache.dat that use the PS2 formula (the stock shader is used if one is missing). Other draws are untouched. 1.0.0 (2026-12-17): first public version, tested in RPCS3 with the PS2 map.",
+  "rank": 9,
+  "version": "1.0.0",
+  "tab": "image",
+  "required": false,
+  "needs": [
+    "modsmem"
+  ],
+  "conflicts": [],
+  "steps": [
+    "bldcache"
+  ],
+  "good": [
+    "Buildings and interiors are lit like on the PS2: day/night vertex colours x material colour, plus ambient x surface ambient, clamped at 255 and truncated, texture x 255/128.",
+    "Uses the PS2's own numbers: ambient byte / 255.1 x surface ambient, material colour x 0.00197001.",
+    "Goes through the game's own shader system: only building draws get the new shaders, everything else is untouched.",
+    "With the PS2 map, Caligula's casino floor no longer shows two tones (needs GTASAtool 1.3.0)."
+  ],
+  "bad": [
+    "Replaces mods/PS3Cache.dat (made with the PS2 cars patch when both are on).",
+    "The last step of the pixel is rounded, not truncated like the PS2's GS: up to one colour step of difference.",
+    "In the RPCS3 test (with the PS2 map) all UV animations were frozen: water, neon and scrolling signs do not move.",
+    "Tested in RPCS3 only, not yet on a console."
+  ],
+  "contribute": [
+    "Test on a console.",
+    "Compare night and day with the PS2 in an emulator."
+  ],
+  "pt": {
+    "name": "Luz de prédios do PS2",
+    "summary": "Os prédios são iluminados com a fórmula do PS2: prelight, luz ambiente, cor do material e brilho.",
+    "good": [
+      "Prédios e interiores são iluminados como no PS2: cores de vértice de dia/noite x cor do material, mais ambiente x ambiente da superfície, limitado a 255 e truncado, textura x 255/128.",
+      "Usa os números do próprio PS2: byte ambiente / 255,1 x ambiente da superfície, cor do material x 0,00197001.",
+      "Passa pelo sistema de shaders do próprio jogo: só os desenhos de prédio recebem os shaders novos, o resto fica intocado.",
+      "Com o mapa do PS2, o chão do cassino Caligula não tem mais dois tons (precisa do GTASAtool 1.3.0)."
+    ],
+    "bad": [
+      "Substitui o mods/PS3Cache.dat (feito junto com o patch de carros do PS2 quando os dois estão ligados).",
+      "O último passo do pixel é arredondado, não truncado como no GS do PS2: até um passo de cor de diferença.",
+      "No teste no RPCS3 (com o mapa do PS2) todas as animações UV ficaram paradas: água, neon e letreiros que rolam não se mexem.",
+      "Testado só no RPCS3, ainda não num console."
+    ],
+    "contribute": [
+      "Testar num console.",
+      "Comparar noite e dia com o PS2 num emulador."
+    ]
+  },
+  "addresses": [
+    [
+      "0x4F968",
+      4
+    ],
+    [
+      "0x4F9EC",
+      4
+    ],
+    [
+      "0x4FAAC",
+      4
+    ],
+    [
+      "0x4FB2C",
+      4
+    ],
+    [
+      "0x53844",
+      4
+    ],
+    [
+      "0x128A84",
+      4
+    ],
+    [
+      "0x129CF8",
+      4
+    ]
+  ]
+}

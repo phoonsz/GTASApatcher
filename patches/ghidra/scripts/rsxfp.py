@@ -18,7 +18,7 @@ LG2 0x1D LRP 0x1F TXB 0x31 FENCT 0x3D FENCB 0x3E."""
 import struct
 
 OP = dict(NOP=0, MOV=1, MUL=2, ADD=3, MAD=4, DP3=5, DP4=6, MIN=8, MAX=9, SLT=0xA, KIL=0x12, TEX=0x17, TXP=0x18, RCP=0x1A,
-          RSQ=0x1B, EX2=0x1C, LG2=0x1D, LRP=0x1F, TXB=0x31, FENCT=0x3D, FENCB=0x3E)
+          RSQ=0x1B, EX2=0x1C, LG2=0x1D, LRP=0x1F, TXB=0x31, DP2=0x38, SGE=0xB, DIV=0x3A, DIVSQ=0x3B, FENCT=0x3D, FENCB=0x3E)
 OPN = {v: k for k, v in OP.items()}
 ATTR_COL0, ATTR_FOG = 1, 3
 
@@ -201,6 +201,25 @@ def run(ins, inputs, tex, nreg=64):
             elif op == OP["MAD"]:
                 c = getsrc(i, 2, i.const)
                 res = [x * y + z for x, y, z in zip(a, b, c)]
+            elif op == OP["DIV"]:
+                res = [x / b[0] if b[0] else float("inf") for x in a]
+            elif op == OP["DIVSQ"]:
+                res = [x / abs(b[0]) ** 0.5 if b[0] else float("inf") for x in a]
+            elif op == OP["DP2"]:
+                res = [a[0] * b[0] + a[1] * b[1]] * 4
+            elif op == OP["DP3"]:
+                res = [sum(a[k] * b[k] for k in range(3))] * 4
+            elif op == OP["DP4"]:
+                res = [sum(a[k] * b[k] for k in range(4))] * 4
+            elif op == OP["MIN"]:
+                res = [min(x, y) for x, y in zip(a, b)]
+            elif op == OP["MAX"]:
+                res = [max(x, y) for x, y in zip(a, b)]
+            elif op == OP["SGE"]:
+                res = [1.0 if x >= y else 0.0 for x, y in zip(a, b)]
+            elif op == OP["LRP"]:
+                c = getsrc(i, 2, i.const)
+                res = [x * y + (1 - x) * z for x, y, z in zip(a, b, c)]
             else:
                 raise NotImplementedError("op %x" % op)
         if i.sat:
@@ -219,7 +238,8 @@ def run(ins, inputs, tex, nreg=64):
 # D2 (w2): src2h 0..5, src1 6..22, src0l 23..31.   D3 (w3): end 0, index_const 1, dst 2..6, sca_dst_tmp 7..12,
 # vec mask w,z,y,x 13..16, sca mask w,z,y,x 17..20, src2l 21..31.  Source: type 0..1 (1 temp, 2 input, 3 const),
 # reg 2..7, swizzle w 8..9, z 10..11, y 12..13, x 14..15, neg 16.
-VEC = dict(NOP=0, MOV=1, MUL=2, ADD=3, MAD=4, DP3=5, DPH=6, DP4=7, DST=8, MIN=9, MAX=10, SLT=11, SGE=12, SGT=18)
+VEC = dict(NOP=0, MOV=1, MUL=2, ADD=3, MAD=4, DP3=5, DPH=6, DP4=7, DST=8, MIN=9, MAX=10, SLT=11, SGE=12, FRC=14,
+           FLR=15, SEQ=16, SGT=18, SLE=19, SNE=20)
 SCA = dict(NOP=0, MOV=1, RCP=2, RCC=3, RSQ=4, EXP=5, LOG=6, LG2=13, EX2=14)
 
 
@@ -310,6 +330,14 @@ def vp_run(words, inputs, consts):
             vres = [x * y + z for x, y, z in zip(a, b, c)]
         elif vop == VEC["DP3"]:
             vres = [sum(a[k] * b[k] for k in range(3))] * 4
+        elif vop == VEC["DPH"]:
+            vres = [sum(a[k] * b[k] for k in range(3)) + b[3]] * 4
+        elif vop == VEC["SEQ"]:
+            vres = [1.0 if x == y else 0.0 for x, y in zip(a, b)]
+        elif vop == VEC["SNE"]:
+            vres = [1.0 if x != y else 0.0 for x, y in zip(a, b)]
+        elif vop == VEC["SLE"]:
+            vres = [1.0 if x <= y else 0.0 for x, y in zip(a, b)]
         elif vop == VEC["DP4"]:
             vres = [sum(a[k] * b[k] for k in range(4))] * 4
         elif vop == VEC["MAX"]:
@@ -322,6 +350,10 @@ def vp_run(words, inputs, consts):
             vres = [1.0 if x >= y else 0.0 for x, y in zip(a, b)]
         elif vop == VEC["SGT"]:
             vres = [1.0 if x > y else 0.0 for x, y in zip(a, b)]
+        elif vop == VEC["FLR"]:
+            vres = [float(math.floor(x)) for x in a]
+        elif vop == VEC["FRC"]:
+            vres = [x - math.floor(x) for x in a]
         else:
             raise NotImplementedError("vec op %d" % vop)
         sres = None if sop == SCA["NOP"] else scal(sop, c[0])

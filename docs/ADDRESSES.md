@@ -243,7 +243,7 @@ Generated from the built EBOOT (addresses in the game's own code and data).
 
 | patch | addresses |
 |---|---|
-| controls | `0xDF2D0` (4 B), `0xDF400` (4 B), `0xDF438` (4 B), `0xDF898` (4 B), `0xDFA68` (4 B), `0xDFBE4` (4 B), `0xDFD38` (4 B), `0xDFFC4` (4 B), `0xDFFE8` (4 B), `0xE0058` (4 B), `0xE0228` (4 B), `0xE0310` (4 B), `0xE03F8` (4 B), `0xE0488` (4 B), `0xE0514` (4 B), `0xE08AC` (4 B), `0xE08DC` (4 B), `0xE5064` (4 B), `0xE51B8` (4 B), `0xE51CC` (4 B), `0xE5678` (4 B), `0xE56B0` (4 B), `0xE5B44` (8 B), `0xE5B58` (4 B), `0xE5B80` (4 B), `0xE5B94` (4 B), `0xE5BA8` (4 B), `0xE5C48` (4 B), `0xE5C5C` (4 B), `0xE5C70` (4 B), `0xE5CAC` (4 B), `0xE5DB0` (4 B), `0xE5DC4` (4 B), `0xE5E78` (4 B), `0xE5E8C` (4 B), `0xE6134` (4 B), `0xE6148` (4 B), `0xE6170` (4 B), `0xE6270` (4 B), `0xE62A8` (4 B), `0x34E268` (20 B), `0x34E34C` (4 B), `0x34E380` (4 B), `0x34E3B4` (16 B), `0x54C7E8` (4 B), `0x5761EC` (4 B), `0x629C5C` (4 B), `0x629C88` (4 B), `0x629D68` (4 B), `0x629D7C` (4 B), `0x629DF4` (4 B), `0x629E04` (4 B) |
+| controls | `0xDF2D0` (4 B), `0xDF400` (4 B), `0xDF438` (4 B), `0xDF898` (4 B), `0xDFA68` (4 B), `0xDFBE4` (4 B), `0xDFD38` (4 B), `0xDFFC4` (4 B), `0xDFFE8` (4 B), `0xE0058` (4 B), `0xE0228` (4 B), `0xE0310` (4 B), `0xE03F8` (4 B), `0xE0488` (4 B), `0xE0514` (4 B), `0xE08AC` (4 B), `0xE08DC` (4 B), `0xE5064` (4 B), `0xE51B8` (24 B), `0xE5678` (4 B), `0xE56B0` (4 B), `0xE5B44` (24 B), `0xE5B80` (44 B), `0xE5C48` (44 B), `0xE5CAC` (4 B), `0xE5DB0` (24 B), `0xE5E78` (24 B), `0xE6134` (24 B), `0xE6170` (4 B), `0xE6270` (4 B), `0xE62A8` (4 B), `0x34E268` (20 B), `0x34E34C` (4 B), `0x34E380` (4 B), `0x34E3B4` (16 B), `0x54C7E8` (4 B), `0x5761EC` (4 B), `0x629C5C` (4 B), `0x629C88` (4 B), `0x629D68` (24 B), `0x629DF4` (20 B) |
 | vehcam | `0x120250` (4 B), `0x1202D8` (4 B), `0x30A230` (4 B), `0x30F840` (4 B), `0x310818` (4 B), `0x310AF8` (4 B), `0x34F0D4` (4 B), `0x34F148` (4 B), `0x34F3C0` (4 B), `0x34F42C` (4 B), `0x588CB8` (4 B) |
 | noicons | `0x100428` (4 B) |
 | skin | `0x2AA8B8` (4 B), `0x2AF8A4` (4 B), `0x2AF9A8` (4 B), `0x2AFA88` (4 B), `0x2B0804` (4 B), `0x2B0FD4` (4 B), `0x3CFCB8` (4 B), `0x3E2458` (4 B), `0x3E2C40` (4 B), `0x46A960` (4 B) |
@@ -252,7 +252,7 @@ Generated from the built EBOOT (addresses in the game's own code and data).
 | ps2colour | `0x5E7470` (4 B), `0x5E7580` (4 B) |
 | alphadual | `0x240E8` (4 B), `0x7527F0` (12 B) |
 | alphamode3 | `0x240E8` (4 B) |
-| modsimg | `0x3EB8E4` (4 B), `0x3EAE8C` (4 B), `0x3EB9C0` (4 B), `0x3D4B50` (4 B), `0x3D4C10` (4 B), `0x2B6228` (4 B), `0x3E2614` (4 B), `0x3D2BD0` (4 B), `0x3D2CF0` (4 B), `0x3D2D8C` (4 B), `0x3E1074` (4 B), `0x3E19A8` (4 B) |
+| modsimg | `0x199558` (4 B), `0x2B6228` (4 B), `0x3D2BD0` (4 B), `0x3D2CF0` (4 B), `0x3D2D8C` (4 B), `0x3D4B50` (4 B), `0x3D4C10` (4 B), `0x3E1074` (4 B), `0x3E19A8` (4 B), `0x3E2614` (4 B), `0x3EAE8C` (4 B), `0x3EB8E4` (4 B), `0x3EB9C0` (4 B) |
 | modsmem | `0x13CD4` (4 B), `0x33CF28` (4 B), `0x33CF60` (4 B) |
 | ps2brightness | `0x5E78F4` (4 B) |
 | mapcache | `0x3E3BAC` (4 B), `0x3E3CF4` (4 B), `0x3E42D4` (4 B) |
@@ -268,6 +268,7 @@ Generated from the built EBOOT (addresses in the game's own code and data).
 | sundim | `0x37D60C` (4 B), `0x60C454` (24 B), `0x60C480` (4 B), `0x60C498` (4 B), `0x60C4C0` (4 B), `0x60C4DC` (4 B), `0x60C56C` (4 B) |
 | ps2cars | `0x3B8BC` (4 B), `0x12B00C` (4 B), `0x12B070` (4 B), `0x12B1C0` (12 B), `0x12B25C` (4 B), `0x12B3F8` (4 B), `0x36E450` (4 B) |
 | moon | `0x53D24` (4 B), `0x541A4` (8 B), `0x5C5680` (4 B) |
+| ps2bld | `0x4F968` (4 B), `0x4F9EC` (4 B), `0x4FAAC` (4 B), `0x4FB2C` (4 B), `0x53844` (4 B), `0x128A84` (4 B), `0x129CF8` (4 B) |
 | weatherfx | `0x344FAC` (4 B) |
 | raingrain | `0x5E6718` (4 B) |
 | gputile | `0x178D8` (4 B), `0x17E10` (4 B), `0x19954` (20 B), `0x6FDD18` (24 B), `0x77E62C` (4 B) |
