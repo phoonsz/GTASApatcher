@@ -1,7 +1,7 @@
 {
  "format": 1,
  "min_app": "3.7.0",
- "updated": "2026-12-18 03:41",
+ "updated": "2026-12-18 03:51",
  "patches": {
   "controls": "3.0.0",
   "vehcam": "1.9.0",

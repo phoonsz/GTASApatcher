@@ -80,7 +80,7 @@ address	file	line	context
 0x1a1d8	patch_ps2menu.py	422	assert word(LOGO_CALL) == bl_(LOGO_CALL, 0x1A1D8), hex(word(LOGO_CALL))
 0x1aee4	patch_moon.py	48	MUTEX_LOCK, MUTEX_UNLOCK, RQ_PROCESS, RQ_FLUSH = 0x1AEE4, 0x1AF10, 0x56EEC, 0x57A70
 0x1af10	patch_moon.py	48	MUTEX_LOCK, MUTEX_UNLOCK, RQ_PROCESS, RQ_FLUSH = 0x1AEE4, 0x1AF10, 0x56EEC, 0x57A70
-0x1ffff	rsxfp.py	247	s = (((w[1] & 0xFF) << 9) | (w[2] >> 23), (w[2] >> 6) & 0x1FFFF, ((w[2] & 0x3F) << 11) | (w[3] >> 21))[n]
+0x1ffff	rsxfp.py	253	s = (((w[1] & 0xFF) << 9) | (w[2] >> 23), (w[2] >> 6) & 0x1FFFF, ((w[2] & 0x3F) << 11) | (w[3] >> 21))[n]
 0x21e50	README.md	302	BeginUpdate 0x21e50 selects ext+0x18 and sets the viewport (0x5a42c x,y,w,h) only for camera-texture rasters;
 0x2367c	README.md	300	experiments\postfx_test_C / _D (hard links of grass_mods). Raster ext (PS3 RasterCreate 0x2367c): ext =
 0x2367c	addresses.md	66	(size 0x7d694c/0x7d6950), emu_FlushAltRenderTarget 0x35318, raster ext offset *(0x7cdae0), RasterCreate 0x2367c.
@@ -104,8 +104,8 @@ address	file	line	context
 0x2bf6c	PS2BLD-NOTES.md	70	`emu_SetTextureMatrixEnabled(matrix, 1)` (`0x2bf6c`, sets shader flag `0x2000000` TEXMATRIX), draws, then
 0x2bf6c	addresses.md	234	- UV animation / texture matrix (2026-12-17): emu_SetTextureMatrixEnabled 0x2bf6c(r3 = float* GL matrix, r4 = enable;
 0x2bfc8	patch_uvanimbld.py	82	# emu_SetTextureMatrixEnabled copy: (load m+src, store T+dst) pairs from 0x2bfc8; RwMatrix right +0, up +0x10, pos +0x30
-0x2c188	patch_ps2bld.py	80	assert word(0x3B850) == bl(0x3B850, 0x2C188) and word(0x2C188) == lis(3, 0x78) and word(0x2C18C) == 0x3063EB90
-0x2c18c	patch_ps2bld.py	80	assert word(0x3B850) == bl(0x3B850, 0x2C188) and word(0x2C188) == lis(3, 0x78) and word(0x2C18C) == 0x3063EB90
+0x2c188	patch_ps2bld.py	87	assert word(0x3B850) == bl(0x3B850, 0x2C188) and word(0x2C188) == lis(3, 0x78) and word(0x2C18C) == 0x3063EB90
+0x2c18c	patch_ps2bld.py	87	assert word(0x3B850) == bl(0x3B850, 0x2C188) and word(0x2C188) == lis(3, 0x78) and word(0x2C18C) == 0x3063EB90
 0x2c1c4	README.md	292	RT texture (vcall +0x18), draws a full-screen quad (0x2c1c4 begin, 0x30b4c/0x2f214 per vertex, 0x2c61c end),
 0x2c484	GRASS-PS2-PIPELINE.md	183	30c64, then emu_glEnd 0x2c61c (flags 0x7d9938 shader / 0x7d993c emulator, AssignShader 0x3c690, glEndInternal 0x2c484):
 0x2c484	addresses.md	115	0x30c64, glEnd 0x2c61c; shader flags 0x7d9938, emulator flags 0x7d993c, AssignShader 0x3c690, glEndInternal 0x2c484).
@@ -122,6 +122,8 @@ address	file	line	context
 0x30b4c	README.md	292	RT texture (vcall +0x18), draws a full-screen quad (0x2c1c4 begin, 0x30b4c/0x2f214 per vertex, 0x2c61c end),
 0x30c64	GRASS-PS2-PIPELINE.md	183	0x30c64, then emu_glEnd 0x2c61c (flags 0x7d9938 shader / 0x7d993c emulator, AssignShader 0x3c690, glEndInternal 0x2c484):
 0x30c64	addresses.md	115	0x30c64, glEnd 0x2c61c; shader flags 0x7d9938, emulator flags 0x7d993c, AssignShader 0x3c690, glEndInternal 0x2c484).
+0x32328	carfx.c	201	(0x3249c, constant 0x32328), so the diffuse scale goes as d1020.z / 1.5.
+0x3249c	carfx.c	201	(0x3249c, constant 0x32328), so the diffuse scale goes as d1020.z / 1.5.
 0x32c98	addresses.md	107	emu_DisableAlphaModulate 0x32c98. Car pipe 0x12acc0: r27 = vertex alpha on, r28 = mesh, flags at 0x70(r1).
 0x32cc8	addresses.md	106	0xce068 (material, flags); _rwOpenGLLightingEnabled 0x7e5098; DrawStored 0xce8dc; emu_EnableAlphaModulate 0x32cc8,
 0x32eb0	grass_ps2.rs	289	const GL_MATRIX_MODE: u64 = 0x32eb0;
@@ -186,8 +188,8 @@ address	file	line	context
 0x3ace8	patch_carfxps2.py	42	assert word(0x3ACE8) == 0x7C7D1B78 or word(0x3ACE8) == 0x607D0000, "Select does not keep this in r29"
 0x3ae14	patch_uvanimbld.py	27	openglUVAnimRender and uvdraw; T is read only by the upload at 0x3ae14) now stores right.x, up.x, pos.x at T0,T1,T2
 0x3ae60	CARFX-PS2-PLAN.md	23	- Shader Select uploads EnvMapCoefficient at 0x3ae60.. (bl 0x3a940 reads global 0x77ec38 set by emu_SetEnvMap 0x3a960).
-0x3b850	patch_ps2bld.py	80	assert word(0x3B850) == bl(0x3B850, 0x2C188) and word(0x2C188) == lis(3, 0x78) and word(0x2C18C) == 0x3063EB90
-0x3b8b8	patch_ps2bld.py	81	assert word(0x3B8B8) == 0x9BE30000, "Select no longer clears the uniforms-changed byte"
+0x3b850	patch_ps2bld.py	87	assert word(0x3B850) == bl(0x3B850, 0x2C188) and word(0x2C188) == lis(3, 0x78) and word(0x2C18C) == 0x3063EB90
+0x3b8b8	patch_ps2bld.py	88	assert word(0x3B8B8) == 0x9BE30000, "Select no longer clears the uniforms-changed byte"
 0x3b8bc	patch_carfxps2.py	14	3. EmuShader::Select 0x3acd8, at its epilogue (0x3b8bc `ld r0,0xd0(r1)`, r29 = this): for a program with the env
 0x3b8bc	CARFX-PS2-PLAN.md	39	Hooks: car draw 0x12b3f8 (atomic r17, mesh r28), Select epilogue 0x3b8bc (r29). State = .bss end + 0x70.
 0x3b8bc	addresses.md	92	raw write 0x63b378(ctx *0xc255a8, reg, nfloats, data)). EmuShader::Select 0x3acd8 (this r29, epilogue 0x3b8bc).
@@ -208,14 +210,15 @@ address	file	line	context
 0x3c7c4	patch_moon.py	74	assert word(0x3C7C4) == bl(0x3C7C4, RQ_PROCESS) and word(0x3C7E4) == bl(0x3C7E4, RQ_FLUSH)
 0x3c7e4	patch_moon.py	74	assert word(0x3C7C4) == bl(0x3C7C4, RQ_PROCESS) and word(0x3C7E4) == bl(0x3C7E4, RQ_FLUSH)
 0x3c7e8	patch_moon.py	143	# --- queue rqBlendFunc(r3, r4): as AssignShader queues its commands (0x3c6d8..0x3c7e8)
-0x3c880	patch_ps2bld.py	83	assert word(0x3C880) == lwz(29, -0x66C8, 30)
+0x3c880	patch_ps2bld.py	90	assert word(0x3C880) == lwz(29, -0x66C8, 30)
 0x3c8a8	patch_moon.py	76	assert word(0x3C8A8) == 0x57E307FE, "AssignShader does not test bit 0 for the alpha test"
 0x3c920	PATCHES.md	65	function for pass 2: 0x3c690 queues rqSetAlphaTest(func 4 = GREATER, ref) at 0x3c920 (`li r5,4`); that li is replaced by r5 = 4 - [0xc27e10] and the wrapper
 0x3e000	spubuild.py	59	assert start + size <= 0x3E000, "local store too full for the stack (%#x)" % (start + size)
 0x3ffe0	GRASS-PS2-PIPELINE.md	200	(crt0: stack 0x3ffe0, $3 = control block), .bss filled with zero by the image's FILL segment.
 0x3fffc	GRASS-PS2-PIPELINE.md	228	RPCS3 checks (rpcs3 sys_spu.cpp, copy in gtasas\refs\rpcs3src): user image entry <= 0x3fffc, 1..32 segments, COPY
 0x3ffff	patch_carfxcache.py	50	return (w & ~0x3FFFF) | rsxfp.enc_src(typ, reg, half, swz, neg)
-0x3ffff	patch_ps2bldcache.py	73	keep = lambda w, s: (w & ~0x3FFFF) | s
+0x3ffff	patch_ps2bldcache.py	76	keep = lambda w, s: (w & ~0x3FFFF) | s
+0x3ffff	patch_ps2carcache.py	219	keep = lambda w, s: (w & ~0x3FFFF) | s
 0x41808	patch_uvanimbld.py	4	The PS3 animates UVs only in the MatFX draw: openglUVAnimRender 0x41808 takes the material's UV matrix (MatFX data
 0x41808	patch_uvanimcache.py	6	frame, and the MatFX draw (openglUVAnimRender, PS3 0x41808) passes it to emu_SetTextureMatrixEnabled (0x2bf6c),
 0x41808	PS2BLD-NOTES.md	68	- Only the generic MatFX draw uses it: `openglUVAnimRender` (`0x41808`) takes the matrix (MatFX material data pass 0,
@@ -244,15 +247,15 @@ address	file	line	context
 0x4e35c	patch_alphadual.py	17	2. The handlers rqDrawIndexed 0x4e184 and rqDrawNonIndexed 0x4e35c (descriptors 0x7527f0 / 0x7527f8) go to a wrapper:
 0x4e35c	PATCHES.md	77	the producer alone and wraps the render-thread handlers rqDrawIndexed 0x4e184 / rqDrawNonIndexed 0x4e35c (descriptors 0x7527f0 / 0x7527f8):
 0x4e35c	addresses.md	64	(flags+0x14)>>8&15); handlers rqDrawIndexed 0x4e184 / rqDrawNonIndexed 0x4e35c (descriptors 0x7527f0/0x7527f8);
-0x4ea54	patch_ps2bld.py	74	# uniform table registers: id 15 -> c36, 16 -> c37, 20 -> c38 (init 0x4ea54, r8 = 0x7db5e0)
+0x4ea54	patch_ps2bld.py	81	# uniform table registers: id 15 -> c36, 16 -> c37, 20 -> c38 (init 0x4ea54, r8 = 0x7db5e0)
 0x4ea54	PS2BLD-NOTES.md	30	id -> register set at `0x4ea54`): ids 15/16/20 (registers c36..c38), which the game never sets for these draws.
-0x4ea74	patch_ps2bld.py	78	assert word(0x4EA74) == 0x3104B5E0, "table base is not 0x7db5e0"
-0x4eb14	patch_ps2bld.py	75	assert word(0x4EB14) == li(9, 0x24) and word(0x4EB38) == stw(9, 0x1A4, 8)
-0x4eb1c	patch_ps2bld.py	76	assert word(0x4EB1C) == li(5, 0x25) and word(0x4EB3C) == stw(5, 0x1C0, 8)
-0x4eb24	patch_ps2bld.py	77	assert word(0x4EB24) == li(4, 0x26) and word(0x4EB40) == stw(4, 0x230, 8)
-0x4eb38	patch_ps2bld.py	75	assert word(0x4EB14) == li(9, 0x24) and word(0x4EB38) == stw(9, 0x1A4, 8)
-0x4eb3c	patch_ps2bld.py	76	assert word(0x4EB1C) == li(5, 0x25) and word(0x4EB3C) == stw(5, 0x1C0, 8)
-0x4eb40	patch_ps2bld.py	77	assert word(0x4EB24) == li(4, 0x26) and word(0x4EB40) == stw(4, 0x230, 8)
+0x4ea74	patch_ps2bld.py	85	assert word(0x4EA74) == 0x3104B5E0, "table base is not 0x7db5e0"
+0x4eb14	patch_ps2bld.py	82	assert word(0x4EB14) == li(9, 0x24) and word(0x4EB38) == stw(9, 0x1A4, 8)
+0x4eb1c	patch_ps2bld.py	83	assert word(0x4EB1C) == li(5, 0x25) and word(0x4EB3C) == stw(5, 0x1C0, 8)
+0x4eb24	patch_ps2bld.py	84	assert word(0x4EB24) == li(4, 0x26) and word(0x4EB40) == stw(4, 0x230, 8)
+0x4eb38	patch_ps2bld.py	82	assert word(0x4EB14) == li(9, 0x24) and word(0x4EB38) == stw(9, 0x1A4, 8)
+0x4eb3c	patch_ps2bld.py	83	assert word(0x4EB1C) == li(5, 0x25) and word(0x4EB3C) == stw(5, 0x1C0, 8)
+0x4eb40	patch_ps2bld.py	84	assert word(0x4EB24) == li(4, 0x26) and word(0x4EB40) == stw(4, 0x230, 8)
 0x4ef28	patch_uvanimbld.py	21	4x4 texture matrix T (T[0,1,2, 4,5,6, 8,9,10], 0x4ef28) loaded one after another from c16 (0x63b378 =
 0x4ef28	PS2BLD-NOTES.md	89	- Matrix layout: NormalMatrix (id 3) is uploaded as 9 packed floats T[0,1,2,4,5,6,8,9,10] from c16 (0x4ef28 ->
 0x4ef28	addresses.md	245	(vtable +0xc); queue 0x504e8 (id 3 = NormalMatrix -> count 9); render side 0x4f0d0 -> 0x4ef28 (count 9 = packed
@@ -261,16 +264,21 @@ address	file	line	context
 0x4f0d0	patch_ps2bld.py	14	inside the game's own shader-select command (0x504e8 -> 0x4f0d0), in order with the draws.
 0x4f0d0	addresses.md	91	setter 0x5006c (vtable +8 of RQShader, no program check), flushed into the render queue (0x4f0d0 executes,
 0x4f1a4	patch_uvanimbld.py	92	assert word(0x4F1A4) == 0x33DEB4A0, "matrix table not at 0x7db4a0"
+0x4f918	patch_carfxps2.py	219	HASH26 = (0x4F968, 0x4FAAC) # in RQ shader create 0x4f918, flags in r26
 0x4f918	patch_ps2bld.py	16	flags 0xffffffff): RQ shader create 0x4f918 (render thread, flags in r26) at its two hash calls 0x4f968
 0x4f918	PS2BLD-NOTES.md	26	The shader text hash is XORed with `0x50533242` when the flag is set (in the RQ shader create `0x4f918` and the cache
-0x4f94c	patch_ps2bld.py	71	assert word(0x4F94C) == ori(26, 6, 0) and word(0x4F9E8) == ori(5, 26, 0) and word(0x4FB28) == ori(5, 26, 0)
+0x4f94c	patch_ps2bld.py	78	assert word(0x4F94C) == ori(26, 6, 0) and word(0x4F9E8) == ori(5, 26, 0) and word(0x4FB28) == ori(5, 26, 0)
+0x4f968	patch_carfxps2.py	219	HASH26 = (0x4F968, 0x4FAAC) # in RQ shader create 0x4f918, flags in r26
 0x4f968	patch_ps2bld.py	16	flags 0xffffffff): RQ shader create 0x4f918 (render thread, flags in r26) at its two hash calls 0x4f968
-0x4f9e8	patch_ps2bld.py	71	assert word(0x4F94C) == ori(26, 6, 0) and word(0x4F9E8) == ori(5, 26, 0) and word(0x4FB28) == ori(5, 26, 0)
+0x4f9e8	patch_ps2bld.py	78	assert word(0x4F94C) == ori(26, 6, 0) and word(0x4F9E8) == ori(5, 26, 0) and word(0x4FB28) == ori(5, 26, 0)
+0x4f9ec	patch_carfxps2.py	221	LOOKUPS = (0x4F9EC, 0x4FB2C)
 0x4f9ec	patch_ps2bld.py	19	3. The two lookups 0x4f9ec / 0x4fb2c (bl 0x53824) go through a wrapper: when the twin is missing (0 returned),
+0x4faac	patch_carfxps2.py	219	HASH26 = (0x4F968, 0x4FAAC) # in RQ shader create 0x4f918, flags in r26
 0x4faac	patch_ps2bld.py	17	(fragment text) and 0x4faac (vertex text), and the cache lookup 0x53824 (flags in r30) at 0x53844. So a
-0x4fb28	patch_ps2bld.py	71	assert word(0x4F94C) == ori(26, 6, 0) and word(0x4F9E8) == ori(5, 26, 0) and word(0x4FB28) == ori(5, 26, 0)
+0x4fb28	patch_ps2bld.py	78	assert word(0x4F94C) == ori(26, 6, 0) and word(0x4F9E8) == ori(5, 26, 0) and word(0x4FB28) == ori(5, 26, 0)
+0x4fb2c	patch_carfxps2.py	221	LOOKUPS = (0x4F9EC, 0x4FB2C)
 0x4fb2c	patch_ps2bld.py	19	3. The two lookups 0x4f9ec / 0x4fb2c (bl 0x53824) go through a wrapper: when the twin is missing (0 returned),
-0x4fc94	patch_ps2bld.py	73	assert word(0x4FC94) == bl(0x4FC94, 0x4F918), "shader create call moved"
+0x4fc94	patch_ps2bld.py	80	assert word(0x4FC94) == bl(0x4FC94, 0x4F918), "shader create call moved"
 0x5006c	patch_carfxps2.py	15	map flag 0x40: shader->SetVectorConstant (vtable +8, 0x5006c, 4 floats each) of c28 = id 11
 0x5006c	CARFX-PS2-PLAN.md	42	Constant table: 0x7db5e0 + id*28 = [reg, dirty, x, y, z, w, count]; game-thread setter 0x5006c (no program check).
 0x5006c	addresses.md	91	setter 0x5006c (vtable +8 of RQShader, no program check), flushed into the render queue (0x4f0d0 executes,
@@ -289,14 +297,16 @@ address	file	line	context
 0x533fb	grass_ps2.rs	907	/// The GS alpha test of the PS2 grass: GEQUAL 63 (TEST 0x533fb), on the PS3 scale: 63 * 255 / 128 = 125.5.
 0x533fb	GRASS-PS2-PIPELINE.md	116	textures TBP 0x533fb / ...).
 0x533fb	SKYGFX-DISSECTION.md	105	- Grass TEST 0x533fb (ref 63, AFAIL RGB_ONLY) is not an immediate in the code (no 0x33fb/0x533fb constant, nor in the data): built another way, still open.
+0x53824	patch_carfxps2.py	216	# call now (the hash 0x7af44 / lookup 0x53824, or patch_ps2bld.py's wrappers for its flag 0x10000000), so the two
 0x53824	patch_ps2bld.py	17	(fragment text) and 0x4faac (vertex text), and the cache lookup 0x53824 (flags in r30) at 0x53844. So a
 0x53824	patch_ps2bldcache.py	5	(0x7af44); the cache 0x53824 is searched by (type, flags, hash), then by (type, hash). File: count, then records
 0x53824	patch_uvanimcache.py	12	How the game finds them (lookup 0x53824): a record with the same (type, flags) and another text hash is loaded anyway
 0x53824	PS2BLD-NOTES.md	27	lookup `0x53824`), so the game asks for a twin record `(type, hash ^ K, flags | 0x10000000)`. If the twin is
 0x53824	addresses.md	242	- Shader cache lookup 0x53824: table 0x7e44d8 (+4 count, +8 ptr, entries 0x18: type, hash, flags, ?, data, size,
-0x53840	patch_ps2bld.py	72	assert word(0x53840) == ori(30, 5, 0) and word(0x538C0) == cmpwi(30, -1)
+0x53840	patch_ps2bld.py	79	assert word(0x53840) == ori(30, 5, 0) and word(0x538C0) == cmpwi(30, -1)
+0x53844	patch_carfxps2.py	220	HASH30 = 0x53844 # in the cache lookup 0x53824, flags in r30
 0x53844	patch_ps2bld.py	17	(fragment text) and 0x4faac (vertex text), and the cache lookup 0x53824 (flags in r30) at 0x53844. So a
-0x538c0	patch_ps2bld.py	72	assert word(0x53840) == ori(30, 5, 0) and word(0x538C0) == cmpwi(30, -1)
+0x538c0	patch_ps2bld.py	79	assert word(0x53840) == ori(30, 5, 0) and word(0x538C0) == cmpwi(30, -1)
 0x538c0	patch_uvanimcache.py	13	(0x538c0..0x538d0 hand that record to the loader 0x53230), so a new record only needs the right flags. Fragment
 0x538c8	PS2BLD-NOTES.md	57	match and the flags are not -1, **that entry is loaded anyway** (`bl 0x53230` at `0x538c8`). So a new record that
 0x538c8	addresses.md	243	prog). A (type, flags) match with another hash is loaded anyway (bl 0x53230 at 0x538c8); then by (type, hash).
@@ -429,6 +439,7 @@ address	file	line	context
 0x7a820	refs2.py	14	if 0x10000 <= slot < 0x750000 + 0x7a820:
 0x7a820	refs3.py	9	for slot in range(max(TOC - 0x8000, 0x750000), min(TOC + 0x8000, 0x750000 + 0x7a820), 4):
 0x7a820	tocrefs.py	12	if 0x750000 <= a < 0x750000 + 0x7a820: return 0x740000 + a - 0x750000
+0x7af44	patch_carfxps2.py	216	# call now (the hash 0x7af44 / lookup 0x53824, or patch_ps2bld.py's wrappers for its flag 0x10000000), so the two
 0x7af44	patch_ps2bld.py	54	DRAW, HASH, LOOKUP = 0xCE8DC, 0x7AF44, 0x53824
 0x7af44	patch_ps2bldcache.py	5	(0x7af44); the cache 0x53824 is searched by (type, flags, hash), then by (type, hash). File: count, then records
 0x90200	GRASS-PS2-PIPELINE.md	201	- Protocol (control block from the game's malloc 0x653b68, 128-aligned, 0x90200 bytes): header 0..128 (PPU: camera,
@@ -693,9 +704,12 @@ address	file	line	context
 0x12acc0	patch_carspeconly.py	5	material with specularity but no env shininess still gets the sun spec. PS3 car pipeline 0x12acc0: the env path
 0x12acc0	CARFX-PS2-PLAN.md	26	- Car pipeline 0x12acc0 (carrefl v4 always takes SetEnvMapTexture; hook 0x12b27c used by carlightmult).
 0x12acc0	addresses.md	107	emu_DisableAlphaModulate 0x32c98. Car pipe 0x12acc0: r27 = vertex alpha on, r28 = mesh, flags at 0x70(r1).
-0x12af98	patch_carfxps2.py	83	assert word(0x12AF98) == 0x807C0030 and word(0x12AF9C) == 0xE8810070 and word(0x12AFA0) == bl(0x12AFA0, MATPROPS), \
-0x12af9c	patch_carfxps2.py	83	assert word(0x12AF98) == 0x807C0030 and word(0x12AF9C) == 0xE8810070 and word(0x12AFA0) == bl(0x12AFA0, MATPROPS), \
-0x12afa0	patch_carfxps2.py	83	assert word(0x12AF98) == 0x807C0030 and word(0x12AF9C) == 0xE8810070 and word(0x12AFA0) == bl(0x12AFA0, MATPROPS), \
+0x12ada0	patch_carfxps2.py	110	# as 0x12ada0). The game's own test (r24) also needs pDirect off, but the PS3 draws a wreck's body a second time
+0x12add8	patch_carfxps2.py	106	# a burnt part (r24 = bRenderBlownUpAtomic, 0x12add8): the game darkens the material at 0x12aecc (colour / 8,
+0x12aecc	patch_carfxps2.py	106	# a burnt part (r24 = bRenderBlownUpAtomic, 0x12add8): the game darkens the material at 0x12aecc (colour / 8,
+0x12af98	patch_carfxps2.py	86	assert word(0x12AF98) == 0x807C0030 and word(0x12AF9C) == 0xE8810070 and word(0x12AFA0) == bl(0x12AFA0, MATPROPS), \
+0x12af9c	patch_carfxps2.py	86	assert word(0x12AF98) == 0x807C0030 and word(0x12AF9C) == 0xE8810070 and word(0x12AFA0) == bl(0x12AFA0, MATPROPS), \
+0x12afa0	patch_carfxps2.py	86	assert word(0x12AF98) == 0x807C0030 and word(0x12AF9C) == 0xE8810070 and word(0x12AFA0) == bl(0x12AFA0, MATPROPS), \
 0x12b004	patch_carspeconly.py	23	assert word(0x12B004) == 31 << 26 | 4 << 21 | 31 << 16 | 986 << 1, "not extsw r31,r4 at 0x12b004"
 0x12b00c	patch_carspeconly.py	6	(SetEnvMapTexture 0x127c78) is taken only when (flags & 3) != 0 (0x12b00c `clrlwi r4,r29,30`), so those materials
 0x12b00c	CARFX-PS2-PLAN.md	47	MatFX envmap required (*(*(mat+[0x7d9ac0])+0x30) == 2) and noFx -> zero colours, patch_carspeconly.py (0x12b00c).
@@ -723,7 +737,8 @@ address	file	line	context
 0x12b27c	CARFX-PS2-PLAN.md	26	- Car pipeline 0x12acc0 (carrefl v4 always takes SetEnvMapTexture; hook 0x12b27c used by carlightmult).
 0x12b280	patch_carenvclamp.py	9	does f1 = min(f1, MAX), runs the replaced `fneg f2,f29` and returns to 0x12b280. MAX = 0.30 (0.30 x 1.5 = 0.45)."""
 0x12b280	patch_carlightmult.py	11	f1 *= [0x78f8bc]; the replaced `fneg f2,f29`; back to 0x12b280. Needs carrefl v4 (0x12b25c b 0x12b27c)."""
-0x12b3e4	patch_carfxps2.py	85	assert word(0x12B3E4) == 0x887E0003, "r30 is not the material colour at the draw"
+0x12b2e4	patch_carfxps2.py	107	# surface ambient and diffuse 0) but puts it back at 0x12b2e4, before this draw; Android
+0x12b3e4	patch_carfxps2.py	88	assert word(0x12B3E4) == 0x887E0003, "r30 is not the material colour at the draw"
 0x12b3f8	patch_carfxps2.py	10	2. car pipeline 0x12acc0, at the draw `ori r3,r28,0; bl 0xce8dc` (0x12b3f8): cave calls carfx_compute(atomic=r17,
 0x12b3f8	CARFX-PS2-PLAN.md	39	Hooks: car draw 0x12b3f8 (atomic r17, mesh r28), Select epilogue 0x3b8bc (r29). State = .bss end + 0x70.
 0x12b3fc	patch_carfxps2.py	39	assert word(CAR_HOOK + 4) == bl(CAR_HOOK + 4, DRAW), "not bl 0xce8dc at 0x12b3fc"
@@ -809,7 +824,7 @@ address	file	line	context
 0x1a1074	patch_modsimg.py	25	at 0x3d4b50 and 0x3d4c10 (again before every clothes rebuild); FindItem(key) 0x331f50, then RequestFile 0x1a1074
 0x1a1074	patch_modsimg.v1.py	25	at 0x3d4b50 and 0x3d4c10 (again before every clothes rebuild); FindItem(key) 0x331f50, then RequestFile 0x1a1074
 0x1a1074	addresses.md	158	0x1a1074(id, posn, size, image, flags) at 0x3d2bd0 0x3d2cf0 0x3d2d8c (image = lwz 0x3e2c from 0xab0000).
-0x1fffff	rsxfp.py	259	w[3] = (w[3] & 0x1FFFFF) | ((s & 0x7FF) << 21)
+0x1fffff	rsxfp.py	265	w[3] = (w[3] & 0x1FFFFF) | ((s & 0x7FF) << 21)
 0x209be0	README.md	336	PS3 loader 0x3e94b4 maps 52/53 to models 368/369 and calls 0x209be0 (GenerateNewOne, type 2); cause not found.
 0x26f9b0	README.md	582	RenderRoads 0x26f9b0 and RenderEverythingBarRoads 0x26fb60, same as PS3 0x5cabd0 (IDE road flags equal PS2).
 0x26fb60	README.md	582	RenderRoads 0x26f9b0 and RenderEverythingBarRoads 0x26fb60, same as PS3 0x5cabd0 (IDE road flags equal PS2).
@@ -1086,6 +1101,7 @@ address	file	line	context
 0x36e350	addresses.md	84	Mult = pointLights * (lightingFromCol*0.95 + 0.05): literals 0x36e34c (0.95) / 0x36e350 (0.05), private to the vehicle one.
 0x36e358	patch_carlight.py	6	CVehicle::SetupLighting 0x36e358 computes Mult = pointLights * (col * 0.95 + 0.05) into f31, passes it to
 0x36e358	addresses.md	82	- SetupLighting wrappers (opd): CEntity 0x36e278 (0x767c80), vehicles 0x36e358 (0x767c90; 11 vehicle vtables
+0x36e3b8	carfx.c	255	/* a wreck (WorldReplaceNormalLightsWithScorched 0x60c880, from SetupVehiclePedLights 0x36e3b8): ambient 0.18 grey
 0x36e448	patch_carlight.py	7	SetFxEnvMapLightMult 0x1273e0 (bl at 0x36e448, the reflection light factor) and then to
 0x36e448	addresses.md	87	hook for scaling car paint light only; 0x36e448 bl SetFxEnvMapLightMult gets the unscaled Mult. Env constants on
 0x36e450	patch_carlight.py	8	SetLightColoursForPedsCarsAndObjects 0x60d0e0 (fmr f1,f31 at 0x36e450; bl at 0x36e454), which scales ambient and
@@ -1114,6 +1130,7 @@ address	file	line	context
 0x37ecf4	grass_ps2.rs	41	const AMBIENT: u32 = 0xa7756c; // time cycle ambient colour, three floats (getters 0x37ecf4..)
 0x384000	patch_gputile.py	6	ool 0x7ccd60 (16 bytes each: size, align, used, address), made by 0x177e4: depth, then five screen buffers of 0x384000
 0x38e080	SKYGFX-DISSECTION.md	91	- ATE follows the "alpha blend" flag gp+4388: every pipeline (0x38e080, 0x3aa984, 0x4ac7fc, 0x48c24c, 0x58a8b4 ...) does
+0x38e6e8	carfx.c	198	K = 0.00197001 with a texture, 1/255 without; colour white unless geometry flag 0x40 (helper 0x38e6e8).
 0x38e6e8	GRASS-PS2-PIPELINE.md	73	- 1019 = material colour * scale: rgb * 0.00197 (= 128/255²) for textured meshes (0x38e6e8, f12 = 0x3b011b50),
 0x390000	patch_gputile.py	10	so the scene's surface was half in, half out. v2 (ps2_grass_13): one region per buffer, but of 0x390000. On the console: blinking 256x16 rectangles, bottom right and top left.
 0x390000	GRASS-PS2-PIPELINE.md	336	- patch_gputile v2 (ps2_grass_13, built, untested): buffers allocated on 64 KiB (hook 0x178d8), one region of 0x390000 each, depth linear.
@@ -1280,6 +1297,9 @@ address	file	line	context
 0x3ed4f4	patch_modsimg.py	13	InitImageList 0x19f8e0 (GTA3 0, GTA_INT 1); gta.dat IMG lines 0x3ed4e0/0x3ed4f4 (cutscene, carrec, scriptps3);
 0x3ed4f4	patch_modsimg.v1.py	13	InitImageList 0x19f8e0 (GTA3 0, GTA_INT 1); gta.dat IMG lines 0x3ed4e0/0x3ed4f4 (cutscene, carrec, scriptps3);
 0x3ed4f4	addresses.md	145	0x80ab78 (32); InitImageList 0x19f8e0; gta.dat IMG lines 0x3ed4e0/0x3ed4f4 (LoadLevel 0x3ed22c); CClothes::Init
+0x400380	patch_carfxps2.py	257	(lit 0x2, none of 0x400380): r3 ^= CARKEY. The same rule for the fragment and the vertex text of a shader, so
+0x400380	patch_ps2carcache.py	148	return flags != CUSTOM and flags & 0x2 and not flags & 0x400380
+0x400380	CARFX-PS2-PLAN.md	98	are lit (0x2) without 0x400380 (= patch_ps2carcache.car_flags), for fragment and vertex alike: a twin fragment
 0x4161a8	patch_ps2menu.py	182	# confirm dialog ("FESZ_MF") calls FUN_000eefb4 = FUN_000f5cb8(0,0x1e) + FUN_000f5d98 (slot 9 = new game: 0x4161a8(9,1),
 0x4161a8	MENU-ANALYSIS.md	111	`DAT_00788e24 = 8` (slot 8 = new game): it checks 0x4161a8(slot,1), then 0x0f5d0c(slot) sets DAT_007e52c8 = slot,
 0x430018	patch_controls.py	24	+0x460 (CBmx::ProcessControl 0x575c88 reads it and calls IsPlayer 0x430018 on it); 2.0 read +0x464 (a passenger
@@ -1425,6 +1445,8 @@ address	file	line	context
 0x5cabd0	README.md	582	RenderRoads 0x26f9b0 and RenderEverythingBarRoads 0x26fb60, same as PS3 0x5cabd0 (IDE road flags equal PS2).
 0x5cabd0	addresses.md	110	CCoronas::RenderReflections 0x5cabd0, CWaterCannons::Render 0x604510, CamNoRain 0x609ffc, PlayerNoRain 0x60a020,
 0x5cb260	addresses.md	108	- 2026-12-11 weather: RenderBottomFromHeight 0x5c6e78, RenderRainStreaks 0x607228, RenderSunReflection 0x5cb260,
+0x5ce540	CARFX-PS2-PLAN.md	68	PS2, VU1 program 0xce54 (CVCarPipe; pairs 0x5ce540..0x5d1d78, light loop at VU 0x2c0..0x323, read with ps2code\vu.py):
+0x5d1d78	CARFX-PS2-PLAN.md	68	PS2, VU1 program 0xce54 (CVCarPipe; pairs 0x5ce540..0x5d1d78, light loop at VU 0x2c0..0x323, read with ps2code\vu.py):
 0x5d2600	ps2/vu1sim.py	1	"""VU1 micro-mode interpreter for the PS2 grass microcode (SLUS_209.46 DMA chain at 0x5d2600, disassembly vu.txt).
 0x5d2600	grass_ps2.rs	8	//! Read from its VU1 program (0x5d2600), per plant: colour = lit * min(1, (I + VarI * rand) / 256), drawn 1x (not
 0x5d2600	GRASS-PS2-PIPELINE.md	5	0x5d2600, disassembler `vu.py`), PS2 save states and GS dumps (`work\gsdump`: frame dump + `ee.bin` = EE RAM at dump
@@ -1592,6 +1614,7 @@ address	file	line	context
 0x60c4c0	patch_sundim.py	15	SITES = [0x37D60C, 0x60C454, 0x60C468, 0x60C480, 0x60C498, 0x60C4C0, 0x60C4DC, 0x60C56C]
 0x60c4dc	patch_sundim.py	15	SITES = [0x37D60C, 0x60C454, 0x60C468, 0x60C480, 0x60C498, 0x60C4C0, 0x60C4DC, 0x60C56C]
 0x60c56c	patch_sundim.py	15	SITES = [0x37D60C, 0x60C454, 0x60C468, 0x60C480, 0x60C498, 0x60C4C0, 0x60C4DC, 0x60C56C]
+0x60c880	carfx.c	255	/* a wreck (WorldReplaceNormalLightsWithScorched 0x60c880, from SetupVehiclePedLights 0x36e3b8): ambient 0.18 grey
 0x60d0e0	patch_carlight.py	8	SetLightColoursForPedsCarsAndObjects 0x60d0e0 (fmr f1,f31 at 0x36e450; bl at 0x36e454), which scales ambient and
 0x60d0e0	addresses.md	80	Amb_Obj 0xc10358, directional 0xc10368. 0x60d0e0 = SetLightColoursForPedsCarsAndObjects(f1 = Mult) -> 0xc10388 (ambient)
 0x610240	patch_modsimg.py	391	# crash reading 0x1 at 0x610240 (RPCS3, 2026-12-16, the first time a MODS.IMG model was used). No backslash = the
@@ -1722,6 +1745,7 @@ address	file	line	context
 0x6f0000	chk.py	12	r = [v for v in vals if 0x6f0000 <= v < 0x750000]
 0x6f0000	findrb.py	6	n = 0x6F0000 // 4
 0x6f0000	near.py	5	words = sorted((w(a), a - TOC) for a in range(TOC - 0x8000, TOC + 0x8000, 4) if 0x750000 <= a < 0x7ca81c and 0x6f0000 <= w(a) < 0x750000)
+0x6f2870	CARFX-PS2-PLAN.md	80	PS3 / mobile (shader text 0x6f2870.., _rwOpenGLLightsSetMaterialProperties, ImplShader.cpp):
 0x6fcd00	calls.py	9	for va in range(0x10200, 0x6fcd00, 4):
 0x6fcd2c	patch_modsmem.py	31	ALLOC, FREE, READ, SEEK, CLOSE = 0x653B68, 0x653B3C, 0x6FCD4C, 0x6FCDCC, 0x6FCD2C
 0x6fcd4c	patch_modsmem.py	31	ALLOC, FREE, READ, SEEK, CLOSE = 0x653B68, 0x653B3C, 0x6FCD4C, 0x6FCDCC, 0x6FCD2C
@@ -2027,6 +2051,7 @@ address	file	line	context
 0x7c9d24	README.md	578	UnderWaterness gp+3168, currArea gp+1912, TheCamera 0x6ff090, z <= 900). PS3 counter 0x7c9d24, remnant at 0x5e6670,
 0x7c9d24	addresses.md	112	ImmediateModeRenderStatesStore 0x5e13c0 / Set 0x5e1304, rain grain counter 0x7c9d24. GOTCHA: code in the new
 0x7c9d68	README.md	256	its .opd entry 0x779d68 is never referenced (the five lis 0x7d/0x9d68 matches load data 0x7c9d68). So none of those
+0x7ca10c	carfx.c	199	PS3: ambCol = pAmbient's RpLight colour (*0x7ca10c, colour at +0x18, used when its flag 1 is set);
 0x7ca15c	addresses.md	94	= *(u16*)(atomic + *0x7ca15c + 2), RwFrame LTM = frame + 0x50. C code can be built with msys clang -m32 (see
 0x7ca81c	near.py	5	words = sorted((w(a), a - TOC) for a in range(TOC - 0x8000, TOC + 0x8000, 4) if 0x750000 <= a < 0x7ca81c and 0x6f0000 <= w(a) < 0x750000)
 0x7ca81c	sim.py	17	if 0x750000 <= a < 0x7ca81c:
@@ -2068,7 +2093,7 @@ address	file	line	context
 0x7d6954	README.md	293	sets flushed flag 0x7d6954. Blit shader text at 0x701454 (out = tex*ContrastMult + ContrastAdd).
 0x7d6958	addresses.md	102	type 0 pos, 1 uv, 2 normal, 3 colour, 4 weight, 5 index, 6 colour2); static array state 0x7d6958;
 0x7d9938	patch_moon.py	12	(a) the mask raster has alpha, so _rwGLHandleBlend turns on GL_ALPHA_TEST (bit 0 of curShaderStateFlags 0x7d9938)
-0x7d9938	patch_ps2bld.py	82	# shader flags word 0x7d9938 (glEnable(GL_LIGHTING) path: lwz/stw -0x66c8)
+0x7d9938	patch_ps2bld.py	89	# shader flags word 0x7d9938 (glEnable(GL_LIGHTING) path: lwz/stw -0x66c8)
 0x7d9938	GRASS-PS2-PIPELINE.md	183	0x30c64, then emu_glEnd 0x2c61c (flags 0x7d9938 shader / 0x7d993c emulator, AssignShader 0x3c690, glEndInternal 0x2c484):
 0x7d9938	addresses.md	67	Shader generator 0x50bb8 (shaders precompiled in PS3Cache.dat), lighting key 0x7d9938, shader text 0x702870...
 0x7d993c	GRASS-PS2-PIPELINE.md	183	0x30c64, then emu_glEnd 0x2c61c (flags 0x7d9938 shader / 0x7d993c emulator, AssignShader 0x3c690, glEndInternal 0x2c484):
@@ -2081,7 +2106,7 @@ address	file	line	context
 0x7db4a0	addresses.md	244	- Matrix uniforms: table 0x7db4a0 (4 entries x 0x50: reg, dirty, 4x4, count at +0x4c); SetMatrixConstant 0x50240
 0x7db590	patch_uvanimbld.py	29	for id 3 after queueing it, the render thread reads it later), so 0x4ef28 now packs by entry (id 3 = 0x7db590,
 0x7db5e0	patch_carfxps2.py	19	(read back from the constant table, 0x7db5e0 + 11*28 + 8). Any other env draw: c28 = (coefficient, 0, 0, 0), c29 = c23 = c30 = 0, so the cache patch keeps
-0x7db5e0	patch_ps2bld.py	74	# uniform table registers: id 15 -> c36, 16 -> c37, 20 -> c38 (init 0x4ea54, r8 = 0x7db5e0)
+0x7db5e0	patch_ps2bld.py	81	# uniform table registers: id 15 -> c36, 16 -> c37, 20 -> c38 (init 0x4ea54, r8 = 0x7db5e0)
 0x7db5e0	patch_ps2bldcache.py	13	Values (game uniform table 0x7db5e0, set by the EBOOT for each building mesh, restored after it):
 0x7db5e0	CARFX-PS2-PLAN.md	42	Constant table: 0x7db5e0 + id*28 = [reg, dirty, x, y, z, w, count]; game-thread setter 0x5006c (no program check).
 0x7db5e0	PS2BLD-NOTES.md	29	- **Passing the values.** The PS2 values go through the game's own uniform table (`0x7db5e0`, 25 entries of 28 bytes,
@@ -2106,7 +2131,7 @@ address	file	line	context
 0x7e4670	README.md	290	0x7e4670); 0x34238 = emu_IsAltRenderTarget (alt RT object 0x77ec04); 0x35318 = emu_FlushAltRenderTarget: selects
 0x7e4670	GRASS-PS2-PIPELINE.md	334	- Scene target on the console: *0x7e4670 = colour 0x14D0000 (the 5th screen buffer), depth 0x5B08AC0 (outside the pool, no Zcull), 1280x720, pitch 0x1400.
 0x7e4670	PATCHES.md	98	back to the saved scene target (0x7e4670) and viewport 0x7d694c/50; glow reads F. Removes copy->S x2 and the
-0x7e5098	patch_carfxps2.py	81	RSSET, RSGET, MATPROPS, LIGHTING = 0x73D2C, 0x73DAC, 0xCE068, 0x7E5098
+0x7e5098	patch_carfxps2.py	84	RSSET, RSGET, MATPROPS, LIGHTING = 0x73D2C, 0x73DAC, 0xCE068, 0x7E5098
 0x7e5098	addresses.md	106	0xce068 (material, flags); _rwOpenGLLightingEnabled 0x7e5098; DrawStored 0xce8dc; emu_EnableAlphaModulate 0x32cc8,
 0x7e5274	patch_ps2menu.py	106	MOBILE_OBJ, STATS_FN, BRIEF_FN = 0x7E5274, 0x66EE98, 0x66E9E0
 0x7e5274	MENU-ANALYSIS.md	8	MobileMenu (Load 0xf2858, InitForRetry 0xf3ae8). Its manager object is at 0x7e5274; the frame function 0x345778 draws it

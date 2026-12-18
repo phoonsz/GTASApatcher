@@ -890,7 +890,7 @@ def save(name, elf, binary, pats, on, install=None, log=print):
 
 
 # ---------- patches from GitHub ----------
-APP_VERSION = "3.7.0"
+APP_VERSION = "3.8.0"
 MIN_APP = "3.7.0"              # oldest program that understands the published patches
 REPO = "phoonsz/sa_patches"
 RAW = "https://raw.githubusercontent.com/%s/main/patches/" % REPO
@@ -922,11 +922,72 @@ def make_manifest(pats):
     return m
 
 
-def _fetch(url, timeout=10):
+def _stream_wininet(url, timeout):
+    """HTTPS through Windows itself (WinINet: the system's certificates, proxy and TLS), so the exe needs no OpenSSL
+    (6 MB less to unpack at every start). Yields the body in pieces; redirects are followed."""
+    import ctypes
+    from ctypes import wintypes
+    w = ctypes.WinDLL("wininet", use_last_error=True)
+    w.InternetOpenW.restype = ctypes.c_void_p
+    w.InternetOpenW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD]
+    w.InternetOpenUrlW.restype = ctypes.c_void_p
+    w.InternetOpenUrlW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD,
+                                   wintypes.DWORD, ctypes.c_void_p]
+    w.InternetSetOptionW.argtypes = [ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
+    w.HttpQueryInfoW.argtypes = [ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p, ctypes.POINTER(wintypes.DWORD),
+                                 ctypes.POINTER(wintypes.DWORD)]
+    w.InternetReadFile.argtypes = [ctypes.c_void_p, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD)]
+    w.InternetCloseHandle.argtypes = [ctypes.c_void_p]
+    h = w.InternetOpenW("SA_Patcher/" + APP_VERSION, 0, None, None, 0)         # 0 = the system's proxy settings
+    if not h:
+        raise OSError("WinINet error %d" % ctypes.get_last_error())
+    u = None
+    try:
+        ms = wintypes.DWORD(int(timeout * 1000))
+        for opt in (2, 6, 7):                                   # connect, receive, send timeouts
+            w.InternetSetOptionW(h, opt, ctypes.byref(ms), 4)
+        flags = 0x80000000 | 0x04000000 | 0x00000200            # reload, no cache write, no UI
+        hdr = "Cache-Control: no-cache\r\n"
+        u = w.InternetOpenUrlW(h, url, hdr, len(hdr), flags, None)
+        if not u:
+            raise OSError("cannot reach %s (WinINet error %d)" % (url.split("/")[2], ctypes.get_last_error()))
+        code, n = wintypes.DWORD(0), wintypes.DWORD(4)
+        if not w.HttpQueryInfoW(u, 19 | 0x20000000, ctypes.byref(code), ctypes.byref(n), None):  # status, as number
+            raise OSError("no HTTP status")
+        if code.value != 200:
+            raise OSError("HTTP %d" % code.value)
+        buf, got = ctypes.create_string_buffer(1 << 16), wintypes.DWORD(0)
+        while True:
+            if not w.InternetReadFile(u, buf, len(buf), ctypes.byref(got)):
+                raise OSError("download interrupted (WinINet error %d)" % ctypes.get_last_error())
+            if not got.value:
+                break
+            yield buf.raw[:got.value]
+    finally:
+        if u:
+            w.InternetCloseHandle(u)
+        w.InternetCloseHandle(h)
+
+
+def _stream(url, timeout=10):
+    """The body of url in pieces: OpenSSL (urllib) when Python has it, else Windows' own HTTPS."""
+    try:
+        import ssl  # noqa: F401
+    except ImportError:
+        yield from _stream_wininet(url, timeout)
+        return
     import urllib.request
     req = urllib.request.Request(url, headers={"User-Agent": "SA_Patcher/" + APP_VERSION, "Cache-Control": "no-cache"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+        while True:
+            b = r.read(1 << 16)
+            if not b:
+                return
+            yield b
+
+
+def _fetch(url, timeout=10):
+    return b"".join(_stream(url, timeout))
 
 
 def update(log=print):
@@ -966,7 +1027,14 @@ def update(log=print):
     for f in get:                                       # everything downloaded and checked: now replace
         t = os.path.join(PATCHDIR, f)
         os.makedirs(os.path.dirname(t), exist_ok=True)
-        os.replace(os.path.join(stage, f), t)
+        for tries in range(5):                          # a virus scanner may hold a new file for a moment
+            try:
+                os.replace(os.path.join(stage, f), t)
+                break
+            except OSError:
+                if tries == 4:
+                    raise
+                time.sleep(0.5)
     for f in local.get("files", {}):                    # files the new set no longer has
         if f not in want:
             try:
@@ -981,6 +1049,90 @@ def update(log=print):
     return changed, "%d patch files updated (%s)" % (len(get), remote.get("updated", ""))
 
 
+# ---------- the program itself from GitHub releases ----------
+RELEASES = "https://api.github.com/repos/%s/releases/latest" % REPO
+EXE_NAME = "SA_Patcher.exe"
+
+
+def app_latest():
+    """The newest released program if it is newer than this one: {version, url, sha256, size}, else None. GitHub
+    gives the SHA-256 of every release file ("digest"); a release without it is not offered. Never raises."""
+    try:
+        rel = json.loads(_fetch(RELEASES))
+        ver = str(rel.get("tag_name", "")).lstrip("v")
+        if rel.get("draft") or rel.get("prerelease") or _vtuple(ver) <= _vtuple(APP_VERSION):
+            return None
+        a = next(x for x in rel.get("assets", []) if x.get("name") == EXE_NAME)
+        dig = str(a.get("digest") or "")
+        if not dig.startswith("sha256:") or len(dig) != 71:
+            return None
+        url = a["browser_download_url"]
+        if not url.startswith("https://github.com/%s/releases/download/" % REPO):
+            return None
+        return {"version": ver, "url": url, "sha256": dig[7:].lower(), "size": int(a.get("size") or 0)}
+    except Exception:
+        return None
+
+
+def app_download(info, log=print):
+    """Download the new program next to this one as SA_Patcher.exe.new and check its SHA-256. Returns its path."""
+    new = os.path.join(APPDIR, EXE_NAME + ".new")
+    h, got = hashlib.sha256(), 0
+    try:
+        with open(new, "wb") as f:
+            for b in _stream(info["url"], timeout=30):
+                f.write(b)
+                h.update(b)
+                got += len(b)
+                if info["size"]:
+                    log(("progress", got / info["size"]))
+        if h.hexdigest() != info["sha256"] or (info["size"] and got != info["size"]):
+            raise RuntimeError("the download is damaged (SHA-256 does not match the release)")
+    except Exception:
+        try:
+            os.remove(new)
+        except OSError:
+            pass
+        raise
+    return new
+
+
+def app_swap(new):
+    """Put the downloaded program in place of this one. Windows lets a running exe be renamed, not replaced: this one
+    becomes SA_Patcher.exe.old (removed at the next start). Returns the path of the new program."""
+    if not FROZEN:
+        raise RuntimeError("only the built SA_Patcher.exe can replace itself")
+    exe = sys.executable
+    old = exe + ".old"
+    if os.path.exists(old):
+        os.remove(old)
+    os.replace(exe, old)
+    try:
+        os.replace(new, exe)
+    except Exception:
+        os.replace(old, exe)                      # put this one back
+        raise
+    return exe
+
+
+def app_restart(exe):
+    """Start the new program (a clean PyInstaller environment, not this process's unpacked folder)."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("_PYI", "_MEI"))}
+    env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+    subprocess.Popen([exe], cwd=os.path.dirname(exe), env=env, close_fds=True,
+                     creationflags=getattr(subprocess, "DETACHED_PROCESS", 0))
+
+
+def app_cleanup():
+    """Remove what an earlier self-update left (the old program, a half download)."""
+    if FROZEN:
+        for f in (sys.executable + ".old", os.path.join(APPDIR, EXE_NAME + ".new")):
+            try:
+                os.remove(f)
+            except OSError:
+                pass
+
+
 def log_error(text):
     """Append a failure to patches\\_errors.log (the windowed exe has no console)."""
     try:
@@ -991,7 +1143,8 @@ def log_error(text):
 
 
 def main(argv):
-    """Command line: update | list | build NAME [default|id,id,...] [--nocache]"""
+    """Command line: update | selfupdate | list | build NAME [default|id,id,...] [--nocache]"""
+    app_cleanup()
     pats, errs = scan()
     for e in errs:
         print("warning:", e)
@@ -1000,6 +1153,18 @@ def main(argv):
         print(msg)
         for i, (a, b) in changed.items():
             print("  %s: %s -> %s" % (i, a, b))
+        info = app_latest()
+        if info:
+            print("SA_Patcher %s is available (this is %s): run \"SA_Patcher.exe selfupdate\"" % (info["version"], APP_VERSION))
+        return 0
+    if argv and argv[0] == "selfupdate":
+        info = app_latest()
+        if not info:
+            print("SA_Patcher %s is the newest" % APP_VERSION)
+            return 0
+        print("downloading SA_Patcher %s" % info["version"])
+        app_swap(app_download(info, log=lambda m: None))
+        print("SA_Patcher updated to %s: run it again" % info["version"])
         return 0
     if not argv or argv[0] == "list":
         for p in display(pats):

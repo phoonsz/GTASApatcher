@@ -62,3 +62,44 @@ the PS2 colour filter (patch_ps2colour.py + PS2 TIMECYC.DAT), which the car test
 MODULATE, lighting on -> pass 1 envcol/speccol 0; pass 2 RwRenderStateSet 0x73d2c SRC/DEST ONE, fog colour 0 (re-set
 FOGENABLE 0/1), material colour rgb 0 + SetMaterialProperties 0xce068 (base = 0, alpha kept), draw, restore all
 (RwRenderStateGet 0x73dac). Car pipe: flags at frame 0x70, r30 = material colour, mesh+0x30 = material.
+
+## Car base light, PS2 vs PS3 maths (2026-12-18)
+
+PS2, VU1 program 0xce54 (CVCarPipe; pairs 0x5ce540..0x5d1d78, light loop at VU 0x2c0..0x323, read with ps2code\vu.py):
+```
+col  = 0
+dir  (type 1, 0x2ee): col += lightCol * d1020.z * max(N . -L, 0)      ; L into object space with rows 976..978 * s
+amb  (type 2, 0x312): col += ambCol * d1020.x
+end  (0x2d8..0x2eb):  col = min(col, 255) * d1019                      ; d1019 = material * K (K = 0.00197001 textured)
+out:                  FTOI0 (truncate); GS: pixel = (T * col) >> 7
+```
+d1020 = surfaceProps * 255.00001 (ambient x, diffuse z), as the building pipeline. Point/spot lights types 0x80..0x82.
+So per channel: col = trunc(min(255 * (amb*sA + sum D*sD*max(N.L,0)), 255) * mat * K); the material colour multiplies
+the clamped light ONCE.
+
+PS3 / mobile (shader text 0x6f2870.., _rwOpenGLLightsSetMaterialProperties, ImplShader.cpp):
+```
+AmbientLightColor (c20) = white;  MaterialAmbient = sA * mat * ambLight (mat only with MODULATE and a non-white colour)
+MaterialDiffuse = sD * mat;       LightingColor = c20 * MaterialAmbient * 1.5 + sum max(dot,0) * DirDiffuse (+ back light -0.2 L)
+DiffColor = saturate(LightingColor) * MaterialDiffuse
+```
+Differences: (1) ambient x1.5 in the shader (carlight 2/3 only removes the CPU x1.5, so car ambient is 1.5x PS2);
+(2) coloured materials (car paint) get the ambient times mat twice (mat^2) - the PS2 once; (3) sD outside the clamp on
+PS3, inside on PS2; (4) back light (-0.2 * L) on PS3; (5) no truncation (vertex FTOI0, GS >> 7).
+Port plan: car draws flagged like ps2bld (own shader flag bit + hash key, twins from the carfx cache), PS2 values in
+spare uniforms from carfx.c (amb, dir colour/direction, sA, sD, mat*K), vertex twin = the formula above with floor,
+fragment twin = the GS truncation of ps2bld 1.1.0.
+
+### Done 2026-12-18: ps2cars 2.1.0 (testing)
+- EBOOT (patch_carfxps2.py + carfx.c carlight_begin/carlight_end): around each car mesh draw the uniform table
+  entries 15/16/20 (c36..c38) get c36 = (pAmbient colour * sA*255.00001, sD*255.00001/1.5), c37 = material colour
+  * K (alpha * 0.00197001), c38 = (255, 1/255, 0.5, 0); shader flag 0x20000000; restored after the draw. Glass
+  pass 2 calls begin again after the colour is zeroed. Hash wrapper XORs "PS2C" 0x50533243 only when the flags
+  are lit (0x2) without 0x400380 (= patch_ps2carcache.car_flags), for fragment and vertex alike: a twin fragment
+  (colour x 255/128) never meets a stock vertex program. Lookup wrapper falls back without the bit. Both wrappers
+  chain onto whatever the call sites call; patch_ps2bld.py chains too, so order does not matter.
+- Cache (patch_ps2carcache.py, step carfxcache after fog): 126 vertex twins (88 with directional lights, 38
+  ambient only), 69 fragment twins (62 GS-truncated, 3 detail-texture programs only scaled, 7 untextured with
+  alpha x 255/128). Each checked in the RSX interpreter against the PS2 formula (and a negative test).
+- Known differences left: point/spot lights (PS3 has none), the 1.5 in the light setter cancelled by /1.5 (ulp),
+  blending and perspective interpolation in the RSX.

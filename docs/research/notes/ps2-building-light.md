@@ -92,3 +92,22 @@ the PS3's own files. The cause is in the PS3 code:
   MatFX draw too. The patch makes 0x2bf6c store right.x, up.x, pos.x at T0..T2 and right.y, up.y, pos.y at T5, T6,
   T8, so u' = u*right.x + v*up.x + pos.x and v' = u*right.y + v*up.y + pos.y (RenderWare, as on the PS2 and PC).
   0x4ef28 packs by table entry instead of by the shared count (written by two threads).
+
+## GS truncation in the pixel (ps2bld 1.1.0, 2026-12-18)
+
+The GS modulates in integers and drops the remainder: `pixel = (T x C) >> 7`. The RSX gets a float and rounds when
+it writes the 8-bit target, so 1.0.0 could be one colour step brighter. Now each textured building fragment twin does:
+
+```
+T = floor(tex * 255 + 0.5)            ; the texture byte (read before the modulate: some programs write over it)
+C = floor(COL0 * 255 + 1/256)         ; the vertex byte, read again from COL0 in fp32 (the H copy is fp16)
+rgb = min(floor(T * C / 128), 255) / 255
+```
+
+All integers stay exact in fp32 (T x C <= 65025); /128 is exact; P/255 converts back to P. Verified per program: run
+the program up to the modulate, replace rgb with the integer result, run the rest; the new program must match (400
+cases each). 59 of 62 textured twins; 3 detail-texture programs keep rgb in other lanes (`MUL R2.xyw, H1.xyzz, ...`)
+and stay as 1.0.0. Alpha is not truncated (PS2 alpha is on a 0..128 scale; blending is done by the ROP, which rounds).
+Limits: colour interpolation inside a triangle is perspective-correct on the RSX and affine on the GS; blending rounds.
+Cars and peds do not get it yet: their programs are shared and their vertex maths is still the mobile one.
+FLR (0x11) and FRC (0x10) added to rsxfp's interpreter, and run(..., init=state).

@@ -620,6 +620,11 @@ class SideItem(tk.Canvas):
         self.hover = on
         self.draw()
 
+    def set(self, text, selected):
+        if (self.args[1], self.selected) != (text, selected):
+            self.args, self.selected = (self.args[0], text), selected
+            self.draw()
+
     def draw(self):
         self.delete("all")
         w, h = self.winfo_width(), int(self["height"])
@@ -645,6 +650,11 @@ class App:
         self.src_ok = None
         self.cancel = False
         self.cards = {}
+        self.pages, self.tabitems = {}, {}
+        self.views = {}                             # language -> its finished window contents (see VIEW)
+        self.progress = None                        # last draw_prog arguments
+        self.filling = self.sizing = None           # pending after() calls
+        self.ready = False                          # the window is visible: hidden pages may be built
         self.expanded = set()
         self.log_lines = []
         self.settings = load_settings()
@@ -693,6 +703,10 @@ class App:
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.after(60, self.poll)
         root.after(1500, self.watch)
+        engine.app_cleanup()
+        self.offered = set()
+        self.ready = True
+        self.filling = root.after(50, self.fill_next)
         root.after(300, self.start_update)
 
     def still(self, fn, *args):
@@ -763,13 +777,12 @@ class App:
 
     # ---------- layout ----------
     def build_ui(self):
-        """(Re)build the whole window: at start and when the language changes."""
-        for w in self.root.winfo_children():
-            if not isinstance(w, tk.Toplevel):
-                w.destroy()
+        """Build the window contents in the current language, in a frame of their own (self.view)."""
+        self.view = tk.Frame(self.root, bg=BG)
+        self.view.place(x=0, y=0, relwidth=1, relheight=1)
         self.root.title("%s %s" % (APP_NAME, engine.APP_VERSION))
 
-        top = tk.Frame(self.root, bg=BG)          # the header is also the title bar: drag it to move the window
+        top = tk.Frame(self.view, bg=BG)          # the header is also the title bar: drag it to move the window
         top.pack(fill="x")
         self.chrome.controls(top, BG, self.close).pack(side="right", anchor="n")
         head = tk.Frame(top, bg=BG)
@@ -777,7 +790,7 @@ class App:
         grip = [top, head]
         im = art.logo(dp(44), (0x16, 0x18, 0x1c)) if ImageTk else None
         if im:
-            self.images["logo"] = ImageTk.PhotoImage(im)
+            self.images["logo"] = self.images.get("logo") or ImageTk.PhotoImage(im)
             lg = tk.Label(head, image=self.images["logo"], bg=BG)
             lg.pack(side="left", padx=(0, dp(14)))
             grip.append(lg)
@@ -790,18 +803,18 @@ class App:
         RoundButton(head, self.t("help"), self.show_help, "ghost", icon=ICONS["help"]).pack(side="right")
         RoundButton(head, self.t("lang_other"), self.toggle_lang, "ghost", icon=ICONS["lang"]).pack(
             side="right", padx=(0, dp(6)))
-        self.divider(self.root)
+        self.divider(self.view)
 
-        self.stepbar = tk.Frame(self.root, bg=BG)
+        self.stepbar = tk.Frame(self.view, bg=BG)
         self.stepbar.pack(fill="x", padx=dp(22), pady=dp(10))
-        self.divider(self.root)
+        self.divider(self.view)
 
-        bottom = tk.Frame(self.root, bg=PANEL)
+        bottom = tk.Frame(self.view, bg=PANEL)
         bottom.pack(side="bottom", fill="x")
         self.divider(bottom)
         self.build_bottom(bottom)
 
-        body = tk.Frame(self.root, bg=BG)
+        body = tk.Frame(self.view, bg=BG)
         body.pack(fill="both", expand=True)
         side = tk.Frame(body, bg=BG, width=dp(210))
         side.pack(side="left", fill="y")
@@ -818,10 +831,14 @@ class App:
         main.pack(side="left", fill="both", expand=True)
         self.tabnote = self.label(main, "", MUTED, 10)
         self.tabnote.pack(fill="x", padx=dp(24), pady=(dp(14), dp(4)))
-        self.listing = Scroll(main)
-        self.listing.pack(fill="both", expand=True, padx=(dp(8), dp(4)))
+        self.deck = tk.Frame(main, bg=BG)         # one page of cards per category, stacked: the front one shows
+        self.deck.pack(fill="both", expand=True, padx=(dp(8), dp(4)))
+        self.deck.bind("<Configure>", self.size_pages)
+        self.pages, self.tabitems, self.cards = {}, {}, {}
         self.fill_tabs()
-        self.fill_cards()
+        self.build_page(self.tab)
+        if self.ready and not self.filling:
+            self.filling = self.root.after(50, self.fill_next)
         self.refresh_state()
 
     def build_bottom(self, bottom):
@@ -843,7 +860,8 @@ class App:
         self.status.pack(fill="x", pady=(dp(3), 0))
         self.prog = tk.Canvas(left, height=dp(6), bg=PANEL, highlightthickness=0)
         self.prog.pack(fill="x", pady=(dp(5), dp(4)))
-        Check(left, self.t("install"), self.install_on, self.options_changed, 9).pack(anchor="w")
+        self.install_check = Check(left, self.t("install"), self.install_on, self.options_changed, 9)
+        self.install_check.pack(anchor="w")
 
     def draw_steps(self):
         for w in self.stepbar.winfo_children():
@@ -877,15 +895,51 @@ class App:
                 for w in (f, c, lb):
                     w.bind("<Button-1>", lambda e, fn=cmd: fn())
 
-    def toggle_lang(self):
-        self.still(self._toggle_lang)
+    # Both languages stay drawn. These attributes belong to the contents in use; switching swaps all of them.
+    VIEW = ("view", "stepbar", "sidebar", "tabnote", "deck", "pages", "tabitems", "cards", "build_btn", "count",
+            "status", "prog", "install_check")
 
-    def _toggle_lang(self):
-        self.lang = "en" if self.lang == "pt" else "pt"
+    def use_view(self, lang):
+        """Make lang the current language; its contents are built if they are not there yet."""
+        self.views[self.lang] = dict({k: getattr(self, k) for k in self.VIEW}, maxbtn=self.chrome.maxbtn)
+        self.lang = lang
+        if lang in self.views:
+            v = self.views[lang]
+            for k in self.VIEW:
+                setattr(self, k, v[k])
+            self.chrome.maxbtn = v["maxbtn"]
+        else:
+            self.build_ui()
+
+    def toggle_lang(self):
         for w in (self.paths_window, self.settings_window):
             if w is not None and w.winfo_exists():
                 w.destroy()
-        self.build_ui()
+        other = "en" if self.lang == "pt" else "pt"
+        if other in self.views and self.tab in self.views[other]["pages"]:
+            self._toggle_lang(other)
+        else:
+            self.still(self._toggle_lang, other)
+
+    def _toggle_lang(self, lang):
+        at = self.pages[self.tab].canvas.yview()[0] if self.tab in self.pages else 0
+        status, glyph = (self.status.cget("text"), self.status.cget("fg")), self.chrome.maxbtn.cget("text")
+        self.use_view(lang)
+        self.chrome.maxbtn.configure(text=glyph)         # what changed while these contents were hidden
+        self.install_check.draw()
+        for pid, cd in self.cards.items():
+            if cd["open"] != (pid in self.expanded):
+                self.show_extra(pid)
+        self.set_status(*(status if self.busy else ("", MUTED)))
+        self.build_btn.set(self.t("cancel" if self.busy else "build"), "danger" if self.busy else "primary")
+        self.refresh_state()
+        if self.tabs():
+            self._set_tab(self.tab)
+            self.pages[self.tab].canvas.yview_moveto(at)
+        if self.progress:
+            self.draw_prog(*self.progress)
+        self.root.update_idletasks()
+        self.view.tkraise()
 
     # ---------- categories and cards ----------
     def tabs(self):
@@ -893,29 +947,64 @@ class App:
         return [x for x in TABS if x in have] + sorted(have - set(TABS))
 
     def fill_tabs(self):
-        for w in self.sidebar.winfo_children():
-            w.destroy()
         tabs = self.tabs()
         if tabs and self.tab not in tabs:
             self.tab = tabs[0]
-        for tab in tabs:
-            n = sum(1 for p in self.pats if p.tab == tab and p.id in self.on)
+        if list(self.tabitems) != tabs:
+            for w in self.sidebar.winfo_children():
+                w.destroy()
+            self.tabitems = {}
+            for tab in tabs:
+                it = SideItem(self.sidebar, ICONS.get(tab, ICONS["info"]), "", lambda x=tab: self.set_tab(x))
+                it.pack(fill="x", pady=1)
+                self.tabitems[tab] = it
+        for tab, it in self.tabitems.items():
+            ids = [p.id for p in self.pats if p.tab == tab]
             label = self.t("tab_" + tab) if "tab_" + tab in S else tab
-            SideItem(self.sidebar, ICONS.get(tab, ICONS["info"]), "%s   %d" % (label, n) if n else label,
-                     lambda x=tab: self.set_tab(x), tab == self.tab).pack(fill="x", pady=1)
+            it.set("%s   %d/%d" % (label, sum(i in self.on for i in ids), len(ids)), tab == self.tab)
         self.tabnote.configure(text=self.t("note_" + self.tab) if "note_" + self.tab in S else "")
 
     def set_tab(self, tab):
-        if tab != self.tab:
+        if tab == self.tab:
+            return
+        if tab in self.pages:                     # already built: only bring it to the front
+            self._set_tab(tab)
+        else:
             self.still(self._set_tab, tab)
 
     def _set_tab(self, tab):
         self.tab = tab
         self.fill_tabs()
-        self.fill_cards()
+        if tab not in self.pages:
+            self.build_page(tab)
+        page = self.pages[tab]
+        page.canvas.yview_moveto(0)
+        self.place_page(page)
+        page.tkraise()
 
-    def shown(self):
-        return [p for p in engine.display(self.pats) if p.tab == self.tab]
+    def place_page(self, page):
+        size = (page.master.winfo_width(), page.master.winfo_height())
+        if size[0] > 1 and getattr(page, "placed", None) != size:
+            page.placed = size
+            page.place(x=0, y=0, width=size[0], height=size[1])
+
+    def size_pages(self, e=None):
+        """The window changed size: the visible page follows at once, the hidden ones when the size settles."""
+        if self.tab in self.pages:
+            self.place_page(self.pages[self.tab])
+        if self.sizing:
+            self.root.after_cancel(self.sizing)
+        self.sizing = self.root.after(250, self.size_hidden)
+
+    def size_hidden(self):
+        self.sizing = None
+        hidden = [v["pages"] for lang, v in self.views.items() if lang != self.lang]
+        for pages in [self.pages] + hidden:
+            for page in pages.values():
+                self.place_page(page)
+
+    def shown(self, tab):
+        return [p for p in engine.display(self.pats) if p.tab == tab]
 
     def relations(self, p):
         out = []
@@ -933,9 +1022,46 @@ class App:
         return out
 
     def fill_cards(self):
-        self.listing.clear()
-        self.cards = {}
-        inner = self.listing.inner
+        """Throw the pages away and build the visible one; the others, and the other language, follow while the
+        program is idle."""
+        for page in self.pages.values():
+            page.destroy()
+        for lang in [x for x in self.views if x != self.lang]:
+            self.views.pop(lang)["view"].destroy()
+        self.pages, self.cards = {}, {}
+        if self.filling:
+            self.root.after_cancel(self.filling)
+            self.filling = None
+        self.build_page(self.tab)
+        if self.ready:
+            self.filling = self.root.after(50, self.fill_next)
+
+    def fill_next(self):
+        self.filling = None
+        left = [t for t in self.tabs() if t not in self.pages]
+        if left:
+            self.build_page(left[0])
+        else:
+            lang, other = self.lang, "en" if self.lang == "pt" else "pt"
+            have = self.views[other]["pages"] if other in self.views else None
+            left = [t for t in self.tabs() if have is None or t not in have]
+            if not left:
+                return
+            front = self.view
+            self.use_view(other)
+            if have is None:
+                self.view.lower(front)
+            else:
+                self.build_page(left[0])
+            self.use_view(lang)
+        self.filling = self.root.after(30, self.fill_next)
+
+    def build_page(self, tab):
+        page = self.pages[tab] = Scroll(self.deck)
+        if tab != self.tab:
+            page.lower()
+        self.place_page(page)
+        inner = page.inner
         if engine.find_source() is None:
             box = RoundBox(inner, "#2a2418", "#5a4a26", 14, (18, 14))
             box.pack(fill="x", padx=dp(14), pady=(dp(8), dp(6)))
@@ -946,14 +1072,13 @@ class App:
             txt.pack(side="left", fill="x", expand=True)
             self.line(txt, self.t("start_title"), AMBER, 11, True)
             self.line(txt, self.t("start_body"), TEXT, 10, pady=(dp(2), 0))
-        for p in self.shown():
-            self.make_card(p)
+        for p in self.shown(tab):
+            self.make_card(p, inner)
+            self.paint(p.id)
         tk.Frame(inner, bg=BG, height=dp(12)).pack()
-        for pid in self.cards:
-            self.paint(pid)
 
-    def make_card(self, p):
-        box = RoundBox(self.listing.inner, CARD, None, 14, (18, 14))
+    def make_card(self, p, inner):
+        box = RoundBox(inner, CARD, None, 14, (18, 14))
         box.pack(fill="x", padx=dp(14), pady=dp(5))
         c = box.inner
         tg = Toggle(c, p.id in self.on, lambda i=p.id: self.toggle(i))
@@ -1011,7 +1136,8 @@ class App:
 
     def show_extra(self, pid):
         cd = self.cards[pid]
-        if pid in self.expanded:
+        cd["open"] = pid in self.expanded
+        if cd["open"]:
             cd["extra"].pack(fill="x", before=cd["links"])
             cd["more"].configure(text=self.t("less") + "  ▴")
             cd["tech"].pack(side="left", padx=(dp(18), 0))
@@ -1025,6 +1151,9 @@ class App:
             return
         cd = self.cards[pid]
         on = pid in self.on
+        if cd.get("on") == on:
+            return
+        cd["on"] = on
         bg = CARD_ON if on else CARD
         for w in cd["frames"] + cd["labels"]:
             w.configure(bg=bg)
@@ -1438,6 +1567,44 @@ class App:
                 ok = False
                 self.q.put(("log", str(e)))
         self.q.put(("updated", changed, msg, ok))
+        info = engine.app_latest()
+        if info:
+            self.q.put(("appnew", info))
+
+    # ---------- a new version of this program (GitHub releases) ----------
+    def offer_app(self, info):
+        if info["version"] in self.offered:
+            return
+        self.offered.add(info["version"])
+        w = self.dialog(self.t("app_title"), 560, 260)
+        box = tk.Frame(w, bg=BG)
+        box.pack(fill="both", expand=True, padx=dp(24), pady=dp(20))
+        self.line(box, self.t("app_new", info["version"], engine.APP_VERSION), TEXT, 12, True)
+        self.line(box, self.t("app_note"), MUTED, 10, pady=(dp(6), dp(16)))
+        row = tk.Frame(box, bg=BG)
+        row.pack(fill="x")
+
+        def go():
+            w.destroy()
+            self.start_app_download(info)
+        RoundButton(row, self.t("app_update"), go, kind="primary").pack(side="left")
+        RoundButton(row, self.t("app_later"), w.destroy).pack(side="left", padx=dp(8))
+
+    def start_app_download(self, info):
+        if self.busy:
+            return
+        self.busy = True
+        self.build_btn.set(self.t("build"), "off")
+        self.set_status(self.t("app_downloading", info["version"], 0), TEXT)
+
+        def work():
+            try:
+                path = engine.app_download(info, log=lambda m: self.q.put(("appprog", info["version"], m[1])))
+                self.q.put(("appready", path))
+            except Exception as e:
+                engine.log_error(traceback.format_exc())
+                self.q.put(("appfail", str(e)))
+        threading.Thread(target=work, daemon=True).start()
 
     # ---------- watching the folder ----------
     def signature(self):
@@ -1534,6 +1701,7 @@ class App:
         return notes
 
     def draw_prog(self, frac, col=GREEN):
+        self.progress = (frac, col)
         self.prog.delete("all")
         w, h = self.prog.winfo_width(), dp(6)
         draw_round(self.prog, 0, 0, w, h, h // 2, CARD_HI)
@@ -1566,6 +1734,26 @@ class App:
                     self.set_status(msg, GREEN)
                     self.log_lines.append("done: " + pb)
                     self.last_build = os.path.dirname(pb)
+                elif m[0] == "appnew":
+                    self.offer_app(m[1])
+                elif m[0] == "appprog":
+                    self.draw_prog(m[2])
+                    self.set_status(self.t("app_downloading", m[1], int(m[2] * 100)), TEXT)
+                elif m[0] == "appready":
+                    try:
+                        exe = engine.app_swap(m[1])
+                    except Exception as e:
+                        engine.log_error(traceback.format_exc())
+                        self.finish()
+                        self.set_status(self.t("app_failed", e), RED)
+                    else:
+                        self.close()                      # settings saved before the new program reads them
+                        engine.app_restart(exe)
+                        return
+                elif m[0] == "appfail":
+                    self.finish()
+                    self.draw_prog(1, RED)
+                    self.set_status(self.t("app_failed", m[1]), RED)
                 elif m[0] == "updated":
                     _, changed, msg, ok = m
                     self.busy = False
@@ -1601,7 +1789,7 @@ class App:
 
 def main():
     global SCALE, FONT_SB, ICON_FONT
-    if len(sys.argv) > 1 and sys.argv[1] in ("list", "build", "update"):    # command line: SA_Patcher.exe build NAME [ids]
+    if len(sys.argv) > 1 and sys.argv[1] in ("list", "build", "update", "selfupdate"):    # command line: SA_Patcher.exe build NAME [ids]
         log = open(os.path.join(engine.APPDIR, "SA_Patcher_cli.log"), "w", encoding="utf-8")
         sys.stdout = sys.stderr = log
         try:
