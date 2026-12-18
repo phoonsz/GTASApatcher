@@ -265,7 +265,6 @@ Generated from the built EBOOT (addresses in the game's own code and data).
 | grassdraw | `0x4E26C` (4 B), `0x12DBB0` (4 B), `0x12E008` (4 B), `0x344E40` (4 B), `0x752AC0` (4 B) |
 | ps2colour | `0x5E7470` (4 B), `0x5E7580` (4 B) |
 | alphadual | `0x240E8` (4 B), `0x7527F0` (12 B) |
-| modsimg | `0x199558` (4 B), `0x2B6228` (4 B), `0x3D2BD0` (4 B), `0x3D2CF0` (4 B), `0x3D2D8C` (4 B), `0x3D4B50` (4 B), `0x3D4C10` (4 B), `0x3E1074` (4 B), `0x3E19A8` (4 B), `0x3E2614` (4 B), `0x3EAE8C` (4 B), `0x3EB8E4` (4 B), `0x3EB9C0` (4 B) |
 | modsmem | `0x13CD4` (4 B), `0x33CF28` (4 B), `0x33CF60` (4 B) |
 | ps2brightness | `0x5E78F4` (4 B) |
 | postfx | `0x35364` (4 B), `0x345048` (4 B), `0x5E0DE8` (4 B), `0x5E1514` (4 B), `0x5E21F4` (4 B), `0x5E25B4` (4 B), `0x5E5B00` (4 B), `0x5E6248` (4 B), `0x5E653C` (4 B), `0x5E65D4` (4 B), `0x5E67E8` (4 B), `0x5E78C8` (4 B) |
@@ -273,12 +272,9 @@ Generated from the built EBOOT (addresses in the game's own code and data).
 | farclip | `0x37C894` (4 B) |
 | radiosity | `0x5E33A8` (2824 B), `0x5E62E0` (4 B), `0x5E65E4` (4 B) |
 | ps2blur | `0x5E6248` (4 B), `0x5E6284` (4 B) |
-| radiosityfast | `0x5E33A8` (2828 B), `0x5E62E0` (4 B), `0x5E65E4` (4 B) |
-| radiosityultra | `0x5E33A8` (2828 B), `0x5E62E0` (4 B), `0x5E65E4` (4 B) |
-| novsync | `0x77E5F4` (4 B) |
 | coronaz | `0x5CA520` (4 B) |
 | sundim | `0x37D60C` (4 B), `0x60C454` (24 B), `0x60C480` (4 B), `0x60C498` (4 B), `0x60C4C0` (4 B), `0x60C4DC` (4 B), `0x60C56C` (4 B) |
-| ps2cars | `0x3B8BC` (4 B), `0x12B00C` (4 B), `0x12B070` (4 B), `0x12B1C0` (12 B), `0x12B25C` (4 B), `0x12B3F8` (4 B), `0x36E450` (4 B) |
+| ps2cars | `0x3B8BC` (4 B), `0x4F968` (4 B), `0x4F9EC` (4 B), `0x4FAAC` (4 B), `0x4FB2C` (4 B), `0x53844` (4 B), `0x12B00C` (4 B), `0x12B070` (4 B), `0x12B1C0` (12 B), `0x12B25C` (4 B), `0x12B3F8` (4 B), `0x36E450` (4 B) |
 | moon | `0x53D24` (4 B), `0x541A4` (8 B), `0x5C5680` (4 B) |
 | uvanimbld | `0x2BFD4` (36 B), `0x4EF38` (8 B), `0x128A88` (4 B), `0x129CFC` (4 B) |
 | ps2bld | `0x4F968` (4 B), `0x4F9EC` (4 B), `0x4FAAC` (4 B), `0x4FB2C` (4 B), `0x53844` (4 B), `0x128A84` (4 B), `0x129CF8` (4 B) |

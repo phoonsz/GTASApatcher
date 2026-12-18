@@ -14,10 +14,7 @@
   ],
   "summary": "The PS2 glow on bright areas.",
   "details": "The PS3 Radiosity was a broken mobile port. This redoes it: downsample twice, keep what is brighter than the limit, add it back over the scene. Always on, like the PS2.",
-  "conflicts": [
-    "radiosityfast",
-    "radiosityultra"
-  ],
+  "conflicts": [],
   "rank": 17,
   "version": "1.0.0",
   "good": [
@@ -27,7 +24,7 @@
     "Heavy: about six full screens of extra work each frame; can lower the frame rate."
   ],
   "contribute": [
-    "A cheaper version that looks the same (see the two faster variants)."
+    "A cheaper version that looks the same."
   ],
   "pt": {
     "name": "Bloom do PS2",
@@ -39,7 +36,7 @@
       "Pesado: cerca de seis telas inteiras de trabalho a mais por quadro; pode baixar o FPS."
     ],
     "contribute": [
-      "Uma versão mais barata com o mesmo visual (veja as duas variantes rápidas)."
+      "Uma versão mais barata com o mesmo visual."
     ]
   },
   "tab": "image",
