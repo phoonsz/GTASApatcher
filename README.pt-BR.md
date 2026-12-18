@@ -7,7 +7,7 @@ escolhe os patches; o programa os aplica na **sua própria** cópia do executáv
 
 - Modo simples: o que cada patch corrige ou acrescenta, e o que pode piorar (em vermelho).
 - Modo detalhado: os endereços que mudam, o que os scripts fazem, links para o código e como ajudar.
-- Inglês e português.
+- Inglês e Português.
 
 ## O que há neste repositório
 
