@@ -299,12 +299,16 @@ def _stock_cache(s):
 
 
 def carfxcache(s):
-    """PS3Cache.dat with the PS2 car shaders (patch_carfxcache.py) and the PS2 fog (patch_fogcache.py); with the
-    building light patch also selected, its shaders too (patch_ps2bldcache.py, step bldcache)."""
+    """PS3Cache.dat with the PS2 car shaders (patch_carfxcache.py), the PS2 fog (patch_fogcache.py) and the PS2 car
+    light twins (patch_ps2carcache.py); with the building light patch also selected, its shaders too
+    (patch_ps2bldcache.py, step bldcache)."""
     stock = _stock_cache(s)
     car, fog = os.path.join(s.work, "carfx.dat"), os.path.join(s.work, "carfx_fog.dat")
     s.log("  " + s.script("patch_carfxcache.py", stock, car).strip().splitlines()[-1])
     s.log("  " + s.script("patch_fogcache.py", car, fog).strip().splitlines()[-1])
+    light = os.path.join(s.work, "carfx_fog_light.dat")
+    s.log("  " + s.script("patch_ps2carcache.py", fog, light).strip().splitlines()[-1])
+    fog = light
     if "bldcache" in s.steps:
         bld = os.path.join(s.work, "carfx_fog_bld.dat")
         s.log("  " + s.script("patch_ps2bldcache.py", fog, bld).strip().splitlines()[-1])

@@ -14,10 +14,11 @@ Fragment instruction = 4 dwords, each stored with its 16-bit halves swapped (sw)
         swizzle 9..16 (2 bits per component, x lowest), neg 17.
     An inline constant (any source of type 2) is the next 16 bytes (4 floats, halves swapped).
 Opcodes: MOV 1 MUL 2 ADD 3 MAD 4 DP3 5 DP4 6 MIN 8 MAX 9 SLT 0xA KIL 0x12 TEX 0x17 TXP 0x18 RCP 0x1A RSQ 0x1B EX2 0x1C
-LG2 0x1D LRP 0x1F TXB 0x31 FENCT 0x3D FENCB 0x3E."""
+LG2 0x1D LRP 0x1F TXB 0x31 FRC 0x10 FLR 0x11 FENCT 0x3D FENCB 0x3E."""
+import math
 import struct
 
-OP = dict(NOP=0, MOV=1, MUL=2, ADD=3, MAD=4, DP3=5, DP4=6, MIN=8, MAX=9, SLT=0xA, KIL=0x12, TEX=0x17, TXP=0x18, RCP=0x1A,
+OP = dict(NOP=0, MOV=1, MUL=2, ADD=3, MAD=4, DP3=5, DP4=6, MIN=8, MAX=9, SLT=0xA, FRC=0x10, FLR=0x11, KIL=0x12, TEX=0x17, TXP=0x18, RCP=0x1A,
           RSQ=0x1B, EX2=0x1C, LG2=0x1D, LRP=0x1F, TXB=0x31, DP2=0x38, SGE=0xB, DIV=0x3A, DIVSQ=0x3B, FENCT=0x3D, FENCB=0x3E)
 OPN = {v: k for k, v in OP.items()}
 ATTR_COL0, ATTR_FOG = 1, 3
@@ -154,10 +155,11 @@ def enc_w0(op, dest, mask, attr=0, unit=0, dhalf=0, prec=0, sat=0, end=0):
 
 
 # ---------------- interpreter ----------------
-def run(ins, inputs, tex, nreg=64):
+def run(ins, inputs, tex, nreg=64, init=None):
     """inputs: {attr: [4 floats]}, tex(unit, coord)->[4 floats]. Returns dict of registers used as outputs
-    (R0 / H0 final = colour: returns both)."""
-    R = {}
+    (R0 / H0 final = colour: returns both). init: register state to start from (a copy is used), e.g. the state a
+    run of the first instructions returned, to run the rest."""
+    R = {k: list(v) for k, v in (init or {}).items()}
     zero = [0.0] * 4
 
     def rd(kind, n):
@@ -185,6 +187,10 @@ def run(ins, inputs, tex, nreg=64):
             res = a
         elif op == OP["RSQ"]:
             res = [1.0 / abs(a[0]) ** 0.5 if a[0] else float("inf")] * 4
+        elif op == OP["FLR"]:
+            res = [float(math.floor(x)) for x in a]
+        elif op == OP["FRC"]:
+            res = [x - math.floor(x) for x in a]
         elif op == OP["RCP"]:
             res = [1.0 / a[0] if a[0] else float("inf")] * 4
         elif op in (OP["TEX"], OP["TXB"]):

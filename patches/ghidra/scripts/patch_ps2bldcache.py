@@ -45,17 +45,20 @@ SCALE = 255.0 / 128.0
 O_COL = 1
 IN_COL, IN_COL2 = 3, 4
 
-src_path, dst_path = sys.argv[1:3]
-assert os.path.abspath(src_path) != os.path.abspath(dst_path)
-data = open(src_path, "rb").read()
-u = lambda a: struct.unpack_from(">I", data, a)[0]
-recs, pos = [], 4
-for _ in range(u(0)):
-    typ, h, flags, size = u(pos), u(pos + 4), u(pos + 8), u(pos + 12)
-    recs.append((typ, h, flags, data[pos + 16:pos + 16 + size]))
-    pos += 16 + size
-assert pos == len(data) and len(recs) == 313, "unexpected cache"
-assert not any(f != CUSTOM and f & BIT for _, _, f, _ in recs), "flag bit already used"
+CARBIT = 0x20000000                  # patch_ps2carcache.py's flag: its twins get no building twin
+
+
+def load(path):
+    """Records (type, hash, flags, program) of a PS3Cache.dat; the 313 stock ones first."""
+    data = open(path, "rb").read()
+    u = lambda a: struct.unpack_from(">I", data, a)[0]
+    recs, pos = [], 4
+    for _ in range(u(0)):
+        typ, h, flags, size = u(pos), u(pos + 4), u(pos + 8), u(pos + 12)
+        recs.append((typ, h, flags, data[pos + 16:pos + 16 + size]))
+        pos += 16 + size
+    assert pos == len(data) and len(recs) >= 313, "unexpected cache"
+    return data, recs
 
 
 def f32(x):
@@ -92,6 +95,99 @@ def verify_fp(name, stock, new):
                 assert all(abs(p - q) < 1e-5 for p, q in zip(x, y)), (name, key, x, y)
 
 
+SKIPPED = []
+GS_EPS = 1.0 / 256          # vertex bytes come back as byte/255 in float: floor(x*255 + eps) gives the byte back
+
+
+def used_regs(ins):
+    """Highest fp32 register index the program uses (H2n/H2n+1 share Rn), R63 (condition scratch) left out."""
+    regs = [0]
+    for i in ins:
+        if i.op not in (OP["FENCT"], OP["FENCB"], OP["KIL"]):
+            regs.append(i.dest // 2 if i.dhalf else i.dest)
+        for n in range(3):
+            d = i.src(n)
+            if d["type"] == 0:
+                regs.append(d["reg"] // 2 if d["half"] else d["reg"])
+    return max(r for r in regs if r != 63)
+
+
+def mk(op, dest, mask, srcs, const=None, attr=0, end=0):
+    w = [rsxfp.enc_w0(op, dest, mask, attr=attr, end=end)] + [rsxfp.enc_src(*x) for x in srcs]
+    w += [rsxfp.enc_src(0, 0, 0, [0, 1, 2, 3])] * (4 - len(w))
+    return rsxfp.Ins(w, const)
+
+
+def gs_truncate(ins, base_regs):
+    """After the GS modulate (MUL dest, texture, H) add the PS2 integer maths for rgb:
+    dest.rgb = min(floor(T * C / 128), 255) / 255, T = texture byte, C = vertex colour byte (read again from COL0
+    in fp32: the H register holding it is fp16, too coarse to truncate). Returns the MUL index."""
+    rd = [k for k, i in enumerate(ins) if i.attr == rsxfp.ATTR_COL0 and i.op == OP["MUL"] and i.const is not None
+          and abs(i.const[0] - SCALE) < 1e-6]
+    assert len(rd) == 1
+    h = ins[rd[0]]
+    assert h.dhalf == 1, "colour not in an H register"
+    mods = [k for k in range(rd[0] + 1, len(ins)) if ins[k].op == OP["MUL"] and ins[k].mask & 7
+            and any(ins[k].src(n)["type"] == 0 and ins[k].src(n)["half"] == 1 and ins[k].src(n)["reg"] == h.dest
+                    for n in range(2))]
+    if not mods:
+        return None, None
+    k = mods[0]
+    m = ins[k]
+    n_h = 0 if m.src(0)["half"] == 1 and m.src(0)["reg"] == h.dest else 1
+    t = m.src(1 - n_h)
+    if t["type"] != 0 or t["half"] or t["neg"]:
+        return None, None
+    plain = lambda d: d["swz"][:3] == [0, 1, 2]
+    if m.dhalf or m.sat or m.mask & 7 != 7 or not plain(t) or not plain(m.src(n_h)):
+        return None, None                # compiler put rgb in other lanes (detail-texture programs): left as v4
+    ra, rb = base_regs, base_regs + 1
+    XYZ, XX, YY = 7, [0, 0, 0, 0], [1, 1, 1, 1]
+    full = [0, 1, 2, 3]
+    end = m.w[0] & 1
+    m.w[0] &= ~1
+    pre = [mk(OP["MAD"], ra, XYZ, [(0, t["reg"], 0, t["swz"]), (2, 0, 0, XX), (2, 0, 0, YY)], [255.0, 0.5, 0, 0]),
+           mk(OP["FLR"], ra, XYZ, [(0, ra, 0, full)])]                                                       # T
+    new = [mk(OP["MAD"], rb, XYZ, [(1, 0, 0, full), (2, 0, 0, XX), (2, 0, 0, YY)], [255.0, GS_EPS, 0, 0],
+              attr=rsxfp.ATTR_COL0),
+           mk(OP["FLR"], rb, XYZ, [(0, rb, 0, full)]),                                                       # C
+           mk(OP["MUL"], ra, XYZ, [(0, ra, 0, full), (0, rb, 0, full)]),
+           mk(OP["MUL"], ra, XYZ, [(0, ra, 0, full), (2, 0, 0, XX)], [1.0 / 128, 0, 0, 0]),
+           mk(OP["FLR"], ra, XYZ, [(0, ra, 0, full)]),                                                       # >> 7
+           mk(OP["MIN"], ra, XYZ, [(0, ra, 0, full), (2, 0, 0, XX)], [255.0, 0, 0, 0]),
+           mk(OP["MUL"], m.dest, XYZ, [(0, ra, 0, full), (2, 0, 0, XX)], [1.0 / 255, 0, 0, 0], end=end)]
+    ins[k + 1:k + 1] = new
+    ins[k:k] = pre                      # before the modulate: it may write over its texture operand
+    return k, t["reg"]
+
+
+def verify_trunc(name, base, new, k, treg, mdest):
+    """new = base with the integer maths around instruction k (texture byte before it, the rest after). Expected: run base up to k, put the PS2 integer result
+    in dest.rgb, run the rest of base from that state; new must give the same."""
+    rnd = random.Random(5)
+    diffs = 0
+    for trial in range(400):
+        texv = [rnd.randrange(256) / 255.0 for _ in range(4)]
+        tex = lambda unit, c: list(texv)
+        a = {n: [rnd.uniform(0, 1) for _ in range(4)] for n in range(16)}
+        cb = [rnd.randrange(256) for _ in range(4)]
+        a[rsxfp.ATTR_COL0] = [(b if trial % 2 else min(b + rnd.random(), 255)) / 255.0 for b in cb]
+        st0 = rsxfp.run(base[:k], a, tex)
+        T = [math.floor(x * 255 + 0.5) for x in st0.get(("R", treg), [0.0] * 4)[:3]]
+        st = rsxfp.run(base[:k + 1], a, tex)
+        C = [math.floor(x * 255 + GS_EPS) for x in a[rsxfp.ATTR_COL0][:3]]
+        ps2 = [min(math.floor(x * y / 128), 255) / 255.0 for x, y in zip(T, C)]
+        diffs += any(abs(p - q) > 1e-6 for p, q in zip(ps2, st[("R", mdest)][:3]))
+        st[("R", mdest)][:3] = ps2
+        want = rsxfp.run(base[k + 1:], a, tex, init=st)
+        got = rsxfp.run(new, a, tex)
+        for key in (("R", 0), ("H", 0)):
+            if key in want or key in got:
+                x, y = want.get(key, [0.0] * 4), got.get(key, [0.0] * 4)
+                assert all(abs(p - q) < 1e-6 for p, q in zip(x, y)), (name, trial, key, x, y)
+    assert diffs > 100, "truncation never changed anything: %d" % diffs
+
+
 def fp_twin(blob):
     p = rsxfp.Prog(bytearray(blob))
     assert p.profile == 0x1B5C
@@ -103,9 +199,17 @@ def fp_twin(blob):
     t = p.regcount()
     fp_patch(ins)
     verify_fp("fp", stock, ins)
-    p.set_ucode(rsxfp.build_ucode(ins), t)
+    base = rsxfp.parse_ucode(rsxfp.build_ucode(ins))
+    regs = max(t, used_regs(ins) + 1)
+    k, treg = gs_truncate(ins, regs)
+    if k is None:
+        p.set_ucode(rsxfp.build_ucode(ins), t)
+        SKIPPED.append(p)
+        return bytes(p.b), True
+    verify_trunc("fp trunc", base, ins, k, treg, base[k].dest)
+    p.set_ucode(rsxfp.build_ucode(ins), regs + 2)
     again = rsxfp.parse_ucode(bytes(p.b[p.ucoff:p.ucoff + p.ucsize]))           # read back what was written
-    verify_fp("fp readback", stock, again)
+    verify_trunc("fp trunc readback", base, again, k, treg, base[k].dest)
     return bytes(p.b), True
 
 
@@ -239,34 +343,44 @@ def vp_twin(blob):
     return bytes(p.b)
 
 
-twins = []
-nvp = nfp = nfp_scaled = 0
-for typ, h, flags, blob in recs:
-    if flags == CUSTOM:
-        continue
-    if typ == 0:
-        t = vp_twin(blob)
-        if t is None:
+
+def main():
+    src_path, dst_path = sys.argv[1:3]
+    assert os.path.abspath(src_path) != os.path.abspath(dst_path)
+    data, recs = load(src_path)
+    assert not any(f != CUSTOM and f & BIT for _, _, f, _ in recs), "flag bit already used"
+    twins = []
+    nvp = nfp = nfp_scaled = 0
+    for typ, h, flags, blob in recs:
+        if flags == CUSTOM or flags & CARBIT:
             continue
-        nvp += 1
-    else:
-        t, scaled = fp_twin(blob)
-        nfp += 1
-        nfp_scaled += scaled
-    twins.append((typ, h ^ HASHKEY, flags | BIT, t))
+        if typ == 0:
+            t = vp_twin(blob)
+            if t is None:
+                continue
+            nvp += 1
+        else:
+            t, scaled = fp_twin(blob)
+            nfp += 1
+            nfp_scaled += scaled
+        twins.append((typ, h ^ HASHKEY, flags | BIT, t))
 
-allrecs = recs + twins
-keys = [(t, h) for t, h, _, _ in allrecs]
-assert len(set(keys)) == len(keys), "hash collision between a twin and another program"
-dup = lambda lst: sorted(x for x in set(lst) if lst.count(x) > 1)
-sdup = dup([(t, f) for t, _, f, _ in recs])
-assert dup([(t, f) for t, _, f, _ in allrecs]) == sorted(sdup + [(t, f | BIT) for t, f in sdup
-                                                                 if any(tt == t and ff == f | BIT for tt, _, ff, _ in twins)])
+    allrecs = recs + twins
+    keys = [(t, h) for t, h, _, _ in allrecs]
+    assert len(set(keys)) == len(keys), "hash collision between a twin and another program"
+    dup = lambda lst: sorted(x for x in set(lst) if lst.count(x) > 1)
+    sdup = dup([(t, f) for t, _, f, _ in recs])
+    assert dup([(t, f) for t, _, f, _ in allrecs]) == sorted(sdup + [(t, f | BIT) for t, f in sdup
+                                                                     if any(tt == t and ff == f | BIT for tt, _, ff, _ in twins)])
 
-out = bytearray(struct.pack(">I", len(allrecs)))
-for typ, h, flags, blob in allrecs:
-    out += struct.pack(">IIII", typ, h, flags, len(blob)) + blob
-assert bytes(out[4:len(data)]) == data[4:], "stock records changed"
-open(dst_path, "wb").write(out)
-print("PS2 building light v4: %d vertex twins, %d fragment twins (%d scaled); %d -> %d records, %d -> %d bytes" % (
-    nvp, nfp, nfp_scaled, len(recs), len(allrecs), len(data), len(out)))
+    out = bytearray(struct.pack(">I", len(allrecs)))
+    for typ, h, flags, blob in allrecs:
+        out += struct.pack(">IIII", typ, h, flags, len(blob)) + blob
+    assert bytes(out[4:len(data)]) == data[4:], "stock records changed"
+    open(dst_path, "wb").write(out)
+    print("PS2 building light v5: %d vertex twins, %d fragment twins (%d scaled, %d of them without GS truncation); %d -> %d records, %d -> %d bytes" % (
+        nvp, nfp, nfp_scaled, len(SKIPPED), len(recs), len(allrecs), len(data), len(out)))
+
+
+if __name__ == "__main__":
+    main()

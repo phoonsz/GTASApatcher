@@ -64,10 +64,17 @@ for h in HOOKS:
     assert word(h + 8) == 0x60000000, "not nop at %x" % (h + 8)
 assert word(0x1287FC) == 0x60DC0000 and word(0x129B30) == 0x60DC0000, "r28 is not the flags argument"
 assert word(0x1289FC) == 0x82FA0030 and word(0x129C70) == 0x831A0030, "material is not at instance + 0x30"
-for a in HASH26 + (HASH30,):
-    assert word(a) == bl(a, HASH) and word(a + 4) == NOP, "not bl 0x7af44 at %x" % a
-for a in LOOKUPS:
-    assert word(a) == bl(a, LOOKUP) and word(a + 4) == NOP, "not bl 0x53824 at %x" % a
+def bl_target(a):
+    w = word(a)
+    assert w >> 26 == 18 and w & 3 == 1 and word(a + 4) == NOP, "not bl + nop at %x" % a
+    return (a + ((w & 0x03FFFFFC) ^ 0x02000000) - 0x02000000) & 0xFFFFFFFF
+
+
+# the hash / lookup calls may already go to patch_carfxps2.py's wrappers (its flag 0x20000000): chain onto them
+PREV26, PREV30, PREVL = bl_target(HASH26[0]), bl_target(HASH30), bl_target(LOOKUPS[0])
+assert bl_target(HASH26[1]) == PREV26 and bl_target(LOOKUPS[1]) == PREVL
+for t, stock in ((PREV26, HASH), (PREV30, HASH), (PREVL, LOOKUP)):
+    assert t == stock or word(t) == MFLR0, "hash / lookup call goes to %x, neither the game's nor a wrapper" % t
 assert word(0x4F94C) == ori(26, 6, 0) and word(0x4F9E8) == ori(5, 26, 0) and word(0x4FB28) == ori(5, 26, 0)
 assert word(0x53840) == ori(30, 5, 0) and word(0x538C0) == cmpwi(30, -1)
 assert word(0x4FC94) == bl(0x4FC94, 0x4F918), "shader create call moved"
@@ -146,9 +153,9 @@ def glue(back):
     return w
 
 
-def hashx(reg):
-    """r3 = hash(r3); with flag BIT in reg (and reg != -1): r3 ^= HASHKEY."""
-    return [MFLR0, std(0, 0x10, 1), stdu(1, -0x70, 1), ("bl", HASH), NOP,
+def hashx(reg, prev):
+    """r3 = hash(r3) (through prev); with flag BIT in reg (and reg != -1): r3 ^= HASHKEY."""
+    return [MFLR0, std(0, 0x10, 1), stdu(1, -0x70, 1), ("bl", prev), NOP,
             cmpwi(reg, -1), ("bc", BEQ, "x"), andis_(0, reg, BIT >> 16), ("bc", BEQ, "x"),
             xoris(3, 3, HASHKEY >> 16), xori(3, 3, HASHKEY & 0xFFFF),
             ("label", "x"), addi(1, 1, 0x70), ld(0, 0x10, 1), MTLR0, BLR]
@@ -156,10 +163,10 @@ def hashx(reg):
 
 # lookup(type r3, text r4, flags r5); a missing twin falls back to the stock program
 LOOKUPF = [MFLR0, std(0, 0x10, 1), stdu(1, -0x90, 1), std(3, 0x70, 1), std(4, 0x78, 1), std(5, 0x80, 1),
-           ("bl", LOOKUP), NOP,
+           ("bl", PREVL), NOP,
            cmpwi(3, 0), ("bc", BNE, "y"),
            ld(5, 0x80, 1), cmpwi(5, -1), ("bc", BEQ, "y"), andis_(0, 5, BIT >> 16), ("bc", BEQ, "y"),
-           lis(0, BIT >> 16), andc(5, 5, 0), ld(3, 0x70, 1), ld(4, 0x78, 1), ("bl", LOOKUP), NOP,
+           lis(0, BIT >> 16), andc(5, 5, 0), ld(3, 0x70, 1), ld(4, 0x78, 1), ("bl", PREVL), NOP,
            ("label", "y"), addi(1, 1, 0x90), ld(0, 0x10, 1), MTLR0, BLR]
 
 count = lambda items: sum(1 for x in items if not (isinstance(x, tuple) and x[0] == "label"))
@@ -170,9 +177,9 @@ for h in HOOKS:
     G.append(pc)
     pc += 4 * count(glue(h + 12))
 names["hash26"] = pc
-pc += 4 * count(hashx(26))
+pc += 4 * count(hashx(26, PREV26))
 names["hash30"] = pc
-pc += 4 * count(hashx(30))
+pc += 4 * count(hashx(30, PREV30))
 names["lookupf"] = pc
 pc += 4 * count(LOOKUPF)
 C_ADDR = (pc + 15) & ~15
@@ -246,7 +253,7 @@ names["begin"], names["end"] = entries["ps2bld_begin"], entries["ps2bld_end"]
 code = []
 for g, h in zip(G, HOOKS):
     code += asm(glue(h + 12), g, names)
-code += asm(hashx(26), names["hash26"], names) + asm(hashx(30), names["hash30"], names)
+code += asm(hashx(26, PREV26), names["hash26"], names) + asm(hashx(30, PREV30), names["hash30"], names)
 code += asm(LOOKUPF, names["lookupf"], names)
 blob = b"".join(struct.pack(">I", w) for w in code)
 assert A + len(blob) <= C_ADDR

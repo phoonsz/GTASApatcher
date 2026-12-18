@@ -48,7 +48,8 @@ phentsize = struct.unpack_from(">H", d, 0x36)[0]
 ph1 = phoff + phentsize
 va1, memsz1 = struct.unpack_from(">Q", d, ph1 + 16)[0], struct.unpack_from(">Q", d, ph1 + 40)[0]
 STATE = (va1 + memsz1 + 15) & ~15
-SIZE = 0x80 + 512 * 24
+SIZE = 0x80 + 512 * 24 + 0x80
+CL = STATE + 0x80 + 512 * 24  # carlight_begin / carlight_end state (0x80 bytes)
 assert (STATE + SIZE) >> 16 == (va1 + memsz1 - 1) >> 16, "state would cross into an unmapped page"
 struct.pack_into(">Q", d, ph1 + 40, STATE + SIZE - va1)
 SAN = STATE + 64          # (stock coefficient, 0, 0, 0)
@@ -64,6 +65,7 @@ def lis(r, v): return 15 << 26 | r << 21 | (v & 0xFFFF)
 def addi(rt, ra, v): return 14 << 26 | rt << 21 | ra << 16 | (v & 0xFFFF)
 def ori(ra, rs, v): return 24 << 26 | rs << 21 | ra << 16 | (v & 0xFFFF)
 def lwz(rt, off, ra): return 32 << 26 | rt << 21 | ra << 16 | (off & 0xFFFF)
+def lbz(rt, off, ra): return 34 << 26 | rt << 21 | ra << 16 | (off & 0xFFFF)
 def stw(rs, off, ra): return 36 << 26 | rs << 21 | ra << 16 | (off & 0xFFFF)
 def ld(rt, off, ra): return 58 << 26 | rt << 21 | ra << 16 | (off & 0xFFFC)
 def std(rs, off, ra): return 62 << 26 | rs << 21 | ra << 16 | (off & 0xFFFC)
@@ -76,6 +78,7 @@ MFLR0, MTLR0, MTCTR8, BCTRL, NOP = 0x7C0802A6, 0x7C0803A6, 0x7D0903A6, 0x4E80042
 
 A = cavelib.cave(d)
 FRAME = 0x120
+GETATOMICID = 0x611F78                                # CVisibilityPlugins::GetAtomicId
 
 
 RSSET, RSGET, MATPROPS, LIGHTING = 0x73D2C, 0x73DAC, 0xCE068, 0x7E5098
@@ -85,7 +88,7 @@ assert word(0x12AF98) == 0x807C0030 and word(0x12AF9C) == 0xE8810070 and word(0x
 assert word(0x12B3E4) == 0x887E0003, "r30 is not the material colour at the draw"
 
 
-def car_glue(at, c_addr):
+def car_glue(at, c_addr, cl_begin, cl_end):
     """compute; one draw, or for a car mesh with vertex alpha (glass) the PS2's two passes: the mesh without FX,
     then the FX alone added ONE/ONE with black fog (SkyGfx CustomPipeRenderCB_PS2). FX alone = material colour
     rgb 0 (MaterialDiffuse 0 -> base colour 0, alpha kept for the same alpha test)."""
@@ -100,9 +103,34 @@ def car_glue(at, c_addr):
         calladdr(RSSET)
     w += [stdu(1, -F, 1), MFLR0, std(0, F + 0x10, 1)]
     w += [std(r, 0x30 + 8 * (r - 14), 1) for r in range(14, 32)]
+    # a burnt part (r24 = bRenderBlownUpAtomic, 0x12add8): the game darkens the material at 0x12aecc (colour / 8,
+    # surface ambient and diffuse 0) but puts it back at 0x12b2e4, before this draw; Android
+    # (CustomCarEnvMapPipeline) keeps it dark until the mesh is drawn, so the same is done again here around the draw
+    # burnt = the atomic's VEHICLE_ATOMIC_PIPE_NO_EXTRA_PASSES 0x4000 (set only by BlowUpCar; GetAtomicId 0x611f78,
+    # as 0x12ada0). The game's own test (r24) also needs pDirect off, but the PS3 draws a wreck's body a second time
+    # with the normal lights on, which then came out in its paint colour over the dark first draw (owner's test)
+    w += [ori(3, 17, 0)]; calladdr(GETATOMICID)
+    w += [andi_(0, 3, 0x4000), stw(0, 0xDC, 1), cmpwi(0, 0)]; br("beq", "notburnt")
+    w += [lwz(11, 0x30, 28), lwz(12, 4, 11), stw(12, 0xD0, 1), lwz(0, 0xC, 11), stw(0, 0xD4, 1),
+          lwz(0, 0x14, 11), stw(0, 0xD8, 1), rlwinm(0, 12, 29, 3, 31), lis(10, 0x1F1F), ori(10, 10, 0x1F00),
+          and_nd(0, 0, 10), andi_(12, 12, 0xFF), or_(12, 0, 12), stw(12, 4, 11), li(0, 0), stw(0, 0xC, 11),
+          stw(0, 0x14, 11)]
+    # the game sent this material to the shader at 0x12afa0 (0xce068) before this glue; send it again darkened
+    w += [ori(3, 11, 0), ld(4, F + 0x70, 1)]; calladdr(MATPROPS)
+    L("notburnt")
     w += [ori(3, 17, 0), ori(4, 28, 0), lis(5, ha(STATE)), addi(5, 5, lo(STATE))]
     calladdr(c_addr)
     w += [ld(r, 0x30 + 8 * (r - 14), 1) for r in range(14, 32)]     # the C code keeps only the low halves
+    # a wrecked part: the PS2 draws no FX at all (SkyGfx CustomPipeRenderCB_PS2 noFx = atomic id & 0x6000). The C
+    # code zeroes the colours only when the material has env data; without it the select glue took the stock
+    # reflection (coefficient in c11). All FX registers 0 (what the stock path sends for c23/c3/c17), flag 1
+    w += [lwz(0, 0xDC, 1), cmpwi(0, 0)]; br("beq", "fxkept")
+    w += [lis(11, ha(STATE)), addi(11, 11, lo(STATE)), li(0, 0)] + [stw(0, 4 * k, 11) for k in range(16)]
+    w += [li(0, 1), stw(0, FLAG - STATE, 11)]
+    L("fxkept")
+    w += [lwz(3, 0x30, 28), lwz(4, F + 0x74, 1), lis(5, ha(CL)), addi(5, 5, lo(CL))]
+    calladdr(cl_begin)                                               # PS2 car light values, flag 0x20000000
+    w += [ld(r, 0x30 + 8 * (r - 14), 1) for r in range(14, 32)]
     w += [cmpwi(27, 0)]; br("beq", "single")
     w += [lis(11, ha(FLAG)), lwz(12, lo(FLAG), 11), cmpwi(12, 0)]; br("beq", "single")
     w += [ld(12, F + 0x70, 1), andi_(12, 12, 0x40)]; br("beq", "single")      # rxGEOMETRY_MODULATE
@@ -120,6 +148,8 @@ def car_glue(at, c_addr):
     L("nofog1")
     w += [lwz(15, 0x30, 28), lwz(16, 4, 15), andi_(0, 16, 0xFF), stw(0, 4, 15), ori(3, 15, 0), ld(4, F + 0x70, 1)]
     calladdr(MATPROPS)
+    w += [lwz(3, 0x30, 28), lwz(4, F + 0x74, 1), lis(5, ha(CL)), addi(5, 5, lo(CL))]
+    calladdr(cl_begin)                                               # light values for material colour 0
     w.append(ori(3, 28, 0)); calladdr(DRAW); w.append(NOP)           # pass 2: FX only
     w += [stw(16, 4, 15), ori(3, 15, 0), ld(4, F + 0x70, 1)]; calladdr(MATPROPS)
     setrs(10, slot=0xC0); setrs(11, slot=0xC4)
@@ -130,6 +160,12 @@ def car_glue(at, c_addr):
     L("single")
     w.append(ori(3, 28, 0)); calladdr(DRAW); w.append(NOP)
     L("done")
+    w += [lwz(0, 0xDC, 1), cmpwi(0, 0)]; br("beq", "notburnt2")
+    w += [lwz(11, 0x30, 28), lwz(12, 0xD0, 1), stw(12, 4, 11), lwz(12, 0xD4, 1), stw(12, 0xC, 11),
+          lwz(12, 0xD8, 1), stw(12, 0x14, 11)]
+    L("notburnt2")
+    w += [lis(3, ha(CL)), addi(3, 3, lo(CL))]
+    calladdr(cl_end)
     w += [lis(11, ha(FLAG)), li(12, 0), stw(12, lo(FLAG), 11)]
     w += [ld(r, 0x30 + 8 * (r - 14), 1) for r in range(14, 32)]
     w += [ld(0, F + 0x10, 1), MTLR0, addi(1, 1, F)]
@@ -147,7 +183,7 @@ def car_glue(at, c_addr):
             if kind == "label":
                 continue
             to = labels[t] if isinstance(t, str) else t
-            out.append({"beq": beq(pc, to), "b": b(pc, to), "bl": bl(pc, to)}[kind])
+            out.append({"beq": beq(pc, to), "bne": bne(pc, to), "b": b(pc, to), "bl": bl(pc, to)}[kind])
         else:
             out.append(x)
         pc += 4
@@ -175,10 +211,87 @@ def sel_glue(at):
     return w
 
 
-n_car = len(car_glue(A, A))
+# ---- shader twins for the car light (patch_ps2carcache.py): with shader flag 0x20000000 the text hashes are XORed
+# with CARKEY and a missing twin falls back to the program without the flag. Chained onto whatever the call sites
+# call now (the hash 0x7af44 / lookup 0x53824, or patch_ps2bld.py's wrappers for its flag 0x10000000), so the two
+# patches work in either order and alone (the same sites and registers as patch_ps2bld.py).
+HASH, LOOKUP = 0x7AF44, 0x53824
+HASH26 = (0x4F968, 0x4FAAC)                           # in RQ shader create 0x4f918, flags in r26
+HASH30 = 0x53844                                      # in the cache lookup 0x53824, flags in r30
+LOOKUPS = (0x4F9EC, 0x4FB2C)
+CARBIT, CARKEY = 0x20000000, 0x50533243               # "PS2C"; patch_ps2carcache.py uses the same pair
+BLR = 0x4E800020
+
+
+def andis_(ra, rs, v): return 29 << 26 | rs << 21 | ra << 16 | (v & 0xFFFF)
+def xoris(ra, rs, v): return 27 << 26 | rs << 21 | ra << 16 | (v & 0xFFFF)
+def xori(ra, rs, v): return 26 << 26 | rs << 21 | ra << 16 | (v & 0xFFFF)
+def andc(ra, rs, rb): return 31 << 26 | rs << 21 | ra << 16 | rb << 11 | 60 << 1
+def bne(frm, to): return 16 << 26 | 4 << 21 | 2 << 16 | ((to - frm) & 0xFFFC)
+
+
+def bl_target(a):
+    w = word(a)
+    assert w >> 26 == 18 and w & 3 == 1 and word(a + 4) == NOP, "not bl + nop at %x" % a
+    return (a + ((w & 0x03FFFFFC) ^ 0x02000000) - 0x02000000) & 0xFFFFFFFF
+
+
+PREV26 = bl_target(HASH26[0])
+assert bl_target(HASH26[1]) == PREV26, "the two shader-create hash calls go to different places"
+PREV30 = bl_target(HASH30)
+PREVL = bl_target(LOOKUPS[0])
+assert bl_target(LOOKUPS[1]) == PREVL, "the two lookups go to different places"
+for t, stock in ((PREV26, HASH), (PREV30, HASH), (PREVL, LOOKUP)):
+    assert t == stock or word(t) == MFLR0, "hash / lookup call goes to %x, neither the game's nor a wrapper" % t
+
+
+def rlwinm(ra, rs, sh, mb, me): return 21 << 26 | rs << 21 | ra << 16 | sh << 11 | mb << 6 | me << 1
+def and_nd(ra, rs, rb): return 31 << 26 | rs << 21 | ra << 16 | rb << 11 | 28 << 1
+def or_(ra, rs, rb): return 31 << 26 | rs << 21 | ra << 16 | rb << 11 | 444 << 1
+def and_(ra, rs, rb): return 31 << 26 | rs << 21 | ra << 16 | rb << 11 | 28 << 1 | 1
+def andi_dot(ra, rs, v): return 28 << 26 | rs << 21 | ra << 16 | (v & 0xFFFF)
+
+
+def hash_chain(at, reg, prev):
+    """r3 = prev(r3); with flag CARBIT in reg (reg != -1) and a program patch_ps2carcache.car_flags gives a twin
+    (lit 0x2, none of 0x400380): r3 ^= CARKEY. The same rule for the fragment and the vertex text of a shader, so
+    a twin fragment program (colour x 255/128) never runs with a stock vertex program."""
+    w = [MFLR0, std(0, 0x10, 1), stdu(1, -0x70, 1), bl(at + 12, prev), NOP,
+         cmpwi(reg, -1), None, andis_(0, reg, CARBIT >> 16), None,
+         andi_dot(0, reg, 0x2), None,
+         lis(0, 0x40), ori(0, 0, 0x380), and_(0, reg, 0), None,
+         xoris(3, 3, CARKEY >> 16), xori(3, 3, CARKEY & 0xFFFF),
+         addi(1, 1, 0x70), ld(0, 0x10, 1), MTLR0, BLR]
+    x = at + 4 * 17
+    w[6] = beq(at + 24, x)
+    w[8] = beq(at + 32, x)
+    w[10] = beq(at + 40, x)
+    w[14] = bne(at + 56, x)
+    return w
+
+
+def lookup_chain(at, prev):
+    """lookup(type r3, text r4, flags r5) through prev; a missing twin (0) with CARBIT: again without the bit."""
+    w = [MFLR0, std(0, 0x10, 1), stdu(1, -0x90, 1), std(3, 0x70, 1), std(4, 0x78, 1), std(5, 0x80, 1),
+         bl(at + 24, prev), NOP,
+         cmpwi(3, 0), None,
+         ld(5, 0x80, 1), cmpwi(5, -1), None, andis_(0, 5, CARBIT >> 16), None,
+         lis(0, CARBIT >> 16), andc(5, 5, 0), ld(3, 0x70, 1), ld(4, 0x78, 1), bl(at + 76, prev), NOP,
+         addi(1, 1, 0x90), ld(0, 0x10, 1), MTLR0, BLR]
+    y = at + 4 * 21
+    w[9] = bne(at + 36, y)
+    w[12] = beq(at + 48, y)
+    w[14] = beq(at + 56, y)
+    return w
+
+
+n_car = len(car_glue(A, A, A, A))
 SEL = A + 4 * n_car
 n_sel = len(sel_glue(SEL))
-C_ADDR = (SEL + 4 * n_sel + 15) & ~15
+HC26 = SEL + 4 * n_sel
+HC30 = HC26 + 4 * len(hash_chain(0, 26, 0))
+LC = HC30 + 4 * len(hash_chain(0, 30, 0))
+C_ADDR = (LC + 4 * len(lookup_chain(0, 0)) + 15) & ~15
 
 # ---- compile and link the C code at C_ADDR
 tmp = tempfile.mkdtemp()
@@ -208,10 +321,11 @@ def link32(path, base):
             raise SystemExit("C code must not use writable data: " + nm)
     symtab = [s for s in secs if s[1] == 2][0]
     syms = [struct.unpack_from(">IIIBBH", o, symtab[4] + k * 16) for k in range(symtab[5] // 16)]
-    entry = None
+    entry = {}
     for sy in syms:
-        if name(sy[0], secs[symtab[6]]) == "carfx_compute":
-            entry = place[sy[5]] + sy[1]
+        nm = name(sy[0], secs[symtab[6]])
+        if nm in ("carfx_compute", "carlight_begin", "carlight_end"):
+            entry[nm] = place[sy[5]] + sy[1]
     for s in secs:
         if s[1] != 4:
             continue
@@ -240,12 +354,20 @@ def link32(path, base):
 
 
 entry, cbin = link32(obj, C_ADDR)
-assert entry == C_ADDR, (hex(entry), hex(C_ADDR))
+assert entry["carfx_compute"] == C_ADDR and len(entry) == 3, entry
 
-blob = b"".join(struct.pack(">I", w) for w in car_glue(A, C_ADDR) + sel_glue(SEL))
+blob = b"".join(struct.pack(">I", w) for w in car_glue(A, C_ADDR, entry["carlight_begin"], entry["carlight_end"])
+                + sel_glue(SEL) + hash_chain(HC26, 26, PREV26) + hash_chain(HC30, 30, PREV30) + lookup_chain(LC, PREVL))
+assert len(blob) <= C_ADDR - A
 blob += b"\0" * (C_ADDR - A - len(blob)) + cbin
 cavelib.commit(d, A, blob)
 struct.pack_into(">I", d, cavelib.fileoff(d, CAR_HOOK), b(CAR_HOOK, A))
 struct.pack_into(">I", d, cavelib.fileoff(d, SEL_HOOK), b(SEL_HOOK, SEL))
+for a in HASH26:
+    struct.pack_into(">I", d, cavelib.fileoff(d, a), bl(a, HC26))
+struct.pack_into(">I", d, cavelib.fileoff(d, HASH30), bl(HASH30, HC30))
+for a in LOOKUPS:
+    struct.pack_into(">I", d, cavelib.fileoff(d, a), bl(a, LC))
 open(dst, "wb").write(d)
-print("carfx ps2: car glue %x, select glue %x, C %x (%d bytes), state %x" % (A, SEL, C_ADDR, len(cbin), STATE))
+print("carfx ps2: car glue %x, select glue %x, twin hash %x/%x lookup %x, C %x (%d bytes), carlight %x/%x, state %x, code %d bytes" % (
+    A, SEL, HC26, HC30, LC, C_ADDR, len(cbin), entry["carlight_begin"], entry["carlight_end"], STATE, C_ADDR - A + len(cbin)))

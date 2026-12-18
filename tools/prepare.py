@@ -272,7 +272,7 @@ def release():
     exe_path = os.path.join(APP, "SA_Patcher.exe")
     assert os.path.isfile(exe_path), "build the exe first (prepare.py exe)"
     notes = sys.argv[sys.argv.index("--notes") + 1] if "--notes" in sys.argv else None
-    title = "SA_Patcher %s%s" % (engine.APP_VERSION, "" if "--tested" in sys.argv else " (untested)")
+    title = "SA_Patcher %s%s" % (engine.APP_VERSION, " (untested)" if "--untested" in sys.argv else "")
     cmd = [r"C:\Program Files\GitHub CLI\gh.exe", "release", "create", tag, exe_path, "-R", "phoonsz/sa_patches",
            "--title", title] + (["--notes-file", notes] if notes else ["--generate-notes"])
     print(" ".join('"%s"' % c if " " in c else c for c in cmd))
