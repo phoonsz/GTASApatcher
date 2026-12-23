@@ -17,10 +17,10 @@
   "data": [
     "USRDIR/mods/PS3Cache.dat (made from your game)"
   ],
-  "summary": "Peds and CJ are lit with the PS2 formula: no mobile specular shine, no extra x1.5 light, the PS2 rounding.",
-  "details": "The PS2 skinned ped VU1 code shares the car light code: per vertex toByte(min(sum light * surface diffuse * max(N.L, 0) + ambient * surface ambient, 255) * material colour), no x1.5 on the ambient or the sun, no back light, FTOI0 truncation in the vertex and the GS truncation (texture * colour / 128) in the pixel. The mobile shaders added a specular shine (0.125) and lit peds 1.5x brighter.\nThrough shader copies with flag 0x08000000 (patch_ps2pedcache.py, checked in the RSX interpreter), only for lit skinned draws, in both ped draw paths (normal and MatFX/effects). A missing copy falls back to the stock shader.\n1.0.0 (2026-12-22): first version.",
+  "summary": "Peds, CJ, weapons and held items are lit with the PS2 formula: no mobile specular shine, no extra x1.5 light, the PS2 rounding.",
+  "details": "The PS2 skinned ped VU1 code shares the car light code: per vertex toByte(min(sum light * surface diffuse * max(N.L, 0) + ambient * surface ambient, 255) * material colour), no x1.5 on the ambient or the sun, no back light, FTOI0 truncation in the vertex and the GS truncation (texture * colour / 128) in the pixel. The mobile shaders added a specular shine (0.125) and lit peds 1.5x brighter.\nThrough shader copies with flag 0x08000000 (patch_ps2pedcache.py, checked in the RSX interpreter), only for lit draws that are skinned or have no vertex colours, in both ped draw paths (normal and MatFX/effects). A missing copy falls back to the stock shader.\n1.0.0 (2026-12-22): first version.\n1.1.0 (2026-12-23): weapons, held items and pickups too. On the PS2 they use the RenderWare default pipeline, whose light code is the same formula; world objects (lamps, fences, doors) use the PS2 building pipelines and are not touched.",
   "rank": 9,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "tab": "image",
   "required": false,
   "needs": [
@@ -34,6 +34,7 @@
     "Peds and CJ no longer shine: the mobile specular light is gone, like on the PS2.",
     "Peds are no longer too bright: the extra x1.5 light of the mobile version is removed.",
     "The light of peds is the PS2 formula, with the PS2 rounding.",
+    "Weapons, items in the hand and pickups get the same PS2 light.",
     "The program writes mods/PS3Cache.dat (the game's shaders) from your own game when you build."
   ],
   "bad": [
@@ -83,11 +84,12 @@
   ],
   "pt": {
     "name": "Luz dos pedestres do PS2",
-    "summary": "Pedestres e CJ com a fórmula de luz do PS2: sem o brilho especular do celular, sem a luz extra de x1,5, com o arredondamento do PS2.",
+    "summary": "Pedestres, CJ, armas e itens de mão com a fórmula de luz do PS2: sem o brilho especular do celular, sem a luz extra de x1,5, com o arredondamento do PS2.",
     "good": [
       "Pedestres e CJ não brilham mais: sai a luz especular da versão de celular, como no PS2.",
       "Os pedestres não ficam claros demais: sai a luz extra de x1,5 da versão de celular.",
       "A luz dos pedestres é a fórmula do PS2, com o arredondamento do PS2.",
+      "Armas, itens de mão e pickups recebem a mesma luz do PS2.",
       "O programa grava mods/PS3Cache.dat (os shaders do jogo) a partir do seu próprio jogo ao montar."
     ],
     "bad": [

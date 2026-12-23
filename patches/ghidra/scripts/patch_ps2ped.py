@@ -8,8 +8,11 @@ Needs C:\\msys64\\ucrt64\\bin (clang). Pairs with the cache patch patch_ps2pedca
      The MatFX callback 0x40c50 (peds with environment / effect materials) gets the same pair: 0x40cb4 (loop top,
      r26 = instance data, r28 = flags) and 0x40f18 (join after every draw path, effect functions included).
   2. Hash wrappers (chained after patch_carfxps2.py / patch_ps2bld.py) XOR PEDKEY only for PEDBIT + lit 0x2 +
-     skinned 0x180 and none of 0x400200, the same rule for vertex and fragment text, so unskinned draws keep the
-     stock programs; the lookup wrapper falls back to the stock program when a twin is missing.
+     (skinned 0x180 or no vertex colours 0x10) and none of 0x400200, the same rule for vertex and fragment text; the
+     lookup wrapper falls back to the stock program when a twin is missing.
+  3. Unskinned meshes without vertex colours (2026-12-23: weapons, items in the hand, pickups): on the PS2 they use
+     the RenderWare default pipeline (table 0x604990 in v1.03), whose light code is the car's formula. World objects
+     (lamps, fences, doors) use the PS2 BUILDING pipelines and have vertex colours (flag 0x8): not touched here.
 State: 0x80 bytes added at the end of .bss."""
 import os, struct, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -207,10 +210,11 @@ def glue(call_args, fn, displaced, back):
 
 
 def hashx(reg, prev):
-    """r3 = hash(r3) (through prev); flags in reg: not -1, BIT, lit 0x2, skinned 0x180, none of 0x400200."""
+    """r3 = hash(r3) (through prev); flags in reg: not -1, BIT, lit 0x2, skinned 0x180 or no vertex colours 0x10,
+    none of 0x400200 (patch_ps2pedcache.py ped_flags / obj_flags)."""
     return [MFLR0, std(0, 0x10, 1), stdu(1, -0x70, 1), ("bl", prev), NOP,
             cmpwi(reg, -1), ("bc", BEQ, "x"), andis_(0, reg, BIT >> 16), ("bc", BEQ, "x"),
-            andi_(0, reg, 2), ("bc", BEQ, "x"), andi_(0, reg, 0x180), ("bc", BEQ, "x"),
+            andi_(0, reg, 2), ("bc", BEQ, "x"), andi_(0, reg, 0x190), ("bc", BEQ, "x"),
             andi_(0, reg, 0x200), ("bc", BNE, "x"), andis_(0, reg, 0x40), ("bc", BNE, "x"),
             xoris(3, 3, HASHKEY >> 16), xori(3, 3, HASHKEY & 0xFFFF),
             ("label", "x"), addi(1, 1, 0x70), ld(0, 0x10, 1), MTLR0, BLR]

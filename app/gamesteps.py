@@ -4,20 +4,20 @@ and writes it at USRDIR/mods/<path as spelled in the archive>; an existing mods 
 
 prelit uses the PS2 models (no PC game needed).
 Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2cars -> texclash -> grass -> ps2data -> timecyc -> drawdist
--> stream -> carfxcache -> bldcache -> uvcache -> pedcache -> skin -> minfo."""
+-> stream -> carfxcache -> bldcache -> uvcache -> pedcache -> lightcache -> skin -> minfo."""
 import os, re, shutil, subprocess, zipfile
 
 import grassmods
 
 NOWIN = grassmods.NOWIN
-ORDER = ["ps2map", "prelit", "ps2cars", "texclash", "grass", "ps2data", "timecyc", "drawdist", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "skin", "minfo"]
+ORDER = ["ps2map", "prelit", "ps2cars", "texclash", "grass", "ps2data", "timecyc", "drawdist", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "skin", "minfo"]
 
 # The folders / files each step needs (the _need calls below and run()): "ps2" = PS2 game folder, "pc" = PC game folder,
 # "gtatool" = GTASAtool.exe. A patch needs the union of the needs of its steps (engine.Patch.folder_needs).
 STEP_NEEDS = {
     "ps2map": {"ps2", "gtatool"}, "prelit": {"ps2", "gtatool"}, "ps2cars": {"ps2", "gtatool"},
     "texclash": {"ps2", "pc", "gtatool"}, "grass": {"ps2", "gtatool"}, "ps2data": {"ps2", "gtatool"},
-    "timecyc": {"ps2"}, "drawdist": {"ps2"}, "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "uvcache": set(), "pedcache": set(), "skin": set(), "minfo": {"gtatool"},
+    "timecyc": {"ps2"}, "drawdist": {"ps2"}, "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "uvcache": set(), "pedcache": set(), "lightcache": set(), "skin": set(), "minfo": {"gtatool"},
 }
 
 # PS2 game files copied as they are (PS2 path, game path)
@@ -349,6 +349,17 @@ def pedcache(s):
         src = _stock_cache(s)
     out = os.path.join(s.work, "ped.dat")
     s.log("  " + s.script("patch_ps2pedcache.py", src, out).strip().splitlines()[-1])
+    s.put("PS3Cache.dat", out)
+
+
+def lightcache(s):
+    """PS3Cache.dat: four more directional lights in the PS2 car / ped shader copies (patch_ps2lightcache.py), in the copy
+    carfxcache / pedcache just wrote."""
+    src = s.game.modded("PS3Cache.dat")
+    if not {"carfxcache", "pedcache"} & set(s.steps) or not os.path.isfile(src):
+        raise RuntimeError("the PS2 point lights need the PS2 ped light and PS2 cars patches")
+    out = os.path.join(s.work, "lights.dat")
+    s.log("  " + s.script("patch_ps2lightcache.py", src, out).strip().splitlines()[-1])
     s.put("PS3Cache.dat", out)
 
 

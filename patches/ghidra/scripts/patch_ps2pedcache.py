@@ -32,6 +32,15 @@ def ped_flags(flags):
         and not flags & 0x400200
 
 
+def obj_flags(flags):
+    """Unskinned meshes without vertex colours (0x10) that a ped callback draws: weapons, held items, pickups. The PS2
+    draws them with the RenderWare default pipeline: v1.03 table 0x604990, programs 0x604c7c.. (light section VU 0x76
+    in 0x60cf7c): ambient * d1020.x, sun * d1020.z * max(N . -L, 0), min 255, * d1019 = the car formula, so the
+    twin is patch_ps2carcache.vp_twin under PEDKEY. Prelit meshes (0x8) stay stock."""
+    return flags != CUSTOM and not flags & (CARBIT | BLDBIT | PEDBIT) and flags & 0x10 and not flags & 0x8 \
+        and cc.car_flags(flags)
+
+
 def model(N, cs, lights):
     acc = None
     for c_, d_ in lights:
@@ -138,13 +147,19 @@ def main():
     assert os.path.abspath(src_path) != os.path.abspath(dst_path)
     data, recs = bc.load(src_path)
     assert not any(f != CUSTOM and f & PEDBIT for _, _, f, _ in recs), "PEDBIT already used"
-    twins, nvp, nfp = [], 0, 0
+    twins, nvp, nobj, nfp = [], 0, 0, 0
     for typ, h, flags, blob in recs:
         if typ == 0:
-            if not ped_flags(flags):
+            if ped_flags(flags):
+                t = vp_twin(blob, flags)
+                nvp += 1
+            elif obj_flags(flags):
+                t = cc.vp_twin(blob, flags)
+                t = t[0] if isinstance(t, tuple) else t
+                assert t is not None, hex(flags)
+                nobj += 1
+            else:
                 continue
-            t = vp_twin(blob, flags)
-            nvp += 1
         else:                                        # every fragment program: its text is shared by many flags
             if flags == CUSTOM or flags & (CARBIT | BLDBIT):
                 continue
@@ -159,7 +174,8 @@ def main():
         out += struct.pack(">IIII", typ, h, flags, len(blob)) + blob
     assert bytes(out[4:len(data)]) == data[4:], "stock records changed"
     open(dst_path, "wb").write(out)
-    print("PS2 ped light: %d vertex twins, %d fragment twins; %d -> %d records" % (nvp, nfp, len(recs), len(allrecs)))
+    print("PS2 ped light: %d ped and %d object vertex twins, %d fragment twins; %d -> %d records" % (
+        nvp, nobj, nfp, len(recs), len(allrecs)))
 
 
 if __name__ == "__main__":

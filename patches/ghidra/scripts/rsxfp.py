@@ -281,6 +281,8 @@ def vp_build(words):
 
 def vp_set_ucode(p, words):
     assert p.profile == 0x1B5B and p.ucoff + p.ucsize == len(p.b)
+    # the game loads 4 programs at 128-instruction steps (0x4ed6c): a longer one overwrites its neighbour
+    assert len(words) <= 128, "vertex program of %d instructions, the game's slots hold 128" % len(words)
     del p.b[p.ucoff:]
     p.b += vp_build(words)
     struct.pack_into(">I", p.b, 8, len(p.b))

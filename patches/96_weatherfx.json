@@ -4,9 +4,9 @@
   "args": [],
   "conflicts": [],
   "deps": [],
-  "version": "1.0.0",
+  "version": "1.1.0",
   "id": "weatherfx",
-  "name": "PS2 weather fog",
+  "name": "PS2 weather effects",
   "group": "Image",
   "order": 96,
   "rank": 20,
@@ -14,11 +14,12 @@
     "patch_weatherfx.py"
   ],
   "needs": [],
-  "summary": "Water fog, moving fog and volumetric clouds drawn again, like the PS2.",
-  "details": "Mobile RenderEffects dropped CWaterLevel::RenderWaterFog, CClouds::MovingFogRender and CClouds::VolumetricCloudsRender; the functions are still in the EBOOT. They are called again in the PS2 order after CWaterCannons::Render.",
+  "summary": "Water fog, moving fog, volumetric clouds and the reflections of lights on wet roads, like the PS2.",
+  "details": "Mobile RenderEffects dropped CWaterLevel::RenderWaterFog, CClouds::MovingFogRender and CClouds::VolumetricCloudsRender; the functions are still in the EBOOT. They are called again in the PS2 order after CWaterCannons::Render.\n1.1.0 (2026-12-23): reflections of street lamps, traffic lights and car lights on wet roads. The game still draws them with the PS2 code, but the mobile sprite function turned their depth into a value past the far plane, so the GPU dropped them all. They now get the real distance; the depth test stays off, as on the PS2.",
   "release": true,
   "good": [
-    "The PS2 fog over water, the drifting fog and the volumetric clouds come back: the code was still in the game, only the calls were removed."
+    "The PS2 fog over water, the drifting fog and the volumetric clouds come back: the code was still in the game, only the calls were removed.",
+    "In the rain, street lamps, traffic lights and car lights reflect on the road again, like on the PS2."
   ],
   "bad": [
     "Tested in RPCS3 only, not yet on a console."
@@ -27,10 +28,11 @@
     "Test on a console."
   ],
   "pt": {
-    "name": "Neblina do clima do PS2",
-    "summary": "Neblina sobre a água, neblina em movimento e nuvens volumétricas desenhadas de novo, como no PS2.",
+    "name": "Efeitos do clima do PS2",
+    "summary": "Neblina sobre a água, neblina em movimento, nuvens volumétricas e reflexos das luzes no chão molhado, como no PS2.",
     "good": [
-      "A neblina sobre a água, a neblina que passa e as nuvens volumétricas do PS2 voltam: o código ainda estava no jogo, só as chamadas foram removidas."
+      "A neblina sobre a água, a neblina que passa e as nuvens volumétricas do PS2 voltam: o código ainda estava no jogo, só as chamadas foram removidas.",
+      "Na chuva, postes, semáforos e luzes dos carros voltam a refletir no asfalto, como no PS2."
     ],
     "bad": [
       "Testado só no RPCS3, ainda não num console."
@@ -44,6 +46,10 @@
   "addresses": [
     [
       "0x344FAC",
+      4
+    ],
+    [
+      "0x5CB038",
       4
     ]
   ]

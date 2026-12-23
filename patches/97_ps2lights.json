@@ -1,0 +1,97 @@
+{
+  "id": "ps2lights",
+  "name": "PS2 point lights",
+  "group": "Colour and light",
+  "order": 97,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_ps2lights.py"
+  ],
+  "deps": [
+    "ps2lights/ps2lights.c",
+    "patch_ps2lightcache.py",
+    "patch_ps2pedcache.py",
+    "patch_ps2carcache.py",
+    "patch_ps2bldcache.py",
+    "rsxfp.py"
+  ],
+  "data": [
+    "USRDIR/mods/PS3Cache.dat (made from your game)"
+  ],
+  "summary": "Street lamps, headlights and fires light peds and cars with the PS2 strength and number of lights.",
+  "details": "Each light near a ped or a car becomes an extra directional light. PS2 falloff: full strength up to half the range, then a straight line to zero; the mobile version uses (1 - distance/range)^2, much weaker. The PS2 allows 4 of these lights outside and 6 in interiors; mobile allows 2 and 3, because its shaders have room for the sun and 2 more.\nThe falloff and the limits are the PS2's again. Lights 3 to 6 go through registers c400..c407 to the ped and car shader copies of the PS2 ped light and PS2 cars patches (patch_ps2lightcache.py, every program checked in the RSX interpreter; the EBOOT code checked in a simulator against the PS2 rule).\n1.0.0 (2026-12-23): first version.",
+  "rank": 10,
+  "version": "1.0.0",
+  "tab": "image",
+  "required": false,
+  "needs": [
+    "ps2ped",
+    "ps2cars"
+  ],
+  "conflicts": [],
+  "steps": [
+    "lightcache"
+  ],
+  "good": [
+    "At night, street lamps and headlights light peds, CJ and cars as strongly as on the PS2.",
+    "Up to 4 nearby lights at once outside and 6 inside, instead of 2 and 3."
+  ],
+  "bad": [
+    "Replaces mods/PS3Cache.dat: another mod that changes the shaders cannot be used with it.",
+    "Not tried on a real PS3 yet."
+  ],
+  "contribute": [
+    "Test on a console."
+  ],
+  "addresses": [
+    [
+      "0x50510",
+      4
+    ],
+    [
+      "0x5096C",
+      4
+    ],
+    [
+      "0x5DF5F4",
+      4
+    ],
+    [
+      "0x60C948",
+      4
+    ],
+    [
+      "0x60C970",
+      4
+    ],
+    [
+      "0x60C99C",
+      12
+    ],
+    [
+      "0x60C9DC",
+      4
+    ],
+    [
+      "0x60CA50",
+      8
+    ]
+  ],
+  "pt": {
+    "name": "Luzes pontuais do PS2",
+    "summary": "Postes, faróis e fogo iluminam pedestres e carros com a força e a quantidade de luzes do PS2.",
+    "good": [
+      "À noite, postes e faróis iluminam pedestres, CJ e carros com a força do PS2.",
+      "Até 4 luzes próximas ao mesmo tempo na rua e 6 em interiores, em vez de 2 e 3."
+    ],
+    "bad": [
+      "Substitui o mods/PS3Cache.dat: outro mod que mude os shaders não pode ser usado junto.",
+      "Ainda não testado num PS3 de verdade."
+    ],
+    "contribute": [
+      "Testar num console."
+    ]
+  }
+}

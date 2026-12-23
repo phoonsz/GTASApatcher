@@ -115,20 +115,24 @@
   12912384,
   1280
  ],
- "patch_raingrain.py": [
+ "patch_ps2lights.py": [
   12913664,
+  2304
+ ],
+ "patch_raingrain.py": [
+  12915968,
   1280
  ],
  "patch_gputile.py": [
-  12914944,
+  12917248,
   2304
  ],
  "patch_grassmem.py": [
-  12917248,
+  12919552,
   1024
  ],
  "patch_noicons.py": [
-  12918272,
+  12920576,
   1280
  ]
 }
