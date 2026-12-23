@@ -9,7 +9,7 @@
     "patch_ps2shadow.py"
   ],
   "summary": "Replaces the mobile real-time shadows with the PS2 ones: soft texture shadows under people, vehicles and cutscene actors.",
-  "details": "Pedestrians and vehicles use the projected shadow textures with the PS2 distances (13 m on foot, 18 m vehicles, 144 / 288 m aircraft). Cutscene actors use the same shadow as pedestrians. The shadows are drawn in the PS2 order with the PS2 near plane shift instead of being raised above the ground.\n1.0.3 (2026-12-22): first public version, tested in RPCS3.",
+  "details": "Pedestrians and vehicles use the projected shadow textures with the PS2 distances (13 m on foot, 18 m vehicles, 144 / 288 m aircraft). Cutscene actors use the same shadow as pedestrians. The shadows are drawn in the PS2 order with the PS2 near plane shift instead of being raised above the ground.\n1.0.3 (2026-12-22): first public version, tested in RPCS3.\nMade by lchrxxx.",
   "rank": 5,
   "version": "1.0.3",
   "good": [
@@ -59,11 +59,11 @@
     ],
     [
       "0x344D70",
-      176
+      172
     ],
     [
       "0x3E396C",
-      128
+      124
     ],
     [
       "0x438F08",
@@ -93,5 +93,7 @@
       "0x5F1F48",
       4
     ]
-  ]
+  ],
+  "author": "lchrxxx",
+  "release": true
 }

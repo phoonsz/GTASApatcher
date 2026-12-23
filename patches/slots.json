@@ -59,80 +59,88 @@
   12877312,
   2560
  ],
- "patch_farclip.py": [
+ "patch_ps2shadow.py": [
   12879872,
   1024
  ],
- "patch_radiosity.py": [
+ "patch_skinweights.py": [
   12880896,
   1024
  ],
- "patch_ps2blur.py": [
+ "patch_farclip.py": [
   12881920,
+  1024
+ ],
+ "patch_radiosity.py": [
+  12882944,
+  1024
+ ],
+ "patch_ps2blur.py": [
+  12883968,
   2816
  ],
  "patch_coronaz.py": [
-  12884736,
-  1024
- ],
- "patch_sundim.py": [
-  12885760,
-  1024
- ],
- "patch_carrefl.py": [
   12886784,
   1024
  ],
- "patch_carlight.py": [
+ "patch_sundim.py": [
   12887808,
+  1024
+ ],
+ "patch_carrefl.py": [
+  12888832,
+  1024
+ ],
+ "patch_carlight.py": [
+  12889856,
   1280
  ],
  "patch_carspeconly.py": [
-  12889088,
+  12891136,
   1280
  ],
  "patch_carfxps2.py": [
-  12890368,
+  12892416,
   8704
  ],
  "patch_moon.py": [
-  12899072,
+  12901120,
   2304
  ],
  "patch_uvanimbld.py": [
-  12901376,
+  12903424,
   1280
  ],
  "patch_ps2bld.py": [
-  12902656,
+  12904704,
   4096
  ],
  "patch_ps2ped.py": [
-  12906752,
+  12908800,
   5632
  ],
  "patch_weatherfx.py": [
-  12912384,
+  12914432,
   1280
  ],
  "patch_ps2lights.py": [
-  12913664,
+  12915712,
   2304
  ],
  "patch_raingrain.py": [
-  12915968,
+  12918016,
   1280
  ],
  "patch_gputile.py": [
-  12917248,
+  12919296,
   2304
  ],
  "patch_grassmem.py": [
-  12919552,
+  12921600,
   1024
  ],
  "patch_noicons.py": [
-  12920576,
+  12922624,
   1280
  ]
 }
