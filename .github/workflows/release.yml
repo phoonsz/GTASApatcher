@@ -1,0 +1,63 @@
+name: Release
+
+# A tag vX.Y.Z builds SA_Patcher.exe from this repository and publishes it. Run by hand (no tag) it only builds and
+# tests the program and keeps it as an artifact. The patches need no release: the program downloads them from main.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Check the repository, the version and the notes
+        run: |
+          python tools/check_repo.py
+          python tools/check_patches.py
+          python tools/release_info.py
+      - name: Build
+        run: |
+          python -m pip install --disable-pip-version-check pyinstaller==6.21.0 pyinstaller-hooks-contrib==2026.6 pillow==12.2.0
+          python tools/build_exe.py
+      - name: The built program starts, updates and lists the patches
+        run: python tools/release_info.py --smoke dist/SA_Patcher.exe
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: SA_Patcher
+          path: |
+            dist/SA_Patcher.exe
+            dist/notes.md
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write       # create the release
+      id-token: write       # sign where the exe came from
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: SA_Patcher
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: SA_Patcher.exe
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" SA_Patcher.exe --repo "$GITHUB_REPOSITORY" --verify-tag --title "SA_Patcher ${TAG#v}" --notes-file notes.md
