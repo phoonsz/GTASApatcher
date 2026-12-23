@@ -1,7 +1,7 @@
 {
  "format": 1,
  "min_app": "3.9.0",
- "updated": "2026-12-22 23:12",
+ "updated": "2026-12-22 23:35",
  "patches": {
   "controls": "3.0.0",
   "vehcam": "1.9.0",
@@ -19,6 +19,7 @@
   "texclash": "1.0.0",
   "postfx": "1.1.0",
   "grain": "1.1.0",
+  "skinweights": "1.0.0",
   "farclip": "1.0.0",
   "radiosity": "1.0.0",
   "ps2blur": "1.0.0",
@@ -53,6 +54,7 @@
   "46_texclash.json": "ccbedcfd2b8332adbb10aa53b71c1cbd1ab2f7ab",
   "50_postfx.json": "e5caff75f6f87f922b3b869c64f37bb152d9751c",
   "51_grain.json": "5cc852566b1da377c9b180a78d957c281f538eac",
+  "55_skinweights.json": "6b387fed8c5b4cfb1cba5476c8f230c96dcca565",
   "60_farclip.json": "f111ce8bd8025f5b49b1fe0d7f90721a847d458d",
   "70_radiosity.json": "1b4151ca2c991c1be362cd344c4f1c918321e170",
   "71_ps2blur.json": "a4a15a58d4fd1f3e8c207d06b5ef7ba1b7a6f9b7",
@@ -114,6 +116,7 @@
   "ghidra/scripts/patch_skin.py": "c3d687634573c8ce35d40411ca117ec245d05954",
   "ghidra/scripts/patch_skinbones.py": "da517d3498f4b6449709241f2d0d595468e5c7a1",
   "ghidra/scripts/patch_skinface.py": "abf069b6d4c40febb94d589ee1230f649a5408e3",
+  "ghidra/scripts/patch_skinweights.py": "2a1d6f4a6aec58d5cc68671dfd86c582477c9345",
   "ghidra/scripts/patch_sundim.py": "b6c25ad8450b16940861cf7c521144f7d798a35e",
   "ghidra/scripts/patch_uvanimbld.py": "6bf668c6fd420217be15c1e470d9b4ec94258d04",
   "ghidra/scripts/patch_uvanimcache.py": "724f8b75b9be3018d07787c0478892382615040f",
