@@ -1,0 +1,97 @@
+{
+  "id": "ps2shadow",
+  "name": "PS2 shadows",
+  "group": "Colour and light",
+  "order": 54,
+  "default": false,
+  "status": "tested",
+  "scripts": [
+    "patch_ps2shadow.py"
+  ],
+  "summary": "Replaces the mobile real-time shadows with the PS2 ones: soft texture shadows under people, vehicles and cutscene actors.",
+  "details": "Pedestrians and vehicles use the projected shadow textures with the PS2 distances (13 m on foot, 18 m vehicles, 144 / 288 m aircraft). Cutscene actors use the same shadow as pedestrians. The shadows are drawn in the PS2 order with the PS2 near plane shift instead of being raised above the ground.\n1.0.3 (2026-12-22): first public version, tested in RPCS3.",
+  "rank": 5,
+  "version": "1.0.3",
+  "good": [
+    "Shadows as on the PS2."
+  ],
+  "bad": [
+    "Tested in RPCS3 only, not on a console."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Sombras do PS2",
+    "summary": "Troca as sombras em tempo real do celular pelas do PS2: sombra de textura suave embaixo de pessoas, veículos e atores de cutscene.",
+    "good": [
+      "Sombras como no PS2."
+    ],
+    "bad": [
+      "Testado só no RPCS3, não em um PS3."
+    ],
+    "contribute": []
+  },
+  "tab": "image",
+  "required": false,
+  "addresses": [
+    [
+      "0xFA538",
+      4
+    ],
+    [
+      "0xFA55C",
+      4
+    ],
+    [
+      "0xFA8A0",
+      4
+    ],
+    [
+      "0x344904",
+      4
+    ],
+    [
+      "0x344920",
+      4
+    ],
+    [
+      "0x344B18",
+      8
+    ],
+    [
+      "0x344D70",
+      176
+    ],
+    [
+      "0x3E396C",
+      128
+    ],
+    [
+      "0x438F08",
+      656
+    ],
+    [
+      "0x5EC058",
+      4
+    ],
+    [
+      "0x5EF648",
+      4
+    ],
+    [
+      "0x5F12E0",
+      4
+    ],
+    [
+      "0x5F1970",
+      4
+    ],
+    [
+      "0x5F1B5C",
+      4
+    ],
+    [
+      "0x5F1F48",
+      4
+    ]
+  ]
+}

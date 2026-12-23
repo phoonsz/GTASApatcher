@@ -1,7 +1,7 @@
 {
  "format": 1,
  "min_app": "3.7.0",
- "updated": "2026-12-18 03:51",
+ "updated": "2026-12-22 22:41",
  "patches": {
   "controls": "3.0.0",
   "vehcam": "1.9.0",
@@ -19,6 +19,7 @@
   "texclash": "1.0.0",
   "postfx": "1.1.0",
   "grain": "1.1.0",
+  "ps2shadow": "1.0.3",
   "farclip": "1.0.0",
   "radiosity": "1.0.0",
   "ps2blur": "1.0.0",
@@ -52,6 +53,7 @@
   "46_texclash.json": "ccbedcfd2b8332adbb10aa53b71c1cbd1ab2f7ab",
   "50_postfx.json": "e5caff75f6f87f922b3b869c64f37bb152d9751c",
   "51_grain.json": "5cc852566b1da377c9b180a78d957c281f538eac",
+  "54_ps2shadow.json": "4d62de469952493bbdfac33941c9472c6ea2335b",
   "60_farclip.json": "f111ce8bd8025f5b49b1fe0d7f90721a847d458d",
   "70_radiosity.json": "1b4151ca2c991c1be362cd344c4f1c918321e170",
   "71_ps2blur.json": "a4a15a58d4fd1f3e8c207d06b5ef7ba1b7a6f9b7",
@@ -105,6 +107,7 @@
   "ghidra/scripts/patch_ps2brightness.py": "0bfc042c4afc6abdbbb299e108034c1d1fdc7c2e",
   "ghidra/scripts/patch_ps2carcache.py": "078e150d8cff85918462a4993b34f38cfda57041",
   "ghidra/scripts/patch_ps2colour.py": "ee51ec42c06c9cdd5bf05459a50f147266df0411",
+  "ghidra/scripts/patch_ps2shadow.py": "04864054e619eae3e8ea4f4d22029c8a662b2421",
   "ghidra/scripts/patch_radiosity.py": "43409ed8e4058f479ea4fec954df8075e29a6f47",
   "ghidra/scripts/patch_raingrain.py": "cf1bfdbf51ceef7277dd80109bbf2fcdeafe9e38",
   "ghidra/scripts/patch_skin.py": "c3d687634573c8ce35d40411ca117ec245d05954",

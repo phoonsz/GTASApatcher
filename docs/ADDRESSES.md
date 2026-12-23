@@ -272,6 +272,7 @@ Generated from the built EBOOT (addresses in the game's own code and data).
 | farclip | `0x37C894` (4 B) |
 | radiosity | `0x5E33A8` (2824 B), `0x5E62E0` (4 B), `0x5E65E4` (4 B) |
 | ps2blur | `0x5E6248` (4 B), `0x5E6284` (4 B) |
+| ps2shadow | `0xFA538` (4 B), `0xFA55C` (4 B), `0xFA8A0` (4 B), `0x344904` (4 B), `0x344920` (4 B), `0x344B18` (8 B), `0x344D70` (176 B), `0x3E396C` (128 B), `0x438F08` (656 B), `0x5EC058` (4 B), `0x5EF648` (4 B), `0x5F12E0` (4 B), `0x5F1970` (4 B), `0x5F1B5C` (4 B), `0x5F1F48` (4 B) |
 | coronaz | `0x5CA520` (4 B) |
 | sundim | `0x37D60C` (4 B), `0x60C454` (24 B), `0x60C480` (4 B), `0x60C498` (4 B), `0x60C4C0` (4 B), `0x60C4DC` (4 B), `0x60C56C` (4 B) |
 | ps2cars | `0x3B8BC` (4 B), `0x4F968` (4 B), `0x4F9EC` (4 B), `0x4FAAC` (4 B), `0x4FB2C` (4 B), `0x53844` (4 B), `0x12B00C` (4 B), `0x12B070` (4 B), `0x12B1C0` (12 B), `0x12B25C` (4 B), `0x12B3F8` (4 B), `0x36E450` (4 B) |
