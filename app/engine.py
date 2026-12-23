@@ -890,8 +890,8 @@ def save(name, elf, binary, pats, on, install=None, log=print):
 
 
 # ---------- patches from GitHub ----------
-APP_VERSION = "3.8.0"
-MIN_APP = "3.7.0"              # oldest program that understands the published patches
+APP_VERSION = "3.9.0"
+MIN_APP = "3.9.0"              # oldest program that understands the published patches
 REPO = "phoonsz/sa_patches"
 RAW = "https://raw.githubusercontent.com/%s/main/patches/" % REPO
 MANIFEST = os.path.join(PATCHDIR, "manifest.json")

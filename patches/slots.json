@@ -1,142 +1,134 @@
 {
  "patch_controls.py": [
   12779520,
-  1024
+  2304
  ],
  "patch_vehcam.py": [
-  12780544,
-  2048
+  12781824,
+  2304
  ],
  "patch_skin.py": [
-  12782592,
+  12784128,
   1536
  ],
  "patch_cutscene.py": [
-  12784128,
+  12785664,
   1280
  ],
  "patch_skinbones.py": [
-  12785408,
+  12786944,
   1536
  ],
  "patch_skinface.py": [
-  12786944,
+  12788480,
   2304
  ],
  "patch_cutsceneanim.py": [
-  12789248,
+  12790784,
   1536
  ],
  "patch_plants.py": [
-  12790784,
+  12792320,
   2304
  ],
  "patch_grassdraw_ps2.py": [
-  12793088,
+  12794624,
   73984
  ],
  "patch_ps2colour.py": [
-  12867072,
+  12868608,
   1280
  ],
  "patch_alphadual.py": [
-  12868352,
+  12869888,
   1792
  ],
- "patch_alphamode3.py": [
-  12870144,
-  1280
- ],
  "patch_modsmem.py": [
-  12871424,
+  12871680,
   2304
  ],
  "patch_ps2brightness.py": [
-  12873728,
+  12873984,
   1024
  ],
  "patch_postfx_render.py": [
-  12874752,
+  12875008,
   2304
  ],
  "patch_grain.py": [
-  12877056,
+  12877312,
   2560
  ],
  "patch_farclip.py": [
-  12879616,
+  12879872,
   1024
  ],
  "patch_radiosity.py": [
-  12880640,
+  12880896,
   1024
  ],
  "patch_ps2blur.py": [
-  12881664,
+  12881920,
   2816
  ],
- "patch_novsync.py": [
-  12884480,
-  1024
- ],
  "patch_coronaz.py": [
-  12885504,
+  12884736,
   1024
  ],
  "patch_sundim.py": [
-  12886528,
+  12885760,
   1024
  ],
  "patch_carrefl.py": [
-  12887552,
+  12886784,
   1024
  ],
  "patch_carlight.py": [
-  12888576,
+  12887808,
   1280
  ],
  "patch_carspeconly.py": [
-  12889856,
+  12889088,
   1280
  ],
  "patch_carfxps2.py": [
-  12891136,
-  6144
+  12890368,
+  8704
+ ],
+ "patch_moon.py": [
+  12899072,
+  2304
+ ],
+ "patch_uvanimbld.py": [
+  12901376,
+  1280
+ ],
+ "patch_ps2bld.py": [
+  12902656,
+  4096
+ ],
+ "patch_ps2ped.py": [
+  12906752,
+  5632
  ],
  "patch_weatherfx.py": [
-  12897280,
+  12912384,
   1280
  ],
  "patch_raingrain.py": [
-  12898560,
+  12913664,
   1280
  ],
  "patch_gputile.py": [
-  12899840,
+  12914944,
   2304
  ],
  "patch_grassmem.py": [
-  12902144,
+  12917248,
   1024
- ],
- "patch_modsimg.py": [
-  12903168,
-  4096
- ],
- "patch_moon.py": [
-  12907264,
-  6144
  ],
  "patch_noicons.py": [
-  12913408,
-  4096
- ],
- "patch_ps2bld.py": [
-  12917504,
-  4096
- ],
- "patch_uvanimbld.py": [
-  12921600,
-  1024
+  12918272,
+  1280
  ]
 }
