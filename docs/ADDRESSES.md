@@ -269,6 +269,9 @@ Generated from the built EBOOT (addresses in the game's own code and data).
 | ps2brightness | `0x5E78F4` (4 B) |
 | postfx | `0x35364` (4 B), `0x345048` (4 B), `0x5E0DE8` (4 B), `0x5E1514` (4 B), `0x5E21F4` (4 B), `0x5E25B4` (4 B), `0x5E5B00` (4 B), `0x5E6248` (4 B), `0x5E653C` (4 B), `0x5E65D4` (4 B), `0x5E67E8` (4 B), `0x5E78C8` (4 B) |
 | grain | `0x5E653C` (4 B), `0x5E65D4` (4 B) |
+| rotorblur | `0x5847E4` (260 B), `0x58A9A4` (264 B), `0x3C684` (4 B), `0x3C89C` (60 B) |
+| ps2audio | `0x1042C` (4 B), `0x10450` (4 B), `0x104E4` (4 B), `0x10518` (8 B), `0x16EE50` (4 B), `0x16EEA0` (4 B), `0x16EEB4` (80 B), `0x170164` (4 B), `0x17016C` (28 B), `0x18B504` (8 B), `0x18BB7C` (4 B), `0x2BA1A8` (4 B), `0x2BA1DC` (8 B), `0x2BA3A0` (8 B), `0x2BA3DC` (4 B), `0x2BA678` (4 B), `0x2BA948` (4 B), `0x2BAC90` (4 B), `0x2BB718` (4 B), `0x2BB87C` (28 B), `0x2D97B0` (92 B), `0x2D98A8` (4 B), `0x2D98EC` (4 B), `0x2D9940` (12 B), `0x2DE734` (24 B), `0x2DE820` (24 B), `0x2DECF4` (4 B), `0x2DED4C` (4 B), `0x2DED78` (4 B), `0x2DEDC0` (4 B), `0x2DF140` (8 B), `0x2DF88C` (8 B), `0x2DFE6C` (4 B), `0x65FFC0` (12 B) |
+| ps2songs | `0x2CE6D8` (8 B) |
 | farclip | `0x37C894` (4 B) |
 | radiosity | `0x5E33A8` (2824 B), `0x5E62E0` (4 B), `0x5E65E4` (4 B) |
 | ps2blur | `0x5E6248` (4 B), `0x5E6284` (4 B) |

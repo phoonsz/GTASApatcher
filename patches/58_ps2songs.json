@@ -1,0 +1,47 @@
+{
+  "id": "ps2songs",
+  "name": "PS2 radio songs",
+  "group": "Other",
+  "order": 58,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_ps2songs.py"
+  ],
+  "summary": "The radio plays all the songs of the PS2 again, also the 15 this version lost.",
+  "details": "This version refuses the 122 radio tracks of 15 songs whose licences ended (IsRemovedTrack, 0x2ce6d8) and ships them as silence. The PS2 has no such test: the function now says no for every track.\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
+  "rank": 9,
+  "version": "1.0.0",
+  "good": [
+    "Brings back the songs taken out of the radio, with their intros and endings, from your own PS2 disc."
+  ],
+  "bad": [
+    "Tested in RPCS3 only, not on a console.",
+    "Needs the sound files made from your own PS2 copy (tools\\ps3audio): with the stock files the radio would play silence there."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Músicas do rádio do PS2",
+    "summary": "O rádio toca de novo todas as músicas do PS2, inclusive as 15 que esta versão perdeu.",
+    "good": [
+      "Devolve ao rádio as músicas retiradas, com suas aberturas e finais, do seu próprio disco de PS2."
+    ],
+    "bad": [
+      "Testado só no RPCS3, não em um PS3.",
+      "Precisa dos arquivos de som feitos da sua cópia do PS2 (tools\\ps3audio): com os originais, o rádio ficaria mudo nelas."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [
+    [
+      "0x2CE6D8",
+      8
+    ]
+  ],
+  "needs": [
+    "ps2audio"
+  ]
+}

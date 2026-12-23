@@ -1,0 +1,191 @@
+{
+  "id": "ps2audio",
+  "name": "PS2 sound",
+  "group": "Other",
+  "order": 57,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_ps2audio.py"
+  ],
+  "summary": "The game's sound as on the PS2: its volume levels, stereo, sound chip filter and radio bass; clean 48 kHz, no dry cuts.",
+  "details": "The PS3 build kept the mobile sound code: mixing at 22050 Hz with the samples repeated up to 48000 Hz, fades switched off, short MP3 sounds cut under -24 dB at both ends, streams always mono. This turns each of them back to what the PS2 and PC do. The patch itself changes no game file; the sound files are made with tools/ps3audio.\n1.0.0 (2026-12-23): first version.\n1.1.0 (2026-12-23): read from the PS2 code: limit of the summed volume 4.8 and full output, pan in whole degrees with 15 degrees a frame and a tenth of each side in the other, the SPU2's interpolation, volumes that slide for 33 ms, radio bass per car, 30 channels.\nMade by diechrist.",
+  "rank": 8,
+  "version": "1.1.0",
+  "good": [
+    "Volume levels, left/right placement and sliding volumes follow the PS2's own code.",
+    "Every sound goes through the same interpolation as the PS2's sound chip.",
+    "The radio bass of each car is back (more in some cars, less in others): the mobile version had dropped it.",
+    "No dry cuts, no harsh stretching from 22 kHz, up to 30 sounds at once instead of 25.",
+    "Plays stereo music, radio and cutscenes when the sound files are the PS2 ones."
+  ],
+  "bad": [
+    "Tested in RPCS3 only, not on a console.",
+    "The stock sound files are mono: stereo needs files made from your own PS2 and PC copies (tools\\ps3audio), 5 GB in mods."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Som do PS2",
+    "summary": "O som do jogo como no PS2: os volumes, o estéreo, o filtro do chip de som e o grave do rádio; 48 kHz limpos, sem cortes secos.",
+    "good": [
+      "Volumes, posição entre os lados e volume que desliza seguem o código do próprio PS2.",
+      "Todo som passa pela mesma interpolação do chip de som do PS2.",
+      "O grave do rádio de cada carro voltou (mais em uns, menos em outros): a versão mobile tinha tirado.",
+      "Sem cortes secos, sem o som áspero esticado de 22 kHz, até 30 sons ao mesmo tempo em vez de 25.",
+      "Toca música, rádio e cutscenes em estéreo quando os arquivos de som são os do PS2."
+    ],
+    "bad": [
+      "Testado só no RPCS3, não em um PS3.",
+      "Os arquivos de som originais são mono: o estéreo precisa de arquivos feitos das suas cópias de PS2 e PC (tools\\ps3audio), 5 GB em mods."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [
+    [
+      "0x1042C",
+      4
+    ],
+    [
+      "0x10450",
+      4
+    ],
+    [
+      "0x104E4",
+      4
+    ],
+    [
+      "0x10518",
+      8
+    ],
+    [
+      "0x16EE50",
+      4
+    ],
+    [
+      "0x16EEA0",
+      4
+    ],
+    [
+      "0x16EEB4",
+      80
+    ],
+    [
+      "0x170164",
+      4
+    ],
+    [
+      "0x17016C",
+      28
+    ],
+    [
+      "0x18B504",
+      8
+    ],
+    [
+      "0x18BB7C",
+      4
+    ],
+    [
+      "0x2BA1A8",
+      4
+    ],
+    [
+      "0x2BA1DC",
+      8
+    ],
+    [
+      "0x2BA3A0",
+      8
+    ],
+    [
+      "0x2BA3DC",
+      4
+    ],
+    [
+      "0x2BA678",
+      4
+    ],
+    [
+      "0x2BA948",
+      4
+    ],
+    [
+      "0x2BAC90",
+      4
+    ],
+    [
+      "0x2BB718",
+      4
+    ],
+    [
+      "0x2BB87C",
+      28
+    ],
+    [
+      "0x2D97B0",
+      92
+    ],
+    [
+      "0x2D98A8",
+      4
+    ],
+    [
+      "0x2D98EC",
+      4
+    ],
+    [
+      "0x2D9940",
+      12
+    ],
+    [
+      "0x2DE734",
+      24
+    ],
+    [
+      "0x2DE820",
+      24
+    ],
+    [
+      "0x2DECF4",
+      4
+    ],
+    [
+      "0x2DED4C",
+      4
+    ],
+    [
+      "0x2DED78",
+      4
+    ],
+    [
+      "0x2DEDC0",
+      4
+    ],
+    [
+      "0x2DF140",
+      8
+    ],
+    [
+      "0x2DF88C",
+      8
+    ],
+    [
+      "0x2DFE6C",
+      4
+    ],
+    [
+      "0x65FFC0",
+      12
+    ]
+  ],
+  "needs": [
+    "modsmem"
+  ],
+  "deps": [
+    "ps2audio/ps2audio.c",
+    "ps2audio/tables.h"
+  ]
+}

@@ -142,5 +142,9 @@
  "patch_noicons.py": [
   12922624,
   1280
+ ],
+ "patch_ps2audio.py": [
+  12923904,
+  12800
  ]
 }

@@ -1,0 +1,59 @@
+{
+  "id": "rotorblur",
+  "name": "PS2 propeller blur",
+  "group": "Cars",
+  "order": 56,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_rotorblur.py"
+  ],
+  "summary": "Propellers and helicopter rotors turn into the PS2 blur as the engine speeds up.",
+  "details": "The blurred blades are in the PS3 models, but the game always draws them with opacity 0. The PS2 formulas for helicopters and planes are back: the normal blades fade out and the blurred ones fade in with the engine speed. In place, no game file changes.\n1.0.0 (2026-12-22): first version.\n1.1.0 (2026-12-23): the soft edge of the blur is no longer cut: textures with the alpha test on a see-through material use the video chip's test instead of the shader's, and PS2 transparency draws the faint part.\nMade by diechrist.",
+  "rank": 7,
+  "version": "1.1.0",
+  "good": [
+    "The blurred blades of the PS2 on planes and helicopters."
+  ],
+  "bad": [
+    "The Stuntplane's PS3 model has no blur texture on its propeller, so it can look different from the PS2.",
+    "Tested in RPCS3 only, not on a console."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Hélices borradas do PS2",
+    "summary": "As hélices de aviões e helicópteros viram o borrão do PS2 quando o motor acelera.",
+    "good": [
+      "As hélices borradas do PS2 em aviões e helicópteros."
+    ],
+    "bad": [
+      "No PS3 o modelo do Stuntplane não tem a textura borrada na hélice, então ele pode ficar diferente do PS2.",
+      "Testado só no RPCS3, não em um PS3."
+    ],
+    "contribute": []
+  },
+  "tab": "image",
+  "required": false,
+  "addresses": [
+    [
+      "0x5847E4",
+      260
+    ],
+    [
+      "0x58A9A4",
+      264
+    ],
+    [
+      "0x3C684",
+      4
+    ],
+    [
+      "0x3C89C",
+      60
+    ]
+  ],
+  "needs": [
+    "alphadual"
+  ]
+}
