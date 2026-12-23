@@ -1,6 +1,6 @@
 """PS2 ped light in PS3Cache.dat (2026-12-21). Input is never changed. Args: IN.dat OUT.dat
 Pairs with patch_ps2ped.py (EBOOT: sets shader flag PEDBIT while a skinned lit mesh draws and XORs the shader text
-hashes with PEDKEY). Runs on a cache that already has the car / building twins; those are never twinned again.
+hashes with PEDKEY). Also removes the mobile specular of skinned models (no_specular). Runs on a cache that already has the car / building twins; those are never twinned again.
 
 The PS2 skinned ped VU1 program shares the car light code byte for byte (VU code 0x5ddc3c.. = car 0x5cecbc.. + 0xEF80,
 see patch_ps2carcache.py): no x1.5 ambient, no x1.5 sun, no back light, FTOI0 truncation in the vertex and the GS
@@ -142,10 +142,37 @@ def vp_twin(blob, flags):
     return bytes(p.b)
 
 
+def no_specular(recs):
+    """The PS2 has no specular on peds. Every skinned program with main.Spec computes pow(max(dot(refl, sun), 0), 4) *
+    0.125 (shader text, gen.c 395-409); its 0.125 becomes 0, in the stock record, so its PS2 copy has it too. Same as
+    patch_pedspeccache.py. Missing from ps2ped 1.0.0 and 1.1.0: peds built with them still shone (fixed 1.1.1)."""
+    out, done = [], 0
+    for typ, h, flags, blob in recs:
+        if typ == 0:
+            b = bytearray(blob)
+            u = lambda a: struct.unpack_from(">I", b, a)[0]
+            ps = [struct.unpack_from(">12I", b, u(16) + 48 * i) for i in range(u(12))]
+            ps = [(b[f[4]:b.index(0, f[4])].decode("latin1") if f[4] else "", f[5]) for f in ps]
+            if any(n == "main.Spec" for n, _ in ps) and any("Bone" in n for n, _ in ps):
+                at = [o + 4 * k for n, o in ps if n.startswith("internal-constant") and o for k in range(4)
+                      if struct.unpack_from(">f", b, o + 4 * k)[0] == 0.125]
+                assert len(at) <= 1, "0.125 found %d times" % len(at)
+                for a in at:
+                    struct.pack_into(">f", b, a, 0.0)
+                done += 1
+                blob = bytes(b)
+        out.append((typ, h, flags, blob))
+    assert done == 46, "%d skinned specular programs, expected 46" % done
+    return out
+
+
 def main():
     src_path, dst_path = sys.argv[1:3]
     assert os.path.abspath(src_path) != os.path.abspath(dst_path)
     data, recs = bc.load(src_path)
+    stock, recs = recs, None
+    recs = no_specular(stock)
+    assert sum(bytes(x[3]) != bytes(y[3]) for x, y in zip(stock, recs)) <= 46
     assert not any(f != CUSTOM and f & PEDBIT for _, _, f, _ in recs), "PEDBIT already used"
     twins, nvp, nobj, nfp = [], 0, 0, 0
     for typ, h, flags, blob in recs:
@@ -172,7 +199,8 @@ def main():
     out = bytearray(struct.pack(">I", len(allrecs)))
     for typ, h, flags, blob in allrecs:
         out += struct.pack(">IIII", typ, h, flags, len(blob)) + blob
-    assert bytes(out[4:len(data)]) == data[4:], "stock records changed"
+    diff = [k for k in range(4, len(data)) if out[k] != data[k]]
+    assert len(diff) <= 46, "stock records changed beyond the specular constant"       # 3e000000 -> 0: one byte each
     open(dst_path, "wb").write(out)
     print("PS2 ped light: %d ped and %d object vertex twins, %d fragment twins; %d -> %d records" % (
         nvp, nobj, nfp, len(recs), len(allrecs)))
