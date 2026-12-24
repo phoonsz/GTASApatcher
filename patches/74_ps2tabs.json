@@ -15,7 +15,7 @@
   "summary": "The whole PS2 menu instead of the mobile one: eight tabs, the map with zoom and blips, the save and load screens.",
   "details": "The PS2's CMenuManager (0x233600 to 0x2424xx) in C over the PS3's stock menu, which still pauses the game.\n1.1.1 (2026-12-23): the control scheme takes effect at once (the button table is built again); the names Lock On and Free Aim were swapped; Free Aim is no longer pulled to the nearest target.\n1.1.0 (2026-12-23): map and radar icons show again (the hook lost their opacity); question after a failed mission; control scheme, targeting mode and car camera height in their pages; the PS2 font of the tabs; pictures and letters keep their shape on a wide screen, larger pictures where the PC game has them.\n1.0.1 (2026-12-23): leaving the menu no longer crashes (wrong radio function).\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
   "rank": 720,
-  "version": "1.1.1",
+  "version": "1.1.2",
   "good": [
     "Start opens the PS2's menu: Game, Brief, Map, Stats, Controller, Audio, Gallery and Display, with its pictures, colours, buttons and sounds.",
     "Map with zoom, cursor, target, legend and blip menu; radar mode and HUD switches, as on the PS2. Control scheme and targeting mode are in Controller, the height of the car camera in Display.",

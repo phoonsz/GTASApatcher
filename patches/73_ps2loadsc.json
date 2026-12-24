@@ -12,7 +12,7 @@
   "summary": "The PS2's loading screen at the start: the title with the legal text, then changing pictures with cross-fades, the bar and the loading music.",
   "details": "The PS2's CLoadingScreen (0x592430 to 0x5931f0) in C, called from the places where the PS3 loading code drew its own picture. The game's sound setup that stops the music (0x2f9198) now waits until the save is loaded, as on the PS2.\n1.1.0 (2026-12-23): 12 seconds with three pictures (the PS2: 38 with six); Cross starts the game as soon as it is loaded; the PS2's 15 pictures are made 1280x720 for the database \"menu\"; pictures in high resolution and not stretched; the PS2's text screen when a game is loaded, started or retried from the menu.\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
   "rank": 710,
-  "version": "1.1.0",
+  "version": "1.1.1",
   "good": [
     "After the films comes the title picture with the legal text, then three of the PS2's 14 loading pictures in random order, one fading into the next, with the PS2's bar. 12 seconds in all; Cross starts the game as soon as it is ready.",
     "The pictures are the PS2's own, made 1280x720: whole and not stretched, the sides filled with the same picture, blurred.",

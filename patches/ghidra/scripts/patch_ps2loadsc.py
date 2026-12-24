@@ -57,7 +57,22 @@ def compiled():
                     os.path.join(HERE, "ps2loadsc.c"), "-o", obj], check=True, env=env, capture_output=True, text=True)
     o = open(obj, "rb").read()
     shutil.rmtree(os.path.dirname(obj), ignore_errors=True)
+    checked(o)
     return o
+
+
+def checked(o):
+    """The code is made for 32 bits but runs in 64-bit mode, where rlwimi with a mask that wraps around also copies the
+    low word into the high one. Some clang builds write "address + 0x10" that way: the pointer is broken and the game (and
+    RPCS3) dies at its first use. Such output is refused; record it with another clang."""
+    shoff, = struct.unpack_from(">I", o, 0x20)
+    size, num = struct.unpack_from(">HH", o, 0x2E)
+    for i in range(num):
+        s = struct.unpack_from(">10I", o, shoff + i * size)
+        if s[1] == 1 and s[2] & 4:                       # code
+            for (w,) in struct.iter_unpack(">I", o[s[4]:s[4] + (s[5] & ~3)]):
+                if w >> 26 == 20 and (w >> 6 & 31) > (w >> 1 & 31):
+                    raise RuntimeError("this clang wrote a wrapping rlwimi (%08x), which breaks addresses in 64-bit mode" % w)
 
 
 def link32(o, base, ext):
