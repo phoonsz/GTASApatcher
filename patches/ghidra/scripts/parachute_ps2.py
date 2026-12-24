@@ -1,6 +1,6 @@
 """Give parachute.dff its skin back (PS2 weights, PS3 mesh).
 
-usage: parachute_ps2.py PS3_GTA3.IMG OUT.IMG PS2_GTA3.IMG [name.dff]
+usage: parachute_ps2.py PS3_GTA3.IMG OUT.IMG PS2_GTA3.IMG [STOCK.dff]
 
 PS2: parachute.dff is a skinned model: 31 bones, up to 2 per vertex. The parachute scripts play PARA_OPEN_O, PARA_FLOAT_O,
 PARA_STEERL_O / R_O, PARA_DECEL_O, PARA_LAND_O... on it and the canopy, lines and harness follow the bones.
@@ -9,6 +9,9 @@ of this one model (342 skinned models in the PS2's gta3.img, 341 in the PS3's): 
 This keeps the PS3 file as it is (vertices, triangles, materials) and adds what the other skinned objects of the PS3 have
 (bball_net.dff is the pattern): vertex attributes 4 (weights) and 5 (bones) and the skin chunk 0x116 with the matrices.
 The weights are read from the PS2 model's DMA chain and matched by position (exact floats, same mesh).
+With the PS2 map in the archive the model there is a conversion of the PS2 file: its weights are all 0 (stiff canopy) and it
+has night colours, which put it in the building pipeline (no skinned building shader exists). STOCK.dff, the game's own
+model, is used instead of it then, so the result is the same file with and without the map.
 The archive keeps its entries and their order (MINFO.BIN stays right); the ones after it move by the sectors it grew."""
 import collections, shutil, struct, sys
 
@@ -124,17 +127,31 @@ def add_skin(d, found, mats):
     return bytes(d2)
 
 
-def main(ps3, out, ps2, name="parachute.dff"):
-    i, d = img_entry(ps3, name)
+def mobile_skin(d):
+    """Does the DFF hold weights and bones the way the PS3's own skinned models do (vertex attributes 4 and 5)?"""
     try:
+        at, _ = find(d, 0, len(d), *GEOEXT, 0x510)
         find(d, 0, len(d), *GEOEXT, 0x116)
-        done = True
     except KeyError:
-        done = False
-    if done:
+        return False
+    return {4, 5} <= {u("<I", d, at + 4 + 24 * i)[0] for i in range(u("<I", d, at)[0])}
+
+
+def main(ps3, out, ps2, stock=None, name="parachute.dff"):
+    i, d = img_entry(ps3, name)
+    if mobile_skin(d):
         shutil.copyfile(ps3, out)
         print("%s already has its skin: nothing changed" % name)
         return
+    try:
+        find(d, 0, len(d), *GEOEXT, 0x116)
+        if not stock:
+            raise SystemExit("%s is a converted model: the game's own one is needed" % name)
+        d = open(stock, "rb").read()
+        d = d[:12 + u("<I", d, 4)[0]]
+        print("%s was a converted model: the game's own mesh is used" % name)
+    except KeyError:
+        pass
     new = add_skin(d, *ps2_skin(img_entry(ps2, name)[1]))
     pad = new + bytes(-len(new) % 2048)
     with open(ps3, "rb") as f:

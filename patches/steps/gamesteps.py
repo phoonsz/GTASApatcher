@@ -271,6 +271,24 @@ def texclash(s):
             s.put(os.path.relpath(path, out).replace("\\", "/"), path, move=True)
 
 
+def _stock_entry(s, img, name):
+    """[path] of one file of a .img as the game's own archives have it, mods left out; [] when they have no such file."""
+    if img not in s.game.names:
+        return []
+    z, n = s.game.names[img]
+    with z.open(n) as f:
+        count = struct.unpack("<4sI", f.read(8))[1]
+        table = f.read(32 * count)
+        for i in range(count):
+            at, size, _ = struct.unpack_from("<IHH", table, 32 * i)
+            if table[32 * i + 8:32 * i + 32].split(b"\0")[0].decode("latin1").lower() == name:
+                f.seek(at * 2048)
+                path = os.path.join(s.work, "stock_" + name)
+                open(path, "wb").write(f.read(size * 2048))
+                return [path]
+    return []
+
+
 def parachute(s):
     """The parachute model's skin (bone weights), lost by the mobile conversion, put back from the PS2 model
     (parachute_ps2.py): without it the canopy does not follow its animations. Then the script's Triangle, which cuts the
@@ -278,7 +296,8 @@ def parachute(s):
     ps2 = s.ps2_file("MODELS/GTA3.IMG")
     _need(ps2, "need_ps2")
     out = os.path.join(s.work, "gta3.img")
-    s.log("  " + s.script("parachute_ps2.py", s.fetch("texdb/gta3.img"), out, ps2).strip())
+    own = _stock_entry(s, "texdb/gta3.img", "parachute.dff")     # the PS2 map puts a converted model in mods
+    s.log("  " + s.script("parachute_ps2.py", s.fetch("texdb/gta3.img"), out, ps2, *own).strip().replace("\n", " / "))
     s.put("texdb/gta3.img", out, move=True)
     img, scm = os.path.join(s.work, "scriptps3.img"), os.path.join(s.work, "mainPS3.scm")
     s.log("  " + s.script("chute_script.py", s.fetch("data/script/scriptps3.img"), img,

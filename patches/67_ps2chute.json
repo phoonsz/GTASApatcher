@@ -10,9 +10,9 @@
     "patch_ps2chute.py"
   ],
   "summary": "The parachute opens, sways, turns and folds as on the PS2 instead of staying stiff, and Triangle cuts it loose.",
-  "details": "The PS2 parachute is a skinned model (31 bones). The PS3 has the same scripts, animations and skeleton, but the mobile conversion dropped the skin of this one model, so the bones move and the mesh does not. The weights are read from your PS2 game and added to the PS3 model in the layout of its other skinned objects.\n1.0.0 (2026-12-23): first version.\n1.1.0 (2026-12-23): the PS2's Triangle to cut the parachute loose is back in player_parachute.scm (the mobile version had removed it); the EBOOT lets the script read the pad's button (0x249ee4).\nMade by diechrist.",
+  "details": "The PS2 parachute is a skinned model (31 bones). The PS3 has the same scripts, animations and skeleton, but the mobile conversion dropped the skin of this one model, so the bones move and the mesh does not. The weights are read from your PS2 game and added to the PS3 model in the layout of its other skinned objects.\n1.0.0 (2026-12-23): first version.\n1.1.0 (2026-12-23): the PS2's Triangle to cut the parachute loose is back in player_parachute.scm (the mobile version had removed it); the EBOOT lets the script read the pad's button (0x249ee4).\n1.1.1 (2026-12-24): with the PS2 map on, the canopy was stiff and see-through: the map's converted model had lost its weights and was drawn as a building. The step now always starts from the PS3's own model.\nMade by diechrist.",
   "rank": 510,
-  "version": "1.1.0",
+  "version": "1.1.1",
   "good": [
     "The canopy, lines and harness move again: opening, floating, turning left and right, braking, landing on ground and in water.",
     "Triangle cuts the open parachute loose, as on the PS2: CJ falls free again.",
