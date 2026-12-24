@@ -50,7 +50,7 @@ def step_problems(used, m):
 
 def field_problems(j, folders):
     """The fields that came with SA_Patcher 3.12.0, and unknown ones."""
-    odd = set(j) - engine.FIELDS
+    odd = set(j) - engine.FIELDS - {"overlaps_ok"}      # a note for our own overlap check, not for the program
     if odd and "min_app" not in j:
         yield "unknown field %s: programs ignore it; a new one needs \"min_app\"" % ", ".join(sorted(odd))
     options = {}

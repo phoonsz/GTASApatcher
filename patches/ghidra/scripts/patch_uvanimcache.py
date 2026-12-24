@@ -25,6 +25,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rsxcheck
 import rsxfp
 from rsxfp import VEC
 
@@ -37,6 +38,7 @@ NM = ("NormalMatrix", "NormalMatrix[0]", "NormalMatrix[1]", "NormalMatrix[2]")
 src_path, dst_path = sys.argv[1:3]
 assert os.path.abspath(src_path) != os.path.abspath(dst_path)
 data = open(src_path, "rb").read()
+rsxcheck.start(__file__, data)
 u = lambda a: struct.unpack_from(">I", data, a)[0]
 recs, pos = [], 4
 for _ in range(u(0)):
@@ -122,6 +124,7 @@ def rnd4():
     return [random.uniform(-4, 4) for _ in range(4)]
 
 
+@rsxcheck.check
 def verify(stock, words, consts):
     """Every output the same as the stock program's, except o7 = (dot(c16, (uv, 1)), dot(c17, (uv, 1)))."""
     random.seed(7)
@@ -141,6 +144,7 @@ def verify(stock, words, consts):
                 assert on[k] == os_[k], "o%d changed" % k
 
 
+@rsxcheck.check
 def same_outputs(a, ca, b, cb):
     """Same outputs for the same inputs and uniforms; each program with its own internal constants."""
     random.seed(11)
@@ -188,6 +192,7 @@ for typ, h, flags, blob in recs:
 out = bytearray(struct.pack(">I", len(recs) + len(new)))
 for typ, h, flags, blob in recs + new:
     out += struct.pack(">IIII", typ, h, flags, len(blob)) + blob
+rsxcheck.finish(out)
 open(dst_path, "wb").write(out)
 print("uv animation programs: %d stock pairs checked, %d texture-matrix copies, %d -> %d records, %d -> %d bytes" % (
     pairs, len(new), len(recs), len(recs) + len(new), len(data), len(out)))

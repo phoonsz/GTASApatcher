@@ -14,7 +14,7 @@ For gta3 and gta_int (PS3 database + PS3 IMG from the .obb archives, model -> TX
     when it is the same picture as the PS2 one (PS2 vs PC difference under 20: the HD one), else the PS2 texture;
   - the models the PS3 IDE files give that TXD are renamed (GTASAtool dff rename) where they use the name.
 Writes OUTDIR/texdb/<db>.img and OUTDIR/texdb/<db>/<db>.* (only the changed files) and OUTDIR/texclash.csv."""
-import collections, csv, hashlib, json, os, re, shutil, struct, subprocess, sys, zipfile, zlib
+import collections, concurrent.futures, csv, hashlib, json, os, re, shutil, struct, subprocess, sys, zipfile, zlib
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 tool = None
@@ -55,6 +55,23 @@ def gt(*a, ok=(0, 1)):
     if r.returncode not in ok:
         raise SystemExit("GTASAtool %s failed:\n%s" % (" ".join(a[:2]), (r.stdout + r.stderr)[-1500:]))
     return r
+
+
+def rename(jobs, lst):
+    """GTASAtool dff rename for each job (its arguments): [(exit code, text)]. One start of the program for all of them;
+    a GTASAtool before 1.4.0 has no rename-list and is started for each one."""
+    if any(l.split()[:2] == ["dff", "rename-list"] for l in gt(ok=(0, 1, 2)).stdout.splitlines()):
+        with open(lst, "w", encoding="utf-8", newline="\n") as f:
+            f.writelines("\t".join(j) + "\n" for j in jobs)
+        lines = gt("dff", "rename-list", lst).stdout.splitlines()
+        if len(lines) != len(jobs):
+            raise SystemExit("GTASAtool dff rename-list: %d answers for %d models" % (len(lines), len(jobs)))
+        return [(int(l.split("\t")[0]), l.split("\t", 1)[1]) for l in lines]
+    def one(job):
+        r = gt("dff", "rename", *job, ok=(0, 1, 2))
+        return r.returncode, r.stdout + r.stderr
+    with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 4) as pool:
+        return list(pool.map(one, jobs))
 
 
 def from_obb(want):
@@ -268,17 +285,16 @@ for db, ps2_rel, pc_rel in DBS:
         gt("img", "extract", img, dffs, *names[i:i + 200])
     done = os.path.join(work, "dff_new", db)
     os.makedirs(done)
-    changed = 0
+    changed, todo, extracted = 0, [], {n.lower(): n for n in os.listdir(dffs)} if os.path.isdir(dffs) else {}
     for m, pairs in sorted(renames.items()):
-        src = find(dffs, m + ".dff")
-        if not src:
-            continue
-        r = gt("dff", "rename", src, os.path.join(done, os.path.basename(src)),
-               *["%s=%s" % p for p in sorted(pairs.items())], ok=(0, 1, 2))
-        if r.returncode == 0:
+        src = extracted.get(m + ".dff")
+        if src:
+            todo.append((m, [os.path.join(dffs, src), os.path.join(done, src)] + ["%s=%s" % p for p in sorted(pairs.items())]))
+    for (m, _), (code, text) in zip(todo, rename([a for _, a in todo], os.path.join(work, db + "_renames.txt"))):
+        if code == 0:
             changed += 1
-        elif "not" not in (r.stdout + r.stderr).lower():
-            print("  %s: %s" % (m, (r.stdout + r.stderr).strip()[-200:]))
+        elif "not" not in text.lower():
+            print("  %s: %s" % (m, text.strip()[-200:]))
     # database
     dbout = os.path.join(work, "db", db)
     add = [os.path.join(pngs, f) for f in sorted(os.listdir(pngs))]

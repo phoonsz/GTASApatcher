@@ -112,7 +112,7 @@ def sync():
             for n in line.replace(" ", "").split(","):
                 if n and os.path.exists(os.path.join(sdir, n + ".py")) and n + ".py" not in done:
                     todo.add(n + ".py")
-    extra = {"grass_ids_ps2.json", "gamedata.py"}    # read by the scripts / the engine without being listed
+    extra = {"grass_ids_ps2.json", "rsxcheck.py", "rsxchecked.json", "gamedata.py"}    # read by the scripts / the engine without being listed
     for f in sorted(done | extra):
         shutil.copy2(os.path.join(sdir, f), dst)
     for d in deps:
@@ -127,6 +127,11 @@ def sync():
                  ("work/grass/stock/data/surfinfo.dat", "work/grass/stock/data/surfinfo.dat")):
         os.makedirs(os.path.dirname(os.path.join(PATCHES, t)), exist_ok=True)
         shutil.copy2(os.path.join(G, s), os.path.join(PATCHES, t))
+    for f in sorted(glob.glob(os.path.join(dst, "*.py"))):   # also those a patch lists itself ("data"): nothing they import is missing
+        for line in re.findall(r"^\s*(?:import|from)\s+([\w, ]+)", open(f, encoding="utf-8").read(), re.M):
+            for n in line.split(" import ")[0].replace(" ", "").split(","):
+                assert not os.path.exists(os.path.join(sdir, n + ".py")) or os.path.exists(os.path.join(dst, n + ".py")), \
+                    "%s imports %s.py, which is not shipped" % (os.path.basename(f), n)
     if waiting and os.path.isdir(os.path.join(REPO_DIR, ".git")):
         print("waiting for a test, the published version stays: %s" % ", ".join(published_versions(waiting)))
     print("synced %d scripts, %d data files, steps: %s" % (len(done | extra), len(deps) + 2, ", ".join(sync_steps())))
@@ -509,6 +514,8 @@ def publish():
     """Write manifest.json and lay out the git folder REPO_DIR (then commit + push there): patches/ is what the
     program downloads, app/ the program, tools/ the helper scripts, docs/ the documentation.
     Not shipped: PS2 / PS3 game files (ps2\\, work\\: the grass patches are frozen), caches, logs."""
+    # the list of passed shader checks (rsxcheck.py) must fit the scripts, or the users' programs repeat them for minutes
+    subprocess.run([sys.executable, os.path.join(HERE, "cachecheck.py"), "--listed"], check=True)
     engine = _engine()
     pats, errs = engine.scan()
     assert not errs, errs

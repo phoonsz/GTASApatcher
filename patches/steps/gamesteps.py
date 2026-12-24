@@ -12,7 +12,7 @@ prelit uses the PS2 models (no PC game needed).
 Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2cars -> texclash -> parachute -> loadscreens
 -> menutabs -> grass -> ps2data -> timecyc -> drawdist -> stream -> carfxcache -> bldcache -> uvcache -> pedcache -> lightcache
 -> recipe -> skin -> minfo."""
-import math, os, re, shutil, struct, subprocess, zipfile, zlib
+import filecmp, math, os, re, shutil, struct, subprocess, zipfile, zlib
 
 import grassmods
 
@@ -61,6 +61,9 @@ STEP_FILES["ps2data"] = {"ps2": [a for a, _ in PS2_DATA] + ["MODELS/EFFECTS.TXD"
 EFFECTS_TEXTURES = ["gameleaf3_64"]          # used by the PS2 effects.fxp, missing from the PS3 txd database
 
 
+_COMMANDS = {}                               # GTASAtool.exe -> its commands, from its own usage text
+
+
 class Step:
     """What every step gets: the game, the other games' folders, the tools and a log."""
     def __init__(self, usrdir, ps2, pc, gtatool, scripts, work, log, run_script):
@@ -102,16 +105,26 @@ class Step:
         self.game.fetch(rel, dest)
         return dest
 
-    def put(self, rel, src=None, data=None):
-        """Write a mods file (from a file or bytes). Unchanged files are left alone. Returns True if written."""
+    def put(self, rel, src=None, data=None, move=False):
+        """Write a mods file (from a file or bytes). Unchanged files are left alone. Returns True if written.
+        move: src is a file of the work folder nothing reads again; it is moved, not copied (the archives are 280 MB)."""
         target = self.game.modded(rel)
-        new = data if data is not None else open(src, "rb").read()
-        if os.path.isfile(target) and open(target, "rb").read() == new:
-            return False
+        if os.path.isfile(target):
+            size = len(data) if data is not None else os.path.getsize(src)
+            if os.path.getsize(target) == size and (open(target, "rb").read() == data if data is not None else
+                                                    filecmp.cmp(src, target, shallow=False)):
+                return False
         os.makedirs(os.path.dirname(target), exist_ok=True)
         if os.path.exists(target) and not os.path.exists(target + ".bak"):
             os.replace(target, target + ".bak")
-        open(target, "wb").write(new)
+        if data is not None:
+            open(target, "wb").write(data)
+        elif move:
+            if os.path.exists(target):
+                os.remove(target)
+            shutil.move(src, target)                     # to another drive: a copy
+        else:
+            shutil.copyfile(src, target)
         self.log("  wrote mods/" + self.game.spelling(rel))
         return True
 
@@ -121,6 +134,13 @@ class Step:
             raise RuntimeError("GTASAtool %s failed (code %d):\n%s" % (" ".join(args[:2]), r.returncode,
                                                                        (r.stdout + r.stderr)[-2000:]))
         return r.stdout
+
+    def can(self, command):
+        """Does this GTASAtool know the command ("img prelit")? The user may have an older one."""
+        if self.tool not in _COMMANDS:
+            r = subprocess.run([self.tool], capture_output=True, text=True, errors="replace", creationflags=NOWIN)
+            _COMMANDS[self.tool] = {" ".join(l.split()[:2]) for l in r.stdout.splitlines()}
+        return command in _COMMANDS[self.tool]
 
     def script(self, name, *args):
         return self.run_script(name, args[0], args[1], list(args[2:]), {}, _NoTools())
@@ -167,14 +187,22 @@ def ps2map(s):
             full = os.path.join(root, f)
             rel = os.path.relpath(full, mods).replace(os.sep, "/")
             if f != ".gtasatool-build" and not f.lower().endswith(".csv"):
-                s.put(rel, full)
+                s.put(rel, full, move=True)
 
 
 def prelit(s):
     """PS2 light on buildings: the PS2 vertex colours (day and night) put into the map models of gta3.img and
-    gta_int.img, vertex by vertex (prelit_ps2.py). The PS2 models are converted to PC style first (GTASAtool)."""
+    gta_int.img, vertex by vertex (GTASAtool img prelit; with a GTASAtool before 1.4.0 the same work in Python,
+    prelit_ps2.py, 5 minutes instead of 10 seconds)."""
     sources = {"gta3.img": ["MODELS/GTA3.IMG", "MODELS/GTA3_1.IMG"], "gta_int.img": ["MODELS/GTA_INT.IMG"]}
     _need(s.tool and s.ps2_file("MODELS/GTA3.IMG") and s.ps2_file("MODELS/GTA_INT.IMG"), "need_ps2")
+    if s.can("img prelit"):
+        for name, imgs in sources.items():
+            rel, out = "texdb/" + name, os.path.join(s.work, "prelit_" + name)
+            text = s.run("img", "prelit", s.fetch(rel), out, *[p for p in map(s.ps2_file, imgs) if p])
+            s.log("  %s: %s" % (name, " / ".join(l.strip() for l in text.splitlines() if l.startswith("PS2 colours"))))
+            s.put(rel, out, move=True)
+        return
     for name, imgs in sources.items():
         models = os.path.join(s.work, "ps2models_" + name)
         shutil.rmtree(models, ignore_errors=True)
@@ -185,7 +213,7 @@ def prelit(s):
         out = os.path.join(s.work, "prelit_" + name)
         text = s.script("prelit_ps2.py", s.fetch(rel), models, out)
         s.log("  %s: %s" % (name, " / ".join(l.strip() for l in text.splitlines() if l.startswith("PS2 colours"))))
-        s.put(rel, out)
+        s.put(rel, out, move=True)
         shutil.rmtree(models, ignore_errors=True)
 
 
@@ -203,7 +231,7 @@ def ps2cars(s):
             names += [f[1].lower() + ".dff", f[2].lower() + ".txd"]
     names = sorted(set(names))
     src = os.path.join(s.work, "ps2cars")
-    have = {l.split()[0].lower() for l in s.run("img", "list", img).splitlines() if l.strip()}
+    have = set(grassmods._entries(img))
     s.run("img", "extract", img, src, *[n for n in names if n in have])
     usr = os.path.join(s.work, "usr")
     parts = ["texdb/gta3.img", "texdb/player.img"] + ["texdb/%s/%s.%s" % (d, d, e) for d in ("gta3", "cutscene")
@@ -212,13 +240,12 @@ def ps2cars(s):
         dest = os.path.join(usr, *s.game.spelling(rel).split("/"))
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         s.game.fetch(rel, dest)
-    before = {rel: open(os.path.join(usr, *s.game.spelling(rel).split("/")), "rb").read() for rel in parts}
     out = s.run("game", "import", usr, src, "--uv2-in-weights")
     s.log("  " + " / ".join(l.strip() for l in out.splitlines() if "replaced" in l or "added" in l)[:300])
-    for rel in parts:
-        now = open(os.path.join(usr, *s.game.spelling(rel).split("/")), "rb").read()
-        if now != before[rel]:
-            s.put(rel, data=now)
+    for rel in parts:                                    # GTASAtool keeps a .bak of every file it writes
+        now = os.path.join(usr, *s.game.spelling(rel).split("/"))
+        if os.path.exists(now + ".bak") and not filecmp.cmp(now, now + ".bak", shallow=False):
+            s.put(rel, now, move=True)
 
 
 def texclash(s):
@@ -233,7 +260,7 @@ def texclash(s):
     for root, _, files in os.walk(os.path.join(out, "texdb")):
         for f in files:
             path = os.path.join(root, f)
-            s.put(os.path.relpath(path, out).replace("\\", "/"), path)
+            s.put(os.path.relpath(path, out).replace("\\", "/"), path, move=True)
 
 
 def parachute(s):
@@ -244,7 +271,7 @@ def parachute(s):
     _need(ps2, "need_ps2")
     out = os.path.join(s.work, "gta3.img")
     s.log("  " + s.script("parachute_ps2.py", s.fetch("texdb/gta3.img"), out, ps2).strip())
-    s.put("texdb/gta3.img", out)
+    s.put("texdb/gta3.img", out, move=True)
     img, scm = os.path.join(s.work, "scriptps3.img"), os.path.join(s.work, "mainPS3.scm")
     s.log("  " + s.script("chute_script.py", s.fetch("data/script/scriptps3.img"), img,
                           s.fetch("data/script/mainPS3.scm"), scm).strip())
@@ -593,7 +620,7 @@ def carfxcache(s):
         bld = os.path.join(s.work, "carfx_fog_bld.dat")
         s.log("  " + s.script("patch_ps2bldcache.py", fog, bld).strip().splitlines()[-1])
         fog = bld
-    s.put("PS3Cache.dat", fog)
+    s.put("PS3Cache.dat", fog, move=True)
 
 
 def bldcache(s):
@@ -601,7 +628,7 @@ def bldcache(s):
     stock = _stock_cache(s)
     bld = os.path.join(s.work, "bld.dat")
     s.log("  " + s.script("patch_ps2bldcache.py", stock, bld).strip().splitlines()[-1])
-    s.put("PS3Cache.dat", bld)
+    s.put("PS3Cache.dat", bld, move=True)
 
 
 def uvcache(s):
@@ -615,7 +642,7 @@ def uvcache(s):
         src = _stock_cache(s)
     out = os.path.join(s.work, "uv.dat")
     s.log("  " + s.script("patch_uvanimcache.py", src, out).strip().splitlines()[-1])
-    s.put("PS3Cache.dat", out)
+    s.put("PS3Cache.dat", out, move=True)
 
 
 def pedcache(s):
@@ -629,7 +656,7 @@ def pedcache(s):
         src = _stock_cache(s)
     out = os.path.join(s.work, "ped.dat")
     s.log("  " + s.script("patch_ps2pedcache.py", src, out).strip().splitlines()[-1])
-    s.put("PS3Cache.dat", out)
+    s.put("PS3Cache.dat", out, move=True)
 
 
 def lightcache(s):
@@ -640,7 +667,7 @@ def lightcache(s):
         raise RuntimeError("the PS2 point lights need the PS2 ped light and PS2 cars patches")
     out = os.path.join(s.work, "lights.dat")
     s.log("  " + s.script("patch_ps2lightcache.py", src, out).strip().splitlines()[-1])
-    s.put("PS3Cache.dat", out)
+    s.put("PS3Cache.dat", out, move=True)
 
 
 # ---- recipes: a patch's files without new code ------------------------------------------------------------------------

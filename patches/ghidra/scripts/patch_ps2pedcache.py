@@ -15,6 +15,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rsxcheck
 import rsxfp
 from rsxfp import VEC
 import patch_ps2bldcache as bc
@@ -52,6 +53,7 @@ def model(N, cs, lights):
     return [math.floor(col[k] * cs[C_MAT][k]) * cs[C_K][1] for k in range(4)]
 
 
+@rsxcheck.check
 def verify_tail(tail, TN, lights):
     rnd = random.Random(17)
     prog = [ins("MOV", TN, "xyz", I(), inp=2)] + tail
@@ -170,6 +172,7 @@ def main():
     src_path, dst_path = sys.argv[1:3]
     assert os.path.abspath(src_path) != os.path.abspath(dst_path)
     data, recs = bc.load(src_path)
+    rsxcheck.start(__file__, data)
     stock, recs = recs, None
     recs = no_specular(stock)
     assert sum(bytes(x[3]) != bytes(y[3]) for x, y in zip(stock, recs)) <= 46
@@ -201,6 +204,7 @@ def main():
         out += struct.pack(">IIII", typ, h, flags, len(blob)) + blob
     diff = [k for k in range(4, len(data)) if out[k] != data[k]]
     assert len(diff) <= 46, "stock records changed beyond the specular constant"       # 3e000000 -> 0: one byte each
+    rsxcheck.finish(out)
     open(dst_path, "wb").write(out)
     print("PS2 ped light: %d ped and %d object vertex twins, %d fragment twins; %d -> %d records" % (
         nvp, nobj, nfp, len(recs), len(allrecs)))

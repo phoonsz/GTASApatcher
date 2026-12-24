@@ -34,6 +34,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rsxcheck
 import rsxfp
 from rsxfp import OP, VEC
 
@@ -79,6 +80,7 @@ def fp_patch(ins):
     i.const = [SCALE, 0.0, 0.0, 0.0]
 
 
+@rsxcheck.check
 def verify_fp(name, stock, new):
     rnd = random.Random(3)
     texc = [rnd.uniform(0, 1) for _ in range(4)]
@@ -161,6 +163,7 @@ def gs_truncate(ins, base_regs):
     return k, t["reg"]
 
 
+@rsxcheck.check
 def verify_trunc(name, base, new, k, treg, mdest):
     """new = base with the integer maths around instruction k (texture byte before it, the rest after). Expected: run base up to k, put the PS2 integer result
     in dest.rgb, run the rest of base from that state; new must give the same."""
@@ -268,6 +271,7 @@ def model(inp, cs, col2):
     return [math.floor(min(x, 255.0)) * cs[C_K][1] for x in v]
 
 
+@rsxcheck.check
 def verify_vp(name, stock, new, col2, consts):
     rnd = random.Random(11)
     for trial in range(300):
@@ -348,6 +352,7 @@ def main():
     src_path, dst_path = sys.argv[1:3]
     assert os.path.abspath(src_path) != os.path.abspath(dst_path)
     data, recs = load(src_path)
+    rsxcheck.start(__file__, data)
     assert not any(f != CUSTOM and f & BIT for _, _, f, _ in recs), "flag bit already used"
     twins = []
     nvp = nfp = nfp_scaled = 0
@@ -377,6 +382,7 @@ def main():
     for typ, h, flags, blob in allrecs:
         out += struct.pack(">IIII", typ, h, flags, len(blob)) + blob
     assert bytes(out[4:len(data)]) == data[4:], "stock records changed"
+    rsxcheck.finish(out)
     open(dst_path, "wb").write(out)
     print("PS2 building light v5: %d vertex twins, %d fragment twins (%d scaled, %d of them without GS truncation); %d -> %d records, %d -> %d bytes" % (
         nvp, nfp, nfp_scaled, len(SKIPPED), len(recs), len(allrecs), len(data), len(out)))

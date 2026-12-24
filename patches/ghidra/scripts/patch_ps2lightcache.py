@@ -8,6 +8,7 @@ Checks per program: no program of the cache uses c400..c407; with black extra li
 before; each new light, alone, gives what the third light gave; four random lights give the PS2 sum."""
 import os, random, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rsxcheck
 import rsxfp
 from rsxfp import VEC
 import patch_ps2bldcache as bc
@@ -49,6 +50,7 @@ def run(words, start, tn, n, cs):
     return o[O_COL][:4]
 
 
+@rsxcheck.check
 def verify(old, new, start, tn, rnd):
     unit = lambda: (lambda v, l: [x / l for x in v])(*(lambda v: (v, sum(x * x for x in v) ** 0.5 or 1.0))(
         [rnd.uniform(-1, 1) for _ in range(3)]))
@@ -85,6 +87,7 @@ def main():
     src, dst = sys.argv[1:3]
     assert os.path.abspath(src) != os.path.abspath(dst)
     data, recs = bc.load(src)
+    rsxcheck.start(__file__, data)
     longest = 0
     rnd, out, n = random.Random(23), bytearray(struct.pack(">I", len(recs))), [0, 0]
     for typ, h, flags, blob in recs:
@@ -103,6 +106,7 @@ def main():
                 n[0 if flags & CARBIT else 1] += 1
         out += struct.pack(">IIII", typ, h, flags, len(blob)) + blob
     assert sum(n), "no ped / car copies with three lights: run the car / ped cache steps first"
+    rsxcheck.finish(out)
     open(dst, "wb").write(out)
     print("PS2 point lights: %d car and %d ped / object vertex programs with 7 lights (longest %d of 128), %d records" % (
         *n, longest, len(recs)))

@@ -20,6 +20,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rsxcheck
 import rsxfp
 from rsxfp import OP, Ins, VEC
 
@@ -29,6 +30,7 @@ EPS = 1e-8
 src_path, dst_path = sys.argv[1:3]
 assert src_path != dst_path
 data = open(src_path, "rb").read()
+rsxcheck.start(__file__, data)
 cache = rsxfp.Cache(data)
 assert len(cache.recs) == 313, "unexpected cache"
 
@@ -138,6 +140,7 @@ def disc(u, v):
     return min(max((DISC_R - d) * 256 + 0.5, 0.0), 1.0)
 
 
+@rsxcheck.check
 def verify_fp(name, stock, new, has_spec, a_spec, a_eff):
     cur_tex, env_tex = [0.6, 0.5, 0.4, 0.9], [0.3, 0.7, 0.9, 1.0]
     tex = lambda unit, c: list(env_tex if unit == 1 else cur_tex)
@@ -285,6 +288,7 @@ def ps2_model(N, obj, view_gl, c22, c23, c28, c29, c30, uv2):
     return uv, c23[3], [(V[0] + 1) / 2, (V[1] + 1) / 2, c29[3] if V[2] < 0 else 0.0]
 
 
+@rsxcheck.check
 def verify_vp(name, stock, new, pd, nin):
     rnd = random.Random(11)
     consts = {f[3]: list(struct.unpack(">4f", bytes(blobs[name][f[5]:f[5] + 16]))) for nm, f in pd.items()
@@ -366,7 +370,7 @@ for key, kind, blob, tr in cache.recs:
     assert max(used) < TE, "temps %s" % sorted(used)
     # c28.x is now the env2 switch on car draws: in the stock code it may only feed outputs this patch replaces
     rnd0 = random.Random(5)
-    for _ in range(20):
+    for _ in range(20 if rsxcheck.on else 0):
         ins_ = {k: [rnd0.uniform(-1, 1) for _ in range(4)] for k in range(16)}
         cs0 = {r: [rnd0.uniform(-1, 1) for _ in range(4)] for r in range(0, 468)}
         cs1 = {r: list(v) for r, v in cs0.items()}
@@ -393,6 +397,7 @@ for key, kind, blob, tr in cache.recs:
 
 assert fp_env == 13 and fp_spec == 7 and vp_done == 15, (fp_env, fp_spec, vp_done)
 out = cache.tobytes()
+rsxcheck.finish(out)
 open(dst_path, "wb").write(out)
 print("PS2 car fx v5: %d fragment programs additive, %d with the PS2 spec disc, %d vertex programs with the PS2 env/spec; "
       "%d -> %d bytes" % (fp_env, fp_spec, vp_done, len(data), len(out)))
