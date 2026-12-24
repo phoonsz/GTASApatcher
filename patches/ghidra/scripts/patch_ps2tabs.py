@@ -3,11 +3,13 @@
 PS2 (SLUS-20946) CMenuManager, 0x233600..0x2424xx: eight tabs (Game, Brief, Map, Stats, Controller, Audio, Gallery, Display)
 over black with the pictures of FRONTEN2.TXD, the map with zoom, cursor, legend and blip menu, the save and load pages.
 PS3: the mobile game's list of rows. ps2tabs.c is the PS2's menu; notes in ghidra/PS2MENU-TABS.md.
- 1. The stock menu still opens (it pauses the game): at Start (0xf489c) and for the script's save (0x244f14, whose list of
-    the system is not opened). Ours lies over it: its update (0xf48a4) and its draw (0xf3be8) go to ours while it is up.
+ 1. The stock menu still opens (it pauses the game): at Start (0xf489c) for the script's save (0x244f14, whose list of
+    the system is not opened) and for the question after a failed mission (0xf5e64). Ours lies over it: its update (0xf48a4) and its draw (0xf3be8) go to ours while it is up.
  2. Saves: a thread with the calls of the stock one (AutoLoad2 / AutoSave2 on the eight folders NPUB3179xx, ListDelete).
  3. The switches of the PS2's Display page and blip menu: radar 0x3a0ed8 and 0x3ab7c8, HUD (0xf486c), blips 0x3ac4ac, 0x3ac938,
     0x3ad138, gang areas 0x3a9fe8. They are saved in the setting MOB_HUD (19), which the PS3 version never reads.
+ 4. "Free Aim" is free: GetFreeAimAssistance 0x34edc8 (not on the PS2) pulled the stick to the nearest target, so it felt like
+    the lock-on. Its result is 0, 0, the same two words as patch_noaimassist.py (part of ps2aim), which may have run before.
 State: 0xa9ea30.., behind that of ps2loadsc. The C code is PPC32 (clang)."""
 import os, shutil, struct, subprocess, sys, tempfile
 import cavelib
@@ -45,7 +47,7 @@ GAME = {"ms": 0x1B23C, "new_": 0x65AA0C, "malloc_": 0x653B68, "free_": 0x653B3C,
         "map_blips": 0x3AF388, "map_legend": 0x3AE4D0, "zone_name": 0x37F9C8, "zone_open": 0x390950, "blip_clear": 0x3AEDF4,
         "blip_sprite": 0x3B09C0, "player_ped": 0x361574, "player_vehicle": 0x361354, "shake": 0x349FB8,
         "save_settings": 0xF5738, "pending": 0xED540, "close_all": 0xF52AC, "new_game": 0xF61C0, "start_loading": 0xF5CB8,
-        "load_slot": 0xF5D0C, "thread_start": 0x1A90C, "mutex_new": 0x1ADB4, "mutex_lock": 0x1AEE4, "mutex_unlock": 0x1AF10}
+        "load_slot": 0xF5D0C, "retry_mission": 0xF5D98, "new_buttons": 0xDDDCC, "thread_start": 0x1A90C, "mutex_new": 0x1ADB4, "mutex_lock": 0x1AEE4, "mutex_unlock": 0x1AF10}
 THREAD_EXIT = 0x6FDB4C
 
 def compiled():
@@ -139,6 +141,9 @@ STUBS = [w for n, a in GAME.items() for w in stub(n, a)] + [
 F, SAVE = 0x160, 0x80                                    # the C code is PPC32: it keeps only the low halves of r14..r31
 ENTER = [stdu(1, -F, 1), MFLR, std(0, F + 0x10, 1)] + [std(r, SAVE + 8 * (r - 14), 1) for r in range(14, 32)]
 LEAVE = [ld(r, SAVE + 8 * (r - 14), 1) for r in range(14, 32)] + [ld(0, F + 0x10, 1), MTLR, addi(1, 1, F)]
+# hooks in the middle of the game's code or at a function's entry: what the C code may destroy is put back
+KEEP = [std(r, 0x110 + 8 * (r - 3), 1) for r in range(3, 11)] + [D(54, f, 1, o) for f, o in zip(range(1, 5), (0x150, 0x158, 0x70, 0x78))]
+BACK = [ld(r, 0x110 + 8 * (r - 3), 1) for r in range(3, 11)] + [D(50, f, 1, o) for f, o in zip(range(1, 5), (0x150, 0x158, 0x70, 0x78))]
 flag = lambda off: [lis(11, hi(STATE + off)), lbz(11, STATE + off, 11), cmpwi(11, 0)]
 ENTRY = {0x3AC938: (-0x120, "trace_hidden"), 0x3AD138: (-0x1C0, "trace_hidden"), 0x3A9FE8: (-0xE0, "gangs_hidden")}
 RADAR = stdu(1, -0x170, 1)
@@ -149,18 +154,18 @@ def glue(c):
          "draw:", *flag(ACTIVE), ("bne", "draws"), stdu(1, -0x100, 1), ("b", 0xF3BEC), "draws:", *ENTER, ("bl", c["draw"]), *LEAVE, BLR,
          "open:", *ENTER, ("bl", 0xF3398), NOP, li(3, 0), ("bl", c["open_"]), *LEAVE, BLR,
          "save:", *ENTER, ("bl", 0xF3398), NOP, li(3, 1), ("bl", c["open_"]), *LEAVE, BLR,
+         "retry:", *ENTER, ("bl", 0xF3398), NOP, li(3, 2), ("bl", c["open_"]), *LEAVE, BLR,
          "idle:", *ENTER, ("bl", c["idle"]), *LEAVE, li(3, 0), ("b", 0xF4870),
          # DisplayThisBlip(sprite): the PS2 asks its switches outdoors (CurrArea 0xa66068 = 0)
          "blip:", *ENTER, std(3, 0x70, 1), ("bl", 0x3AC31C), NOP, cmpwi(3, 0), ("beq", "seen"),
          lis(11, hi(0xA66068)), lwz(11, 0xA66068, 11), cmpwi(11, 0), ("bne", "seen"), ld(3, 0x70, 1), ("bl", c["blip_shown"]),
          "seen:", *LEAVE, BLR]
     for va, (frame, ask) in ENTRY.items():
-        g += ["at_%x:" % va, *ENTER, std(3, 0x70, 1), std(4, 0x78, 1), ("bl", c[ask]), cmpwi(3, 0), ld(3, 0x70, 1), ld(4, 0x78, 1),
-              *LEAVE, ("bne", "back"), stdu(1, frame, 1), ("b", va + 4)]
+        g += ["at_%x:" % va, *ENTER, *KEEP, ("bl", c[ask]), cmpwi(3, 0), *BACK, *LEAVE, ("bne", "back"), stdu(1, frame, 1), ("b", va + 4)]
     g += ["back:", BLR,
-          "radar:", *ENTER, ("bl", c["radar_mode"]), cmpwi(3, 2), *LEAVE, ("beq", "back"), RADAR, ("b", 0x3A0EDC),
-          "radar_map:", *ENTER, ("bl", c["radar_mode"]), cmpwi(3, 0), *LEAVE, ("bne", "back"), ("b", 0x3AACD8),
-          "disc:", ("beq", "blips"), *ENTER, ("bl", c["radar_mode"]), cmpwi(3, 0), *LEAVE, ("bne", "blips"), ("b", 0x3A0FD0),
+          "radar:", *ENTER, *KEEP, ("bl", c["radar_mode"]), cmpwi(3, 2), *BACK, *LEAVE, ("beq", "back"), RADAR, ("b", 0x3A0EDC),
+          "radar_map:", *ENTER, *KEEP, ("bl", c["radar_mode"]), cmpwi(3, 0), *BACK, *LEAVE, ("bne", "back"), ("b", 0x3AACD8),
+          "disc:", ("beq", "blips"), *ENTER, *KEEP, ("bl", c["radar_mode"]), cmpwi(3, 0), *BACK, *LEAVE, ("bne", "blips"), ("b", 0x3A0FD0),
           "blips:", ("b", 0x3A152C),
           "stat_cb:", *ENTER, ("bl", c["scan_stat"]), *LEAVE, BLR,
           "list_cb:", *ENTER, ("bl", c["delete_list"]), *LEAVE, BLR,
@@ -189,6 +194,7 @@ def main(src, dst):
     put(0xF3BE8, stdu(1, -0x100, 1), "b", lab["draw"])
     put(0xF489C, call(0xF489C, 0xF3398), "bl", lab["open"])
     put(0x244F14, call(0x244F14, 0xF36B4), "bl", lab["save"])
+    put(0xF5E64, call(0xF5E64, 0xF3AE8), "bl", lab["retry"])
     put(0xF486C, li(3, 0), "b", lab["idle"])
     put(0x3AC4AC, call(0x3AC4AC, 0x3AC31C), "bl", lab["blip"])
     for va, (frame, _) in ENTRY.items():
@@ -196,6 +202,10 @@ def main(src, dst):
     put(0x3A0ED8, RADAR, "b", lab["radar"])
     put(0x3AB7C8, call(0x3AB7C8, 0x3AACD8), "bl", lab["radar_map"])
     put(0x3A0FCC, BR["beq"] | 0x3A152C - 0x3A0FCC, "b", lab["disc"])
+    for va, old, new in ((0x34F018, 0xD3DE0000, li(4, 0)), (0x34F01C, 0xD3FE0004, std(4, 0, 30))):
+        off = cavelib.fileoff(d, va)
+        assert struct.unpack_from(">I", d, off)[0] in (old, new), hex(va)
+        struct.pack_into(">I", d, off, new)
     open(dst, "wb").write(d)
     print("ps2tabs: %d bytes at %#x" % (len(blob), base))
     if "-v" in sys.argv:

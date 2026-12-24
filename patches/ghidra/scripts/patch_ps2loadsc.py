@@ -1,15 +1,17 @@
 """The PS2's loading screen at the start of the game. Args: IN.ELF OUT.ELF.
 
 PS2 (SLUS-20946) CLoadingScreen, 0x592430..0x5931f0, a thread that draws at every vsync: the title picture with the legal
-text (loadsc0) for 6 s, then six of the other 14 pictures in random order, one after another over 36 s, with 2 s of
-cross-fade, the bar and the loading music (event 50, volume follows the fades). Always 36 s, then 2 s to black.
+text (loadsc0) for 6 s, then six other pictures in random order, one after another over 36 s, with 2 s of
+cross-fade, the bar and the loading music (event 50, volume follows the fades). Always 36 s, then 2 s to black; here
+12 s in all, with three pictures (diechrist, 2026-12-23), and Cross ends it as soon as the loading is over.
 PS3: one mobile picture that stands still. The music is there and starts (0x2faea0), but nobody turns its volume up.
  1. State 8 of the start (0x62877c) runs our Init; ps2loadsc.c is the PS2's class.
  2. The places where the loading code drew the stock screen (0x3a51ec, 0x3a5298, 0x3a5794) call ours while it is up, and
-    the shutdowns in between (0x3a49b8) do nothing. The picture data: 15 textures in texdb/menu (step "loadscreens").
+    the shutdowns in between (0x3a49b8) do nothing. The title is a texture in texdb/menu (step "loadscreens"), the others
+    are the PS3 version's own mobilesc0..6 (1280x960, there already), whole or cut as the stock screen does it (0x3a4e70).
  3. When the save is loaded (0x6289f0) or the new game is ready (0x6287e0): our Shutdown, then InitialisePostLoading
     0x2f9198, which stops the music (PS2 0x580730). The stock game called it before loading the save.
- 4. Loading or starting a game from the pause menu keeps the stock screen.
+ 4. Loading or starting a game from the pause menu, or a mission again: the PS2's line of text on black (0x2430f0).
 State: the text buffer 0xa9e9d4 of the stock class, which only 0x3a4b18 writes and nothing reads; that one returns now.
 The C code is PPC32 (clang); each game function it calls has a stub with a PPC64 frame."""
 import os, shutil, struct, subprocess, sys, tempfile
@@ -23,6 +25,7 @@ D = lambda op, t, a, i: op << 26 | t << 21 | a << 16 | i & 0xFFFF
 li = lambda t, v: D(14, t, 0, v)
 lis = lambda t, v: D(15, t, 0, v)
 addi = lambda t, a, v: D(14, t, a, v)
+lwz = lambda t, o, a: D(32, t, a, o)
 lbz = lambda t, o, a: D(34, t, a, o)
 std = lambda t, o, a: D(62, t, a, o)
 stdu = lambda t, o, a: D(62, t, a, o | 1)
@@ -32,13 +35,16 @@ cmpwi = lambda a, v: D(11, 0, a, v)
 hi = lambda v: v + 0x8000 >> 16
 BR = {"b": 0x48000000, "bl": 0x48000001, "beq": 0x41820000, "bne": 0x40820000}
 
-GAME = {"seconds": 0x1B288, "sleep_us": 0x1A6F4, "rand_": 0x645DFC, "set_dir": 0x33CFD0, "txd_add": 0x60F984,
+GAME = {"seconds": 0x1B288, "sleep_us": 0x1A6F4, "pads": 0x349BB8, "get_pad": 0x3489E0, "rand_": 0x645DFC, "set_dir": 0x33CFD0, "txd_add": 0x60F984,
         "txd_load": 0x6100EC, "txd_ref": 0x610470, "txd_push": 0x610350, "txd_current": 0x610240, "txd_pop": 0x610394,
         "db_get": 0x81B20, "db_register": 0x81D2C, "db_unregister": 0x81E44, "set_texture": 0x600C8C,
         "delete_sprite": 0x60081C, "begin": 0x5D0B0, "default_state": 0x60AE98, "render_state": 0x73D2C,
         "drop_target": 0x35D58, "init_frame": 0x6008F0, "gamma": 0x3AC60, "end": 0x5D078, "show": 0x482770,
         "draw_sprite": 0x601304, "draw_rect": 0x601E94, "audio_hardware": 0x2BAC64, "start_tune": 0x2FAEA0,
-        "stock_shutdown": 0x3A49B8}
+        "stock_shutdown": 0x3A49B8, "font_init": 0x5D2F00, "font_flush": 0x5D4880, "font_back": 0x5D6A48,
+        "font_wrap": 0x5D6AB8, "font_centre": 0x5D6AC8, "font_orient": 0x5D6D50, "font_justify": 0x5D6D40,
+        "font_prop": 0x5D6A38, "font_style": 0x5D6AD8, "font_edge": 0x5D6CF8, "font_drop": 0x5D2EE4,
+        "font_dropcolour": 0x5D6C78, "font_colour": 0x5D4F48, "font_alpha": 0x5D6C48, "text_get": 0x54C7E8}
 
 
 def compiled():
@@ -46,7 +52,7 @@ def compiled():
     obj = os.path.join(tempfile.mkdtemp(prefix="ps2loadsc_"), "ps2loadsc.o")
     env = dict(os.environ, PATH=TOOLS + os.pathsep + os.environ["PATH"])
     subprocess.run([os.path.join(TOOLS, "clang.exe"), "--target=powerpc-unknown-none-elf", "-mcpu=970", "-mno-altivec",
-                    "-O2", "-ffreestanding", "-fno-builtin", "-fno-math-errno", "-ffp-contract=off", "-fno-pic",
+                    "-Os", "-ffreestanding", "-fno-builtin", "-fno-math-errno", "-ffp-contract=off", "-fno-pic",
                     "-fno-jump-tables", "-fno-vectorize", "-fno-slp-vectorize", "-DSTATE=%#xu" % STATE, "-c",
                     os.path.join(HERE, "ps2loadsc.c"), "-o", obj], check=True, env=env, capture_output=True, text=True)
     o = open(obj, "rb").read()
@@ -107,11 +113,15 @@ def asm(base, items):
 
 
 # a game function called from the C code: same registers (none of them mixes numbers and floats, but the two below)
-def stub(name, to):
-    return [name + ":", stdu(1, -0x90, 1), MFLR, std(0, 0x80, 1), ("bl", to), NOP, ld(0, 0x80, 1), MTLR, addi(1, 1, 0x90), BLR]
+def stub(name, to, *before):
+    return [name + ":", *before, lis(12, hi(to)), addi(12, 12, to), ("b", "call")]
 
 
-STUBS = [w for n, a in GAME.items() for w in stub(n, a)] + [
+CALL = ["call:", stdu(1, -0x90, 1), MFLR, std(0, 0x80, 1), 0x7D8903A6, 0x4E800421, NOP, ld(0, 0x80, 1), MTLR, addi(1, 1, 0x90), BLR]
+
+
+STUBS = CALL + [w for n, a in GAME.items() for w in stub(n, a)] + [
+    *stub("font_print", 0x5D66F0, mr(5, 3)), *stub("font_lines", 0x5D6590, mr(5, 3)),     # a float uses up a register
     # service_tune(volume, audio): a float takes a number's register away in the PPC64 calls
     "service_tune:", stdu(1, -0x90, 1), MFLR, std(0, 0x80, 1), mr(4, 3), ("bl", 0x2F90D8), NOP, ld(0, 0x80, 1), MTLR,
     addi(1, 1, 0x90), BLR,
@@ -129,8 +139,10 @@ STOP = stdu(1, -0x90, 1)
 
 def glue(c):
     g = ["tick:", *ENTER, ("bl", c["tick"]), *LEAVE, BLR]
-    for va, first in DRAWN.items():
-        g += ["at_%x:" % va, *flag(ACTIVE), ("bne", "tick"), first, ("b", va + 4)]
+    for va, first in DRAWN.items():     # 0x3a5794(r3: 0 a game is loaded, 1 a new one) begins, the others go on
+        g += ["at_%x:" % va, *flag(ACTIVE), ("bne", "tick"), *flag(ONCE), ("bne", "again" if va == 0x3A5794 else "on"),
+              first, ("b", va + 4)]
+    g += ["on:", li(3, -1), "again:", *ENTER, ("bl", c["restart"]), *LEAVE, BLR]
     g += ["shutdown:", *flag(ACTIVE), ("bne", "back"), "stock_stop:", STOP, ("b", 0x3A49BC), "back:", BLR,
           # state 8 of the start: r3 = the audio engine. Only the first time, as on the PS2
           "begin:", *flag(ONCE), ("bne", "music"), *ENTER, ("bl", c["init"]), *LEAVE, BLR, "music:", ("b", 0x2FAEA0),

@@ -12,12 +12,12 @@ prelit uses the PS2 models (no PC game needed).
 Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2cars -> texclash -> parachute -> loadscreens
 -> menutabs -> grass -> ps2data -> timecyc -> drawdist -> stream -> carfxcache -> bldcache -> uvcache -> pedcache -> lightcache
 -> recipe -> skin -> minfo."""
-import os, re, shutil, subprocess, zipfile
+import math, os, re, shutil, struct, subprocess, zipfile, zlib
 
 import grassmods
 
 STEP_API = 1             # raise only when this file uses something an older program does not have (steploader.API)
-MIN_APP = "3.11.0"       # oldest program for the patch set. 3.11.0 uses its own copy of the steps: 3.12.0 here when an
+MIN_APP = "3.12.0"       # oldest program for the patch set. 3.11.0 uses its own copy of the steps: 3.12.0 here when an
                          # EXISTING step changes in a way the patches need (anything new does it by itself: engine.min_app)
 TEXTS = {}               # screen texts of new steps: "step_need_x": ("%s: skipped, ...", "%s: não feito, ...")
 NOWIN = grassmods.NOWIN
@@ -73,7 +73,13 @@ class Step:
 
     def ps2_file(self, rel):
         """The PS2 game's file, whatever the case of its folders and name."""
-        here = self.ps2
+        return self._file(self.ps2, rel)
+
+    def pc_file(self, rel):
+        """The PC game's file, the same way; None without a PC game."""
+        return self._file(self.pc, rel)
+
+    def _file(self, here, rel):
         for part in rel.split("/"):
             if not here or not os.path.isdir(here):
                 return None
@@ -246,37 +252,194 @@ def parachute(s):
     s.put("data/script/mainPS3.scm", scm)
 
 
-def loadscreens(s):
-    """The PS2's 15 loading pictures (LOADSCS.TXD) as textures of the database "menu", for patch_ps2loadsc.py."""
-    txd = s.ps2_file("MODELS/TXD/LOADSCS.TXD")
-    _need(txd and s.tool, "need_ps2")
-    want = ["loadsc%d" % i for i in range(15)]
+def _png(path):
+    """(width, height, RGBA) of an 8 bit PNG as GTASAtool writes it (RGB or RGBA)."""
+    d = open(path, "rb").read()
+    w, h, bits, kind, _, _, lace = struct.unpack(">IIBBBBB", d[16:29])
+    if bits != 8 or kind not in (2, 6) or lace:
+        raise RuntimeError("unexpected PNG: %s" % path)
+    n, at, z = 3 if kind == 2 else 4, 8, b""
+    while at < len(d):
+        size, tag = struct.unpack(">I4s", d[at:at + 8])
+        z += d[at + 8:at + 8 + size] if tag == b"IDAT" else b""
+        at += 12 + size
+    raw, out, up = zlib.decompress(z), bytearray(), bytearray(w * n)
+    for y in range(h):
+        f, row = raw[y * (w * n + 1)], bytearray(raw[y * (w * n + 1) + 1:(y + 1) * (w * n + 1)])
+        for i in range(w * n if f else 0):
+            l, u, c = row[i - n] if i >= n else 0, up[i], up[i - n] if i >= n else 0
+            if f == 4:
+                pl, pu, pc = abs(u - c), abs(l - c), abs(l + u - 2 * c)
+                add = l if pl <= pu and pl <= pc else u if pu <= pc else c
+            else:
+                add = (l, u, l + u >> 1)[f - 1]
+            row[i] = row[i] + add & 255
+        out += row
+        up = row
+    if n == 3:
+        rgba = bytearray(b"\xff") * (w * h * 4)
+        for i in range(3):
+            rgba[i::4] = out[i::3]
+        out = rgba
+    return w, h, out
+
+
+def _write_png(path, w, h, rgba):
+    part = lambda tag, d: struct.pack(">I", len(d)) + tag + d + struct.pack(">I", zlib.crc32(tag + d))
+    raw = b"".join(b"\0" + bytes(rgba[y * w * 4:(y + 1) * w * 4]) for y in range(h))
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + part(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)) +
+                part(b"IDAT", zlib.compress(raw, 6)) + part(b"IEND", b""))
+
+
+def _enlarge(path, k):
+    """The picture k times as large (Mitchell-Netravali), for the PS2 pictures that no other version has larger."""
+    def weight(x):
+        x = abs(x)
+        return (7 * x ** 3 - 12 * x * x + 16 / 3) / 6 if x < 1 else (-7 / 3 * x ** 3 + 12 * x * x - 20 * x + 32 / 3) / 6 if x < 2 else 0.0
+
+    def lines(rows):            # each row a list of numbers; k times as many rows
+        n, out = len(rows), []
+        for i in range(n * k):
+            x = (i + .5) / k - .5
+            f = math.floor(x)
+            four = [rows[min(max(f + j, 0), n - 1)] for j in range(-1, 3)]
+            wa, wb, wc, wd = (weight(x - f - j) for j in range(-1, 3))
+            out.append([wa * p + wb * q + wc * u + wd * v for p, q, u, v in zip(*four)])
+        return out
+    w, h, px = _png(path)
+    new = bytearray(w * h * k * k * 4)
+    for c in range(4):
+        plane = lines([list(px[y * w * 4 + c:(y + 1) * w * 4:4]) for y in range(h)])
+        plane = zip(*lines([list(col) for col in zip(*plane)]))
+        new[c::4] = bytes(min(max(int(v + .5), 0), 255) for row in plane for v in row)
+    _write_png(path, w * k, h * k, new)
+
+
+def _exported(s, path):
+    """{name in small letters: PNG} of a TXD"""
+    out = os.path.join(s.work, "txd_%08x" % zlib.crc32(path.lower().encode()))
+    shutil.rmtree(out, ignore_errors=True)
+    s.run("txd", "export", path, out)
+    return {os.path.splitext(f)[0].lower(): os.path.join(root, f) for root, _, fs in os.walk(out) for f in fs}
+
+
+def _menu_pictures(s, pictures, clear=()):
+    """Put pictures {name: PNG} into the database "menu", new ones or in the place of those that are there."""
     files = ["menu." + e for e in ("txt", "ps3.dat", "ps3.sz", "ps3.tmb", "ps3.toc")]
     for f in files:
         s.fetch("texdb/menu/" + f, os.path.join("menu", f))
-    txt = os.path.join(s.work, "in", "menu", "menu.txt")
-    present = open(txt, "rb").read().lower()
-    if all(('"%s"' % n).encode() in present for n in want):
-        s.log("  the loading pictures are already there")
+    txt = first = os.path.join(s.work, "in", "menu", "menu.txt")
+    size = {m[1].decode().lower(): (int(m[2]), int(m[3])) for m in
+            re.finditer(rb'^"([^"]+)" width=(\d+) height=(\d+)', open(txt, "rb").read(), re.M)}
+    area = lambda p: math.prod(struct.unpack(">II", open(p, "rb").read(24)[16:]))
+    todo = {n: p for n, p in pictures.items() if math.prod(size.get(n, (0, 0))) < area(p)}   # a larger one stays
+    if not todo:
+        s.log("  the pictures are already there")
         return
-    exported, done = os.path.join(s.work, "loadscs"), os.path.join(s.work, "menu_new")
-    for d in (exported, done):
-        shutil.rmtree(d, ignore_errors=True)
-    s.run("txd", "export", txd, exported)
-    pngs = sorted(os.path.join(root, f) for root, _, fs in os.walk(exported) for f in fs if os.path.splitext(f)[0].lower() in want)
-    if len(pngs) != len(want):
-        raise RuntimeError("LOADSCS.TXD of your PS2 game has %d of the %d loading pictures" % (len(pngs), len(want)))
-    s.run("texdb", "add", txt, done, *pngs)
-    new = os.path.join(done, "menu.txt")
-    _alphamode(new, want, txt)
-    # as the game's own loading pictures: one size, and no transparency (a tested alpha would cut the fades at 20%)
-    rows = open(new, "rb").read().split(b"\n")
+    named = os.path.join(s.work, "named")
+    shutil.rmtree(named, ignore_errors=True)
+    os.makedirs(named)
+    for step in ("replace", "add"):
+        pngs = []
+        for n, p in sorted(todo.items()):
+            if (n in size) == (step == "replace"):
+                pngs.append(os.path.join(named, n + ".png"))
+                shutil.copyfile(p, pngs[-1])
+        if pngs:
+            done = os.path.join(s.work, "menu_" + step)
+            shutil.rmtree(done, ignore_errors=True)
+            s.run("texdb", step, txt, done, *pngs)
+            txt = os.path.join(done, "menu.txt")
+            for f in files:             # "replace" may write only what changed
+                if not os.path.exists(os.path.join(done, f)):
+                    shutil.copyfile(os.path.join(os.path.dirname(first), f), os.path.join(done, f))
+    _alphamode(txt, todo, first)
+    rows = open(txt, "rb").read().split(b"\n")
     for i, row in enumerate(rows):
-        if any(row.lower().startswith(('"%s"' % n).encode()) for n in want):
-            rows[i] = row.replace(b" alphamode=2", b"").rstrip(b"\r") + b" mipmode=0" + (b"\r" if row.endswith(b"\r") else b"")
-    open(new, "wb").write(b"\n".join(rows))
+        name = row[1:].split(b'"')[0].decode("latin1").lower()
+        if name in todo:            # as the game's own menu pictures: one size; the transparent ones like menu_selector
+            end = b"\r" if row.endswith(b"\r") else b""
+            row = row.rstrip(b"\r").replace(b" alphamode=2", b"").replace(b" mipmode=0", b"")
+            rows[i] = row + b" mipmode=0" + (b" alphamode=2" if name in clear else b"") + end
+    open(txt, "wb").write(b"\n".join(rows))
     for f in files:
-        s.put("texdb/menu/" + f, os.path.join(done, f))
+        s.put("texdb/menu/" + f, os.path.join(os.path.dirname(txt), f))
+
+
+def _resample(plane, size, scale, middle):
+    """The rows of plane (lists of floats), made larger with a Lanczos filter (3 lobes): size new rows, the middle one
+    at the old row `middle`; rows outside the old ones are 0."""
+    sinc = lambda x: 1.0 if not x else math.sin(math.pi * x) / (math.pi * x)
+    new = []
+    for i in range(size):
+        x = (i + .5 - size / 2) / scale + middle - .5
+        if not -.5 <= x < len(plane) - .5:
+            new.append([0.0] * len(plane[0]))
+            continue
+        at = [j for j in range(math.floor(x) - 2, math.floor(x) + 4) if 0 <= j < len(plane)]
+        k = [sinc(x - j) * sinc((x - j) / 3) if abs(x - j) < 3 else 0.0 for j in at]
+        total = sum(k)
+        k = [q / total for q in k]
+        new.append([sum(map(float.__mul__, k, c)) for c in zip(*(plane[j] for j in at))])
+    return new
+
+
+def _blurred(plane, radius):
+    """The mean of the 2 * radius + 1 rows around each row, three times; the first and last row go on outside."""
+    for _ in range(3):
+        n = len(plane)
+        total = [sum(c) for c in zip(*(plane[min(max(j, 0), n - 1)] for j in range(-radius, radius + 1)))]
+        new = []
+        for i in range(n):
+            new.append([v / (2 * radius + 1) for v in total])
+            total = [t + a - o for t, a, o in zip(total, plane[min(i + radius + 1, n - 1)], plane[max(i - radius, 0)])]
+        plane = new
+    return plane
+
+
+def _wide(path, out, title):
+    """A loading picture of the PS2 (512x512, shown 4:3) as 1280x720, not stretched and not cut. The title: what is drawn
+    on its black ground (x 43..455, y 22..480), 684 of the 720 lines high. The others: whole, 960x720 in the middle (the
+    logo and the bar stay where the PS2 has them), beside it the same picture, wider, blurred and darker."""
+    turned = lambda plane: [list(c) for c in zip(*plane)]
+    w, h, px = _png(path)
+    if (w, h) != (512, 512):
+        raise RuntimeError("a loading picture of your PS2 game is not 512x512")
+    down, y0, x0 = (684 / 458, 251, 249) if title else (720 / 512, 256, 256)
+    new = bytearray(b"\xff") * (1280 * 720 * 4)
+    for c in range(3):
+        old = [[float(v) for v in px[y * w * 4 + c:(y + 1) * w * 4:4]] for y in range(h)]
+        plane = turned(_resample(turned(_resample(old, 720, down, y0)), 1280, down * 4 / 3, x0))
+        if not title:                   # the ground: rows 64..448 of the picture are 16:9
+            small = [[sum(sum(r[x:x + 8]) for r in old[y:y + 8]) / 64 for x in range(0, w, 8)] for y in range(64, 448, 8)]
+            small = turned(_blurred(turned(_blurred(small, 2)), 2))
+            line = [(min(max((x + .5) / 20 - .5, 0), 62.999)) for x in range(1280)]
+            for y in range(720):
+                v = min(max((y + .5) / 15 - .5, 0), 46.999)
+                a, f = small[int(v)], v - int(v)
+                b = small[int(v) + 1]
+                row = [p + (q - p) * f for p, q in zip(a, b)]
+                for x in (*range(160), *range(1120, 1280)):
+                    k = int(line[x])
+                    plane[y][x] = .6 * (row[k] + (row[k + 1] - row[k]) * (line[x] - k))
+        new[c::4] = bytes(min(max(int(v + .5), 0), 255) for row in plane for v in row)
+    _write_png(out, 1280, 720, new)
+
+
+def loadscreens(s):
+    """The PS2's 15 loading pictures, made 1280x720, as "loadsc0" (the title) .. "loadsc14" in the database "menu", for
+    patch_ps2loadsc.py."""
+    txd = s.ps2_file("MODELS/TXD/LOADSCS.TXD")
+    _need(txd and s.tool, "need_ps2")
+    found, wide = _exported(s, txd), {}
+    for i in range(15):
+        name = "loadsc%d" % i
+        if name not in found:
+            raise RuntimeError("LOADSCS.TXD of your PS2 game has no " + name)
+        wide[name] = os.path.join(s.work, name + "_wide.png")
+        _wide(found[name], wide[name], i == 0)
+    _menu_pictures(s, wide)
 
 
 # the PS2 menu's pictures in the order of ps2tabs.c: file of MODELS, names, transparent
@@ -286,50 +449,33 @@ MENU_PICTURES = [
     ("FRONTEN2.TXD", "back2 back3 back4 back5 back6 back7 back8 map", False),
     ("FRONTEN3.TXD", "back8_top back8_right", False),
     ("PS2BTNS.TXD", "up down left right cross circle square triangle l1 l2 l3 r1 r2 r3", True)]
-STEP_FILES["menutabs"] = {"ps2": ["MODELS/" + txd for txd, _, _ in MENU_PICTURES]}
+# the PC game's back7 is another picture and its back8 has another shape: those, and the pad, are the PS2's, enlarged
+MENU_PS2_ONLY = {"back7": 4, "back8": 4, "controller_ps2": 2}
+
+
+STEP_FILES["menutabs"] = {"ps2": ["MODELS/" + txd for txd, _, _ in MENU_PICTURES], "pc": ["models/fronten1.txd", "models/fronten2.txd"]}
+STEP_WHY["menutabs"] = {"pc": ("larger copies of the same pictures; without it they come from the PS2 game",
+                               "cópias maiores das mesmas imagens; sem ela, elas vêm do jogo de PS2")}
 
 
 def menutabs(s):
-    """The PS2 menu's 37 pictures as ps2m00..ps2m36 in the database "menu", for patch_ps2tabs.py."""
-    files = ["menu." + e for e in ("txt", "ps3.dat", "ps3.sz", "ps3.tmb", "ps3.toc")]
-    for f in files:
-        s.fetch("texdb/menu/" + f, os.path.join("menu", f))
-    txt = os.path.join(s.work, "in", "menu", "menu.txt")
-    if b'"ps2m36"' in open(txt, "rb").read().lower():
-        s.log("  the menu pictures are already there")
-        return
-    named, done = os.path.join(s.work, "named"), os.path.join(s.work, "menu_new")
-    for d in (named, done):
-        shutil.rmtree(d, ignore_errors=True)
-    os.makedirs(named)
-    want, clear = [], set()
+    """The PS2 menu's 37 pictures as ps2m00..ps2m36 in the database "menu", for patch_ps2tabs.py; where the PC game has the
+    same picture larger (2 to 4 times) and its folder is set, that one."""
+    want, clear = {}, set()
     for txd, names, transparent in MENU_PICTURES:
-        path = s.ps2_file("MODELS/" + txd)
+        path, pc = s.ps2_file("MODELS/" + txd), s.pc_file("models/" + txd)
         _need(path and s.tool, "need_ps2")
-        exported = os.path.join(s.work, txd[:-4].lower())
-        shutil.rmtree(exported, ignore_errors=True)
-        s.run("txd", "export", path, exported)
-        found = {os.path.splitext(f)[0].lower(): os.path.join(root, f) for root, _, fs in os.walk(exported) for f in fs}
+        found, large = _exported(s, path), _exported(s, pc) if pc else {}
         for n in names.split():
             if n not in found:
                 raise RuntimeError("%s of your PS2 game has no picture %s" % (txd, n))
             new = "ps2m%02d" % len(want)
-            shutil.copyfile(found[n], os.path.join(named, new + ".png"))
-            want.append(new)
+            if n in MENU_PS2_ONLY:
+                _enlarge(found[n], MENU_PS2_ONLY[n])
+            want[new] = found[n] if n in MENU_PS2_ONLY else large.get(n, found[n])
             if transparent and not n.startswith("radio"):
                 clear.add(new)
-    s.run("texdb", "add", txt, done, *[os.path.join(named, n + ".png") for n in want])
-    new = os.path.join(done, "menu.txt")
-    _alphamode(new, want, txt)
-    rows = open(new, "rb").read().split(b"\n")
-    for i, row in enumerate(rows):
-        name = row[1:7].decode("latin1")
-        if name in want:            # as the game's own menu pictures: one size; the transparent ones like menu_selector
-            end = b"\r" if row.endswith(b"\r") else b""
-            rows[i] = row.rstrip(b"\r").replace(b" alphamode=2", b"") + b" mipmode=0" + (b" alphamode=2" if name in clear else b"") + end
-    open(new, "wb").write(b"\n".join(rows))
-    for f in files:
-        s.put("texdb/menu/" + f, os.path.join(done, f))
+    _menu_pictures(s, want, clear)
 
 
 def ps2data(s):

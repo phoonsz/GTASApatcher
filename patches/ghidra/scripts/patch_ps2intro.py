@@ -1,12 +1,13 @@
 """The PS2's start of the game: both films, then straight into the last save. Args: IN.ELF OUT.ELF.
 
 PS2 (SLUS-20946), 0x245710 -> 0x2458a0: plays movies\\vcntsc.pss (the logos; Cross skips it only once 2750000 bytes were
-read, which is 10.7368 s into the film by its own clock) and movies\\open1.pss (the people who made the game; Cross skips
+read, which is 10.7368 s into the film by its own clock; that wait is not copied: phoonsz, 2026-12-23) and movies\\open1.pss (the people who made the game; Cross skips
 it at any time). Then 0x246610 reads the settings file of the memory card, takes the number of the last save from it
 (0x88f5c8 -> gp 0x66c3b4, asked at 0x246690) and loads that save; with none it starts a new game. There is no start menu.
 PS3: the state machine 0x628398 plays movies/Logo.bik (state 1, 2), jumps over the state 3 / 4 that plays
 movies/GTAtitles.bik (both are in PS3Data.obb), and ends in the mobile title menu (state 7).
- 1. State 2 goes on to 3; state 4 also ends when the film does (it only waited for a button). Skip = Cross, PS2 rule.
+ 1. State 2 goes on to 3; state 4 also ends when the film does (it only waited for a button). Skip = Cross, both films at
+    any time (the first once the PS3 has made its menu, in the first frame of state 2: before that the stock game waits too).
  2. The number of the last save lives in the settings file too: byte 3 of its 4-byte SYS-DATA, which is written from
     0xb79630 (byte 0 = saving thread at work, 1..3 unused) and read into 0xb79650. 0 = the autosave, 1..10 = the slots of
     the save list. Set after each save or load; a change also writes the settings (as the PS2 does).
@@ -44,8 +45,6 @@ std = lambda t, o, a: D(62, t, a, o)
 stdu = lambda t, o, a: D(62, t, a, o | 1)
 ld = lambda t, o, a: D(58, t, a, o)
 lfs = lambda t, o, a: D(48, t, a, o)
-lfd = lambda t, o, a: D(50, t, a, o)
-stfd = lambda t, o, a: D(54, t, a, o)
 cmpwi = lambda a, v: D(11, 0, a, v)
 cmplwi = lambda a, v: D(10, 0, a, v)
 mr = lambda t, a: 31 << 26 | a << 21 | t << 16 | a << 11 | 444 << 1
@@ -103,22 +102,15 @@ BUSY, DONE, DIRTY, LAST = SAVE, SAVE + 1, SAVE + 2, SAVE + 3
 READ_LAST = -0x69B0 + 3                                 # 0xb79653
 REC = 0x7C2108                                          # the ten save slots, 0x4ac bytes each; behind them the autosave
 code = [
-    # r3 = 1: may the film be skipped now? Cross just pressed. r3 = 1 on entry: the logos.
-    "skip:", *enter(0x80), std(31, 0x70, 1), mr(31, 3),
+    # r3 = 1: skip the film, Cross was just pressed
+    "skip:", *enter(0x70),
     lis(3, 0xC2), lwz(3, 0x4CC4, 3), cmpwi(3, 0), ("bne", "yes"),          # the system asked for the game (stock)
     li(3, 0), ("bl", 0x3489E0),                                            # CPad::GetPad
     lhz(4, 0x20, 3), cmpwi(4, 0), ("beq", "no"),
     lhz(4, 0x50, 3), cmpwi(4, 0), ("bne", "no"),
-    cmpwi(31, 0), ("beq", "yes"),
-    ("bl", 0x1B288),                                                       # seconds
-    lis(3, 0x7D), lfd(2, -0x2AE0, 3), 0xFC211028,                          # fsub f1, f1, f2
-    lis(3, 0), "tm_hi:", addi(3, 3, 0), "tm_lo:", lfd(2, 0, 3), 0xFC011000,  # fcmpu cr0, f1, f2
-    ("blt", "no"),
     "yes:", li(3, 1), ("b", "out"),
     "no:", li(3, 0),
-    "out:", ld(31, 0x70, 1), *leave(0x80),
-    # the logos started: remember when (tail of the film's name buffer, 0x7cd4a8 + 0x78)
-    "begin:", *enter(0x70), ("bl", 0x1B288), lis(3, 0x7D), stfd(1, -0x2AE0, 3), *leave(0x70),
+    "out:", *leave(0x70),
     # r5 = save record: it is the last one now
     "last:", lis(6, REC + 0x8000 >> 16), addi(6, 6, REC), 0x7CA62850,      # subf r5, r6, r5
     li(6, 0x4AC), 0x7CA53396,                                              # divwu r5, r5, r6
@@ -188,25 +180,19 @@ code = [
     lis(3, 0x7E), li(4, 0), stb(4, 0x52CC, 3), *leave(0x70),
 ]
 words = asm(base, code, L)
-tm = base + 4 * len(words) + 7 & ~7
-words[(L["tm_hi"] - base) // 4 - 1] = lis(3, tm + 0x8000 >> 16)
-words[(L["tm_hi"] - base) // 4] = addi(3, 3, tm)
 data = struct.pack(">%dI" % len(words), *words)
-data += bytes(tm - base - len(data)) + struct.pack(">d", 10.736788888888888)
 commit(d, base, data)
 
 # 1. the films
-expect(0x628448, NOP)
-put(0x628448, 0x62844C, [("bl", "begin")])
 expect(0x6284E4, lis(3, 0xC2), lwz(3, 0x4CC4, 3))
 expect(0x628560, 0x48000000 | (0x1A108 - 0x628560) & 0x3FFFFFC | 1)
-put(0x6284E4, 0x628560, [li(3, 1), ("bl", "skip"), cmpwi(3, 0), ("beq", 0x62856C), ("b", 0x628560)])
+put(0x6284E4, 0x628560, [("bl", "skip"), cmpwi(3, 0), ("beq", 0x62856C), ("b", 0x628560)])
 expect(0x628590, li(4, 5))
 put(0x628590, 0x628594, [li(4, 3)])
 expect(0x6285D8, lis(3, 0xC2), lwz(3, 0x4CC4, 3))
 expect(0x628654, lis(3, 0xC2), lwz(4, 0x4CC8, 3))
 put(0x6285D8, 0x628654, [
-    li(3, 0), ("bl", "skip"), cmpwi(3, 0), ("bne", 0x628654),
+    ("bl", "skip"), cmpwi(3, 0), ("bne", 0x628654),
     li(3, 0x2710), ("bl", 0x1A6F4),
     li(3, 0), ("bl", 0x1A1BC), cmpwi(3, 0), ("beq", 0x628654), ("b", 0x6288E0)])
 # 2. the last save

@@ -10,13 +10,14 @@
     "patch_ps2jetpack.py"
   ],
   "summary": "The game's Controls menu chooses: Definitive (R2/L2 drive, own buttons in each vehicle) or Classic (PS2 layout). A tap of fire is one shot, sprint by tapping, PS2 cheats, and the jetpack comes off only where the PS2 allows it.",
-  "details": "3.3.0 (2026-12-23): takes in PS2 jetpack drop. 3.2.0 (2026-12-23): Classic buttons compared one by one with the PS2; sniper rifle and rocket launchers cannot walk, as on the PS2 (3.1 test build only). 3.1.0: firing reads the button as the PS2 does: a tap shoots once instead of switching the aim on, punches and throws need a new press, letting go of the aim button always stops aiming. Jetpack (Definitive): X, Square and Circle shoot, R2 only climbs. Classic follows the buttons of the PS2 code, script and help texts: a phone call is answered with L1 and hung up with Triangle, conversation yes/no is d-pad Right/Left, stats by holding L1 on foot, L1 also fires in cars, uses nitro and shoots on foot, aiming + Triangle is the special melee attack, aircraft guns L1 and rockets Circle (Hydra: missiles L1, flares Circle), landing gear R3, car bomb Circle, planting charges Triangle, blackjack hit Circle / stick X / split R2, bets up Square / down Circle, basketball shot X, sniper zoom also Square/Cross. One patch for both schemes; the control scheme option in the game's menu picks the table and shows \"Definitive\" / \"Classic\". Definitive, on foot: L2 aim, R2/Circle attack, L1 next weapon, R1 previous weapon / phone / reset camera, X sprint (tap), Square jump, Triangle enter, L3 crouch, R3 look behind, d-pad Left stats, Up/Down gang. Car: R2/L2, R1 handbrake, L1 fire, Square/Circle look left/right, X nitro, R3 look behind, L3 horn/hydraulics, d-pad Up sub-mission, Right radio. Flight: R2/L2 up/down, L1/R1 rudder, X primary, Circle secondary, R3 look behind. Bicycle: X pedal (tap to go faster), Square brake, R1 handbrake, L1 hop, L2/R2 look, Circle fire, L3 bell. Swimming: X (tap) fast, Circle (or R2) dive. Classic: the game's PS2 table with d-pad Up/Down recruit and ignore, L3 hydraulics, radio on d-pad Right in aircraft, Circle fires while locked on. Touchpad = Select (camera), Options = Start. 3.0.0 (2026-12-16): one patch for both schemes chosen in the menu, the bicycle/aircraft buttons fixed (2.0 treated every vehicle as a car), R1 changes weapon. 2.0.0: owner's table, per-vehicle buttons, PS2 tapping. 1.0.0: locked table, cheat fix.\nPS2 jetpack drop (was its own patch): The mobile version lost the PS2's test for standing still and moved the drop out of the test for a nearby vehicle, so Triangle dropped the jetpack anywhere. Both PS2 rules are back (PS2 0x4cbac4 and 0x262044; PS3 0x51f3d0 and 0x364cbc).\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
+  "details": "3.4.0 (2026-12-23, by diechrist): Classic: the radio's d-pad Up / Down were the wrong way round (PS2: Up = next, Down = previous) and aircraft have it there too; the Hydra keeps Left / Right, because Up / Down are its thrust. 3.3.0 (2026-12-23): takes in PS2 jetpack drop. 3.2.0 (2026-12-23): Classic buttons compared one by one with the PS2; sniper rifle and rocket launchers cannot walk, as on the PS2 (3.1 test build only). 3.1.0: firing reads the button as the PS2 does: a tap shoots once instead of switching the aim on, punches and throws need a new press, letting go of the aim button always stops aiming. Jetpack (Definitive): X, Square and Circle shoot, R2 only climbs. Classic follows the buttons of the PS2 code, script and help texts: a phone call is answered with L1 and hung up with Triangle, conversation yes/no is d-pad Right/Left, stats by holding L1 on foot, L1 also fires in cars, uses nitro and shoots on foot, aiming + Triangle is the special melee attack, aircraft guns L1 and rockets Circle (Hydra: missiles L1, flares Circle), landing gear R3, car bomb Circle, planting charges Triangle, blackjack hit Circle / stick X / split R2, bets up Square / down Circle, basketball shot X, sniper zoom also Square/Cross. One patch for both schemes; the control scheme option in the game's menu picks the table and shows \"Definitive\" / \"Classic\". Definitive, on foot: L2 aim, R2/Circle attack, L1 next weapon, R1 previous weapon / phone / reset camera, X sprint (tap), Square jump, Triangle enter, L3 crouch, R3 look behind, d-pad Left stats, Up/Down gang. Car: R2/L2, R1 handbrake, L1 fire, Square/Circle look left/right, X nitro, R3 look behind, L3 horn/hydraulics, d-pad Up sub-mission, Right radio. Flight: R2/L2 up/down, L1/R1 rudder, X primary, Circle secondary, R3 look behind. Bicycle: X pedal (tap to go faster), Square brake, R1 handbrake, L1 hop, L2/R2 look, Circle fire, L3 bell. Swimming: X (tap) fast, Circle (or R2) dive. Classic: the game's PS2 table with d-pad Up/Down recruit and ignore, L3 hydraulics, radio on d-pad Up (next) / Down (previous), only the Hydra on Left / Right, Circle fires while locked on. Touchpad = Select (camera), Options = Start. 3.0.0 (2026-12-16): one patch for both schemes chosen in the menu, the bicycle/aircraft buttons fixed (2.0 treated every vehicle as a car), R1 changes weapon. 2.0.0: owner's table, per-vehicle buttons, PS2 tapping. 1.0.0: locked table, cheat fix.\nPS2 jetpack drop (was its own patch): The mobile version lost the PS2's test for standing still and moved the drop out of the test for a nearby vehicle, so Triangle dropped the jetpack anywhere. Both PS2 rules are back (PS2 0x4cbac4 and 0x262044; PS3 0x51f3d0 and 0x364cbc).\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
   "rank": 200,
-  "version": "3.3.0",
+  "version": "3.4.0",
   "good": [
     "Pick Definitive or Classic in the game's own Controls menu; the menu shows those names.",
     "One tap of the fire button is one shot or one punch; hold it to keep shooting.",
     "Classic: the PS2 buttons, with L1 to answer a call and Triangle to hang up.",
+    "Classic: radio with d-pad Up (next) and Down (previous), as on the PS2; in the Hydra with Left and Right, because Up and Down are its thrust.",
     "Jetpack in Definitive: shoot with X, Square or Circle, climb with R2.",
     "Every action has its own button on foot, in cars, in aircraft, on the bicycle and on the jetpack.",
     "Sprint, pedal and swim fast by tapping X, and PS2 cheat sequences work.",
@@ -25,8 +26,8 @@
     "Next to a vehicle CJ can drive, Triangle also drops it, as on the PS2."
   ],
   "bad": [
-    "3.3 is not tested yet.",
-    "Classic: aircraft keep the radio on d-pad Right and the magnet on d-pad Left/Right; the dance minigame quits with Select.",
+    "Still in testing: 3.4 has only been tried in RPCS3.",
+    "Classic: the magnet is on d-pad Left/Right; the dance minigame quits with Select.",
     "No weapon or radio wheel in this game: L1/R1 step through weapons, d-pad Right only goes to the next station.",
     "No radar zoom button: the game has none.",
     "Not yet confirmed on a console."
@@ -39,6 +40,7 @@
       "Escolha Definitive ou Classic no próprio menu de Controles do jogo; o menu mostra esses nomes.",
       "Um toque no botão de tiro é um tiro ou um soco; segure para continuar atirando.",
       "Classic: os botões do PS2, com L1 para atender uma ligação e Triângulo para desligar.",
+      "Classic: rádio no direcional Cima (próxima) e Baixo (anterior), como no PS2; na Hydra em Esquerda e Direita, porque Cima e Baixo são a aceleração.",
       "Jetpack no Definitive: atire com X, Quadrado ou Círculo, suba com R2.",
       "Cada ação tem seu botão a pé, nos carros, nas aeronaves, na bicicleta e no jetpack.",
       "Correr, pedalar e nadar rápido tocando X, e as sequências de códigos do PS2 funcionam.",
@@ -47,8 +49,8 @@
       "Perto de um veículo que o CJ pode dirigir, o triângulo também larga, como no PS2."
     ],
     "bad": [
-      "A 3.3 ainda não foi testada.",
-      "Classic: aeronaves continuam com o rádio no direcional Direita e o ímã no direcional Esquerda/Direita; o minigame de dança sai com Select.",
+      "Ainda em teste: a 3.4 só foi testada no RPCS3.",
+      "Classic: o ímã fica no direcional Esquerda/Direita; o minigame de dança sai com Select.",
       "Este jogo não tem roda de armas nem de rádio: L1/R1 passam pelas armas, direcional Direita só vai para a próxima estação.",
       "Não há botão de zoom do radar: o jogo não tem.",
       "Ainda não confirmado num console."
@@ -131,8 +133,8 @@
       4
     ],
     [
-      "0xE4F74",
-      4
+      "0xE4F50",
+      40
     ],
     [
       "0xE5064",

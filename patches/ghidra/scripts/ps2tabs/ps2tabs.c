@@ -6,7 +6,7 @@ typedef int s32; typedef float f32; typedef unsigned long long u64;
 
 enum { TXT = 3, STAT = 2, BACK = 5, GO = 6, WORK = 4, ILU = 7, CDP = 8, SUBT = 12, WIDE = 13, BRI = 14, MUS = 15, SFX = 16,
        BAS = 17, ART = 18, RSS = 19, SLOT = 21, NEWG = 22, CLOSE = 23, SSLOT = 27, RDR = 29, HUDM = 30, ASK = 32, OUT = 35,
-       VIB = 36, CSC = 60 };
+       VIB = 36, CSC = 60, TAR = 61, CAMH = 62, RETRY = 63, NORETRY = 64 };     /* from 60 on: the PS3 version's own */
 enum { EV_START, EV_SELECT, EV_BACK, EV_MOVE, EV_ERROR };
 enum { JOB_NONE, JOB_SCAN, JOB_LOAD, JOB_SAVE, JOB_DELETE };
 
@@ -70,7 +70,7 @@ extern void blip_clear(s32), blip_sprite(s32, s32);
 extern u32 player_ped(s32), player_vehicle(s32, s32);
 extern void shake(u32, s32, s32, s32);
 extern void save_settings(void), pending(u32), close_all(u32), new_game(void), start_loading(s32, s32);
-extern s32 load_slot(s32);
+extern s32 load_slot(s32); extern void retry_mission(void), new_buttons(void);
 extern s32 thread_start(u32, s32, s32, const char *, s32, s32), mutex_new(const char *);
 extern void mutex_lock(s32), mutex_unlock(s32), sleep_us(s32);
 extern s32 auto_load(const char *, u32 *, u32 stat, u32 file, u32 type), auto_save(const char *, u32 *, u32 stat, u32 file, u32 type);
@@ -86,6 +86,8 @@ extern const u32 desc_stat[], desc_list[], desc_job[];     /* {code, TOC} */
 #define OPTIONS SETTING(19)                             /* MOB_HUD: saved with the settings, read by nobody */
 #define MAGIC 0x5053
 enum { O_RADAR = 3, O_BLIPS = 4, O_LEGEND = 0x100, O_NOHUD = 0x200, O_BASS = 0x400 };   /* O_BLIPS << i: group i is off */
+#define REPLAY (*(s32 *)0xc14c94)                       /* AllowMissionReplay: 5 while the question is on the screen */
+#define TO_LOAD (*(u8 *)0x7e52c5)
 #define HUD_ON (*(u8 *)0xa9ba19)
 #define RECORD(n) ((char *)0x7c2108 + (n) * 0x4ac)      /* folder names of the saves */
 #define BUSY (*(u8 *)0xb79630)
@@ -99,6 +101,8 @@ static u32 opts(void) { u32 w = OPTIONS; return w >> 16 == MAGIC ? w & 0xffff : 
 static void set_opts(u32 o) { OPTIONS = MAGIC << 16 | o; }
 static f32 X(f32 v) { return v * SCREEN_W / 640.f; }
 static f32 Y(f32 v) { return v * SCREEN_H / 448.f; }
+/* what a width of the PS2's 4:3 screen becomes here for the same shape (pictures and letters are not pulled wide) */
+static f32 P(void) { return (4.f / 3.f) * SCREEN_H / SCREEN_W; }
 
 static const Page pages[] = {
  {0, "FEP_STA", {{STAT, "FES_PLA", 0, 57, 120, 1}, {STAT, "FES_MON", 0, 0, 0, 1}, {STAT, "FES_WEA", 0, 0, 0, 1}, {STAT, "FES_CRI", 0, 0, 0, 1},
@@ -107,9 +111,9 @@ static const Page pages[] = {
  {2, "FEH_BRI"},
  {3, "FEH_AUD", {{OUT, "FEA_OUT", 3, 57, 95, 1}, {MUS, "FEA_MUS", 3, 0, 0, 1}, {SFX, "FEA_SFX", 3, 0, 0, 1}, {BAS, "FEA_BAS", 3, 0, 0, 1},
    {ART, "FEA_ART", 3, 0, 0, 1}, {RSS, "FEA_RSS", 3, 0, 0, 1}}},
- /* the PS2's sixth row moves the picture on the TV, which the PS3 cannot do; the PS3's choice of controls has its place */
+ /* the PS2's sixth row moves the picture on the TV, which the PS3 cannot do; the height of the car camera has its place */
  {4, "FEH_DIS", {{BRI, "FED_BRI", 4, 57, 130, 1}, {SUBT, "FED_SUB", 4, 0, 0, 1}, {WIDE, "FED_WIS", 4, 0, 0, 1}, {RDR, "FED_RDR", 4, 0, 0, 1},
-   {HUDM, "FED_HUD", 4, 0, 0, 1}, {CSC, "FEA_CSC", 4, 0, 0, 1}}},
+   {HUDM, "FED_HUD", 4, 0, 0, 1}, {CAMH, "MOB_CAM", 4, 0, 0, 1}}},
  {5, "FEH_MAP"},
  {6, "FEH_GAL"},
  {7, "FES_NGA", {{TXT, "FESZ_QR", 0, 0, 0, 0}, {BACK, "FEM_NO", 1, 320, 215, 3}, {NEWG, "FEM_YES", 7, 320, 240, 3}}},
@@ -128,8 +132,10 @@ static const Page pages[] = {
  {20, "FET_SG", {{TXT, "FES_SSC", 0, 0, 0, 0}, {CLOSE, "FEM_OK", 0, 320, 240, 3}}},
  {21, "FET_LG", {{TXT, "", 0, 0, 0, 0}, {GO, "FEM_OK", 1, 320, 270, 3}}},
  {22, "FET_SG", {{TXT, "", 0, 0, 0, 0}, {GO, "FEM_OK", 17, 320, 270, 3}}},
- {24, "FEH_CON", {{CDP, "FEC_CDP", 24, 57, 95, 1}, {VIB, "FEC_VIB", 24, 0, 0, 1}, {ILU, "FEC_ILU", 24, 0, 0, 1}}},
+ {24, "FEH_CON", {{CDP, "FEC_CDP", 24, 57, 93, 1}, {CSC, "FEA_CSC", 24, 57, 112, 1}, {TAR, "MOB_TAR", 24, 57, 131, 1},
+   {VIB, "FEC_VIB", 24, 57, 150, 1}, {ILU, "FEC_ILU", 24, 57, 169, 1}}},
  {32, "FET_SG", {{TXT, "FES_SCG", 0, 0, 0, 0}, {GO, "GMSAVE", 17, 320, 215, 3}, {CLOSE, "FESZ_CA", 0, 320, 240, 3}}},
+ {40, "FESZ_MF", {{TXT, "FESZ_RM", 0, 0, 0, 0}, {RETRY, "FEM_YES", 0, 320, 215, 3}, {NORETRY, "FEM_NO", 0, 320, 240, 3}}},
 };
 
 static const Page *page(void) {
@@ -173,7 +179,7 @@ static void black(s32 a) { u8 c[4]; rgba(c, 0, 0, 0, a); font_dropcolour(c); }
 
 static void font(s32 style, f32 sx, f32 sy, s32 orient) {
     font_style(style);
-    *(f32 *)0xbcb654 = X(sx);
+    *(f32 *)0xbcb654 = X(sx) * P();
     *(f32 *)0xbcb658 = Y(sy);
     font_orient(orient);
 }
@@ -203,7 +209,7 @@ static f32 pieces(f32 x, f32 y, const u16 *s, s32 draw) {
         if (*s == '~' && s[1] && s[2] == '~') {
             k = button(s[1]);
             if (k) {
-                f32 w = sy * (k == 9 || k == 10 || k == 12 || k == 13 ? 34.f : k == 11 || k == 14 ? 22.f : 17.f);
+                f32 w = P() * sy * (k == 9 || k == 10 || k == 12 || k == 13 ? 34.f : k == 11 || k == 14 ? 22.f : 17.f);
                 if (draw) sprite(22 + k, x, y + 2.f * sy, x + w, y + 19.f * sy, 255);
                 x += w;
             }
@@ -255,7 +261,7 @@ static void message(const char *key) {                  /* 0x23ead0 */
 }
 
 /* ---- the pages ---- */
-static void background(void) {                          /* 0x233ed0 */
+static void background(void) {                          /* 0x233ed0; as wide as on the PS2, and as high as their shape asks for */
     s32 p = M->page, n = 18, w = 0, h = 0;
     if (p == 3) n = 16; else if (p == 24) n = 17; else if (p == 0) n = 15; else if (p == 32 || p == 1) n = 14;
     else if (p == 6) n = 19; else if (p == 2) n = 13;
@@ -264,12 +270,12 @@ static void background(void) {                          /* 0x233ed0 */
     switch (n) {
     case 13: w = h = 325; break;
     case 14: w = h = 309; break;
-    case 16: sprite(16, 192, 0, 448, 256, 255); return;
+    case 16: sprite(16, 192, 0, 448, 256.f / P(), 255); return;
     case 18: w = 408; h = 128; break;
     case 19: w = 440; h = 128; break;
     default: w = h = 256;
     }
-    sprite(n, 640.f - (f32)w, 0, 640, (f32)h, 255);
+    sprite(n, 640.f - (f32)w, 0, 640, (f32)h / P(), 255);
 }
 
 static void place(void) {                               /* the places of the entries (0x234b88) */
@@ -309,7 +315,9 @@ static const u16 *value(s32 act) {
     case CDP: return T(M->showcar ? "FEC_INC" : "FEC_ONF");
     case VIB: return on_off(SETTING(29));
     case ILU: return on_off(SETTING(15));
-    case CSC: return T(SETTING(34) ? "MOB_ORG" : "MOB_STD");
+    case CSC: return T(SETTING(34) ? "MOB_ORG" : (const char *)0x70aa68);    /* "controls" answers this address: Definitive */
+    case TAR: return T(SETTING(6) ? "MOB_LOCK" : "MOB_FREE");    /* the game's list 0x788f60 */
+    case CAMH: return T(SETTING(10) ? "MOB_HIG" : "MOB_LOW");
     }
     return 0;
 }
@@ -344,9 +352,10 @@ static void entries(void) {                             /* 0x234944 */
         f32 x = M->ex[i], y = M->ey[i], ax;
         const u16 *s, *v = 0;
         if (slot) { font(2, .42f, .95f, 1); edge(1); }
+        else if (p == 24) { font(2, .6f, .85f, 1); edge(2); }
         else { font(2, .7f, 1.f, al == 1 ? 1 : al == 2 ? 2 : 0); edge(2); }
         if (M->inside && M->cursor == i) blue(); else grey();
-        ax = x - 40.f;
+        ax = x - 40.f * P();
         if (slot) {
             Slot *q = &M->s[i - 1];
             if (q->state == 0) {
@@ -361,18 +370,19 @@ static void entries(void) {                             /* 0x234944 */
             else { font_orient(0); x = 320.f; s = T(e->key); }
         } else {
             s = own(e->key, buf);
-            if (al == 3) ax = x - 40.f - width(s) / 2.f;
+            if (al == 3) ax = x - 40.f * P() - width(s) / 2.f;
             v = value(e->act);
         }
         print(x, y, s);
         if (v) {
             if (slot) font(2, .35f, .95f, 2);
             else if (p == 3 && i == 5) font(2, .56f, 1.f, 2);
+            else if (p == 24) font(2, .6f, .85f, 2);
             else font(2, .7f, 1.f, 2);
             edge(1);
             print(600, y, v);
         }
-        if (M->inside && M->cursor == i) sprite(0, ax, y - 5.f, ax + 32.f, y + 47.f, 255);
+        if (M->inside && M->cursor == i) sprite(0, ax, y - 5.f, ax + 32.f * P(), y + 47.f, 255);
         if (e->act == BRI) slider(130, M->bright / 384.f);
         if (e->act == MUS) slider(125, (f32)M->music / 64.f);
         if (e->act == SFX) slider(155, (f32)M->sfx / 64.f);
@@ -382,9 +392,9 @@ static void entries(void) {                             /* 0x234944 */
 static void radio_icons(void) {                         /* 0x235c80 */
     s32 i;
     for (i = 1; i < 12; i++) if (i != M->station)
-        sprite(i, (f32)((i - 1) * 52 + 44), 294, (f32)((i - 1) * 52 + 84), 334, 70);
+        sprite(i, (f32)((i - 1) * 52 + 64) - 20.f * P(), 294, (f32)((i - 1) * 52 + 64) + 20.f * P(), 334, 70);
     if (M->station > 0 && M->station < 12)
-        sprite(M->station, (f32)((M->station - 1) * 52 + 32), 284, (f32)((M->station - 1) * 52 + 97), 349, 255);
+        sprite(M->station, (f32)((M->station - 1) * 52) + 64.5f - 32.5f * P(), 284, (f32)((M->station - 1) * 52) + 64.5f + 32.5f * P(), 349, 255);
 }
 
 static f32 min_(f32 a, f32 b) { return a < b ? a : b; }
@@ -636,7 +646,7 @@ static const s16 label_y[9] = { 193, 204, 288, 300, 228, 244, 259, 274, 319 };
 
 static void controller(void) {                          /* 0x2400b0 */
     s32 i, set = (s32)(ms() / 2001 % (M->showcar ? 3 : 4));
-    sprite(12, 192, 150, 448, 406, 255);
+    sprite(12, 320.f - 128.f * P(), 150, 320.f + 128.f * P(), 406, 255);
     for (i = 0; i < (M->showcar ? 19 : 18); i++) {
         const char *q = M->showcar ? car[set][i] : foot[set][i];
         char key[8];
@@ -652,10 +662,10 @@ static void controller(void) {                          /* 0x2400b0 */
             const u16 *s = own(key, b);
             f32 w = 0.f;
             if (i < 9) { font_orient(1); w = pieces(0.f, 0.f, s, 0); }
-            pieces((i < 9 ? 182.f : 458.f) - w, label_y[i % 9], s, 1);
+            pieces(320.f + (i < 9 ? -138.f : 138.f) * P() - w, label_y[i % 9], s, 1);
         } else print(320, 187, own(key, b));
     }
-    if (M->showcar) rect(268, 201, 372, 202, 225, 225, 225, 255);
+    if (M->showcar) rect(320.f - 52.f * P(), 201, 320.f + 52.f * P(), 202, 225, 225, 225, 255);
 }
 
 static void tabs(void) {                                /* 0x2420f0 */
@@ -664,7 +674,7 @@ static void tabs(void) {                                /* 0x2420f0 */
     if (M->save || M->inside && (M->page == 5 || M->page == 6)) return;
     for (r = 0; r < 2; r++) {
         f32 x = 60.f;
-        font(2, .5f, .9f, 1);
+        font(3, .5f, .9f, 1);
         edge(2);
         for (i = 0; i < 4; i++) x += width(T(key[r * 4 + i]));
         x = (640.f - x) / 2.f;
@@ -887,7 +897,8 @@ static void apply(void) {
     radio_bass(AUDIO, opts() & O_BASS ? 1 : 0);
 }
 
-void open_(s32 save) {                                  /* 0x233600; the game is paused by the stock InitForPause */
+/* 0x233600; the game is paused by the stock InitForPause. save: 1 the script's save, 2 a failed mission */
+void open_(s32 save) {
     s32 i;
     Menu *m = (Menu *)new_(sizeof(Menu));
     f32 h;
@@ -920,13 +931,14 @@ void open_(s32 save) {                                  /* 0x233600; the game is
     h = m->half;
     if (m->cy - h > 0.f) m->cy = h;
     if (m->cy + h < 448.f) m->cy = 448.f - h;
-    if (save) { *(s32 *)0xb79634 = 2; m->inside = 1; go(32); } else { m->page = 5; m->count = 2; }
+    if (save) { m->inside = 1; if (save == 1) *(s32 *)0xb79634 = 2; go(save == 1 ? 32 : 40); } else { m->page = 5; m->count = 2; }
     S->busy = 0;
     S->active = 1;
 }
 
 static void close_(void) {
     s32 i;
+    if (M->page == 40 && REPLAY == 5) REPLAY = 0;       /* "no", 0xeefe8 */
     event(EV_START);
     radio_stop(AUDIO, 0, 0);
     apply();
@@ -962,7 +974,9 @@ static void toggle(s32 act) {                           /* 0x23b3a0 */
         break;
     case ART: SETTING(13) = !SETTING(13); radio_auto(AUDIO, SETTING(13)); break;
     case BAS: set_opts(o ^ O_BASS); radio_bass(AUDIO, opts() & O_BASS ? 1 : 0); break;
-    case CSC: SETTING(34) = !SETTING(34); break;
+    case CSC: SETTING(34) = !SETTING(34); new_buttons(); break;     /* the table is built only when asked, as 0x666808 does */
+    case TAR: SETTING(6) = !SETTING(6); break;
+    case CAMH: SETTING(10) = !SETTING(10); break;
     }
 }
 
@@ -979,7 +993,13 @@ static void enter(void) {                               /* 0x23a31c */
         go(act == SSLOT ? 18 : M->page == 10 ? 12 : 13);
         return;
     case NEWG: event(EV_SELECT); new_game(); start_loading(1, 0); close_(); return;
-    case CLOSE: close_(); return;
+    case RETRY:                                         /* 0xeefb4; a checkpoint that is not there must not start a new game */
+        event(EV_SELECT);
+        retry_mission();
+        if (TO_LOAD) start_loading(0, 0x1e); else REPLAY = 0;
+        close_();
+        return;
+    case NORETRY: case CLOSE: close_(); return;
     }
 }
 
@@ -1185,7 +1205,7 @@ void update(void) {                                     /* 0x239fd0, 0x23ed40, 0
     }
     if (PRESSED(triangle)) {
         if (M->save) {
-            if (p == 32) { close_(); return; }
+            if (p == 32 || p == 40) { close_(); return; }
             if (M->count >= 2) { event(EV_BACK); go(32); }
         } else if (M->count >= 2 || p == 2) {
             event(EV_BACK);
@@ -1212,7 +1232,7 @@ void update(void) {                                     /* 0x239fd0, 0x23ed40, 0
     act = entry(M->cursor)->act;
     if (PRESSED(cross)) {
         if (act == RDR || act == RSS || act == OUT) change(1);
-        else if (act == ILU || act == CDP || act == SUBT || act == HUDM || act == VIB || act == ART || act == BAS || act == CSC) { event(EV_SELECT); toggle(act); }
+        else if (act == ILU || act == CDP || act == SUBT || act == HUDM || act == VIB || act == ART || act == BAS || act == CSC || act == TAR || act == CAMH) { event(EV_SELECT); toggle(act); }
         else if (act != STAT && act != BRI && act != MUS && act != SFX && act != WIDE) enter();
         return;
     }

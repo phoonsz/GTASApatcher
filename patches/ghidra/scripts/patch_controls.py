@@ -63,6 +63,8 @@ entries (digital ones are all tried; an analog entry answers at once, so analog 
    - aiming + Triangle = special melee attack (0x249f10 value 4 -> 0x464240); aiming keeps Triangle from entering a car
      (0x261a1c).
    - aircraft guns L1, rockets Circle (0x179d80); the Hydra (context 5) has missiles on L1 and flares on Circle.
+   - radio: d-pad Up = next, Down = previous station (0x567140), aircraft too; the stock table had them the other way
+     round. Only the Hydra has it on Left / Right.
    - landing gear R3 (0x319d34); car bomb Circle / L1, charges planted on foot Triangle.
    - blackjack hit Circle, stick Cross, split R2; bets up Square, down Circle; basketball shot Cross.
 patch_vehcam.py reads GANG_FOLLOW 0x2c (d-pad Up), GANG_HOLD_POSITION 0x2d (Down), VITAL_STATS 0xe (Left) and
@@ -225,6 +227,7 @@ SCHEMES = {
             ((DL, 0x2A), (DU, 0x2A)),
             ((DR, 0x2B), (DD, 0x2B)),
             ((O, 0x20), (L3, 0x20)),
+            ((DU, RADIO_PREV), (DU, RADIO_NEXT)), ((DD, RADIO_NEXT), (DD, RADIO_PREV)),     # PS2 0x24a3a0 / 0x24a3d8
             ((DL, STATS), (L1, STATS)),
             ((L2, ZOOM_IN), (SQ, ZOOM_IN)), ((R2, ZOOM_OUT), (X, ZOOM_OUT)),   # L2 / R2 follow as extras (analog last)
             ((X, ALT_ATTACK), (TRI, ALT_ATTACK)),
@@ -235,12 +238,12 @@ SCHEMES = {
             ((O, BET_UP), (SQ, BET_UP)), ((SQ, BET_DOWN), (O, BET_DOWN)),
             ((O, BASKET), (X, BASKET)),
         ],
-        extra=[(DR, v(AIR, RADIO_NEXT)), (DR, v(HYDRA, RADIO_NEXT)),    # aircraft: radio on d-pad Right, no previous
+        extra=[(DR, v(HYDRA, RADIO_NEXT)),                          # Hydra: Up / Down are the nozzles (patch_vehcam.py)
                (O, v(HYDRA, PRIMARY)), (L1, v(HYDRA, SECONDARY)),       # Hydra: flares, missiles
                (L1, NITRO), (O, v(CAR, BOMB)), (L1, v(CAR, BOMB)),
                (L2, ZOOM_IN), (R2, ZOOM_OUT),
                (O, v(CAR, ATTACK)), (L1, v(CAR, ATTACK))] + [(DL, v(c, STATS)) for c in CTXS],
-        split={CAR: [ATTACK, STATS, BOMB], AIR: [RADIO_PREV, RADIO_NEXT, STATS], BMX: [STATS], JET: [STATS],
+        split={CAR: [ATTACK, STATS, BOMB], AIR: [STATS], BMX: [STATS], JET: [STATS],
                HYDRA: [RADIO_PREV, RADIO_NEXT, STATS, PRIMARY, SECONDARY]},
         HACK=[(0xDF438, 6, 1), (0xDFFE8, 6, 1), (0xE08DC, 6, 1)]),
 }
@@ -536,7 +539,7 @@ put(0xFCB9C, li(8, ANS_NO), li(8, 0x2B))               # answer widgets
 put(0xFCBF0, li(8, ANS_YES), li(8, 0x2A))
 
 open(dst, "wb").write(d)
-print("controls 3.2: definitive + classic by the menu; %s; sprint taps; %d bytes at %x"
+print("controls 3.4: definitive + classic by the menu; %s; sprint taps; %d bytes at %x"
       % (", ".join("%s %d edits %d extra %d split" % (n, len(SCHEMES[n]["edits"]), len(SCHEMES[n]["extra"]),
                                                      sum(map(len, SCHEMES[n]["split"].values()))) for n in ORDER),
          len(blob), at))

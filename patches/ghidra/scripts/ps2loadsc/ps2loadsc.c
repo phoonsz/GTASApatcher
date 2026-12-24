@@ -1,16 +1,22 @@
 /* ps2loadsc: the PS2's CLoadingScreen (SLUS_209.46 0x592430..0x5931f0) for the PS3 game. PPC32 code without globals;
    the game's functions are reached through the stubs that patch_ps2loadsc.py links in. The PS2 runs this in a thread of
    its own at every vsync; here the loading code calls it (the places where the stock screen was drawn) and, once the
-   loading is over, a loop. */
-typedef unsigned char u8; typedef unsigned int u32; typedef int s32; typedef float f32;
+   loading is over, a loop. Everything in the PS2's order, but in 12 s (asked for by diechrist, 2026-12-23) where the PS2
+   has 38: title 3 s (6), three pictures (six), full bar at 11 s (36), fades of 1 s (2). Cross ends it as soon as the
+   loading is over. */
+#define PICS 3
+#define LEGAL 3.f
+#define FULL 11.f
+#define FADE 1.f
+typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; typedef int s32; typedef float f32;
 
 typedef struct {
     double t0, drawn, tuned;            /* Init; last frame; last step of the volume */
     f32 fade_start, bar_seen, bar_timer, percent;
     s32 curr;
-    u8 active, legal, fading, fade_in, fade_out, alpha, signal, ready;
+    u8 active, legal, fading, fade_in, fade_out, alpha, unused, ready;
     u32 sprite[7];
-    u8 once;
+    u8 once, starting, signal, still;   /* signal: the loading is over; still: update() and tune() rest. starting: the message is that of a new game */
 } State;
 #define S ((State *)STATE)
 
@@ -28,8 +34,15 @@ extern s32 begin(u32);
 extern void default_state(void), render_state(s32, s32), drop_target(void), init_frame(void), gamma(s32), end(u32), show(u32);
 extern void draw_sprite(u32 *, const f32 *, const u8 *), draw_rect(const f32 *, const u8 *);
 extern void bar_chart(const u8 *, const u8 *, u32 w, u32 h, f32 x, f32 y, f32 percent);
+extern void font_init(void), font_flush(void), font_back(s32, s32), font_wrap(f32), font_centre(f32), font_orient(s32);
+extern void font_justify(s32), font_prop(s32), font_style(s32), font_edge(s32), font_drop(s32), font_dropcolour(const u8 *);
+extern void font_colour(const u8 *), font_alpha(f32), font_print(f32, f32, const u16 *);
+extern s32 font_lines(f32, f32, const u16 *);
+extern const u16 *text_get(u32, const char *);
 extern void audio_hardware(u32), start_tune(u32), service_tune(f32, u32);
 extern void stock_shutdown(s32);
+extern void pads(void);
+extern const u8 *get_pad(s32);
 #define CAMERA (*(u32 *)0xb892bc)
 #define SCREEN_W (*(s32 *)0xb89280)
 #define SCREEN_H (*(s32 *)0xb89284)
@@ -40,15 +53,16 @@ static f32 now(void) { return (f32)(seconds() - S->t0); }
 static void start_fading(void) { S->fading = 1; S->alpha = 0; S->fade_start = now(); }     /* 0x5931c0 */
 
 static void next_splash(void) {         /* 0x592d10 */
-    if (S->curr == 6 || S->fading) return;
+    if (S->curr == PICS || S->fading) return;
     start_fading();
     if (S->legal) S->fade_out = 1; else S->curr++;
 }
 
-static void load_splashes(void) {       /* 0x592b20; the textures are in the database "menu" (PS2: loadscs.txd) */
-    u8 left[16], order[16];
+static void load_splashes(void) {        /* 0x592b20. The textures are in the database "menu": the PS2's
+    loadsc0..14, made 1280x720 (step "loadscreens") */
+    u8 left[16];
     char name[12];
-    s32 i, k, n = 15, slot;
+    s32 i, k, n = 14, slot;
     u32 db;
     set_dir((const char *)0x72524c);                                    /* MODELS\TXD\ */
     slot = txd_add((const char *)0x72525c, (const char *)0x725264, 0);  /* loadscs */
@@ -58,18 +72,19 @@ static void load_splashes(void) {       /* 0x592b20; the textures are in the dat
     txd_current(slot, 0);
     db = db_get((const char *)0x72527c);                                /* menu */
     db_register(db);
-    for (i = 0; i < 15; i++) left[i] = i;
-    for (i = 0; i < 15; i++) {          /* the first is always 0, the others come once each */
-        k = i ? (s32)((f32)(rand_() & 0xffff) / 65536.f * (f32)n) : 0;
-        order[i] = left[k];
-        for (n--; k < n; k++) left[k] = left[k + 1];
-    }
-    for (i = 0; i < 7; i++) {
+    for (i = 0; i < 14; i++) left[i] = i + 1;
+    for (i = 0; i <= PICS; i++) {       /* the first is always the title, the others come once each */
         char *p = name;
         const char *q = "loadsc";
+        u32 number = 0;
+        if (i) {
+            k = (s32)((f32)(rand_() & 0xffff) / 65536.f * (f32)n);
+            number = left[k];
+            for (n--; k < n; k++) left[k] = left[k + 1];
+        }
         while (*q) *p++ = *q++;
-        if (order[i] >= 10) *p++ = '1';
-        *p++ = '0' + order[i] % 10;
+        if (number > 9) { *p++ = '1'; number -= 10; }
+        *p++ = '0' + number;
         *p = 0;
         S->sprite[i] = 0;
         set_texture(&S->sprite[i], name);
@@ -82,17 +97,17 @@ static void load_splashes(void) {       /* 0x592b20; the textures are in the dat
 static void update(void) {              /* 0x592de0 */
     f32 t = now();
     if (S->bar_seen > 0.f) {
-        S->percent = 100.f * (t - S->bar_seen) / (36.f - S->bar_seen);  /* the PS2 also takes off the start: 0 here */
+        S->percent = 100.f * (t - S->bar_seen) / (FULL - S->bar_seen);  /* the PS2 also takes off the start: 0 here */
         if (S->percent > 100.f) S->percent = 100.f;
     }
     if (!S->ready) {
-        if (S->legal) { if (t > 6.f) next_splash(); }
-        else if (S->percent > 16.6667f * (f32)S->curr) next_splash();
+        if (S->legal) { if (t > LEGAL) next_splash(); }
+        else if (S->percent > 100.f / PICS * (f32)S->curr) next_splash();
         if (S->signal && !S->fading && S->percent >= 100.f) { S->ready = 1; S->fade_out = 1; start_fading(); }
     }
     if (S->fading) {
-        f32 passed = t - S->fade_start, time = 2.f;
-        if (S->curr >= 0 && (S->legal || S->fade_in)) time *= .3f;
+        f32 passed = t - S->fade_start, time = FADE;
+        if (S->curr >= 0 && (S->legal || S->fade_in)) time = .6f;       /* as the PS2 */
         if (passed > time) {
             S->alpha = 255; S->fading = 0;
             if (S->legal && S->fade_out) {
@@ -114,6 +129,13 @@ static u8 mix(u32 alpha) {
     return (u8)(s32)(255.f * q / (1.f - a + q) + .5f);
 }
 
+/* The pictures are 16:9: the PS2's 4:3 one is whole in the middle. As high as the screen */
+static void picture(s32 i, const u8 *c) {
+    f32 w = (f32)SCREEN_W, h = (f32)SCREEN_H, r[4];
+    r[0] = w * .5f - h * (8.f / 9.f); r[2] = w * .5f + h * (8.f / 9.f); r[1] = h; r[3] = 0;
+    draw_sprite(&S->sprite[i], r, c);
+}
+
 static void render(void) {              /* 0x5927a0, 0x592940 */
     f32 rect[4];
     u8 c[4];
@@ -121,19 +143,16 @@ static void render(void) {              /* 0x5927a0, 0x592940 */
     init_frame();
     render_state(2, 3);
     gamma(0);
-    c[0] = c[1] = c[2] = c[3] = 255;
-    if (!S->fading && !S->ready) draw_sprite(&S->sprite[S->curr], rect, c);
+    c[0] = c[1] = c[2] = 0; c[3] = 255;
+    draw_rect(rect, c);
+    c[0] = c[1] = c[2] = 255;
+    if (!S->fading && !S->ready) picture(S->curr, c);
     else {
-        if (S->fading && !S->fade_in && !S->fade_out && S->curr > 0) draw_sprite(&S->sprite[S->curr - 1], rect, c);
-        else {
-            c[0] = c[1] = c[2] = 0;
-            draw_rect(rect, c);
-            c[0] = c[1] = c[2] = 255;
-        }
+        if (S->fading && !S->fade_in && !S->fade_out && S->curr > 0) picture(S->curr - 1, c);
         if (S->fading) {
             render_state(0xc, 1);
             c[3] = mix(S->fade_out ? 255 - S->alpha : S->alpha);
-            draw_sprite(&S->sprite[S->curr], rect, c);
+            picture(S->curr, c);
         }
     }
     if (S->legal || S->ready) return;
@@ -145,10 +164,10 @@ static void render(void) {              /* 0x5927a0, 0x592940 */
     }
     {
         u8 add[4];
-        f32 w = (f32)SCREEN_W / 640.f, h = (f32)SCREEN_H / 448.f;
+        f32 h = (f32)SCREEN_H / 448.f, w = (f32)SCREEN_H / 480.f;       /* 640x448 = the 4:3 picture in the middle */
         c[0] = c[1] = c[2] = 225; c[3] = 255;                           /* HudColour 4 */
         add[0] = add[1] = add[2] = add[3] = 0;
-        bar_chart(c, add, (u32)(s32)(180.f * w), (u32)(s32)(9.f * h), 50.f * w, 408.8f * h, S->percent);
+        bar_chart(c, add, (u32)(s32)(180.f * w), (u32)(s32)(9.f * h), (f32)SCREEN_W * .5f - 270.f * w, 408.8f * h, S->percent);
         if (S->bar_seen == 0.f) S->bar_seen = now();
     }
 }
@@ -166,12 +185,11 @@ static void tune(void) {                /* end of 0x592de0: ServiceLoadingTune, 
 }
 
 #define GAP (2 / 59.94)                 /* a picture every 2 refreshes, the pace of the game (ps2pace) */
-static void frame(double gap) {
+static s32 frame(double gap) {
     double t = seconds();
-    if (t - S->drawn < gap) return;
+    if (t - S->drawn < gap) return 0;
     S->drawn = t;
-    update();
-    tune();
+    if (!S->still) { update(); tune(); }
     if (begin(CAMERA)) {
         default_state();
         render_state(0xc, 1);
@@ -180,6 +198,7 @@ static void frame(double gap) {
         end(CAMERA);
         show(CAMERA);
     }
+    return 1;
 }
 
 void tick(void) { frame(GAP); }
@@ -201,13 +220,71 @@ void init(void) {                       /* 0x592430 with legal = 1 */
     while (S->fading) { frame(GAP); sleep_us(1000); }               /* its fade in, before the loading begins */
 }
 
-void finish(void) {                     /* 0x5925d0 with 0: until the bar is full and the last picture gone */
+static void unload(void) {
     u32 i;
-    S->signal = 1;
-    while (!S->ready || S->fading) { frame(GAP); sleep_us(1000); }
-    S->drawn = 0;
-    frame(0);                           /* black */
     for (i = 0; i < 7; i++) if (S->sprite[i]) delete_sprite(&S->sprite[i]);
     S->active = 0;
     stock_shutdown(0);                  /* the texture dictionary */
+}
+
+void finish(void) {                     /* 0x5925d0 with 0: until the bar is full and the last picture gone, or Cross */
+    S->signal = 1;
+    while (!S->ready || S->fading) {
+        if (frame(GAP)) {
+            const u8 *p;
+            pads();
+            p = get_pad(0);
+            if (*(u16 *)(p + 0x20) && !*(u16 *)(p + 0x50)) break;
+        }
+        sleep_us(1000);
+    }
+    S->ready = 1;
+    S->fading = 0;
+    S->still = 1;                       /* black, and nothing changes any more */
+    frame(0);
+    S->still = 0;
+    unload();
+}
+
+/* A game that starts again from the menu: the PS2 shows no pictures but a line of text on black (0x2430f0: 0x23e960 with
+   FELD_WR or RESTART, and the text window 0x23ead0). starting: -1 as before */
+void restart(s32 starting) {
+    f32 rect[4], w = (f32)SCREEN_W, h = (f32)SCREEN_H;
+    const u16 *s;
+    u8 c[4];
+    s32 n;
+    double t = seconds();
+    if (starting >= 0) { S->starting = starting; STOCK_ACTIVE = !starting; }    /* 0x3a5794: a new game's is over at once */
+    else if (!STOCK_ACTIVE || t - S->drawn < GAP) return;
+    S->drawn = t;
+    if (!begin(CAMERA)) return;
+    default_state();
+    render_state(0xc, 1);
+    drop_target();
+    init_frame();
+    rect[0] = 0; rect[1] = h; rect[2] = w; rect[3] = 0;
+    c[0] = c[1] = c[2] = 0; c[3] = 255;
+    draw_rect(rect, c);
+    font_init();
+    font_alpha(255.f);
+    font_back(0, 0);
+    font_prop(1);
+    font_justify(0);
+    font_wrap(w);
+    font_centre(430.f * w / 640.f);
+    font_style(1);
+    *(f32 *)0xbcb654 = .56f * h / 480.f;                                /* w / 640 with the shape of the PS2's 4:3 screen */
+    *(f32 *)0xbcb658 = h / 448.f;
+    font_orient(0);
+    font_edge(0);
+    font_drop(0);
+    font_dropcolour(c);
+    c[0] = c[1] = c[2] = 225;
+    font_colour(c);
+    s = text_get(0xb8d108, S->starting ? "RESTART" : "FELD_WR");
+    n = font_lines(w * .5f, 135.f * h / 448.f, s);
+    font_print(w * .5f, (n < 2 ? 190.f : (f32)(s32)(200.f - (f32)n * 9.f)) * h / 448.f, s);
+    font_flush();
+    end(CAMERA);
+    show(CAMERA);
 }
