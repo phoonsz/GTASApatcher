@@ -45,7 +45,7 @@ GAME = {"ms": 0x1B23C, "new_": 0x65AA0C, "malloc_": 0x653B68, "free_": 0x653B3C,
         "set_music": 0x2F9C50, "set_sfx": 0x2F9CA8, "radio_name": 0x2FA234, "stat_line": 0x3741E8, "stat_value": 0x371FB4,
         "crime_number": 0x3764A8, "crime_name": 0x376780, "map_init": 0x3AB7E8, "map_request": 0x3A9528, "map_gangs": 0x3A9FE8,
         "map_blips": 0x3AF388, "map_legend": 0x3AE4D0, "zone_name": 0x37F9C8, "zone_open": 0x390950, "blip_clear": 0x3AEDF4,
-        "blip_sprite": 0x3B09C0, "player_ped": 0x361574, "player_vehicle": 0x361354, "shake": 0x349FB8,
+        "blip_sprite": 0x3B09C0, "player_ped": 0x361574, "map_place": 0x361870, "player_vehicle": 0x361354, "shake": 0x349FB8,
         "save_settings": 0xF5738, "pending": 0xED540, "close_all": 0xF52AC, "new_game": 0xF61C0, "start_loading": 0xF5CB8,
         "load_slot": 0xF5D0C, "retry_mission": 0xF5D98, "new_buttons": 0xDDDCC, "thread_start": 0x1A90C, "mutex_new": 0x1ADB4, "mutex_lock": 0x1AEE4, "mutex_unlock": 0x1AF10}
 THREAD_EXIT = 0x6FDB4C

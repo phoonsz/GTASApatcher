@@ -4,8 +4,8 @@
 typedef unsigned char u8; typedef signed char s8; typedef unsigned short u16; typedef short s16; typedef unsigned int u32;
 typedef int s32; typedef float f32; typedef unsigned long long u64;
 
-enum { TXT = 3, STAT = 2, BACK = 5, GO = 6, WORK = 4, ILU = 7, CDP = 8, SUBT = 12, WIDE = 13, BRI = 14, MUS = 15, SFX = 16,
-       BAS = 17, ART = 18, RSS = 19, SLOT = 21, NEWG = 22, CLOSE = 23, SSLOT = 27, RDR = 29, HUDM = 30, ASK = 32, OUT = 35,
+enum { TXT = 3, STAT = 2, BACK = 5, GO = 6, WORK = 4, ILU = 7, CDP = 8, SUBT = 12, BRI = 14, MUS = 15, SFX = 16,
+       BAS = 17, ART = 18, RSS = 19, SLOT = 21, NEWG = 22, CLOSE = 23, SSLOT = 27, RDR = 29, HUDM = 30, ASK = 32,
        VIB = 36, CSC = 60, TAR = 61, CAMH = 62, RETRY = 63, NORETRY = 64 };     /* from 60 on: the PS3 version's own */
 enum { EV_START, EV_SELECT, EV_BACK, EV_MOVE, EV_ERROR };
 enum { JOB_NONE, JOB_SCAN, JOB_LOAD, JOB_SAVE, JOB_DELETE };
@@ -26,6 +26,7 @@ typedef struct {                        /* allocated while the menu is open */
     u32 sprite[37];
     Slot s[8];
     f32 ex[12], ey[12];
+    u8 leave;                           /* Circle is down and closes the menu when it comes up */
 } Menu;
 
 typedef struct {                        /* STATE: unused bytes behind the loading screen's */
@@ -34,7 +35,6 @@ typedef struct {                        /* STATE: unused bytes behind the loadin
     s32 job, arg, result;
     u32 setbuf[10];
     u32 setlist[4];
-    f32 kept[4];                        /* the map's centre and cursor stay from one time to the next, as on the PS2 */
 } State;
 #define S ((State *)STATE)
 #define M (S->m)
@@ -65,6 +65,7 @@ extern s32 crime_number(void); extern const u16 *crime_name(void);
 extern void map_init(void), map_request(s32, s32), map_tile(s32, s32, const f32 *, f32), map_gangs(s32), map_blips(f32), map_legend(s32, s32, s32), map_stream(f32, s32);
 extern const u16 *zone_name(u32, f32, f32);
 extern s32 zone_open(f32, f32);
+extern void map_place(f32 *, s32);
 extern s32 blip_coord(s32, const f32 *, s32, s32, const char *);
 extern void blip_clear(s32), blip_sprite(s32, s32);
 extern u32 player_ped(s32), player_vehicle(s32, s32);
@@ -109,10 +110,12 @@ static const Page pages[] = {
    {STAT, "FES_GAN", 0, 0, 0, 1}, {STAT, "FES_ACH", 0, 0, 0, 1}, {STAT, "FES_MIS", 0, 0, 0, 1}, {STAT, "FES_MSC", 0, 0, 0, 1}}},
  {1, "FEH_LOA", {{GO, "FES_LOA", 10, 57, 150, 1}, {ASK, "FES_NGA", 7, 0, 0, 1}, {GO, "FES_DEL", 11, 0, 0, 1}}},
  {2, "FEH_BRI"},
- {3, "FEH_AUD", {{OUT, "FEA_OUT", 3, 57, 95, 1}, {MUS, "FEA_MUS", 3, 0, 0, 1}, {SFX, "FEA_SFX", 3, 0, 0, 1}, {BAS, "FEA_BAS", 3, 0, 0, 1},
+ /* left out: the PS2's first row here (FEA_OUT, stereo or mono) and the third of the next page (FED_WIS); both had one choice only.
+    The others stay in their places, where the volume bars are */
+ {3, "FEH_AUD", {{MUS, "FEA_MUS", 3, 57, 125, 1}, {SFX, "FEA_SFX", 3, 0, 0, 1}, {BAS, "FEA_BAS", 3, 0, 0, 1},
    {ART, "FEA_ART", 3, 0, 0, 1}, {RSS, "FEA_RSS", 3, 0, 0, 1}}},
  /* the PS2's sixth row moves the picture on the TV, which the PS3 cannot do; the height of the car camera has its place */
- {4, "FEH_DIS", {{BRI, "FED_BRI", 4, 57, 130, 1}, {SUBT, "FED_SUB", 4, 0, 0, 1}, {WIDE, "FED_WIS", 4, 0, 0, 1}, {RDR, "FED_RDR", 4, 0, 0, 1},
+ {4, "FEH_DIS", {{BRI, "FED_BRI", 4, 57, 130, 1}, {SUBT, "FED_SUB", 4, 0, 0, 1}, {RDR, "FED_RDR", 4, 0, 0, 1},
    {HUDM, "FED_HUD", 4, 0, 0, 1}, {CAMH, "MOB_CAM", 4, 0, 0, 1}}},
  {5, "FEH_MAP"},
  {6, "FEH_GAL"},
@@ -225,9 +228,19 @@ static f32 pieces(f32 x, f32 y, const u16 *s, s32 draw) {
     }
     return x - from;
 }
+/* Circle and Triangle change places in the menu (diechrist's choice; on the PS2 Triangle goes back, Circle sets the target) */
 static void help(f32 x, f32 y, s32 al, const char *key) {
-    const u16 *s = T(key);
-    f32 w = al == 1 ? 0.f : pieces(0.f, 0.f, s, 0);
+    const u16 *t = T(key);
+    u16 s[96];
+    s32 i;
+    f32 w;
+    for (i = 0; i < 95 && t[i]; i++) {
+        u32 c = t[i];
+        if (i && t[i - 1] == '~' && t[i + 1] == '~') c = c == 'o' ? 't' : c == 't' ? 'o' : c == 'O' ? 'T' : c == 'T' ? 'O' : c;
+        s[i] = (u16)c;
+    }
+    s[i] = 0;
+    w = al == 1 ? 0.f : pieces(0.f, 0.f, s, 0);
     pieces(al == 2 ? x - w : al == 0 ? x - w / 2.f : x, y, s, 1);
 }
 
@@ -304,12 +317,10 @@ static const u16 *on_off(s32 v) { return T(v ? "FEM_ON" : "FEM_OFF"); }
 static const u16 *value(s32 act) {
     char key[16];
     switch (act) {
-    case OUT: return T("FEA_ST");
     case BAS: return on_off(opts() & O_BASS);
     case ART: return on_off(SETTING(13));
     case RSS: zero(key, 0, sizeof key); radio_name(AUDIO, M->station, key); return T(key);
     case SUBT: return on_off(SETTING(24));
-    case WIDE: return on_off(1);
     case RDR: return (opts() & O_RADAR) == 0 ? T("FED_RDM") : (opts() & O_RADAR) == 1 ? T("FED_RDB") : T("FEM_OFF");
     case HUDM: return on_off(!(opts() & O_NOHUD));
     case CDP: return T(M->showcar ? "FEC_INC" : "FEC_ONF");
@@ -376,7 +387,7 @@ static void entries(void) {                             /* 0x234944 */
         print(x, y, s);
         if (v) {
             if (slot) font(2, .35f, .95f, 2);
-            else if (p == 3 && i == 5) font(2, .56f, 1.f, 2);
+            else if (e->act == RSS) font(2, .56f, 1.f, 2);
             else if (p == 24) font(2, .6f, .85f, 2);
             else font(2, .7f, 1.f, 2);
             edge(1);
@@ -924,7 +935,6 @@ void open_(s32 save) {
     m->bright = (f32)SETTING(16) * 3.84f;
     m->station = SETTING(14);
     if (m->station < 1 || m->station > 12) m->station = 1;
-    if (S->kept[0] != 0.f) { m->cx = S->kept[0]; m->cy = S->kept[1]; m->wx = S->kept[2]; m->wy = S->kept[3]; }
     h = m->half / K();
     if (m->cx - h > 0.f) m->cx = h;
     if (m->cx + h < 640.f) m->cx = 640.f - h;
@@ -943,7 +953,6 @@ static void close_(void) {
     radio_stop(AUDIO, 0, 0);
     apply();
     SETTING(14) = M->station;
-    S->kept[0] = M->cx; S->kept[1] = M->cy; S->kept[2] = M->wx; S->kept[3] = M->wy;
     for (i = 0; i < 37; i++) if (M->sprite[i]) delete_sprite(&M->sprite[i]);
     if (*(u32 *)(MOBILE + 0x2c)) pending(MOBILE);
     close_all(MOBILE);
@@ -1042,11 +1051,31 @@ static void change(s32 d) {                             /* 0x23ab0c.. and 0x23b5
         set_opts(opts() & ~O_RADAR | (u32)(r < 0 ? 2 : r > 2 ? 0 : r));
         event(EV_SELECT);
         return;
-    case OUT: case WIDE: return;                        /* only one choice on the PS3 */
     }
     if (act == GO || act == ASK || act == SLOT) return;
     event(EV_SELECT);
     toggle(act);
+}
+
+static void map_limits(void) {                          /* no empty place inside the frame */
+    f32 h = M->half / K();
+    if (M->cx - h > 60.f) M->cx = 60.f + h;
+    if (M->cx + h < 580.f) M->cx = 580.f - h;
+    h = M->half;
+    if (M->cy - h > 60.f) M->cy = 60.f + h;
+    if (M->cy + h < 388.f) M->cy = 388.f - h;
+}
+
+/* The map opens on the player (diechrist's choice: the PS2 starts at the world's 0,0 and then keeps the last place).
+   map_place is what the game's own arrow uses: inside a building it gives the place of its door. */
+static void map_focus(void) {
+    f32 v[4] __attribute__((aligned(8)));
+    map_place(v, 0);
+    M->wx = max_(-3000.f, min_(3000.f, v[0]));
+    M->wy = max_(-3000.f, min_(3000.f, v[1]));
+    M->cx = 320.f - M->half / K() * M->wx / 3000.f;
+    M->cy = 224.f + M->half * M->wy / 3000.f;
+    map_limits();
 }
 
 static void map_input(u32 pad) {                        /* 0x23bc70 */
@@ -1065,7 +1094,7 @@ static void map_input(u32 pad) {                        /* 0x23bc70 */
         if (!NEW->r1) { M->blipmenu = 0; event(EV_BACK); }
         return;
     }
-    if (PRESSED(circle) && !HIDE_BLIPS) {
+    if (PRESSED(triangle) && !HIDE_BLIPS) {
         s32 *way = (s32 *)(MOBILE + 0x4c);
         if (*way) { event(EV_BACK); blip_clear(*way); *way = 0; }
         else {
@@ -1129,12 +1158,7 @@ static void map_input(u32 pad) {                        /* 0x23bc70 */
             for (n = 0; n < 600 && M->cy - h < 60.f && at_y(M->wy) > 224.f; n++) M->wy += 1.f;
         }
     }
-    h = M->half / k;
-    if (M->cx - h > 60.f) M->cx = 60.f + h;
-    if (M->cx + h < 580.f) M->cx = 580.f - h;
-    h = M->half;
-    if (M->cy - h > 60.f) M->cy = 60.f + h;
-    if (M->cy + h < 388.f) M->cy = 388.f - h;
+    map_limits();
     M->wx = max_(-3000.f, min_(3000.f, M->wx));
     M->wy = max_(-3000.f, min_(3000.f, M->wy));
     if (PRESSED(cross)) set_opts(opts() ^ O_LEGEND);
@@ -1181,16 +1205,17 @@ void update(void) {                                     /* 0x239fd0, 0x23ed40, 0
     if (!S->active) return;
     p = M->page;
     if (S->busy || working() || slot_page() && M->scanned != 2) return;
+    if (M->leave) { if (NEW->circle <= 0) close_(); return; }     /* Circle hits and shoots in the game: closed when it comes up */
     if (PRESSED(start)) { close_(); return; }
     if (!M->inside) {
-        if (PRESSED(triangle)) { close_(); return; }
+        if (PRESSED(circle)) { M->leave = 1; return; }
         if (PRESSED(cross)) {
             s32 ok = p == 6 ? 0 : p == 5 ? !HIDE_BLIPS : p == 2 ? brief_scrolls() : 1;
             if (ok) {
                 event(EV_SELECT);
                 M->inside = 1; M->cursor = 0;
                 if (p == 3) radio_start(AUDIO, M->station, 0);
-                if (p == 5) { M->mapready = 0; M->t_map = t; M->blipmenu = 0; }
+                if (p == 5) { M->mapready = 0; M->t_map = t; M->blipmenu = 0; map_focus(); }
             }
             return;
         }
@@ -1203,9 +1228,9 @@ void update(void) {                                     /* 0x239fd0, 0x23ed40, 0
         M->cursor = 0;
         return;
     }
-    if (PRESSED(triangle)) {
+    if (PRESSED(circle)) {
         if (M->save) {
-            if (p == 32 || p == 40) { close_(); return; }
+            if (p == 32 || p == 40) { M->leave = 1; return; }
             if (M->count >= 2) { event(EV_BACK); go(32); }
         } else if (M->count >= 2 || p == 2) {
             event(EV_BACK);
@@ -1231,9 +1256,9 @@ void update(void) {                                     /* 0x239fd0, 0x23ed40, 0
     }
     act = entry(M->cursor)->act;
     if (PRESSED(cross)) {
-        if (act == RDR || act == RSS || act == OUT) change(1);
+        if (act == RDR || act == RSS) change(1);
         else if (act == ILU || act == CDP || act == SUBT || act == HUDM || act == VIB || act == ART || act == BAS || act == CSC || act == TAR || act == CAMH) { event(EV_SELECT); toggle(act); }
-        else if (act != STAT && act != BRI && act != MUS && act != SFX && act != WIDE) enter();
+        else if (act != STAT && act != BRI && act != MUS && act != SFX) enter();
         return;
     }
     if (p != 24 && p != 0 && p != 3 && p != 4) return;
