@@ -18,7 +18,8 @@ def start(script, data):
     files = {os.path.abspath(script)}
     for m in list(sys.modules.values()):
         f = getattr(m, "__file__", None)
-        if f and os.path.normcase(os.path.dirname(os.path.abspath(f))) == os.path.normcase(HERE):
+        # in SA_Patcher.exe Python's own modules say a bare name: not ours. A module left out here only means all checks run
+        if f and os.path.isabs(f) and os.path.isfile(f) and os.path.normcase(os.path.dirname(os.path.abspath(f))) == os.path.normcase(HERE):
             files.add(os.path.abspath(f))
     h = hashlib.sha1()
     for name, f in sorted((os.path.basename(f), f) for f in files):
