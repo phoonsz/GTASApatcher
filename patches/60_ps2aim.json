@@ -1,0 +1,127 @@
+{
+  "id": "ps2aim",
+  "name": "PS2 aiming: crosshairs, zoom, no assist",
+  "group": "Controls and aiming",
+  "order": 60,
+  "default": true,
+  "status": "testing",
+  "scripts": [
+    "patch_ps2aim.py",
+    "patch_noaimassist.py"
+  ],
+  "summary": "Crosshair sizes and weapon zoom with the PS2's numbers, and the crosshair no longer moves by itself towards people and cars. The lock-on stays.",
+  "details": "Sniper scope, camera frame, rocket and gun crosshairs have the PS2 sizes and the shape they have on a 4:3 television. Zoom: the PS3 version adds 11 degrees to every view angle on a 16:9 screen, so the sniper and the camera zoomed in much less than on the PS2; below the normal view the angle now gives the PS2 magnification. The sniper's closest zoom is the PS2's 15 degrees, and the country rifle zooms at once after a camera reset. The normal view, cars and cutscenes do not change.\nNo aim assist (was its own patch): The mobile version adds a pull towards a nearby target to the right stick while you aim or shoot. That pull is now zero. Locking on to a target with the aim button is not changed.\n1.1.0 (2026-12-23): works together with PS2 widescreen and sky (then aiming keeps the height of the PS2 picture too); takes in No aim assist.",
+  "rank": 220,
+  "version": "1.1.0",
+  "good": [
+    "Sniper scope, camera and rocket crosshairs have the PS2 size.",
+    "Sniper, camera, AK-47, M4 and country rifle zoom as much as on the PS2.",
+    "The normal camera is unchanged.",
+    "Free aiming goes only where the right stick points.",
+    "Lock-on, recruiting and robbing still work."
+  ],
+  "bad": [
+    "Not tested yet."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Mira do PS2: tamanhos, zoom, sem ajuda",
+    "summary": "Tamanho das miras e zoom das armas com os números do PS2, e a mira não se move mais sozinha na direção de pessoas e carros. A trava de mira continua.",
+    "good": [
+      "Mira da sniper, da câmera e do lança-foguetes com o tamanho do PS2.",
+      "Sniper, câmera, AK-47, M4 e rifle comum dão o mesmo zoom do PS2.",
+      "A câmera normal não muda.",
+      "A mira livre vai só para onde o analógico direito aponta.",
+      "Travar a mira, recrutar e assaltar continuam funcionando."
+    ],
+    "bad": [
+      "Ainda não testado."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [
+    [
+      "0x3147B0",
+      4
+    ],
+    [
+      "0x3160B4",
+      4
+    ],
+    [
+      "0x34F018",
+      8
+    ],
+    [
+      "0x3A1C2C",
+      16
+    ],
+    [
+      "0x3A2014",
+      4
+    ],
+    [
+      "0x3A20A8",
+      4
+    ],
+    [
+      "0x3A20F0",
+      4
+    ],
+    [
+      "0x3A2240",
+      4
+    ],
+    [
+      "0x3A2280",
+      4
+    ],
+    [
+      "0x3A23E8",
+      4
+    ],
+    [
+      "0x3A24F0",
+      24
+    ],
+    [
+      "0x3A251C",
+      4
+    ],
+    [
+      "0x3A2588",
+      4
+    ],
+    [
+      "0x3A26AC",
+      4
+    ],
+    [
+      "0x3A26D8",
+      24
+    ],
+    [
+      "0x3A2748",
+      4
+    ],
+    [
+      "0x3A276C",
+      4
+    ],
+    [
+      "0x3A2798",
+      4
+    ],
+    [
+      "0x3A27E0",
+      4
+    ],
+    [
+      "0x5D0220",
+      4
+    ]
+  ],
+  "release": true
+}

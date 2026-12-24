@@ -1,5 +1,6 @@
 """Controls for the PS3 EBOOT: the menu's control scheme picks "Definitive" or "Classic" (3.0 2026-12-16; 2.0 and 1.0
-fixed one scheme: patch_controls.v2.py / .v1.py). Args: IN.ELF OUT.ELF (no options).
+fixed one scheme: patch_controls.v2.py / .v1.py; 3.1 and 3.2 2026-12-23: sections 7-10, 3.0 / 3.1 are
+patch_controls.v3.0.py / .v3.1.py). Args: IN.ELF OUT.ELF (no options).
 
 PS3 gameplay input is the mobile CHID mapping table (button -> action), built by CHID::CheckForInputChange 0xdddcc from
 the "Control Scheme" setting (value at 0x7e5810 = 0x7e53c8 + 0x448; android MobileSettings 34, menu row "FEA_CSC"):
@@ -40,8 +41,33 @@ entries (digital ones are all tried; an analog entry answers at once, so analog 
    CHID::IsJustPressed(SPRINT), GetSprint = CHID::IsPressed(SPRINT) for every type, the two exclusions and bSprint gone.
    CPlayerPed::ControlButtonSprint (0x46e780) and PLAYER_SPRINT_SET (0x7c5f2c) are the PS2 ones, so each tap adds to
    the counter again (foot sprint, bicycle pedalling, fast swimming) and holding gives only the held rate.
+7. Jetpack (owner 2026-12-23): context 4 = on foot with a jetpack task (0x459e50). Definitive fires on X, Square and
+   Circle there and R2 only climbs; the aim-lock fire button (section 5) is off in this context (hook at 0xdf47c).
+8. A tap is a tap (PS2). CPad::GetWeapon (PS2 0x249b60) = the fire button is held, nothing else: the mobile build also
+   wanted targeting to be active, and CPad::GetEnterTargeting answered "yes" to the fire button, so a tap switched the
+   aim on and shot only while the button stayed down. Now GetWeapon (0x34bf80) = IsPressed(ATTACK) (classic: also L1
+   while the gun task runs, as PS2), GetEnterTargeting (0x34d0dc) = the aim button (jetpack: also fire), and
+   GetExitTargeting (0x34d500) = the aim button is not held (it wanted the release edge with fire up, so the aim stuck).
+   WeaponJustDown (PS2 0x249cb0) and MeleeAttackJustDown (0x249f10) = the button went down this frame (IsJustPressed);
+   they were "held", which repeated punches, throws and gadgets. The PS2 hands WeaponJustDown to ControlThrow as it is
+   (0x464af0..0x464b04); the mobile build inverted it because of its "held" meaning, so the inversion at 0x52acec goes.
+9. First-person weapons (sniper, rocket launchers, camera) are the stock code: both sticks aim and nobody walks. 3.1 made
+   the left stick walk; the PS2 cannot (0x24afb0 / 0x24b020 give 0 unless 0x66b8bc is set, and nothing sets it).
+10. Classic = the buttons the PS2 v1.03 pad functions, script and help texts use:
+   - phone: L1 answers, Triangle hangs up. Both are widget 8 (PHONE); the script makes it pulsate (0A60 8 0x80) while it
+     rings and stops that (0A61) during the call, so those two commands also set the widget's action (+4): PHONE / CANCEL.
+   - conversation yes / no d-pad Right / Left (0x24b530/0x24b570; the two answer widgets shared their action with recruit
+     / ignore and now use the gym level actions 0x49 / 0x48, on the same buttons). Definitive: also d-pad Up / Down.
+   - stats L1 held on foot except with a gun or fight task (0x24a8c0); car fire and nitro also L1 (0x2497b0); sniper zoom
+     also Square / Cross (0x24acd0 / 0x24ad60).
+   - aiming + Triangle = special melee attack (0x249f10 value 4 -> 0x464240); aiming keeps Triangle from entering a car
+     (0x261a1c).
+   - aircraft guns L1, rockets Circle (0x179d80); the Hydra (context 5) has missiles on L1 and flares on Circle.
+   - landing gear R3 (0x319d34); car bomb Circle / L1, charges planted on foot Triangle.
+   - blackjack hit Circle, stick Cross, split R2; bets up Square, down Circle; basketball shot Cross.
 patch_vehcam.py reads GANG_FOLLOW 0x2c (d-pad Up), GANG_HOLD_POSITION 0x2d (Down), VITAL_STATS 0xe (Left) and
-HELI_MAGNET_DOWN 0x54 (Right) for the Hydra: those entries are not moved and not context-split in either scheme."""
+HELI_MAGNET_DOWN 0x54 (Right) for the Hydra: those entries keep
+their buttons in aircraft in both schemes (classic: VITAL_STATS moves to L1 on foot only)."""
 import os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cavelib
@@ -72,6 +98,7 @@ ori = lambda t, a, v: D(24, a, t, v)
 mr = lambda t, a: ori(t, a, 0)
 lwz = lambda t, o, a: D(32, t, a, o)
 lbz = lambda t, o, a: D(34, t, a, o)
+lfs = lambda t, o, a: D(48, t, a, o)
 stb = lambda t, o, a: D(38, t, a, o)
 lhz = lambda t, o, a: D(40, t, a, o)
 ld = lambda t, o, a: D(58, t, a, o & ~3)
@@ -146,10 +173,15 @@ for site, rt, old, new in ((0x629C5C, 3, 32, 128), (0x629C88, 3, 16, 64), (0x629
 # ---- 3. tables ----------------------------------------------------------------------------------------------------
 X, O, SQ, TRI, START, SELECT, L1, R1, DU, DD, DL, DR, L3, R3 = range(14)
 L2, R2 = 0x44, 0x45
-FOOT, CAR, AIR, BMX = 0, 1, 2, 3
+FOOT, CAR, AIR, BMX, JET, HYDRA = range(6)
+CTXS = (CAR, AIR, BMX, JET, HYDRA)              # contexts with a mask
+STATS, ZOOM_IN, ZOOM_OUT, ANS_NO, ANS_YES = 0xE, 0x22, 0x23, 0x48, 0x49
 ATTACK, SPRINT, BRAKE, HANDBRAKE, ACCEL = 1, 2, 6, 7, 8
 RADIO_PREV, RADIO_NEXT, NEXT_WEAPON, PREV_WEAPON = 0xC, 0xD, 0xF, 0x10
 LOOK_LEFT, LOOK_RIGHT, VEH_LOOK_BACK = 0x13, 0x14, 0x15
+BOMB, NITRO, PRIMARY, SECONDARY, ALT_ATTACK, LANDING_GEAR = 0x25, 0x35, 0x58, 0x59, 0x62, 0x66
+BJ_SPLIT, BJ_HIT, BJ_STAND, BET_UP, BET_DOWN, BASKET = 0x4A, 0x4C, 0x4D, 0x4E, 0x4F, 0x5E
+AIM, PHONE, CANCEL = 0x24, 0x34, 0x39
 v = lambda ctx, m: ctx << 8 | m          # mapping id of a context-split action
 
 SCHEMES = {
@@ -179,10 +211,13 @@ SCHEMES = {
             (SQ, v(CAR, LOOK_LEFT)), (O, v(CAR, LOOK_RIGHT)),
             (X, v(BMX, ACCEL)), (SQ, v(BMX, BRAKE)), (O, v(BMX, ATTACK)),
             (L2, v(BMX, LOOK_LEFT)), (R2, v(BMX, LOOK_RIGHT)),
+            (X, v(JET, ATTACK)), (SQ, v(JET, ATTACK)), (O, v(JET, ATTACK)),
+            (DU, ANS_YES), (DD, ANS_NO),
         ],
         split={CAR: [ATTACK, NEXT_WEAPON, PREV_WEAPON, LOOK_LEFT, LOOK_RIGHT],
                AIR: [ATTACK, NEXT_WEAPON, PREV_WEAPON],         # aircraft fire with FLIGHT_PRIMARY/SECONDARY
-               BMX: [ATTACK, BRAKE, ACCEL, NEXT_WEAPON, PREV_WEAPON, LOOK_LEFT, LOOK_RIGHT]},
+               BMX: [ATTACK, BRAKE, ACCEL, NEXT_WEAPON, PREV_WEAPON, LOOK_LEFT, LOOK_RIGHT],
+               JET: [ATTACK], HYDRA: [ATTACK, NEXT_WEAPON, PREV_WEAPON]},
         HACK=[(0xDF400, 0x44, 0x45), (0xDFFC4, 0x44, 0x45), (0xE08AC, 0x44, 0x45)]),
     "classic": dict(           # classic table (setting 1, already the PS2 layout) -> owner's Classic layout
         CTOR=0xE4E80, EPI=0xE5678, ICON=0xE56B0,
@@ -190,9 +225,23 @@ SCHEMES = {
             ((DL, 0x2A), (DU, 0x2A)),
             ((DR, 0x2B), (DD, 0x2B)),
             ((O, 0x20), (L3, 0x20)),
+            ((DL, STATS), (L1, STATS)),
+            ((L2, ZOOM_IN), (SQ, ZOOM_IN)), ((R2, ZOOM_OUT), (X, ZOOM_OUT)),   # L2 / R2 follow as extras (analog last)
+            ((X, ALT_ATTACK), (TRI, ALT_ATTACK)),
+            ((R1, PRIMARY), (L1, PRIMARY)),                    # aircraft guns; rockets stay on Circle
+            ((L3, LANDING_GEAR), (R3, LANDING_GEAR)),
+            ((DL, BOMB), (TRI, BOMB)),                         # on foot (in a car: Circle / L1 below)
+            ((X, BJ_HIT), (O, BJ_HIT)), ((O, BJ_STAND), (X, BJ_STAND)), ((R1, BJ_SPLIT), (R2, BJ_SPLIT)),
+            ((O, BET_UP), (SQ, BET_UP)), ((SQ, BET_DOWN), (O, BET_DOWN)),
+            ((O, BASKET), (X, BASKET)),
         ],
-        extra=[(DR, v(AIR, RADIO_NEXT))],                      # aircraft: radio on d-pad Right, no previous
-        split={AIR: [RADIO_PREV, RADIO_NEXT]},
+        extra=[(DR, v(AIR, RADIO_NEXT)), (DR, v(HYDRA, RADIO_NEXT)),    # aircraft: radio on d-pad Right, no previous
+               (O, v(HYDRA, PRIMARY)), (L1, v(HYDRA, SECONDARY)),       # Hydra: flares, missiles
+               (L1, NITRO), (O, v(CAR, BOMB)), (L1, v(CAR, BOMB)),
+               (L2, ZOOM_IN), (R2, ZOOM_OUT),
+               (O, v(CAR, ATTACK)), (L1, v(CAR, ATTACK))] + [(DL, v(c, STATS)) for c in CTXS],
+        split={CAR: [ATTACK, STATS, BOMB], AIR: [RADIO_PREV, RADIO_NEXT, STATS], BMX: [STATS], JET: [STATS],
+               HYDRA: [RADIO_PREV, RADIO_NEXT, STATS, PRIMARY, SECONDARY]},
         HACK=[(0xDF438, 6, 1), (0xDFFE8, 6, 1), (0xE08DC, 6, 1)]),
 }
 ORDER = ("definitive", "classic")      # masks: standard first (setting != 1), then classic (setting 1)
@@ -233,10 +282,10 @@ for va in (0xDDE48, 0xDE6C4, 0xDF1BC, 0xDF3EC, 0xDFFB4, 0xE0894):
 at = cavelib.cave(d)
 a = Asm(at)
 
-# masks: scheme (standard, classic) x context 1..3, four words each, bit (id & 31) of word (id >> 5)
+# masks: scheme (standard, classic) x context 1..5, four words each, bit (id & 31) of word (id >> 5)
 a.L("masks")
 for name in ORDER:
-    for ctx in (1, 2, 3):
+    for ctx in CTXS:
         words = [0, 0, 0, 0]
         for m in SCHEMES[name]["split"].get(ctx, []):
             words[m >> 5] |= 1 << (m & 31)
@@ -254,17 +303,27 @@ for lab in ("txt_def", "txt_cla"):
     a(*struct.unpack(">%dI" % (len(s) // 4), s))
 
 # 4a. context, once a frame at CHID::Update 0xdf2d0 (LR already saved there; nothing live)
-FIND_VEH, FIND_PED = 0x361354, 0x361574
+FIND_VEH, FIND_PED, GET_JETPACK = 0x361354, 0x361574, 0x459E50
 a.L("ctx")
 a(stdu(1, -0x80, 1), MFLR0, std(0, 0x90, 1), std(31, 0x78, 1))
 a(li(3, -1), li(4, 1)); a.j("bl", FIND_VEH)
-a(li(5, FOOT), cmpwi(3, 0)); a.j("beq", "ctx_st")
+a(cmpwi(3, 0)); a.j("beq", "ctx_foot")
 a(mr(31, 3), li(3, -1)); a.j("bl", FIND_PED)
 a(lwz(4, 0x460, 31), li(5, CAR), cmpw(4, 3)); a.j("bne", "ctx_st")      # not the driver: car buttons
 a(lwz(4, 0x5A0, 31), li(5, AIR), cmpwi(4, 3)); a.j("beq", "ctx_st")
-a(cmpwi(4, 4)); a.j("beq", "ctx_st")
+a(cmpwi(4, 4)); a.j("bne", "ctx_land")
+a(lhz(4, 0x22, 31), cmpwi(4, 0x208)); a.j("bne", "ctx_st")
+a(li(5, HYDRA)); a.j("b", "ctx_st")
+a.L("ctx_land")
 a(li(5, BMX), cmpwi(4, 10)); a.j("beq", "ctx_st")
-a(li(5, CAR))
+a(li(5, CAR)); a.j("b", "ctx_st")
+a.L("ctx_foot")
+a(li(3, -1)); a.j("bl", FIND_PED)
+a(li(5, FOOT), cmpwi(3, 0)); a.j("beq", "ctx_st")
+a(lwz(3, 0x43C, 3), cmpwi(3, 0)); a.j("beq", "ctx_st")
+a.j("bl", GET_JETPACK)
+a(li(5, FOOT), cmpwi(3, 0)); a.j("beq", "ctx_st")
+a(li(5, JET))
 a.L("ctx_st")
 a(lis(4, CH), stb(5, CL, 4))
 a(ld(0, 0x90, 1), MTLR0, ld(31, 0x78, 1), addi(1, 1, 0x80))
@@ -276,12 +335,12 @@ def common(name, R):
     a.L(name)
     a(MTCTR12)
     a(lis(11, CH), lbz(0, CL, 11), cmplwi(0, 0)); a.j("beq", name + "_go")
-    a(cmplwi(0, 3)); a.j("bgt", name + "_go")
+    a(cmplwi(0, len(CTXS))); a.j("bgt", name + "_go")
     a(cmplwi(R, 0x80)); a.j("bge", name + "_go")
     a(rlwinm(0, 0, 4, 0, 27))                                   # ctx * 16
     a.la(11, ("masks", -16))
     a(lis(12, SH), lwz(12, SL, 12), cmpwi(12, 1)); a.j("bne", name + "_std")   # r12 is free after mtctr
-    a(addi(11, 11, 48))                                         # classic masks
+    a(addi(11, 11, 16 * len(CTXS)))                                         # classic masks
     a.L(name + "_std")
     a(add(11, 11, 0))
     a(rlwinm(0, R, 29, 28, 29), lwzx(11, 11, 0))
@@ -333,6 +392,96 @@ a.la(3, "txt_def"); a(BLR)
 a.L("txt_c")
 a.la(3, "txt_cla"); a(BLR)
 
+# 7-10. fire, aim, phone and car entry (joypad branches; IsPressed / IsJustPressed are the CHID wrappers)
+IS_JUST_PRESSED, IS_PRESSED = 0xDEB10, 0xDEB94
+GET_USEGUN, GET_FIGHT, BUTTON = 0x463768, 0x4636D4, 0x1969C4
+
+
+def pressed(mapping):
+    a(li(3, mapping), li(4, 0)); a.j("bl", IS_PRESSED); a(cmpwi(3, 0))
+
+
+def classic(reg=3):
+    a(lis(reg, SH), lwz(reg, SL, reg), cmpwi(reg, 1))
+
+
+a.L("lock")                                     # 0xdf47c(this, ped): no aim-lock fire button on the jetpack
+a(lis(5, CH), lbz(5, CL, 5), cmpwi(5, JET)); a.j("beq", "lock_no")
+a(lis(3, 0x79)); a.j("b", 0xDF480)
+a.L("lock_no")
+a(li(3, 0), BLR)
+
+a.L("weapon")                                   # GetWeapon 0x34c158: r31 ped, r29 carrying something
+a(cmpwi(29, 0)); a.j("bne", "weapon_old")
+pressed(ATTACK); a.j("bne", "weapon_1")
+classic(); a.j("bne", "weapon_0")
+a(lwz(3, 0x43C, 31)); a.j("bl", GET_USEGUN); a(cmpwi(3, 0)); a.j("beq", "weapon_0")
+a(lis(3, 0x7E), lwz(3, 0x5228, 3), li(4, L1)); a.j("bl", BUTTON)
+a(cmpwi(3, 2)); a.j("beq", "weapon_1")
+a(cmpwi(3, 3)); a.j("beq", "weapon_1")
+a.L("weapon_0")
+a.j("b", 0x34C4BC)
+a.L("weapon_1")
+a(li(3, 0xFF)); a.j("b", 0x34C4C0)
+a.L("weapon_old")
+a(lis(3, 0xA6)); a.j("b", 0x34C15C)
+
+a.L("enter")                                    # GetEnterTargeting 0x34d334: r30 ped; aim not held, or on the jetpack
+a(lwz(3, 0x43C, 30)); a.j("bl", GET_JETPACK); a(cmpwi(3, 0)); a.j("beq", "enter_0")
+pressed(ATTACK); a.j("bne", "enter_1")
+classic(); a.j("bne", "enter_0")                # Definitive: the aim button (L2) is "down" there
+pressed(0x24); a.j("beq", "enter_0")
+a.L("enter_1")
+a.j("b", 0x34D358)
+a.L("enter_0")
+a.j("b", 0x34D4C8)
+
+a.L("exit")                                     # GetExitTargeting 0x34d71c: r31 ped
+a(lwz(3, 0x43C, 31)); a.j("bl", GET_JETPACK); a(cmpwi(3, 0)); a.j("beq", "exit_aim")
+pressed(ATTACK); a.j("bne", "exit_0")
+classic(); a.j("bne", "exit_1")
+a.L("exit_aim")
+pressed(0x24); a.j("beq", "exit_1")
+a.L("exit_0")
+a.j("b", 0x34D99C)
+a.L("exit_1")
+a.j("b", 0x34D748)
+
+WIDGETS = 0x789428                              # CTouchInterface widget table; a widget's action is at +4
+a.L("ring")                                     # 0A60 ADD_WIDGET_FLAG(r3 widget, r4 flag)
+a(li(5, PHONE)); a.la(12, 0xFB214); a.j("b", "phone")
+a.L("talk")                                     # 0A61 REMOVE_WIDGET_FLAG
+a.la(12, 0x1029C0); a(li(5, PHONE)); classic(6); a.j("bne", "phone")
+a(li(5, CANCEL))
+a.L("phone")
+a(MTCTR12, cmpwi(3, 8)); a.j("bne", "phone_go")
+a(andi_(0, 4, 0x80)); a.j("beq", "phone_go")
+a.la(6, WIDGETS + 4 * 8); a(lwz(6, 0, 6), cmpwi(6, 0)); a.j("beq", "phone_go")
+a(D(36, 5, 6, 4))                               # stw
+a.L("phone_go")
+a(BCTR)
+
+a.L("car")                                      # 0x34bd90 IsReleased(ENTER_CAR): classic, not while aiming on foot
+a(stdu(1, -0x70, 1), MFLR0, std(0, 0x80, 1))
+classic(); a.j("bne", "car_go")
+a(lis(3, CH), lbz(3, CL, 3), cmpwi(3, FOOT)); a.j("bne", "car_go")
+pressed(AIM); a(li(3, 0)); a.j("bne", "car_no")
+a.L("car_go")
+a(li(3, 0), li(4, 0), li(5, 1)); a.j("bl", 0x102220)
+a.L("car_no")
+a(ld(0, 0x80, 1), MTLR0, addi(1, 1, 0x70), BLR)
+
+a.L("stats")                                    # DisplayVitalStats 0x34c8f4: classic, not with a gun / fight task
+classic(); a.j("bne", "stats_go")
+a(li(3, -1)); a.j("bl", FIND_PED); a(cmpwi(3, 0)); a.j("beq", "stats_go")
+a(lwz(3, 0x43C, 3)); a.j("bl", GET_USEGUN); a(cmpwi(3, 0)); a.j("bne", "stats_no")
+a(li(3, -1)); a.j("bl", FIND_PED)
+a(lwz(3, 0x43C, 3)); a.j("bl", GET_FIGHT); a(cmpwi(3, 0)); a.j("bne", "stats_no")
+a.L("stats_go")
+a(li(3, 0x9F)); a.j("b", 0x34C8F8)
+a.L("stats_no")
+a.j("b", 0x34C914)
+
 # labels given as (label, offset)
 for i, (idx, kind, t) in enumerate(a.fix):
     if isinstance(t, tuple):
@@ -355,7 +504,6 @@ for name in ORDER:
         put(site, li(4, new), li(4, old))
 
 # ---- 6. sprint taps (PS2) -----------------------------------------------------------------------------------------
-IS_JUST_PRESSED, IS_PRESSED = 0xDEB10, 0xDEB94
 put(0x34E34C, NOP, 0x4082_0048)                          # SprintJustDown: in a vehicle too (bicycle)
 put(0x34E380, NOP, 0x4082_0014)                          # ... and while swimming
 put(0x34E3B4, li(3, SPRINT), li(3, 0xA7))                # ... = CHID::IsJustPressed(SPRINT)
@@ -369,8 +517,26 @@ put(0x34E274, clrlwi(3, 3, 24), cmpwi(3, 0))
 put(0x34E278, bto(0x34E278, 0x34E30C), 0x4182_0064)
 put(0x5761EC, li(30, 0), li(30, 1))                      # CBmx: no "hold accelerate = sprint"
 
+# ---- 7-10. hooks and single instructions --------------------------------------------------------------------------
+TOUCHED, RELEASED = 0x102780, 0x102220
+for va, lab, old in ((0xDF47C, "lock", lis(3, 0x79)), (0x34C158, "weapon", lis(3, 0xA6)),
+                     (0x34D334, "enter", li(3, 1)), (0x34D71C, "exit", li(3, 0x24)),
+                     (0x34C8F4, "stats", li(3, 0x9F))):
+    put(va, bto(va, a.labels[lab]), old)
+for va, lab, old in ((0x2368AC, "ring", 0xFB214), (0x2368E4, "talk", 0x1029C0), (0x34BD90, "car", 0x102220)):
+    put(va, bto(va, a.labels[lab], True), bto(va, old, True))
+put(0x34C140, bto(0x34C140, TOUCHED, True), bto(0x34C140, RELEASED, True))      # GetWeapon: detonator, goggles held
+for va, old in ((0x34C6A4, TOUCHED), (0x34C6D0, RELEASED), (0x34CBD8, TOUCHED)):  # WeaponJustDown x2, MeleeAttackJustDown
+    put(va, bto(va, IS_JUST_PRESSED, True), bto(va, old, True))
+    assert get(va - 12) == li(3, 1)              # r3 = widget ATTACK 1 = mapping ATTACK 1
+put(0x34CC64, bto(0x34CC64, IS_JUST_PRESSED, True), bto(0x34CC64, IS_PRESSED, True))   # ... aim + ALT_ATTACK
+put(0x52ACEC, mr(4, 3), 0x7C640034)              # ControlThrow(WeaponJustDown), not its inverse
+put(0x52ACF4, clrlwi(4, 4, 24), 0x5484DFFE)
+put(0xFCB9C, li(8, ANS_NO), li(8, 0x2B))               # answer widgets
+put(0xFCBF0, li(8, ANS_YES), li(8, 0x2A))
+
 open(dst, "wb").write(d)
-print("controls 3.0: definitive + classic by the menu; %s; sprint taps; %d bytes at %x"
+print("controls 3.2: definitive + classic by the menu; %s; sprint taps; %d bytes at %x"
       % (", ".join("%s %d edits %d extra %d split" % (n, len(SCHEMES[n]["edits"]), len(SCHEMES[n]["extra"]),
                                                      sum(map(len, SCHEMES[n]["split"].values()))) for n in ORDER),
          len(blob), at))

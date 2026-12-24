@@ -1,4 +1,4 @@
-"""PS2 analogue sticks: walking and camera (2026-12-23). Args: IN.ELF OUT.ELF. In place, no code cave.
+"""PS2 analogue sticks: walking, camera, bicycle (2.0.0 2026-12-23). Args: IN.ELF OUT.ELF. In place, no code cave.
 
 1. Reading the sticks. PS2 (CPad update 0x247980, 0x2482b8 and 0x2487b8), each axis of both sticks, v = raw - 128:
      -42 <= v <= 42 -> 0, else (v -/+ 42) * 127 / 85, whole number: starts at 0 and reaches 127 / -128.
@@ -17,6 +17,10 @@
      first person 0x316140.. (PS2 0x20c630) and rocket launcher (PS2 0x20de80): 0.0571429 * |s|s / 100^2 across,
        0.0714286 * |s|s / 150^2 up
    The menu's sensitivity stays: factor slider / 100 + 0.3 -> + 0.5, so the default 50 is exactly the PS2.
+5. CBmx::ProcessControl: sprint boost constant 0.3 (PS2 0x3dc0f8) instead of 0.25 (float 0x575bc4), so tapping reaches the
+   PS2's top speed. The rest of the formula and the sprint counter are the same in both games.
+6. Radar range, which follows the speed (PS2 0x267c10, PS3 0x3ab4c0): 160 up to speed 0.3, + 190 to 350 at 0.9 (PS3 180 + 170);
+   planes 320 + 30 (PS3 340 + 10); on foot 160, or 160 - zoom (PS3 180).
 Not ported: in a car the PS2 also tilts the camera when the LEFT stick is pushed all the way up or down (0x20b008)."""
 import os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -149,5 +153,11 @@ one(0x34A7D0, 0xEC2130BA, fadds(1, 1, 6))
 # 3. walking: less stick, less speed at once
 one(0x52C318, 0xFC601050, B(0x52C318, 0x52C340))
 assert get(0x52C340) == 0xD3E50014
+
+# 5, 6. bicycle boost and radar range
+for va, old, new in ((0x575BC4, F(0.25), F(0.3)), (0x3AB49C, F(340.0), F(320.0)), (0x3AB4A0, F(10.0), F(30.0)),
+                     (0x3AB4B0, F(180.0), F(160.0)), (0x3AB4B4, F(170.0), F(190.0)), (0x3AB67C, 0x206300B4, 0x206300A0)):
+    one(va, old, new)
 open(dst, "wb").write(d)
-print("ps2stick: PS2 dead zone and range, walking speed drops at once, PS2 camera formula on foot, in cars and aiming")
+print("ps2stick: PS2 dead zone and range, walking speed drops at once, PS2 camera formula on foot, in cars and aiming; "
+      "bicycle boost 0.3, radar 160..350")

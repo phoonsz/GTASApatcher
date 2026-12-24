@@ -1,0 +1,136 @@
+{
+  "id": "ps2stick",
+  "name": "PS2 movement: sticks, swimming, bicycle",
+  "group": "Controls and aiming",
+  "order": 62,
+  "default": false,
+  "status": "testing",
+  "release": true,
+  "scripts": [
+    "patch_ps2stick.py",
+    "patch_ps2swim.py"
+  ],
+  "summary": "CJ and the camera answer to the two sticks as on the PS2, CJ swims at the PS2's speed, and tapping on the bicycle reaches its top speed.",
+  "details": "Sticks: the PS2 dead zone and scale (0x247980) in the pad poll (0x16908). Walking: the speed drops at once (0x52c318, PS2 0x4670e0). Camera: 0.007^2 * |s|s formula of the PS2 on foot (0x30e860), in cars (0x310744), aiming (0x3155c8), first person (0x316a38) and rockets (0x317e58). The menu's sensitivity at 50 is the PS2. In place, no game file changes.\n2.0.0 (2026-12-23): bicycle sprint boost 0.3 (0x575bc4, was 0.25), the PS2's radar zoom range (0x3ab49c), and PS2 swimming speed.\n1.0.0 (2026-12-23): first version.\nMade by diechrist.\nPS2 swimming speed (was its own patch): CTaskSimpleSwim::ProcessSwimmingResistance: the PS2 takes the distance of the swim animation in this frame as the speed and smooths it with pow(0.9, step); this version divided the distance by the time step (1.667 at 30 fps) and had no smoothing. The PS2 formula is back, with the game's own pow. In place, no game file changes.\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
+  "rank": 210,
+  "version": "2.0.0",
+  "good": [
+    "Diagonals come in smoothly; a light push makes CJ walk slowly.",
+    "The camera starts and stops gently on foot and turns by the PS2's formula in cars, aiming, with the sniper rifle and the rocket launcher.",
+    "Steering follows the stick directly, without this version's touch-screen curve.",
+    "Swimming on the surface, sprinting and diving at the PS2's speed.",
+    "Speed changes are smoothed as on the PS2.",
+    "Tapping on the bicycle goes as fast as on the PS2; the radar zooms by the PS2's numbers."
+  ],
+  "bad": [
+    "2.0 is not tested yet.",
+    "Tested in RPCS3 only, not on a console.",
+    "The PS2's camera tilt with the left stick pushed all the way in a car is not included."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Movimento do PS2: analógicos, nado, bicicleta",
+    "summary": "O CJ e a câmera respondem aos dois analógicos como no PS2, o CJ nada na velocidade do PS2, e tocar o botão na bicicleta chega à velocidade máxima.",
+    "good": [
+      "As diagonais entram suaves; empurrar de leve faz o CJ andar devagar.",
+      "A câmera começa e para suave a pé e gira pela conta do PS2 nos carros, na mira, no sniper e no lança-foguetes.",
+      "O volante segue o analógico direto, sem a curva de tela de toque desta versão.",
+      "Nado na superfície, nado rápido e mergulho na velocidade do PS2.",
+      "As mudanças de velocidade são suaves como no PS2.",
+      "Tocar o botão na bicicleta vai tão rápido quanto no PS2; o radar dá zoom com os números do PS2."
+    ],
+    "bad": [
+      "A 2.0 ainda não foi testada.",
+      "Testado só no RPCS3, não em um console.",
+      "Não inclui a inclinação da câmera do PS2 com o analógico esquerdo todo empurrado no carro."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [
+    [
+      "0x16908",
+      4
+    ],
+    [
+      "0xDFD2C",
+      4
+    ],
+    [
+      "0x30D3D8",
+      8
+    ],
+    [
+      "0x30E860",
+      240
+    ],
+    [
+      "0x310748",
+      156
+    ],
+    [
+      "0x3155C8",
+      148
+    ],
+    [
+      "0x3161E4",
+      24
+    ],
+    [
+      "0x316A38",
+      128
+    ],
+    [
+      "0x317E5C",
+      124
+    ],
+    [
+      "0x34A584",
+      4
+    ],
+    [
+      "0x34A7D0",
+      4
+    ],
+    [
+      "0x34F050",
+      4
+    ],
+    [
+      "0x34F348",
+      4
+    ],
+    [
+      "0x3AB49C",
+      28
+    ],
+    [
+      "0x3AB67C",
+      4
+    ],
+    [
+      "0x52C318",
+      4
+    ],
+    [
+      "0x52EC6C",
+      4
+    ],
+    [
+      "0x52EFAC",
+      4
+    ],
+    [
+      "0x575BC4",
+      4
+    ],
+    [
+      "0x581884",
+      132
+    ]
+  ],
+  "replaces": [
+    "ps2swim"
+  ]
+}

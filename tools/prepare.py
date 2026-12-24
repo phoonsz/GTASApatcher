@@ -281,6 +281,30 @@ def replay():
     json.dump(sorted(toolcache.USED), open("%s_%s.json" % (shared, i), "w"))
 
 
+def freeze_recorder(engine):
+    """engine.freeze_record for record(). The recorded block of a script ends where its code ends, or at the end of its slot (zeros)
+    when a patch with a later slot ran before it. Both write the same file: the shorter one is kept. Anything else that differs
+    between two selections is still an error."""
+    first = engine.freeze_record
+
+    def same(rec, short):
+        a, b = rec["new"], short["new"]
+        return dict(rec, new=0) == dict(short, new=0) and a and b and a[0] == b[0] and a[1].startswith(b[1]) and \
+            not a[1][len(b[1]):].strip("0")
+
+    def freeze(inp, out, script, path, env):
+        if os.path.exists(path):
+            old, rec = json.load(open(path, encoding="utf-8")), engine.freeze_diff(inp, out, script)
+            short = old if same(rec, old) else rec if same(old, rec) else None
+            if short:
+                if engine.freeze_apply(inp, short, script, env) != out:
+                    raise RuntimeError("%s: recorded writes do not reproduce the script's output" % script)
+                json.dump(short, open(path, "w", encoding="utf-8"))
+                return
+        first(inp, out, script, path, env)
+    return freeze
+
+
 def record():
     """Record with the real tools, then replay every combination without them and without the PS2 data files:
     each replayed ELF must equal the recorded one. Compiler records nobody replayed are dropped.
@@ -312,6 +336,7 @@ def record():
             toolcache.USED.clear()
         try:
             if mode == "1":
+                engine.freeze_record = freeze_recorder(engine)
                 for k, (on, options) in enumerate(cs):
                     print("record %2d/%d %s" % (k + 1, len(cs), combo_key(on, options)), flush=True)
                     want[combo_key(on, options)] = hashlib.sha1(engine.build(pats, on, log=lambda s: None, use_cache=False,
