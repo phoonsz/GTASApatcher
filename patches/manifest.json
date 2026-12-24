@@ -1,7 +1,7 @@
 {
  "format": 1,
  "min_app": "3.11.0",
- "updated": "2026-12-23 21:20",
+ "updated": "2026-12-23 21:27",
  "patches": {
   "controls": "3.0.0",
   "vehcam": "1.9.0",
@@ -39,6 +39,7 @@
   "ps2blur": "1.0.0",
   "ps2intro": "1.1.1",
   "ps2loadsc": "1.0.0",
+  "ps2tabs": "1.0.1",
   "coronaz": "1.0.0",
   "sundim": "1.0.0",
   "ps2cars": "2.1.0",
@@ -91,6 +92,7 @@
   "71_ps2blur.json": "a4a15a58d4fd1f3e8c207d06b5ef7ba1b7a6f9b7",
   "72_ps2intro.json": "53ac08d3f4ece730cefe2d17a6df85cee793eb13",
   "73_ps2loadsc.json": "18b27b5abbe18e5561bfe6a7bc00af3703431b8d",
+  "74_ps2tabs.json": "aaf32e85708bea3d1731e6781ce74af18022ba50",
   "90_coronaz.json": "e19093cec6e5845d80e8b750744bf87b87e98c48",
   "91_sundim.json": "f1074256544b3f850585189fc1b47ab33764c07a",
   "92_ps2cars.json": "9462eef674297a35eb057a9d5510dd7d2cd4af1a",
@@ -162,6 +164,7 @@
   "ghidra/scripts/patch_ps2songs.py": "1b4b2cedafd5019804f24df1773879570438192d",
   "ghidra/scripts/patch_ps2stick.py": "1ef365835c46d20da7a7112d0f0e2e020b839edf",
   "ghidra/scripts/patch_ps2swim.py": "694091ba1e0c7c049846cce08b2f7779391dacc8",
+  "ghidra/scripts/patch_ps2tabs.py": "d40da9d44f85d48b36988a7a10615ab377cd7dee",
   "ghidra/scripts/patch_ps2water.py": "759bd351de4ddca9c9d6719c065c109728fa0755",
   "ghidra/scripts/patch_radiosity.py": "43409ed8e4058f479ea4fec954df8075e29a6f47",
   "ghidra/scripts/patch_raingrain.py": "cf1bfdbf51ceef7277dd80109bbf2fcdeafe9e38",
@@ -185,11 +188,12 @@
   "ghidra/scripts/ps2lights/ps2lights.c": "6f23aa321247f28c46f17b0f01510dc1f3c9564e",
   "ghidra/scripts/ps2loadsc/ps2loadsc.c": "056c717b77c89137b65059fb34a7c4142861c36c",
   "ghidra/scripts/ps2ped/ps2ped.c": "c17f8e8535c3e699d628def88a35c751b2da8eba",
+  "ghidra/scripts/ps2tabs/ps2tabs.c": "863fa7db6c694c54988deb22bdd2a3f9e1990332",
   "ghidra/scripts/rsxfp.py": "b50dfa8290e5765a04148e85f36700b4c39e67b8",
   "ghidra/scripts/skinface.c": "c737151eb08ddb0b07f40015ce2c36e97acc9ab5",
   "ghidra/scripts/spubuild.py": "5a5542fd7c528f0476441e4e40ad17d38322b996",
   "ghidra/scripts/texclash.py": "5a80b688077c7bd8a44091048f80ce1923f01b6c",
-  "slots.json": "83eb8a0f86d5cc8ae21caa98e46f611ed69d55e8",
+  "slots.json": "cc72942582d59a4f416b067a150a6d169b437f41",
   "toolcache/01/01d0e45781ed23f53ebbea4a9e724f945de42fb3.json": "2552cebdd856a29d4c1e5445ec9ba4773e3fad59",
   "toolcache/04/040944b575b7360ca721ec77fd0ed16f3a443730.json": "3cad59e8902cc2fde2cfbc1349d4bbe6b2ca1fa9",
   "toolcache/09/097ae4ff3c0a3b4c751aa25f71527d73642f7652.json": "01073a78b348a7e9e9890f8692508bd7ce5ab24b",
@@ -231,6 +235,7 @@
   "toolcache/df/df3d3a0da17202658f736a6d07923853d890b8d5.json": "24f7b2dd3b28cb46101abce2420b90d0bfcfedd5",
   "toolcache/e4/e479486c9da5ac0b8b6240fd9001b1b945cb08fa.json": "762bc426c9fd4bb2049a39da054435f31ae444cc",
   "toolcache/e5/e5ddcabaea6940a0aecf05e3fcb2fa14923801d1.json": "0f02ad0a7de7bcb63f3758e406799e1615bae19f",
-  "toolcache/e7/e77b43c6b4a53f98269df49f37b41fa9c9aa7186.json": "ac9f3420b90fcf80d90ce175ed981f746cfec978"
+  "toolcache/e7/e77b43c6b4a53f98269df49f37b41fa9c9aa7186.json": "ac9f3420b90fcf80d90ce175ed981f746cfec978",
+  "toolcache/eb/ebafa706d218e04a26f8a5baf19f5ebcf5f237b1.json": "4d7168e1ea31479a1fb9ce660d803a170e878ca8"
  }
 }

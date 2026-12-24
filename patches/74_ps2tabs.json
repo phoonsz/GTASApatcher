@@ -1,0 +1,110 @@
+{
+  "id": "ps2tabs",
+  "name": "PS2 pause menu",
+  "group": "Other",
+  "order": 74,
+  "default": false,
+  "status": "testing",
+  "release": true,
+  "scripts": [
+    "patch_ps2tabs.py"
+  ],
+  "summary": "The whole PS2 menu instead of the mobile one: eight tabs, the map with zoom and blips, the save and load screens.",
+  "details": "The PS2's CMenuManager (0x233600 to 0x2424xx) in C over the PS3's stock menu, which still pauses the game.\n1.0.1 (2026-12-23): leaving the menu no longer crashes (wrong radio function).\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
+  "rank": 14,
+  "version": "1.0.1",
+  "good": [
+    "Start opens the PS2's menu: Game, Brief, Map, Stats, Controller, Audio, Gallery and Display, with its pictures, colours, buttons and sounds.",
+    "Map with zoom, cursor, target, legend and blip menu; radar mode and HUD switches, as on the PS2.",
+    "Saving, loading and deleting use the PS2's screens with 8 slots."
+  ],
+  "bad": [
+    "No photos in the gallery, no picture position and no Dolby: the PS3 version does not have them. Widescreen is always on.",
+    "Deleting a save still shows the console's own confirmation.",
+    "Still in testing: it opens and works in RPCS3, but several things in it are still wrong and will be fixed later. Not tested on a console. Back up your saves first."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Menu de pausa do PS2",
+    "summary": "O menu inteiro do PS2 no lugar do menu de celular: oito abas, mapa com zoom e marcadores, telas de salvar e carregar.",
+    "good": [
+      "O Start abre o menu do PS2: Jogo, Resumo, Mapa, Estatísticas, Controle, Áudio, Galeria e Tela, com as imagens, cores, botões e sons dele.",
+      "Mapa com zoom, mira, alvo, legenda e menu de marcadores; opções de radar e HUD, como no PS2.",
+      "Salvar, carregar e apagar usam as telas do PS2, com 8 espaços."
+    ],
+    "bad": [
+      "Sem fotos na galeria, sem ajuste da posição da imagem e sem Dolby: a versão de PS3 não tem isso. Widescreen fica sempre ligado.",
+      "Apagar um save ainda mostra a confirmação do próprio console.",
+      "Ainda em teste: abre e funciona no RPCS3, mas várias coisas ainda estão erradas e serão corrigidas depois. Não testado em um PS3. Faça uma cópia dos seus saves antes."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [
+    [
+      "0xF3BE8",
+      4
+    ],
+    [
+      "0xF486C",
+      4
+    ],
+    [
+      "0xF489C",
+      4
+    ],
+    [
+      "0xF48A4",
+      4
+    ],
+    [
+      "0x244F14",
+      4
+    ],
+    [
+      "0x3A0ED8",
+      4
+    ],
+    [
+      "0x3A0FCC",
+      4
+    ],
+    [
+      "0x3A9FE8",
+      4
+    ],
+    [
+      "0x3AB7C8",
+      4
+    ],
+    [
+      "0x3AC4AC",
+      4
+    ],
+    [
+      "0x3AC938",
+      4
+    ],
+    [
+      "0x3AD138",
+      4
+    ],
+    [
+      "0xC58D00",
+      44224
+    ]
+  ],
+  "needs": [
+    "modsmem"
+  ],
+  "steps": [
+    "menutabs"
+  ],
+  "deps": [
+    "ps2tabs/ps2tabs.c"
+  ],
+  "data": [
+    "USRDIR/mods/texdb/menu/ (made from your PS3 and PS2 games)"
+  ]
+}

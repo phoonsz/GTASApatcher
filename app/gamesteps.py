@@ -3,20 +3,20 @@ PC games (nothing from the games is shipped). Each step reads a game file from m
 and writes it at USRDIR/mods/<path as spelled in the archive>; an existing mods file is kept once as .bak.
 
 prelit uses the PS2 models (no PC game needed).
-Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2cars -> texclash -> parachute -> loadscreens -> grass -> ps2data -> timecyc -> drawdist
+Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2cars -> texclash -> parachute -> loadscreens -> menutabs -> grass -> ps2data -> timecyc -> drawdist
 -> stream -> carfxcache -> bldcache -> uvcache -> pedcache -> lightcache -> skin -> minfo."""
 import os, re, shutil, subprocess, zipfile
 
 import grassmods
 
 NOWIN = grassmods.NOWIN
-ORDER = ["ps2map", "prelit", "ps2cars", "texclash", "parachute", "loadscreens", "grass", "ps2data", "timecyc", "drawdist", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "skin", "minfo"]
+ORDER = ["ps2map", "prelit", "ps2cars", "texclash", "parachute", "loadscreens", "menutabs", "grass", "ps2data", "timecyc", "drawdist", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "skin", "minfo"]
 
 # The folders / files each step needs (the _need calls below and run()): "ps2" = PS2 game folder, "pc" = PC game folder,
 # "gtatool" = GTASAtool.exe. A patch needs the union of the needs of its steps (engine.Patch.folder_needs).
 STEP_NEEDS = {
     "ps2map": {"ps2", "gtatool"}, "prelit": {"ps2", "gtatool"}, "ps2cars": {"ps2", "gtatool"},
-    "texclash": {"ps2", "pc", "gtatool"}, "parachute": {"ps2"}, "loadscreens": {"ps2", "gtatool"}, "grass": {"ps2", "gtatool"}, "ps2data": {"ps2", "gtatool"},
+    "texclash": {"ps2", "pc", "gtatool"}, "parachute": {"ps2"}, "loadscreens": {"ps2", "gtatool"}, "menutabs": {"ps2", "gtatool"}, "grass": {"ps2", "gtatool"}, "ps2data": {"ps2", "gtatool"},
     "timecyc": {"ps2"}, "drawdist": {"ps2"}, "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "uvcache": set(), "pedcache": set(), "lightcache": set(), "skin": set(), "minfo": {"gtatool"},
 }
 
@@ -242,6 +242,58 @@ def loadscreens(s):
     for i, row in enumerate(rows):
         if any(row.lower().startswith(('"%s"' % n).encode()) for n in want):
             rows[i] = row.replace(b" alphamode=2", b"").rstrip(b"\r") + b" mipmode=0" + (b"\r" if row.endswith(b"\r") else b"")
+    open(new, "wb").write(b"\n".join(rows))
+    for f in files:
+        s.put("texdb/menu/" + f, os.path.join(done, f))
+
+
+# the PS2 menu's pictures in the order of ps2tabs.c: file of MODELS, names, transparent
+MENU_PICTURES = [
+    ("FRONTEN1.TXD", "arrow radio_playback radio_krose radio_kdst radio_bounce radio_sfur radio_rls radio_radiox radio_csr "
+                     "radio_kjah radio_mastersounds radio_wctr controller_ps2", True),
+    ("FRONTEN2.TXD", "back2 back3 back4 back5 back6 back7 back8 map", False),
+    ("FRONTEN3.TXD", "back8_top back8_right", False),
+    ("PS2BTNS.TXD", "up down left right cross circle square triangle l1 l2 l3 r1 r2 r3", True)]
+
+
+def menutabs(s):
+    """The PS2 menu's 37 pictures as ps2m00..ps2m36 in the database "menu", for patch_ps2tabs.py."""
+    files = ["menu." + e for e in ("txt", "ps3.dat", "ps3.sz", "ps3.tmb", "ps3.toc")]
+    for f in files:
+        s.fetch("texdb/menu/" + f, os.path.join("menu", f))
+    txt = os.path.join(s.work, "in", "menu", "menu.txt")
+    if b'"ps2m36"' in open(txt, "rb").read().lower():
+        s.log("  the menu pictures are already there")
+        return
+    named, done = os.path.join(s.work, "named"), os.path.join(s.work, "menu_new")
+    for d in (named, done):
+        shutil.rmtree(d, ignore_errors=True)
+    os.makedirs(named)
+    want, clear = [], set()
+    for txd, names, transparent in MENU_PICTURES:
+        path = s.ps2_file("MODELS/" + txd)
+        _need(path and s.tool, "need_ps2")
+        exported = os.path.join(s.work, txd[:-4].lower())
+        shutil.rmtree(exported, ignore_errors=True)
+        s.run("txd", "export", path, exported)
+        found = {os.path.splitext(f)[0].lower(): os.path.join(root, f) for root, _, fs in os.walk(exported) for f in fs}
+        for n in names.split():
+            if n not in found:
+                raise RuntimeError("%s of your PS2 game has no picture %s" % (txd, n))
+            new = "ps2m%02d" % len(want)
+            shutil.copyfile(found[n], os.path.join(named, new + ".png"))
+            want.append(new)
+            if transparent and not n.startswith("radio"):
+                clear.add(new)
+    s.run("texdb", "add", txt, done, *[os.path.join(named, n + ".png") for n in want])
+    new = os.path.join(done, "menu.txt")
+    _alphamode(new, want, txt)
+    rows = open(new, "rb").read().split(b"\n")
+    for i, row in enumerate(rows):
+        name = row[1:7].decode("latin1")
+        if name in want:            # as the game's own menu pictures: one size; the transparent ones like menu_selector
+            end = b"\r" if row.endswith(b"\r") else b""
+            rows[i] = row.rstrip(b"\r").replace(b" alphamode=2", b"") + b" mipmode=0" + (b" alphamode=2" if name in clear else b"") + end
     open(new, "wb").write(b"\n".join(rows))
     for f in files:
         s.put("texdb/menu/" + f, os.path.join(done, f))
