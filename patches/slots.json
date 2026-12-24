@@ -146,5 +146,21 @@
  "patch_ps2audio.py": [
   12923904,
   12800
+ ],
+ "patch_ps2jetpack.py": [
+  12936704,
+  1024
+ ],
+ "patch_ps2cinema.py": [
+  12937728,
+  1536
+ ],
+ "patch_ps2intro.py": [
+  12939264,
+  1280
+ ],
+ "patch_ps2loadsc.py": [
+  12940544,
+  6144
  ]
 }

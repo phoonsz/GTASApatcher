@@ -3,20 +3,20 @@ PC games (nothing from the games is shipped). Each step reads a game file from m
 and writes it at USRDIR/mods/<path as spelled in the archive>; an existing mods file is kept once as .bak.
 
 prelit uses the PS2 models (no PC game needed).
-Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2cars -> texclash -> grass -> ps2data -> timecyc -> drawdist
+Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2cars -> texclash -> parachute -> loadscreens -> grass -> ps2data -> timecyc -> drawdist
 -> stream -> carfxcache -> bldcache -> uvcache -> pedcache -> lightcache -> skin -> minfo."""
 import os, re, shutil, subprocess, zipfile
 
 import grassmods
 
 NOWIN = grassmods.NOWIN
-ORDER = ["ps2map", "prelit", "ps2cars", "texclash", "grass", "ps2data", "timecyc", "drawdist", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "skin", "minfo"]
+ORDER = ["ps2map", "prelit", "ps2cars", "texclash", "parachute", "loadscreens", "grass", "ps2data", "timecyc", "drawdist", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "skin", "minfo"]
 
 # The folders / files each step needs (the _need calls below and run()): "ps2" = PS2 game folder, "pc" = PC game folder,
 # "gtatool" = GTASAtool.exe. A patch needs the union of the needs of its steps (engine.Patch.folder_needs).
 STEP_NEEDS = {
     "ps2map": {"ps2", "gtatool"}, "prelit": {"ps2", "gtatool"}, "ps2cars": {"ps2", "gtatool"},
-    "texclash": {"ps2", "pc", "gtatool"}, "grass": {"ps2", "gtatool"}, "ps2data": {"ps2", "gtatool"},
+    "texclash": {"ps2", "pc", "gtatool"}, "parachute": {"ps2"}, "loadscreens": {"ps2", "gtatool"}, "grass": {"ps2", "gtatool"}, "ps2data": {"ps2", "gtatool"},
     "timecyc": {"ps2"}, "drawdist": {"ps2"}, "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "uvcache": set(), "pedcache": set(), "lightcache": set(), "skin": set(), "minfo": {"gtatool"},
 }
 
@@ -196,6 +196,55 @@ def texclash(s):
         for f in files:
             path = os.path.join(root, f)
             s.put(os.path.relpath(path, out).replace("\\", "/"), path)
+
+
+def parachute(s):
+    """The parachute model's skin (bone weights), lost by the mobile conversion, put back from the PS2 model
+    (parachute_ps2.py): without it the canopy does not follow its animations. Then the script's Triangle, which cuts the
+    parachute loose (chute_script.py; patch_ps2chute.py lets the script read the pad)."""
+    ps2 = s.ps2_file("MODELS/GTA3.IMG")
+    _need(ps2, "need_ps2")
+    out = os.path.join(s.work, "gta3.img")
+    s.log("  " + s.script("parachute_ps2.py", s.fetch("texdb/gta3.img"), out, ps2).strip())
+    s.put("texdb/gta3.img", out)
+    img, scm = os.path.join(s.work, "scriptps3.img"), os.path.join(s.work, "mainPS3.scm")
+    s.log("  " + s.script("chute_script.py", s.fetch("data/script/scriptps3.img"), img,
+                          s.fetch("data/script/mainPS3.scm"), scm).strip())
+    s.put("data/script/scriptps3.img", img)
+    s.put("data/script/mainPS3.scm", scm)
+
+
+def loadscreens(s):
+    """The PS2's 15 loading pictures (LOADSCS.TXD) as textures of the database "menu", for patch_ps2loadsc.py."""
+    txd = s.ps2_file("MODELS/TXD/LOADSCS.TXD")
+    _need(txd and s.tool, "need_ps2")
+    want = ["loadsc%d" % i for i in range(15)]
+    files = ["menu." + e for e in ("txt", "ps3.dat", "ps3.sz", "ps3.tmb", "ps3.toc")]
+    for f in files:
+        s.fetch("texdb/menu/" + f, os.path.join("menu", f))
+    txt = os.path.join(s.work, "in", "menu", "menu.txt")
+    present = open(txt, "rb").read().lower()
+    if all(('"%s"' % n).encode() in present for n in want):
+        s.log("  the loading pictures are already there")
+        return
+    exported, done = os.path.join(s.work, "loadscs"), os.path.join(s.work, "menu_new")
+    for d in (exported, done):
+        shutil.rmtree(d, ignore_errors=True)
+    s.run("txd", "export", txd, exported)
+    pngs = sorted(os.path.join(root, f) for root, _, fs in os.walk(exported) for f in fs if os.path.splitext(f)[0].lower() in want)
+    if len(pngs) != len(want):
+        raise RuntimeError("LOADSCS.TXD of your PS2 game has %d of the %d loading pictures" % (len(pngs), len(want)))
+    s.run("texdb", "add", txt, done, *pngs)
+    new = os.path.join(done, "menu.txt")
+    _alphamode(new, want, txt)
+    # as the game's own loading pictures: one size, and no transparency (a tested alpha would cut the fades at 20%)
+    rows = open(new, "rb").read().split(b"\n")
+    for i, row in enumerate(rows):
+        if any(row.lower().startswith(('"%s"' % n).encode()) for n in want):
+            rows[i] = row.replace(b" alphamode=2", b"").rstrip(b"\r") + b" mipmode=0" + (b"\r" if row.endswith(b"\r") else b"")
+    open(new, "wb").write(b"\n".join(rows))
+    for f in files:
+        s.put("texdb/menu/" + f, os.path.join(done, f))
 
 
 def ps2data(s):

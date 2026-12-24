@@ -1,0 +1,66 @@
+{
+  "id": "ps2chute",
+  "name": "PS2 parachute animations",
+  "group": "World",
+  "order": 67,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_ps2chute.py"
+  ],
+  "summary": "The parachute opens, sways, turns and folds as on the PS2 instead of staying stiff, and Triangle cuts it loose.",
+  "details": "The PS2 parachute is a skinned model (31 bones). The PS3 has the same scripts, animations and skeleton, but the mobile conversion dropped the skin of this one model, so the bones move and the mesh does not. The weights are read from your PS2 game and added to the PS3 model in the layout of its other skinned objects.\n1.0.0 (2026-12-23): first version.\n1.1.0 (2026-12-23): the PS2's Triangle to cut the parachute loose is back in player_parachute.scm (the mobile version had removed it); the EBOOT lets the script read the pad's button (0x249ee4).\nMade by diechrist.",
+  "rank": 14,
+  "version": "1.1.0",
+  "good": [
+    "The canopy, lines and harness move again: opening, floating, turning left and right, braking, landing on ground and in water.",
+    "Triangle cuts the open parachute loose, as on the PS2: CJ falls free again.",
+    "Only one model changes; the mesh, textures and animations are the game's own."
+  ],
+  "bad": [
+    "Tested in RPCS3 only, not on a console.",
+    "Needs your PS2 game and puts a copy of gta3.img (270 MB) in mods."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Animações do paraquedas do PS2",
+    "summary": "O paraquedas abre, balança, vira e murcha como no PS2, em vez de ficar duro, e o triângulo solta ele no ar.",
+    "good": [
+      "O tecido, as cordas e as alças voltam a se mexer: abrir, planar, virar para os lados, frear, pousar no chão e na água.",
+      "Triângulo solta o paraquedas aberto, como no PS2: o CJ volta a cair.",
+      "Só um modelo muda; a malha, as texturas e as animações são as do próprio jogo."
+    ],
+    "bad": [
+      "Testado só no RPCS3, não em um console.",
+      "Precisa do seu jogo de PS2 e põe uma cópia do gta3.img (270 MB) em mods."
+    ],
+    "contribute": []
+  },
+  "tab": "world",
+  "required": false,
+  "addresses": [
+    [
+      "0x249FCC",
+      20
+    ],
+    [
+      "0x24A0B8",
+      16
+    ]
+  ],
+  "needs": [
+    "modsmem"
+  ],
+  "steps": [
+    "parachute"
+  ],
+  "deps": [
+    "parachute_ps2.py",
+    "chute_script.py"
+  ],
+  "data": [
+    "USRDIR/mods/texdb/gta3.img (made from your PS3 and PS2 games)",
+    "USRDIR/mods/data/script/scriptps3.img and mainPS3.scm (made from your PS3 game)"
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "id": "ps2gear",
+  "name": "PS2 gear changes",
+  "group": "Other",
+  "order": 65,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_ps2gear.py"
+  ],
+  "summary": "The car is pushed once per gear change, as on the PS2; this version kept pushing it and it bounced.",
+  "details": "Both games push the nose of the car when the engine sound ends a turn of its acceleration loop (0x557270, PS2 0x14bee0). When that sound restarts in the middle, this version adds the starting place to the position twice (0x2b9994), so the loop looks finished all the time: a push every 11 frames. The PS2 reports the real position. One instruction (0x2ddcd4), in place, no game file changes.\n1.0.0 (2026-12-23): first version.\n1.1.0 (2026-12-23): the main cause. This version gave every sound of a whole bank the length -1 (0xd1184 compares 16-bit marks with a signed -1), so the car was pushed every 11 frames from the start. Now the real length and loop start, as on the PS2.\nMade by diechrist.",
+  "rank": 12,
+  "version": "1.1.0",
+  "good": [
+    "No more row of bounces when a car starts to accelerate.",
+    "No more bouncing after letting go of the throttle and pressing it again, braking or jumping.",
+    "The engine sound no longer runs through its gears too early."
+  ],
+  "bad": [
+    "Tested in RPCS3 only, not on a console."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Troca de marcha do PS2",
+    "summary": "O carro leva um empurrão por troca de marcha, como no PS2; esta versão empurrava sem parar e ele quicava.",
+    "good": [
+      "Acaba a sequência de quicadas quando o carro começa a acelerar.",
+      "O carro não fica mais quicando depois de soltar e apertar o acelerador, frear ou pular.",
+      "O som do motor não corre mais as marchas antes da hora."
+    ],
+    "bad": [
+      "Testado só no RPCS3, não em um console."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [
+    [
+      "0x2DDCD4",
+      4
+    ],
+    [
+      "0xD1220",
+      4
+    ],
+    [
+      "0xD1234",
+      4
+    ],
+    [
+      "0xD1254",
+      4
+    ],
+    [
+      "0xD129C",
+      4
+    ]
+  ]
+}

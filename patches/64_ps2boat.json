@@ -1,0 +1,42 @@
+{
+  "id": "ps2boat",
+  "name": "PS2 boat steering",
+  "group": "Other",
+  "order": 64,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_ps2boat.py"
+  ],
+  "summary": "Boats answer to the stick at the PS2's speed; this version turned the rudder 67% faster.",
+  "details": "The PS2 moves the rudder 0.2 of the way to the stick in every frame (0x160280). This version also multiplies by the time step (0x579cb4), 0.33 per frame at 30 fps. One instruction, in place, no game file changes.\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
+  "rank": 11,
+  "version": "1.0.0",
+  "good": [
+    "Boats are less nervous and turn as on the PS2."
+  ],
+  "bad": [
+    "Tested in RPCS3 only, not on a console."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Volante dos barcos do PS2",
+    "summary": "O barco responde ao analógico na velocidade do PS2; esta versão virava o leme 67% mais rápido.",
+    "good": [
+      "Barcos menos nervosos, virando como no PS2."
+    ],
+    "bad": [
+      "Testado só no RPCS3, não em um console."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [
+    [
+      "0x579CB4",
+      4
+    ]
+  ]
+}

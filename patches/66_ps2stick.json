@@ -1,0 +1,104 @@
+{
+  "id": "ps2stick",
+  "name": "PS2 sticks: walking and camera",
+  "group": "Controls",
+  "order": 66,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_ps2stick.py"
+  ],
+  "summary": "CJ and the camera answer to the two sticks as on the PS2: gentle near the centre, full at the edge.",
+  "details": "Sticks: the PS2 dead zone and scale (0x247980) in the pad poll (0x16908). Walking: the speed drops at once (0x52c318, PS2 0x4670e0). Camera: 0.007^2 * |s|s formula of the PS2 on foot (0x30e860), in cars (0x310744), aiming (0x3155c8), first person (0x316a38) and rockets (0x317e58). The menu's sensitivity at 50 is the PS2. In place, no game file changes.\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
+  "rank": 13,
+  "version": "1.0.0",
+  "good": [
+    "Diagonals come in smoothly; a light push makes CJ walk slowly.",
+    "The camera starts and stops gently on foot and turns by the PS2's formula in cars, aiming, with the sniper rifle and the rocket launcher.",
+    "Steering follows the stick directly, without this version's touch-screen curve."
+  ],
+  "bad": [
+    "Tested in RPCS3 only, not on a console.",
+    "The PS2's camera tilt with the left stick pushed all the way in a car is not included."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Analógicos do PS2: andar e câmera",
+    "summary": "O CJ e a câmera respondem aos dois analógicos como no PS2: de leve perto do centro, tudo na borda.",
+    "good": [
+      "As diagonais entram suaves; empurrar de leve faz o CJ andar devagar.",
+      "A câmera começa e para suave a pé e gira pela conta do PS2 nos carros, na mira, no sniper e no lança-foguetes.",
+      "O volante segue o analógico direto, sem a curva de tela de toque desta versão."
+    ],
+    "bad": [
+      "Testado só no RPCS3, não em um console.",
+      "Não inclui a inclinação da câmera do PS2 com o analógico esquerdo todo empurrado no carro."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [
+    [
+      "0x16908",
+      4
+    ],
+    [
+      "0xDFD2C",
+      4
+    ],
+    [
+      "0x30D3D8",
+      8
+    ],
+    [
+      "0x30E860",
+      240
+    ],
+    [
+      "0x310748",
+      156
+    ],
+    [
+      "0x3155C8",
+      148
+    ],
+    [
+      "0x3161E4",
+      4
+    ],
+    [
+      "0x3161F8",
+      4
+    ],
+    [
+      "0x316A38",
+      128
+    ],
+    [
+      "0x317E5C",
+      124
+    ],
+    [
+      "0x34A584",
+      4
+    ],
+    [
+      "0x34A7D0",
+      4
+    ],
+    [
+      "0x34F050",
+      4
+    ],
+    [
+      "0x34F348",
+      4
+    ],
+    [
+      "0x52C318",
+      4
+    ]
+  ]
+}

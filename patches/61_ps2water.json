@@ -1,0 +1,124 @@
+{
+  "id": "ps2water",
+  "name": "PS2 sea without the square",
+  "group": "Image",
+  "order": 61,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_ps2water.py"
+  ],
+  "summary": "The water near the camera is drawn as on the PS2, so no square shows on the sea from high up.",
+  "details": "The PS2 draws every piece of water twice (two texture scales); this version kept that for far rectangles only, and lit the near water with the PC formula, 12% brighter than the far one on still water. Now all pieces have both layers and the near ones use the PS2's VU1 formula: 0.577 * colour * (1 + 1.5 * clamp(0.75 * wave height, 0, 1)), waves fading with 1 - (distance / 48)^2. The water also leaves the mobile shader (alpha growing with distance, detail texture, highlight) for the plain one, and its fog comes from the depth, both as on the PS2. Its opacity is the PS2's: two layers made from the time cycle's water alpha, with an opaque texture. In place, no game file changes.\n1.2.0 (2026-12-23): PS2 opacity (94% at the usual alpha 240; 1.1.0 had 74%).\n1.1.0 (2026-12-23): plain shader and depth fog; the square and its edge line were still visible.\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
+  "rank": 8,
+  "version": "1.2.0",
+  "good": [
+    "No more square under planes and helicopters over the sea.",
+    "Near water has the PS2's second texture layer, brightness and wave fade; wave tops are brighter, as on the PS2.",
+    "The mobile effect on the water (extra texture, shine) is off and the fog on the sea is the PS2's.",
+    "The water is as opaque as on the PS2, by time of day and weather."
+  ],
+  "bad": [
+    "Tested in RPCS3 only, not on a console.",
+    "Aiming and first person show a narrower view than before, as in PCSX2.",
+    "Made for 16:9 TVs."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Mar do PS2 sem o quadrado",
+    "summary": "A água perto da câmera é desenhada como no PS2, e o quadrado no mar visto do alto some.",
+    "good": [
+      "Sem o quadrado embaixo de aviões e helicópteros sobre o mar.",
+      "A água de perto tem a segunda camada, a claridade e o sumiço das ondas do PS2; as cristas ficam mais claras, como no PS2.",
+      "O efeito mobile da água (textura extra e brilho) sai, e a névoa no mar é a do PS2.",
+      "A água fica tão opaca quanto no PS2, conforme a hora e o clima."
+    ],
+    "bad": [
+      "Testado só no RPCS3, não em um PS3.",
+      "A mira e a primeira pessoa mostram uma visão mais fechada que antes, como no PCSX2.",
+      "Feito para TVs 16:9."
+    ],
+    "contribute": []
+  },
+  "tab": "image",
+  "required": false,
+  "addresses": [
+    [
+      "0x3CB60",
+      4
+    ],
+    [
+      "0x5B8E08",
+      8
+    ],
+    [
+      "0x5B8E38",
+      12
+    ],
+    [
+      "0x5B90E4",
+      164
+    ],
+    [
+      "0x5B9844",
+      12
+    ],
+    [
+      "0x5B98E4",
+      240
+    ],
+    [
+      "0x5B99EC",
+      4
+    ],
+    [
+      "0x5BA710",
+      4
+    ],
+    [
+      "0x5BA9B4",
+      8
+    ],
+    [
+      "0x5BBCA4",
+      12
+    ],
+    [
+      "0x5BBE74",
+      4
+    ],
+    [
+      "0x5BD0EC",
+      4
+    ],
+    [
+      "0x5BECBC",
+      12
+    ],
+    [
+      "0x5BEF80",
+      452
+    ],
+    [
+      "0x5BF398",
+      4
+    ],
+    [
+      "0x5BF4C8",
+      4
+    ],
+    [
+      "0x5BFAB0",
+      4
+    ],
+    [
+      "0x5C0050",
+      4
+    ],
+    [
+      "0x5C0D78",
+      4
+    ]
+  ]
+}

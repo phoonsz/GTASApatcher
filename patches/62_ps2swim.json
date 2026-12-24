@@ -1,0 +1,52 @@
+{
+  "id": "ps2swim",
+  "name": "PS2 swimming speed",
+  "group": "Player",
+  "order": 62,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_ps2swim.py"
+  ],
+  "summary": "CJ swims as fast as on the PS2; this version had 60% of it.",
+  "details": "CTaskSimpleSwim::ProcessSwimmingResistance: the PS2 takes the distance of the swim animation in this frame as the speed and smooths it with pow(0.9, step); this version divided the distance by the time step (1.667 at 30 fps) and had no smoothing. The PS2 formula is back, with the game's own pow. In place, no game file changes.\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
+  "rank": 10,
+  "version": "1.0.0",
+  "good": [
+    "Swimming on the surface, sprinting and diving at the PS2's speed.",
+    "Speed changes are smoothed as on the PS2."
+  ],
+  "bad": [
+    "Tested in RPCS3 only, not on a console."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Nado na velocidade do PS2",
+    "summary": "CJ nada tão rápido quanto no PS2; esta versão tinha 60% da velocidade.",
+    "good": [
+      "Nado na superfície, nado rápido e mergulho na velocidade do PS2.",
+      "As mudanças de velocidade são suaves como no PS2."
+    ],
+    "bad": [
+      "Testado só no RPCS3, não em um console."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [
+    [
+      "0x52EC6C",
+      4
+    ],
+    [
+      "0x52EFAC",
+      4
+    ],
+    [
+      "0x581884",
+      132
+    ]
+  ]
+}

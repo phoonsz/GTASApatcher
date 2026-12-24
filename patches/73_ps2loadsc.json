@@ -1,0 +1,94 @@
+{
+  "id": "ps2loadsc",
+  "name": "PS2 loading screen",
+  "group": "Other",
+  "order": 73,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_ps2loadsc.py"
+  ],
+  "summary": "The PS2's loading screen at the start: the title with the legal text, then changing pictures with cross-fades, the bar and the loading music.",
+  "details": "The PS2's CLoadingScreen (0x592430 to 0x5931f0) in C, called from the places where the PS3 loading code drew its own picture. The game's sound setup that stops the music (0x2f9198) now waits until the save is loaded, as on the PS2.\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
+  "rank": 14,
+  "version": "1.0.0",
+  "good": [
+    "After the films comes the title picture with the legal text for 6 seconds, then six of the PS2's 14 pictures in random order, one fading into the next.",
+    "The loading music plays and follows the fades. The PS3 game always started it, with the volume at zero.",
+    "The PS2's times, bar and pictures, read from your own PS2 game."
+  ],
+  "bad": [
+    "As on the PS2 it always takes 38 seconds and cannot be skipped, even if the game is ready sooner.",
+    "Loading a game from the pause menu keeps the PS3 screen.",
+    "Tested in RPCS3 only, not on a console."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Tela de carregamento do PS2",
+    "summary": "A tela de carregamento do PS2 no começo: o título com o texto legal, depois imagens que vão trocando, a barra e a música.",
+    "good": [
+      "Depois dos vídeos aparece a tela do título com o texto legal por 6 segundos, depois seis das 14 imagens do PS2 em ordem sorteada, uma sumindo na outra.",
+      "A música de carregamento toca e acompanha as trocas. O jogo de PS3 sempre começava a música, mas com o volume em zero.",
+      "Tempos, barra e imagens do PS2, lidos do seu próprio jogo de PS2."
+    ],
+    "bad": [
+      "Como no PS2, dura sempre 38 segundos e não dá para pular, mesmo que o jogo já esteja pronto.",
+      "Carregar um jogo pelo menu de pausa continua com a tela do PS3.",
+      "Testado só no RPCS3, não em um console."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [
+    [
+      "0x3A49B8",
+      4
+    ],
+    [
+      "0x3A4B18",
+      4
+    ],
+    [
+      "0x3A51EC",
+      4
+    ],
+    [
+      "0x3A5298",
+      4
+    ],
+    [
+      "0x3A5794",
+      4
+    ],
+    [
+      "0x62877C",
+      4
+    ],
+    [
+      "0x6287E0",
+      4
+    ],
+    [
+      "0x6289F0",
+      4
+    ],
+    [
+      "0xC57500",
+      5304
+    ]
+  ],
+  "needs": [
+    "modsmem"
+  ],
+  "steps": [
+    "loadscreens"
+  ],
+  "deps": [
+    "ps2loadsc/ps2loadsc.c"
+  ],
+  "data": [
+    "USRDIR/mods/texdb/menu/ (made from your PS3 and PS2 games)"
+  ]
+}
