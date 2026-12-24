@@ -54,5 +54,6 @@
     ]
   },
   "tab": "gameplay",
-  "required": false
+  "required": false,
+  "addresses": []
 }

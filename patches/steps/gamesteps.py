@@ -12,7 +12,7 @@ prelit uses the PS2 models (no PC game needed).
 Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2cars -> texclash -> parachute -> loadscreens
 -> menutabs -> grass -> ps2data -> timecyc -> drawdist -> stream -> carfxcache -> bldcache -> uvcache -> pedcache -> lightcache
 -> ps2sounds -> recipe -> skin -> minfo."""
-import filecmp, math, os, re, shutil, struct, subprocess, zipfile, zlib
+import concurrent.futures, filecmp, math, os, re, shutil, struct, subprocess, threading, zipfile, zlib
 
 import grassmods
 import soundmods
@@ -358,14 +358,19 @@ def _exported(s, path):
     return {os.path.splitext(f)[0].lower(): os.path.join(root, f) for root, _, fs in os.walk(out) for f in fs}
 
 
+def _picture_sizes(txt):
+    """{name in small letters: (width, height)} of a texture database"""
+    return {m[1].decode().lower(): (int(m[2]), int(m[3])) for m in
+            re.finditer(rb'^"([^"]+)" width=(\d+) height=(\d+)', open(txt, "rb").read(), re.M)}
+
+
 def _menu_pictures(s, pictures, clear=()):
     """Put pictures {name: PNG} into the database "menu", new ones or in the place of those that are there."""
     files = ["menu." + e for e in ("txt", "ps3.dat", "ps3.sz", "ps3.tmb", "ps3.toc")]
     for f in files:
         s.fetch("texdb/menu/" + f, os.path.join("menu", f))
     txt = first = os.path.join(s.work, "in", "menu", "menu.txt")
-    size = {m[1].decode().lower(): (int(m[2]), int(m[3])) for m in
-            re.finditer(rb'^"([^"]+)" width=(\d+) height=(\d+)', open(txt, "rb").read(), re.M)}
+    size = _picture_sizes(txt)
     area = lambda p: math.prod(struct.unpack(">II", open(p, "rb").read(24)[16:]))
     todo = {n: p for n, p in pictures.items() if math.prod(size.get(n, (0, 0))) < area(p)}   # a larger one stays
     if not todo:
@@ -461,18 +466,57 @@ def _wide(path, out, title):
     _write_png(out, 1280, 720, new)
 
 
+def _all_wide(s, jobs):
+    """_wide for each (path, out, title), one Python interpreter for each processor core (same code, same pixels). Where
+    that does not work (an older Python): one after the other."""
+    def work(turn):
+        with lock:
+            here = _interpreters.create()
+        try:
+            for job in turn:
+                failed = _interpreters.exec(here, _WIDE_ALONE, {"code": code, "path": job[0], "out": job[1], "title": job[2]})
+                if failed is not None:
+                    raise RuntimeError(str(getattr(failed, "formatted", failed)))
+        finally:
+            with lock:
+                _interpreters.destroy(here)
+    try:
+        import _interpreters, marshal
+        code = marshal.dumps([f.__code__ for f in (_png, _write_png, _resample, _blurred, _wide)])
+        lock, n = threading.Lock(), min(len(jobs), os.cpu_count() or 1)
+        with concurrent.futures.ThreadPoolExecutor(n) as pool:
+            list(pool.map(work, [jobs[i::n] for i in range(n)]))
+    except Exception as e:
+        s.log("  one picture after the other (%s)" % str(e).splitlines()[0][:100])
+        for job in jobs:
+            _wide(*job)
+
+
+# only modules that are inside Python itself: a new interpreter in SA_Patcher.exe does not find the others
+_WIDE_ALONE = """import marshal, math, _struct as struct, zlib
+here = {"math": math, "struct": struct, "zlib": zlib, "__builtins__": __builtins__}
+for c in marshal.loads(code):
+    here[c.co_name] = type(lambda: 0)(c, here)
+here["_wide"](path, out, title)
+"""
+
+
 def loadscreens(s):
     """The PS2's 15 loading pictures, made 1280x720, as "loadsc0" (the title) .. "loadsc14" in the database "menu", for
     patch_ps2loadsc.py."""
     txd = s.ps2_file("MODELS/TXD/LOADSCS.TXD")
     _need(txd and s.tool, "need_ps2")
+    names = ["loadsc%d" % i for i in range(15)]
+    size = _picture_sizes(s.fetch("texdb/menu/menu.txt", os.path.join("menu", "menu.txt")))
+    if all(math.prod(size.get(n, (0, 0))) >= 1280 * 720 for n in names):        # _menu_pictures would leave them all
+        s.log("  the pictures are already there")
+        return
     found, wide = _exported(s, txd), {}
-    for i in range(15):
-        name = "loadsc%d" % i
+    for name in names:
         if name not in found:
             raise RuntimeError("LOADSCS.TXD of your PS2 game has no " + name)
         wide[name] = os.path.join(s.work, name + "_wide.png")
-        _wide(found[name], wide[name], i == 0)
+    _all_wide(s, [(found[n], wide[n], n == "loadsc0") for n in names])
     _menu_pictures(s, wide)
 
 

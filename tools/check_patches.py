@@ -90,6 +90,7 @@ def import_problems():
     """Modules a file of patches/ imports that are not in the program: it would only fail on the users' PCs."""
     here = [(root, n) for root, _, names in os.walk(P) for n in names if n.endswith(".py")]
     known = {n[:-3] for _, n in here} | {m.split(".")[0] for m in steploader.STDLIB}
+    known |= {"marshal", "_interpreters"}       # inside python3xx.dll itself, no file to pack; tried in SA_Patcher.exe 3.12.0
     for root, n in here:
         for node in ast.walk(ast.parse(open(os.path.join(root, n), encoding="utf-8").read())):
             names = [a.name for a in node.names] if isinstance(node, ast.Import) else \
