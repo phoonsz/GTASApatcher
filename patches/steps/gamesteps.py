@@ -200,29 +200,14 @@ def ps2map(s):
 
 def prelit(s):
     """PS2 light on buildings: the PS2 vertex colours (day and night) put into the map models of gta3.img and
-    gta_int.img, vertex by vertex (GTASAtool img prelit; with a GTASAtool before 1.4.0 the same work in Python,
-    prelit_ps2.py, 5 minutes instead of 10 seconds)."""
+    gta_int.img, corner by corner (GTASAtool img prelit; before 1.4.1 it mixed up corners where two surfaces meet)."""
     sources = {"gta3.img": ["MODELS/GTA3.IMG", "MODELS/GTA3_1.IMG"], "gta_int.img": ["MODELS/GTA_INT.IMG"]}
     _need(s.tool and s.ps2_file("MODELS/GTA3.IMG") and s.ps2_file("MODELS/GTA_INT.IMG"), "need_ps2")
-    if s.can("img prelit"):
-        for name, imgs in sources.items():
-            rel, out = "texdb/" + name, os.path.join(s.work, "prelit_" + name)
-            text = s.run("img", "prelit", s.fetch(rel), out, *[p for p in map(s.ps2_file, imgs) if p])
-            s.log("  %s: %s" % (name, " / ".join(l.strip() for l in text.splitlines() if l.startswith("PS2 colours"))))
-            s.put(rel, out, move=True)
-        return
     for name, imgs in sources.items():
-        models = os.path.join(s.work, "ps2models_" + name)
-        shutil.rmtree(models, ignore_errors=True)
-        for rel in imgs:
-            if s.ps2_file(rel):
-                s.run("dff", "batch", s.ps2_file(rel), models, "--target", "pc")
-        rel = "texdb/" + name
-        out = os.path.join(s.work, "prelit_" + name)
-        text = s.script("prelit_ps2.py", s.fetch(rel), models, out)
+        rel, out = "texdb/" + name, os.path.join(s.work, "prelit_" + name)
+        text = s.run("img", "prelit", s.fetch(rel), out, *[p for p in map(s.ps2_file, imgs) if p])
         s.log("  %s: %s" % (name, " / ".join(l.strip() for l in text.splitlines() if l.startswith("PS2 colours"))))
         s.put(rel, out, move=True)
-        shutil.rmtree(models, ignore_errors=True)
 
 
 def ps2cars(s):

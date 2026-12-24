@@ -4,27 +4,27 @@
   "group": "Map",
   "order": 45,
   "default": true,
-  "status": "testing",
+  "status": "tested",
   "scripts": [],
   "needs": [
     "modsmem"
   ],
   "summary": "Buildings get the PS2 vertex light (day and night) from your PS2 game, instead of the PS3's colours that are 18 steps brighter.",
-  "details": "Buildings get the PS2 vertex light (day and night colours), matched vertex by vertex from your PS2 game's models.",
+  "details": "Buildings get the PS2 vertex light (day and night colours), matched corner by corner from your PS2 game's models.\n1.2.0 (2026-12-24): no more hard dark or bright areas where two surfaces meet (sidewalks, roads, walls): each corner takes the PS2 light of the same triangle. Needs GTASAtool 1.4.1.",
   "data": [
     "USRDIR/mods/texdb/gta3.img, gta_int.img (made from your PS3 and PS2 games)"
   ],
   "rank": 1420,
   "required": false,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "tab": "world",
   "good": [
     "The world is not washed out any more: the buildings are lit with the PS2's own colours.",
     "Only your PS2 game is needed."
   ],
   "bad": [
-    "The PS2 cuts its models differently, so each PS3 vertex takes the colour of the PS2 vertex at the same place: about 2% have none that close and take the nearest one.",
-    "The build takes a few minutes longer."
+    "About 1% of the corners have no matching PS2 triangle and take the nearest PS2 colour.",
+    "Needs GTASAtool 1.4.1 or newer in Game folders."
   ],
   "contribute": [
     "Compare with the PS2 in RPCS3 and on a console."
@@ -37,20 +37,19 @@
       "Só precisa do seu jogo de PS2."
     ],
     "bad": [
-      "O PS2 corta os modelos de outro jeito, então cada vértice do PS3 pega a cor do vértice do PS2 no mesmo lugar: uns 2% não têm um tão perto e pegam o mais próximo.",
-      "A montagem demora alguns minutos a mais."
+      "Cerca de 1% dos cantos não têm o mesmo triângulo no PS2 e pegam a cor mais próxima.",
+      "Precisa do GTASAtool 1.4.1 ou mais novo em Pastas do jogo."
     ],
     "contribute": [
       "Comparar com o PS2 no RPCS3 e num console."
     ],
-    "details": "Os prédios recebem a luz de vértice do PS2 (cores de dia e de noite), casada vértice a vértice a partir dos modelos do seu jogo de PS2."
+    "details": "Os prédios recebem a luz de vértice do PS2 (cores de dia e de noite), casada canto a canto a partir dos modelos do seu jogo de PS2.\n1.2.0 (2026-12-24): acabaram as áreas escuras ou claras com borda dura onde duas superfícies se encontram (calçadas, ruas, muros): cada canto pega a luz do PS2 do mesmo triângulo. Precisa do GTASAtool 1.4.1."
   },
   "steps": [
     "prelit"
   ],
   "release": true,
-  "deps": [
-    "prelit_ps2.py"
-  ],
+  "gtatool": "1.4.1",
+  "deps": [],
   "addresses": []
 }
