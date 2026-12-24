@@ -1,0 +1,66 @@
+{
+  "id": "ps2hud",
+  "name": "PS2 HUD",
+  "group": "Start, menus and HUD",
+  "order": 75,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_ps2hud.py"
+  ],
+  "summary": "The PS2's screen display: black borders on the bars, money with zeros ($00000350), clock, weapon, stars, radar and names in the PS2's place and size.",
+  "details": "The PS2's CHud (0x2a90b0 to 0x2b0230) and DrawBarChart (0x2b0b00) in C instead of the mobile widgets' drawing. On a wide screen it keeps the PS2's shape and hangs on the screen's edges.\n1.0.0 (2026-12-24): first version, tested in RPCS3. Both games' code was run side by side on 2800 random cases: every box, picture and text is the same.\nMade by diechrist.",
+  "rank": 715,
+  "version": "1.0.0",
+  "good": [
+    "Health, armour and breath bars with the PS2's black border, sizes and colours; money as $00000350; clock, weapon, ammunition and wanted stars in the PS2's place.",
+    "Radar in the PS2's place and shape, with its ring, the horizon in planes and the height bar in aircraft and on the parachute.",
+    "Names of places and vehicles in the PS2's size and place."
+  ],
+  "bad": [
+    "Mission counters, the box with CJ's stats, help texts and subtitles are still the PS3 version's."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "HUD do PS2",
+    "summary": "O HUD do PS2: borda preta nas barras, dinheiro com zeros ($00000350), relógio, arma, estrelas, radar e nomes no lugar e tamanho do PS2.",
+    "good": [
+      "Barras de vida, colete e fôlego com a borda preta, os tamanhos e as cores do PS2; dinheiro como $00000350; relógio, arma, munição e estrelas no lugar do PS2.",
+      "Radar no lugar e formato do PS2, com o aro dele, o horizonte nos aviões e a barra de altura em aeronaves e no paraquedas.",
+      "Nomes de lugares e veículos no tamanho e lugar do PS2."
+    ],
+    "bad": [
+      "Contadores de missão, a caixa de atributos do CJ, textos de ajuda e legendas ainda são os da versão de PS3."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [
+    [
+      "0x114300",
+      4
+    ],
+    [
+      "0x3A0FA0",
+      4
+    ],
+    [
+      "0x3A0FD0",
+      4
+    ],
+    [
+      "0x3A1BD4",
+      4
+    ],
+    [
+      "0x3A3860",
+      4
+    ]
+  ],
+  "needs": [],
+  "deps": [
+    "ps2hud/ps2hud.c"
+  ]
+}

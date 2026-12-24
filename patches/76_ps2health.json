@@ -1,0 +1,43 @@
+{
+  "id": "ps2health",
+  "name": "PS2 health",
+  "group": "Player",
+  "order": 76,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_ps2health.py"
+  ],
+  "summary": "CJ has the PS2's health: 100 in a new game and 176 at most, instead of 125 and 220.",
+  "details": "The highest health is a top value times the health stat. The top is 176 on the PS2 and 220 in this version; the patch puts 176.\n1.0.0 (2026-12-24): first version, tested in RPCS3.\nMade by diechrist.",
+  "rank": 520,
+  "version": "1.0.0",
+  "good": [
+    "The game is as hard as on the PS2: CJ no longer has 25% more health."
+  ],
+  "bad": [
+    "A save made without this patch can start with more health than the PS2 allows; the extra goes away as CJ is hurt."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Vida do PS2",
+    "summary": "O CJ tem a vida do PS2: 100 num jogo novo e 176 no máximo, em vez de 125 e 220.",
+    "good": [
+      "O jogo fica tão difícil quanto no PS2: o CJ não tem mais 25% de vida extra."
+    ],
+    "bad": [
+      "Um save feito sem este patch pode começar com mais vida do que o PS2 permite; a sobra some conforme o CJ leva dano."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [
+    [
+      "0x378770",
+      4
+    ]
+  ],
+  "needs": []
+}

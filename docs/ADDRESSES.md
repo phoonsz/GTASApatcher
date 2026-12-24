@@ -285,6 +285,8 @@ Generated from the built EBOOT (addresses in the game's own code and data).
 | ps2intro | `0x628448` (4 B), `0x6284E4` (124 B), `0x628590` (4 B), `0x6285D8` (124 B), `0x62871C` (84 B), `0x4190FC` (4 B), `0x4183EC` (4 B), `0x417074` (4 B), `0x417930` (4 B), `0xF2E4C` (4 B), `0x76AD28` (4 B), `0x417A38` (4 B), `0x417D40` (4 B), `0x416AEC` (4 B), `0x417DFC` (4 B), `0x418554` (4 B), `0x4189F4` (4 B), `0x628D1C` (8 B) |
 | ps2loadsc | `0x3A49B8` (4 B), `0x3A4B18` (4 B), `0x3A51EC` (4 B), `0x3A5298` (4 B), `0x3A5794` (4 B), `0x62877C` (4 B), `0x6287E0` (4 B), `0x6289F0` (4 B) |
 | ps2tabs | `0xF3BE8` (4 B), `0xF486C` (4 B), `0xF489C` (4 B), `0xF48A4` (4 B), `0x244F14` (4 B), `0x3A0ED8` (4 B), `0x3A0FCC` (4 B), `0x3A9FE8` (4 B), `0x3AB7C8` (4 B), `0x3AC4AC` (4 B), `0x3AC938` (4 B), `0x3AD138` (4 B) |
+| ps2hud | `0x114300` (4 B), `0x3A0FA0` (4 B), `0x3A0FD0` (4 B), `0x3A1BD4` (4 B), `0x3A3860` (4 B) |
+| ps2health | `0x378770` (4 B) |
 | farclip | `0x37C894` (4 B) |
 | radiosity | `0x5E33A8` (2824 B), `0x5E62E0` (4 B), `0x5E65E4` (4 B) |
 | ps2blur | `0x5E6248` (4 B), `0x5E6284` (4 B) |
