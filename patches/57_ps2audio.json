@@ -22,7 +22,7 @@
   ],
   "bad": [
     "Tested in RPCS3 only, not on a console.",
-    "The stock sound files are mono: stereo needs files made from your own PS2 and PC copies (tools\\ps3audio), 5 GB in mods."
+    "The stock sound files are mono: for stereo add the patch PS2 sound files, or for the radio too make them with tools\\ps3audio."
   ],
   "contribute": [],
   "pt": {
@@ -37,7 +37,7 @@
     ],
     "bad": [
       "Testado só no RPCS3, não em um PS3.",
-      "Os arquivos de som originais são mono: o estéreo precisa de arquivos feitos das suas cópias de PS2 e PC (tools\\ps3audio), 5 GB em mods."
+      "Os arquivos de som originais são mono: para o estéreo ligue também o patch Arquivos de som do PS2; para o rádio também, faça os arquivos com tools\\ps3audio."
     ],
     "contribute": []
   },

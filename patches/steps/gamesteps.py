@@ -11,17 +11,23 @@ in TEXTS, and "steps": ["name"] in the patch JSON. When fetching, GTASAtool and 
 prelit uses the PS2 models (no PC game needed).
 Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2cars -> texclash -> parachute -> loadscreens
 -> menutabs -> grass -> ps2data -> timecyc -> drawdist -> stream -> carfxcache -> bldcache -> uvcache -> pedcache -> lightcache
--> recipe -> skin -> minfo."""
+-> ps2sounds -> recipe -> skin -> minfo."""
 import filecmp, math, os, re, shutil, struct, subprocess, zipfile, zlib
 
 import grassmods
+import soundmods
 
 STEP_API = 1             # raise only when this file uses something an older program does not have (steploader.API)
 MIN_APP = "3.12.0"       # oldest program for the patch set. 3.11.0 uses its own copy of the steps: 3.12.0 here when an
                          # EXISTING step changes in a way the patches need (anything new does it by itself: engine.min_app)
-TEXTS = {}               # screen texts of new steps: "step_need_x": ("%s: skipped, ...", "%s: não feito, ...")
+TEXTS = {                # screen texts of new steps: "step_need_x": ("%s: skipped, ...", "%s: não feito, ...")
+    "step_need_space": ("%s: skipped, it needs 4 GB of free disk space.", "%s: não feito, precisa de 4 GB livres no disco."),
+    "step_need_net": ("%s: skipped, Windows' .NET Framework 4 is missing.", "%s: não feito, falta o .NET Framework 4 do Windows."),
+    "step_need_mp3": ("%s: skipped, this Windows has no MP3 encoder (install its Media Feature Pack).",
+                      "%s: não feito, este Windows não tem o codificador de MP3 (instale o Media Feature Pack dele)."),
+}
 NOWIN = grassmods.NOWIN
-ORDER = ["ps2map", "prelit", "ps2cars", "texclash", "parachute", "loadscreens", "menutabs", "grass", "ps2data", "timecyc", "drawdist", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "recipe", "skin", "minfo"]
+ORDER = ["ps2map", "prelit", "ps2cars", "texclash", "parachute", "loadscreens", "menutabs", "grass", "ps2data", "timecyc", "drawdist", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "ps2sounds", "recipe", "skin", "minfo"]
 
 # The folders / files each step needs (the _need calls below and run()): "ps2" = PS2 game folder, "pc" = PC game folder,
 # "gtatool" = GTASAtool.exe, or a folder of patches/layout.json. A patch needs the union of the needs of its steps and of its
@@ -30,7 +36,7 @@ STEP_NEEDS = {
     "ps2map": {"ps2", "gtatool"}, "prelit": {"ps2", "gtatool"}, "ps2cars": {"ps2", "gtatool"},
     "texclash": {"ps2", "gtatool"}, "parachute": {"ps2"}, "loadscreens": {"ps2", "gtatool"},
     "menutabs": {"ps2", "gtatool"}, "grass": {"ps2", "gtatool"}, "ps2data": {"ps2", "gtatool"},
-    "timecyc": {"ps2"}, "drawdist": {"ps2"}, "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "uvcache": set(), "pedcache": set(), "lightcache": set(), "recipe": set(), "skin": set(), "minfo": {"gtatool"},
+    "timecyc": {"ps2"}, "drawdist": {"ps2"}, "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "uvcache": set(), "pedcache": set(), "lightcache": set(), "ps2sounds": {"ps2"}, "recipe": set(), "skin": set(), "minfo": {"gtatool"},
 }
 
 # What the steps read from those folders, for the info buttons of the window: step -> folder -> files. A folder that is here but not
@@ -47,6 +53,7 @@ STEP_FILES = {
     "timecyc": {"ps2": ["DATA/TIMECYC.DAT"]},
     "drawdist": {"ps2": ["DATA/MAPS"]},
     "stream": {"ps2": ["STREAM.INI"]},
+    "ps2sounds": {"ps2": ["AUDIO/CONFIG", "AUDIO/SFX", "AUDIO/STREAMS"]},
 }
 STEP_WHY = {"texclash": {"pc": ("sharper copies of the same pictures; without it they come from the PS2 game",
                                 "cópias mais nítidas das mesmas imagens; sem ela, elas vêm do jogo de PS2")}}
@@ -680,6 +687,12 @@ def lightcache(s):
 # is possible, and what GTASAtool writes must be in @work/.
 
 # GTASAtool commands a recipe may run -> which of the arguments after the command (options not counted) it writes to
+def ps2sounds(s):
+    """The PS2's effects, speech, cutscenes, ambience and minigame beats (not the radio), for patch_ps2audio.py."""
+    lack = soundmods.build(s)
+    _need(not lack, lack)
+
+
 RECIPE_TOOL = {
     "img rebuild": 1, "img extract": 1, "img replace": 1, "img add": 1, "img remove": 1, "img create": 0,
     "dff convert": 1, "dff batch": 1, "dff rename": 1, "txd export": 1,

@@ -1,0 +1,58 @@
+{
+  "id": "ps2sounds",
+  "name": "PS2 sound files",
+  "group": "Sound",
+  "order": 59,
+  "default": false,
+  "status": "testing",
+  "release": true,
+  "scripts": [],
+  "summary": "The PS2's own effects, speech, cutscenes and ambience, made on your PC from your PS2 game. The radio stays as it is.",
+  "details": "The stock files are 22050 Hz mono MP3 at about 50 kbps. The step ps2sounds reads the PS2 disc's packs: cutscenes, ambience and minigame beats become 48000 Hz stereo MP3 at 320 kbps with the PS2 sound chip's own interpolation; effects and speech become WAV, each checked against the PS3's own table (length, rate, level). About 700 of 62,000 sounds have no equal on the PS2 disc and stay the stock ones. Only code is shipped, no sound. It uses what Windows 10 and 11 already have: the .NET Framework 4 compiler and the MP3 encoder.\n1.0.0 (2026-12-24): first version.\nMade by diechrist.",
+  "data": [
+    "USRDIR/mods: audio/SFX, audio/STREAMS (AMBIENCE, BEATS, CUTSCENE) (made from your PS2 game)"
+  ],
+  "rank": 605,
+  "version": "1.0.0",
+  "needs": [
+    "modsmem",
+    "ps2audio"
+  ],
+  "steps": [
+    "ps2sounds"
+  ],
+  "good": [
+    "Cutscenes, ambience and minigame music in stereo, from your own PS2 disc.",
+    "Clean effects and speech: the PS2's, not the squeezed files of this version.",
+    "Takes about half a minute, and only the first time."
+  ],
+  "bad": [
+    "Not tested in the game yet in this form.",
+    "Needs your PS2 game folder and 4 GB free; it puts 2.9 GB in mods.",
+    "The radio stations are not included: they keep this version's mono sound.",
+    "Windows N editions need Microsoft's Media Feature Pack (MP3 encoder)."
+  ],
+  "contribute": [
+    "Test on a console."
+  ],
+  "pt": {
+    "name": "Arquivos de som do PS2",
+    "summary": "Os efeitos, falas, cutscenes e sons de ambiente do próprio PS2, feitos no seu PC a partir do seu jogo de PS2. O rádio continua como está.",
+    "good": [
+      "Cutscenes, ambiente e músicas dos minigames em estéreo, do seu próprio disco de PS2.",
+      "Efeitos e falas limpos: os do PS2, e não os arquivos espremidos desta versão.",
+      "Leva cerca de meio minuto, e só na primeira vez."
+    ],
+    "bad": [
+      "Ainda não testado no jogo desta forma.",
+      "Precisa da pasta do seu jogo de PS2 e de 4 GB livres; põe 2,9 GB em mods.",
+      "As estações de rádio não entram: continuam com o som mono desta versão.",
+      "O Windows edição N precisa do Media Feature Pack da Microsoft (codificador de MP3)."
+    ],
+    "contribute": [
+      "Testar em um console."
+    ]
+  },
+  "tab": "gameplay",
+  "required": false
+}
