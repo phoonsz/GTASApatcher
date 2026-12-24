@@ -1,6 +1,6 @@
 """Used by .github/workflows/release.yml.
   python tools/release_info.py               the tag must be v + APP_VERSION and docs/releases/<version>.md must exist
-  python tools/release_info.py --smoke EXE   starts the built program in a new folder (list, update), then writes
+  python tools/release_info.py --smoke EXE   starts the built program in a new folder (list, steps, update), then writes
                                              notes.md next to it: the notes + the SHA-256 of the exe"""
 import hashlib, os, re, shutil, subprocess, sys, tempfile
 
@@ -51,7 +51,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
     # one takes minutes on GitHub's machines)
     shutil.copytree(os.path.join(ROOT, "patches"), os.path.join(d, "patches"))
     cli = os.path.join(d, "SA_Patcher_cli.log")
-    for args, want in ((["list"], "ps2bld"), (["update"], "patches")):
+    for args, want in ((["list"], "[gameplay]"), (["steps"], "steps from the patches"), (["update"], "patches")):
         p = subprocess.Popen([run, *args], cwd=d)
         try:
             code = p.wait(timeout=60)

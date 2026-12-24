@@ -1,7 +1,7 @@
 {
   "id": "ps2map",
   "name": "PS2 map",
-  "group": "World",
+  "group": "Map",
   "order": 44,
   "default": false,
   "status": "tested",
@@ -19,7 +19,7 @@
   "data": [
     "USRDIR/mods: texdb/gta3, texdb/gta_int, data/maps, data/paths, models/MINFO.BIN (made from your PS2 game)"
   ],
-  "rank": 2,
+  "rank": 1400,
   "required": false,
   "version": "1.2.0",
   "tab": "world",

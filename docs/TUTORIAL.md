@@ -45,16 +45,19 @@ GTASAtool ([download](https://github.com/phoonsz/GTASAtool), free) and the resig
 
 1. Put `SA_Patcher.exe` in an empty folder and start it. It downloads the current patches.
 2. Set the folders (section 4).
-3. Choose patches. The simple view shows what each one gives and what it can make worse.
-4. Choose what happens with the game folder:
-   - **Replace the game's EBOOT**: the new `EBOOT.BIN` goes into the game folder and the unpatched one is kept as
+3. Choose patches. Each card shows what the patch gives and what it can make worse. Some have a choice of their own on the
+   card while they are on: *Player skin* asks for the name of the model.
+4. What happens with the game folder:
+   - **Put it in my game folder** (next to the build button): the new `EBOOT.BIN` goes into the game folder and the unpatched one is kept as
      `EBOOT.BIN.bak`. Later builds start from that `.bak`. To undo, delete `EBOOT.BIN` and rename `.bak` back.
-   - **Block updates**: sets the version in `PARAM.SFO` to 99.99 so the console does not ask for a game update. The
-     original is kept as `PARAM.SFO.bak`; build again with the box off to restore it.
-   - **Prepare grass files**: with the PS2 grass on, GTASAtool makes `mods/texdb/gta3.img`,
+   - **Block game updates** (a patch under Essentials): sets the version in `PARAM.SFO` to 99.99 so the console does not ask for a game update. The
+     original is kept as `PARAM.SFO.bak`; build again with it off to restore it.
+   - **Files of the patches**: made by themselves. With the PS2 grass on, for example, GTASAtool makes `mods/texdb/gta3.img`,
      `mods/data/maps/generic/procobj.ide` and the grass texture in `mods/texdb/txd` from your two games. Files that
      were already in `mods` are used as the base and kept once as `.bak`.
-5. Press **BUILD**. A copy of every build also stays in `EBOOTs\<name>\` with `patches.txt`.
+5. Press **Build my game**. Every build stays in `EBOOTs\<name>\` with `patches.txt`, the list of its patches. The name is
+   under the button: the pencil changes it, the folder opens your builds. Without a name of yours it is `EBOOT_patched`,
+   `EBOOT_patched2` and so on. **Log** shows what the program is doing; **Update** (top) looks for new patches.
 6. The program changes the game folder **on your computer**. Copy it (EBOOT.BIN, PARAM.SFO, mods) to the console.
 
 ## 6. The mods folder

@@ -7,6 +7,8 @@ Every patch says in the program (detailed view) what is still open. A patch is:
 - one `patches/NN_<id>.json` (texts in English and `pt`, `tab`, `good`, `bad`, `contribute`, needs, scripts);
 - Python scripts in `patches/ghidra/scripts/` taking `IN.ELF OUT.ELF`, never changing the input. They check the original
   instruction words before writing and place new code with `cavelib`.
+- if it needs files in `USRDIR/mods`: a `recipe` in the JSON or a step in `patches/steps/gamesteps.py` ("Adding patches without a new
+  program" in `AGENTS.md`).
 
 Rules:
 
@@ -27,6 +29,8 @@ Cada patch diz no programa (modo detalhado) o que ainda está em aberto. Um patc
 - um `patches/NN_<id>.json` (textos em inglês e em `pt`, `tab`, `good`, `bad`, `contribute`, dependências, scripts);
 - scripts Python em `patches/ghidra/scripts/` que recebem `IN.ELF OUT.ELF` e nunca alteram a entrada. Conferem as instruções
   originais antes de escrever e colocam código novo com `cavelib`.
+- se precisar de arquivos em `USRDIR/mods`: uma `recipe` no JSON ou um passo em `patches/steps/gamesteps.py` ("Adding patches without
+  a new program" no `AGENTS.md`).
 
 Regras:
 

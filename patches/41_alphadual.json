@@ -1,7 +1,7 @@
 {
   "id": "alphadual",
   "name": "PS2 transparency",
-  "group": "Colour and light",
+  "group": "Colour",
   "order": 41,
   "default": true,
   "status": "approved",
@@ -14,7 +14,7 @@
   "args": [
     "--mode3-single"
   ],
-  "rank": 9,
+  "rank": 920,
   "version": "1.0.0",
   "good": [
     "Cut-out textures keep their faint edges instead of being clipped hard: fuller trees and smoother fences."

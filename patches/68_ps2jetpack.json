@@ -1,7 +1,7 @@
 {
   "id": "ps2jetpack",
   "name": "PS2 jetpack drop",
-  "group": "Controls",
+  "group": "Controls and aiming",
   "order": 68,
   "default": false,
   "status": "tested",
@@ -49,10 +49,6 @@
     [
       "0x51F3D0",
       4
-    ],
-    [
-      "0xC56600",
-      160
     ]
   ]
 }

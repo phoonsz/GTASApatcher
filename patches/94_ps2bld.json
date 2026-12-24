@@ -1,7 +1,7 @@
 {
   "id": "ps2bld",
   "name": "PS2 building light",
-  "group": "Colour and light",
+  "group": "Light and shadow",
   "order": 94,
   "default": true,
   "status": "tested",
@@ -19,7 +19,7 @@
   ],
   "summary": "Buildings are lit with the PS2's formula: its prelight, ambient light, material colour and brightness.",
   "details": "The PS3 draws buildings with the mobile shader: vertex colours x1.5, ambient times the material colour, sun light on models with normals, all clamped at 1. The PS2 adds ambient x surface ambient to the day/night vertex colour times the material colour, clamps at 255, truncates, and lets the texture reach 2x (128 = 1.0). Before each building mesh the patch puts the PS2 values in the game's own shader constant table (c36-c38, restored after the draw) and sets a shader flag; with that flag the game picks separate shaders from mods/PS3Cache.dat that use the PS2 formula (the stock shader is used if one is missing). Other draws are untouched. 1.0.0 (2026-12-17): first public version, tested in RPCS3 with the PS2 map.\n1.1.0: the pixel shaders do the GS integer maths too: colour = min(floor(texture byte x colour byte / 128), 255), truncated like the PS2 instead of rounded (59 of 62 textured programs; 3 detail-texture programs stay as 1.0.0).",
-  "rank": 9,
+  "rank": 1000,
   "version": "1.1.0",
   "tab": "image",
   "required": false,

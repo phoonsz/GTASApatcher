@@ -1,7 +1,7 @@
 {
   "id": "farclip",
   "name": "PS2 draw distance",
-  "group": "Distance",
+  "group": "Map",
   "order": 60,
   "default": true,
   "status": "tested",
@@ -14,7 +14,7 @@
     "mods/data/timecyc.dat (PS2)",
     "seabed.ipl, .ide draw distances (optional)"
   ],
-  "rank": 12,
+  "rank": 1410,
   "needs": [
     "modsmem"
   ],

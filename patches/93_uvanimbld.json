@@ -1,7 +1,7 @@
 {
   "id": "uvanimbld",
   "name": "UV animations on buildings",
-  "group": "Colour and light",
+  "group": "Map",
   "order": 93,
   "default": true,
   "status": "tested",
@@ -18,9 +18,9 @@
   ],
   "summary": "Water, neon and scrolling signs drawn as buildings move again, as on the PS2.",
   "details": "The game moves a material's UV matrix every frame (MatFX UV animation), but on the PS3 only the generic MatFX draw passes it to the shader. A model drawn by the building pipelines (night colours, or the building pipeline id, as every model of the PS2 map) keeps a still picture; the PS2's building pipeline animates it. The patch wraps the draw of both building pipelines: a textured mesh whose material has a UV animation gets the texture matrix set before the draw and cleared after it, as the MatFX draw does. mods/PS3Cache.dat gets texture-matrix copies of the vertex programs (o7 = matrix x (uv, 1), like the game's own texture-matrix programs). 0.1.0 (2026-12-17): first test; the pictures came out as stripes. 1.0.0 (2026-12-17), tested in RPCS3 (the casino ceiling and wheel, stars and dollars): the game uploads the texture matrix as 9 packed floats while its shaders read it as rows, so the second coordinate was lost (stripes) even in the game's own MatFX draw; the matrix is now stored so the shaders compute u' = u*right.x + v*up.x + pos.x, v' = u*right.y + v*up.y + pos.y, as RenderWare on the PS2 and PC.",
-  "rank": 10,
+  "rank": 1440,
   "version": "1.0.0",
-  "tab": "image",
+  "tab": "world",
   "required": false,
   "needs": [
     "modsmem"

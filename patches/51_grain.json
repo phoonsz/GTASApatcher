@@ -16,7 +16,7 @@
   ],
   "summary": "Noise over night and thermal vision.",
   "details": "Makes the grain texture again and refills it every frame with the PS2 alpha rule.\n1.1.0: works with screen effects 1.1.0, where only the grain is added over the PS3's own night vision and thermal.",
-  "rank": 16,
+  "rank": 1330,
   "version": "1.1.0",
   "good": [
     "The film grain of the goggles, as on the PS2."

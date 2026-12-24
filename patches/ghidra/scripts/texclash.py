@@ -1,26 +1,36 @@
 """Name clashes in the PS3 texture databases: one picture per name, but the PS2 has the same name with different
 pictures in different TXDs. The models of a TXD whose picture lost get their own name for it. Inputs are never changed.
 
-  python texclash.py USRDIR OUTDIR PS2_FOLDER PC_FOLDER [--gtatool EXE]
+  python texclash.py USRDIR OUTDIR PS2_FOLDER [PC_FOLDER] [--gtatool EXE] [--write-list FILE]
+
+The PC game is optional. Without it the names the PC only remastered come from texclash_pc.json (made once with
+--write-list; names only, nothing of the game), and every new picture is the PS2's own.
 
 For gta3 and gta_int (PS3 database + PS3 IMG from the .obb archives, model -> TXD from the PS3 IDE files):
   - GTASAtool texdb compare of the PS2 TXDs against the database (limit 20, alpha counted);
   - a name clashes when one PS2 TXD matches the database picture and another does not, and that other TXD's PC
-    texture does not match it either (otherwise the PC only remastered the picture: not a clash);
+    texture does not match it either (otherwise the PC only remastered the picture: not a clash; the PS3 follows the PC);
   - every losing TXD gets the name NAME_cN (one N per distinct PS2 picture); the picture is the PC texture of that TXD
     when it is the same picture as the PS2 one (PS2 vs PC difference under 20: the HD one), else the PS2 texture;
   - the models the PS3 IDE files give that TXD are renamed (GTASAtool dff rename) where they use the name.
 Writes OUTDIR/texdb/<db>.img and OUTDIR/texdb/<db>/<db>.* (only the changed files) and OUTDIR/texclash.csv."""
-import collections, csv, hashlib, os, re, shutil, struct, subprocess, sys, zipfile, zlib
+import collections, csv, hashlib, json, os, re, shutil, struct, subprocess, sys, zipfile, zlib
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 tool = None
 if "--gtatool" in sys.argv:
     tool = sys.argv[sys.argv.index("--gtatool") + 1]
     args.remove(tool)
-if len(args) != 4:
+write_list = None
+if "--write-list" in sys.argv:
+    write_list = sys.argv[sys.argv.index("--write-list") + 1]
+    args.remove(write_list)
+if len(args) not in (3, 4) or write_list and len(args) != 4:
     sys.exit(__doc__)
-usrdir, out, ps2_root, pc_root = args
+usrdir, out, ps2_root = args[:3]
+pc_root = args[3] if len(args) == 4 else None
+PC_LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "texclash_pc.json")
+remastered = {} if pc_root else json.load(open(PC_LIST, encoding="utf-8"))        # database -> name -> [TXDs]
 tool = tool or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "gtatool", "dist", "GTASAtool.exe")
 LIMIT = 20.0
 LONGEST = 31
@@ -158,18 +168,20 @@ for text in ides.values():
 DBS = (("gta3", "MODELS/GTA3.IMG", "models/gta3.img"), ("gta_int", "MODELS/GTA_INT.IMG", "models/gta_int.img"))
 EXT = ("txt", "ps3.dat", "ps3.sz", "ps3.tmb", "ps3.toc")
 report = []
+skipped = {db: collections.defaultdict(list) for db, _, _ in DBS}
 for db, ps2_rel, pc_rel in DBS:
     files = from_obb({"texdb/%s/%s.%s" % (db, db, e) for e in EXT} | {"texdb/%s.img" % db})
     txt, img = files["texdb/%s/%s.txt" % (db, db)], files["texdb/%s.img" % db]
-    ps2_img, pc_img = find(ps2_root, ps2_rel), find(pc_root, pc_rel)
-    assert ps2_img and pc_img, (ps2_rel, pc_rel)
+    ps2_img, pc_img = find(ps2_root, ps2_rel), pc_root and find(pc_root, pc_rel)
+    assert ps2_img and (pc_img or not pc_root), (ps2_rel, pc_rel)
     print("%s: comparing" % db)
     a, b = os.path.join(work, db + "_ps2.csv"), os.path.join(work, db + "_pc.csv")
     gt("texdb", "compare", txt, ps2_img, a)
-    gt("texdb", "compare", txt, pc_img, b)
+    if pc_root:
+        gt("texdb", "compare", txt, pc_img, b)
     rd = lambda p: list(csv.DictReader(open(p, encoding="utf-8", errors="replace")))
     ps2 = rd(a)
-    pc = {(r["txd"].lower(), r["texture"].lower()): r for r in rd(b)}
+    pc = {(r["txd"].lower(), r["texture"].lower()): r for r in rd(b)} if pc_root else {}
     good = ("similar", "database is larger")
     by_name = collections.defaultdict(list)
     for r in ps2:
@@ -182,10 +194,14 @@ for db, ps2_rel, pc_rel in DBS:
         for r in rs:
             if r["status"] != "different":
                 continue
-            p = pc.get((r["txd"].lower(), name))
+            t = r["txd"].lower()
+            p = pc.get((t, name))
             if p and p["status"] in good:
+                skipped[db][name].append(t)
                 continue  # the PC remastered it, the PS3 follows the PC: not a clash
-            if any(m + ".dff" in in_img for m in models_of[r["txd"].lower()]):
+            if t in remastered.get(db, {}).get(name, ()):
+                continue
+            if any(m + ".dff" in in_img for m in models_of[t]):
                 losers.append((name, r["database_name"], r["txd"].lower()))
     if not losers:
         print("%s: no clashes" % db)
@@ -194,6 +210,8 @@ for db, ps2_rel, pc_rel in DBS:
     txds = sorted({t for _, _, t in losers})
     pics = {}
     for side, src in (("ps2", ps2_img), ("pc", pc_img)):
+        if not src:
+            continue
         dest = os.path.join(work, "pic", db, side)
         for i in range(0, len(txds), 200):
             gt("txd", "export", src, dest, *txds[i:i + 200])
@@ -282,4 +300,7 @@ with open(os.path.join(out, "texclash.csv"), "w", newline="", encoding="utf-8") 
     w = csv.DictWriter(f, fieldnames=["db", "texture", "txd", "new_name", "picture"])
     w.writeheader()
     w.writerows(report)
+if write_list:
+    with open(write_list, "w", encoding="utf-8", newline="\n") as f:
+        json.dump({db: {n: sorted(t) for n, t in sorted(names.items())} for db, names in skipped.items()}, f, indent=0)
 shutil.rmtree(work, ignore_errors=True)

@@ -1,45 +1,83 @@
 {
   "id": "coronaz",
-  "name": "PS2 sun glare",
-  "group": "Sun",
+  "name": "PS2 sun: glare and dimming",
+  "group": "Sky, weather and water",
   "order": 90,
   "default": true,
   "status": "tested",
   "scripts": [
-    "patch_coronaz.py"
+    "patch_coronaz.py",
+    "patch_sundim.py"
   ],
-  "summary": "The sun glow is drawn over the whole picture.",
-  "details": "PC/mobile hide the sun glow behind every car and tree. The PS2 draws it over the whole picture. One call removed.",
-  "rank": 14,
-  "version": "1.0.0",
+  "summary": "The sun glow is drawn over the whole picture, and the scene darkens while you look at the sun.",
+  "details": "PC/mobile hide the sun glow behind every car and tree. The PS2 draws it over the whole picture. One call removed.\nPS2 sun dimming (was its own patch): The PS3 wrote the sun's dimming value to one address and the lighting read another (always 1.0). Eight loads now read the right value.",
+  "rank": 1200,
+  "version": "1.1.0",
   "good": [
-    "The sun dazzles over cars and trees as on the PS2, instead of disappearing behind them."
+    "The sun dazzles over cars and trees as on the PS2, instead of disappearing behind them.",
+    "Fixes a PS3 bug: the dimming value was written to one place and read from another, so it never worked."
   ],
   "bad": [
-    "If you know the PC version, a glow drawn over objects may look odd."
+    "If you know the PC version, a glow drawn over objects may look odd.",
+    "The picture gets darker when the sun is in view (as intended)."
   ],
   "contribute": [
-    "Compare the glow size and colour with a PS2."
+    "Compare the glow size and colour with a PS2.",
+    "Measure the dimming against a PS2."
   ],
   "pt": {
-    "name": "Ofuscamento do sol do PS2",
-    "summary": "O brilho do sol é desenhado por cima da imagem inteira.",
+    "name": "Sol do PS2: ofuscamento e escurecimento",
+    "summary": "O brilho do sol é desenhado por cima da imagem inteira, e a cena escurece quando você olha para o sol.",
     "good": [
-      "O sol ofusca por cima de carros e árvores como no PS2, em vez de sumir atrás deles."
+      "O sol ofusca por cima de carros e árvores como no PS2, em vez de sumir atrás deles.",
+      "Corrige um bug do PS3: o valor era gravado num lugar e lido de outro, então nunca funcionava."
     ],
     "bad": [
-      "Quem conhece a versão de PC pode estranhar o brilho por cima dos objetos."
+      "Quem conhece a versão de PC pode estranhar o brilho por cima dos objetos.",
+      "A imagem fica mais escura com o sol na tela (é o esperado)."
     ],
     "contribute": [
-      "Comparar tamanho e cor do brilho com um PS2."
+      "Comparar tamanho e cor do brilho com um PS2.",
+      "Medir o escurecimento contra um PS2."
     ]
   },
   "tab": "image",
   "required": false,
   "addresses": [
     [
+      "0x37D60C",
+      4
+    ],
+    [
       "0x5CA520",
       4
+    ],
+    [
+      "0x60C454",
+      24
+    ],
+    [
+      "0x60C480",
+      4
+    ],
+    [
+      "0x60C498",
+      4
+    ],
+    [
+      "0x60C4C0",
+      4
+    ],
+    [
+      "0x60C4DC",
+      4
+    ],
+    [
+      "0x60C56C",
+      4
     ]
+  ],
+  "replaces": [
+    "sundim"
   ]
 }

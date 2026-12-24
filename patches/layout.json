@@ -1,0 +1,39 @@
+{
+ "format": 1,
+ "tabs": [
+  {"id": "base", "en": "Essentials", "pt": "Essenciais",
+   "note_en": "What the other changes are built on, and what keeps your game the way you made it.",
+   "note_pt": "O que serve de base para as outras mudanças, e o que mantém o jogo do jeito que você deixou.",
+   "groups": [
+    {"id": "Base", "en": "Base", "pt": "Base"}
+   ]},
+  {"id": "gameplay", "en": "Gameplay", "pt": "Jogabilidade",
+   "note_en": "Controls, camera, vehicles, sound and menus.", "note_pt": "Controles, câmera, veículos, som e menus.",
+   "groups": [
+    {"id": "Controls and aiming", "en": "Controls and aiming", "pt": "Controles e mira"},
+    {"id": "Camera", "en": "Camera", "pt": "Câmera"},
+    {"id": "Vehicles", "en": "Vehicles", "pt": "Veículos"},
+    {"id": "Player", "en": "Player", "pt": "Jogador"},
+    {"id": "Sound", "en": "Sound", "pt": "Som"},
+    {"id": "Start, menus and HUD", "en": "Start, menus and HUD", "pt": "Início, menus e HUD"},
+    {"id": "Game data", "en": "Game data", "pt": "Dados do jogo"}
+   ]},
+  {"id": "image", "en": "Picture", "pt": "Imagem",
+   "groups": [
+    {"id": "Colour", "en": "Colour", "pt": "Cores"},
+    {"id": "Light and shadow", "en": "Light and shadow", "pt": "Luz e sombra"},
+    {"id": "Cars and people", "en": "Cars and people", "pt": "Carros e pessoas"},
+    {"id": "Sky, weather and water", "en": "Sky, weather and water", "pt": "Céu, clima e água"},
+    {"id": "Post effects", "en": "Screen effects", "pt": "Efeitos de tela"}
+   ]},
+  {"id": "world", "en": "World", "pt": "Mundo",
+   "groups": [
+    {"id": "Map", "en": "Map", "pt": "Mapa"},
+    {"id": "Grass", "en": "Grass", "pt": "Grama"}
+   ]},
+  {"id": "performance", "en": "Performance", "pt": "Desempenho",
+   "groups": [
+    {"id": "Performance", "en": "Performance", "pt": "Desempenho"}
+   ]}
+ ]
+}

@@ -166,5 +166,21 @@
  "patch_ps2tabs.py": [
   12946688,
   49152
+ ],
+ "patch_ps2aim.py": [
+  12995840,
+  1536
+ ],
+ "patch_noaimassist.py": [
+  12997376,
+  1536
+ ],
+ "patch_ps2stick.py": [
+  12998912,
+  1536
+ ],
+ "patch_ps2swim.py": [
+  13000448,
+  1536
  ]
 }

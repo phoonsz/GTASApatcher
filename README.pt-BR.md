@@ -15,7 +15,7 @@ escolhe os patches; o programa os aplica na **sua própria** cópia do executáv
 |---|---|
 | `app/` | o programa (Python, tkinter) |
 | [`patches/`](patches/README.md) | os patches que o programa baixa, com a lista deles |
-| `tools/` | `build_exe.py` compila o `SA_Patcher.exe` (o pronto está em [Releases](https://github.com/phoonsz/sa_patches/releases)), `check_repo.py`, `prepare.py` (como os arquivos dos patches são feitos) |
+| `tools/` | `build_exe.py` compila o `SA_Patcher.exe` (o pronto está em [Releases](https://github.com/phoonsz/GTASApatcher/releases)), `check_repo.py`, `prepare.py` (como os arquivos dos patches são feitos) |
 | `docs/` | o tutorial |
 | `docs/ADDRESSES.md`, `docs/research/` | endereços do PS3 e do PS2, nomes de funções e notas de pesquisa, livres para projetos de decompilação |
 | `AGENTS.md` | guia para agentes e colaboradores: regras, como um patch é montado, situação |

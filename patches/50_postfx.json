@@ -16,7 +16,7 @@
   ],
   "summary": "Heat haze, speed effects, CCTV and the PS2 picture effects. Night vision and thermal stay the PS3's own.",
   "details": "The PS3 never called the PC/PS2 post-effects chain. This calls it again, with a GPU screen copy (the CPU copy aborted on PS3), heat haze without stencil (no white screen).\n1.1.0: the PS3 already draws night vision and thermal itself; this patch no longer draws them a second time (the grain patch still adds the grain).",
-  "rank": 15,
+  "rank": 1300,
   "version": "1.1.0",
   "good": [
     "Brings back effects the PS3 version never ran: heat haze, speed blur, camera screens."

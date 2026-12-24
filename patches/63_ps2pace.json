@@ -1,7 +1,7 @@
 {
   "id": "ps2pace",
   "name": "PS2 frame pacing",
-  "group": "Other",
+  "group": "Performance",
   "order": 63,
   "default": false,
   "status": "tested",
@@ -11,7 +11,7 @@
   ],
   "summary": "Every picture stays on the screen for two refreshes, as on the PS2, and the physics gets exactly that time.",
   "details": "The PS2 shows a picture only when 2 screen refreshes passed since the last one, in cutscenes too. This version started a frame every 33.33 ms by the clock (40 ms in cutscenes) and showed it whenever it was ready, so some pictures stayed 1 or 3 refreshes. Now refreshes are counted in the VBlank handler, a frame starts every 2 of them and the flip command waits for 2 since the last. Late frames do not wait, and a time limit keeps the game going if the count stops. In place, no game file changes.\n1.0.0 (2026-12-23): first version.\n1.1.0 (2026-12-23): the time step of the physics comes from the refreshes counted (33.37 ms per frame at 30 fps), not from a clock that moves with the wake-up time of the game loop. Loading and pauses still use the clock.\nMade by diechrist.",
-  "rank": 11,
+  "rank": 1600,
   "version": "1.1.0",
   "good": [
     "No more uneven steps when the camera turns or the car moves.",
@@ -39,7 +39,7 @@
     ],
     "contribute": []
   },
-  "tab": "gameplay",
+  "tab": "performance",
   "required": false,
   "addresses": [
     [

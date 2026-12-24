@@ -1,7 +1,7 @@
 {
   "id": "ps2lights",
   "name": "PS2 point lights",
-  "group": "Colour and light",
+  "group": "Light and shadow",
   "order": 97,
   "default": false,
   "status": "tested",
@@ -22,7 +22,7 @@
   ],
   "summary": "Street lamps, headlights and fires light peds and cars with the PS2 strength and number of lights.",
   "details": "Each light near a ped or a car becomes an extra directional light. PS2 falloff: full strength up to half the range, then a straight line to zero; the mobile version uses (1 - distance/range)^2, much weaker. The PS2 allows 4 of these lights outside and 6 in interiors; mobile allows 2 and 3, because its shaders have room for the sun and 2 more.\nThe falloff and the limits are the PS2's again. Lights 3 to 6 go through registers c400..c407 to the ped and car shader copies of the PS2 ped light and PS2 cars patches (patch_ps2lightcache.py, every program checked in the RSX interpreter; the EBOOT code checked in a simulator against the PS2 rule).\n1.0.0 (2026-12-23): first version.",
-  "rank": 10,
+  "rank": 1020,
   "version": "1.0.0",
   "tab": "image",
   "required": false,

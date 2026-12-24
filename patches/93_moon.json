@@ -1,7 +1,7 @@
 {
   "id": "moon",
   "name": "PS2 moon phases",
-  "group": "Sky",
+  "group": "Sky, weather and water",
   "order": 93,
   "default": true,
   "status": "tested",
@@ -11,7 +11,7 @@
   ],
   "summary": "The moon shows its phases (crescent, half, full) as on the PS2.",
   "details": "The moon is drawn through a mask that writes the screen's alpha channel. On the PS3 the alpha test threw the mask away and the alpha was blended like the colour, so the moon was always full. Like SkyGfx, the mask is now drawn with the alpha test off and its own alpha blend (the PS2 result: screen alpha = mask alpha).",
-  "rank": 14,
+  "rank": 1210,
   "version": "1.0.0",
   "good": [
     "Fixes a PS3 bug: the moon was always full; now it changes with the game days as on the PS2.",

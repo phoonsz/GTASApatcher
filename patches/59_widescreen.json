@@ -1,7 +1,7 @@
 {
   "id": "widescreen",
   "name": "PS2 widescreen and sky",
-  "group": "Image",
+  "group": "Camera",
   "order": 59,
   "default": false,
   "status": "tested",
@@ -11,7 +11,7 @@
   ],
   "summary": "The camera of PCSX2's widescreen patch: wider view on foot and in cars, opening with speed, and a sky that always fills the picture.",
   "details": "Camera: this version adds 11 degrees to every camera at 16:9; now, as in PCSX2's widescreen patch (PeterDelta, DanielSantos, ThirteenAG, kesterstudios), 86 degrees on foot, 86 to 116 in vehicles by speed (the PS2's whole opening of 30 degrees), the game's own angle elsewhere, and draw distance from 81 / angle. Sky: the background is five flat quads around the camera and nothing else clears the picture; the PS2 values are back, the bottom is always drawn, and the quads are wide enough for the view. In place, no game file changes.\n1.0.0 (2026-12-23): first version; takes in the sky fix that was ps2sky 1.0.0.\n1.1.0 (2026-12-23): the view opens with speed from about 72 km/h, up to 116 degrees.\nMade by diechrist.",
-  "rank": 7,
+  "rank": 300,
   "version": "1.1.0",
   "good": [
     "A wider view on foot and in vehicles, as in PCSX2 with its widescreen patch.",
@@ -39,7 +39,7 @@
     ],
     "contribute": []
   },
-  "tab": "image",
+  "tab": "gameplay",
   "required": false,
   "addresses": [
     [
@@ -47,11 +47,11 @@
       4
     ],
     [
-      "0x30F540",
+      "0x30D730",
       4
     ],
     [
-      "0x30D730",
+      "0x30F540",
       4
     ],
     [
@@ -68,15 +68,7 @@
     ],
     [
       "0x5C6490",
-      8
-    ],
-    [
-      "0x5C64A0",
-      8
-    ],
-    [
-      "0x5C64B0",
-      4
+      36
     ],
     [
       "0x5C6B8C",

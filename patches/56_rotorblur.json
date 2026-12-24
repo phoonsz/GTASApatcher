@@ -1,7 +1,7 @@
 {
   "id": "rotorblur",
   "name": "PS2 propeller blur",
-  "group": "Cars",
+  "group": "Cars and people",
   "order": 56,
   "default": false,
   "status": "tested",
@@ -11,7 +11,7 @@
   ],
   "summary": "Propellers and helicopter rotors turn into the PS2 blur as the engine speeds up.",
   "details": "The blurred blades are in the PS3 models, but the game always draws them with opacity 0. The PS2 formulas for helicopters and planes are back: the normal blades fade out and the blurred ones fade in with the engine speed. In place, no game file changes.\n1.0.0 (2026-12-22): first version.\n1.1.0 (2026-12-23): the soft edge of the blur is no longer cut: textures with the alpha test on a see-through material use the video chip's test instead of the shader's, and PS2 transparency draws the faint part.\nMade by diechrist.",
-  "rank": 7,
+  "rank": 1110,
   "version": "1.1.0",
   "good": [
     "The blurred blades of the PS2 on planes and helicopters."
@@ -37,20 +37,20 @@
   "required": false,
   "addresses": [
     [
-      "0x5847E4",
-      260
-    ],
-    [
-      "0x58A9A4",
-      264
-    ],
-    [
       "0x3C684",
       4
     ],
     [
       "0x3C89C",
       60
+    ],
+    [
+      "0x5847E4",
+      256
+    ],
+    [
+      "0x58A9A8",
+      260
     ]
   ],
   "needs": [

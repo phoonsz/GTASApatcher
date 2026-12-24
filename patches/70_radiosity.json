@@ -15,7 +15,7 @@
   "summary": "The PS2 glow on bright areas.",
   "details": "The PS3 Radiosity was a broken mobile port. This redoes it: downsample twice, keep what is brighter than the limit, add it back over the scene. Always on, like the PS2.",
   "conflicts": [],
-  "rank": 17,
+  "rank": 1310,
   "version": "1.0.0",
   "good": [
     "The soft glow around bright sky, lights and walls that the PS2 had and the PS3 lost to a broken mobile port."

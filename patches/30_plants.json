@@ -14,7 +14,7 @@
   ],
   "summary": "Fills the plant table the PS3 build leaves empty.",
   "details": "The PS3 never loads plants.dat. This bakes the PS2 plant settings (slot and densities per surface) into the EBOOT, so the grass code has something to place.",
-  "rank": 6,
+  "rank": 1500,
   "version": "1.1.0",
   "frozen": true,
   "good": [

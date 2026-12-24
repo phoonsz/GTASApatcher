@@ -1,7 +1,7 @@
 {
   "id": "ps2audio",
   "name": "PS2 sound",
-  "group": "Other",
+  "group": "Sound",
   "order": 57,
   "default": false,
   "status": "tested",
@@ -11,7 +11,7 @@
   ],
   "summary": "The game's sound as on the PS2: its volume levels, stereo, sound chip filter and radio bass; clean 48 kHz, no dry cuts.",
   "details": "The PS3 build kept the mobile sound code: mixing at 22050 Hz with the samples repeated up to 48000 Hz, fades switched off, short MP3 sounds cut under -24 dB at both ends, streams always mono. This turns each of them back to what the PS2 and PC do. The patch itself changes no game file; the sound files are made with tools/ps3audio.\n1.0.0 (2026-12-23): first version.\n1.1.0 (2026-12-23): read from the PS2 code: limit of the summed volume 4.8 and full output, pan in whole degrees with 15 degrees a frame and a tenth of each side in the other, the SPU2's interpolation, volumes that slide for 33 ms, radio bass per car, 30 channels.\nMade by diechrist.",
-  "rank": 8,
+  "rank": 600,
   "version": "1.1.0",
   "good": [
     "Volume levels, left/right placement and sliding volumes follow the PS2's own code.",
@@ -45,40 +45,16 @@
   "required": false,
   "addresses": [
     [
-      "0x1042C",
-      4
-    ],
-    [
-      "0x10450",
-      4
-    ],
-    [
-      "0x104E4",
-      4
-    ],
-    [
-      "0x10518",
-      8
-    ],
-    [
       "0x16EE50",
       4
     ],
     [
       "0x16EEA0",
-      4
-    ],
-    [
-      "0x16EEB4",
-      80
+      100
     ],
     [
       "0x170164",
-      4
-    ],
-    [
-      "0x17016C",
-      28
+      36
     ],
     [
       "0x18B504",
@@ -122,7 +98,7 @@
     ],
     [
       "0x2BB87C",
-      28
+      24
     ],
     [
       "0x2D97B0",

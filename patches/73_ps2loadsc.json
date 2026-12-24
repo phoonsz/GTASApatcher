@@ -1,7 +1,7 @@
 {
   "id": "ps2loadsc",
   "name": "PS2 loading screen",
-  "group": "Other",
+  "group": "Start, menus and HUD",
   "order": 73,
   "default": false,
   "status": "tested",
@@ -11,7 +11,7 @@
   ],
   "summary": "The PS2's loading screen at the start: the title with the legal text, then changing pictures with cross-fades, the bar and the loading music.",
   "details": "The PS2's CLoadingScreen (0x592430 to 0x5931f0) in C, called from the places where the PS3 loading code drew its own picture. The game's sound setup that stops the music (0x2f9198) now waits until the save is loaded, as on the PS2.\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
-  "rank": 14,
+  "rank": 710,
   "version": "1.0.0",
   "good": [
     "After the films comes the title picture with the legal text for 6 seconds, then six of the PS2's 14 pictures in random order, one fading into the next.",
@@ -73,10 +73,6 @@
     [
       "0x6289F0",
       4
-    ],
-    [
-      "0xC57500",
-      5304
     ]
   ],
   "needs": [

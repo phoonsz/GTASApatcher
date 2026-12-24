@@ -46,16 +46,20 @@ O GTASAtool ([download](https://github.com/phoonsz/GTASAtool), gratuito) e o res
 
 1. Coloque o `SA_Patcher.exe` numa pasta vazia e abra. Ele baixa os patches atuais.
 2. Defina as pastas (seção 4).
-3. Escolha os patches. O modo simples mostra o que cada um dá e o que pode piorar.
-4. Escolha o que acontece com a pasta do jogo:
-   - **Trocar o EBOOT do jogo**: o novo `EBOOT.BIN` vai para a pasta do jogo e o sem patches fica como `EBOOT.BIN.bak`.
+3. Escolha os patches. Cada cartão mostra o que o patch dá e o que pode piorar. Alguns têm uma escolha própria no cartão
+   enquanto estão ligados: *Skin do jogador* pede o nome do modelo.
+4. O que acontece com a pasta do jogo:
+   - **Colocar na pasta do jogo** (perto do botão de montar): o novo `EBOOT.BIN` vai para a pasta do jogo e o sem patches fica como `EBOOT.BIN.bak`.
      As próximas montagens partem desse `.bak`. Para desfazer, apague o `EBOOT.BIN` e renomeie o `.bak`.
-   - **Bloquear atualizações**: põe a versão 99.99 no `PARAM.SFO` para o console não pedir atualização do jogo. O
-     original fica como `PARAM.SFO.bak`; monte de novo com a caixa desmarcada para restaurar.
-   - **Preparar arquivos da grama**: com a grama do PS2 ligada, o GTASAtool faz `mods/texdb/gta3.img`,
+   - **Bloquear atualizações do jogo** (um patch em Essenciais): põe a versão 99.99 no `PARAM.SFO` para o console não pedir atualização do jogo. O
+     original fica como `PARAM.SFO.bak`; monte de novo com ele desligado para restaurar.
+   - **Arquivos dos patches**: feitos sozinhos. Com a grama do PS2 ligada, por exemplo, o GTASAtool faz `mods/texdb/gta3.img`,
      `mods/data/maps/generic/procobj.ide` e a textura da grama em `mods/texdb/txd` a partir dos seus dois jogos. O que
      já estava em `mods` é usado como base e guardado uma vez como `.bak`.
-5. Clique em **MONTAR**. Uma cópia de cada montagem também fica em `EBOOTs\<nome>\` com o `patches.txt`.
+5. Clique em **Montar meu jogo**. Cada montagem fica em `EBOOTs\<nome>\` com o `patches.txt`, a lista dos patches dela. O nome
+   está abaixo do botão: o lápis muda, a pasta abre as suas montagens. Sem um nome seu, é `EBOOT_patched`,
+   `EBOOT_patched2` e assim por diante. **Log** mostra o que o programa está fazendo; **Atualizar** (no topo) procura
+   patches novos.
 6. O programa altera a pasta do jogo **no seu computador**. Copie-a (EBOOT.BIN, PARAM.SFO, mods) para o console.
 
 ## 6. A pasta mods

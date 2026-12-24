@@ -9,13 +9,18 @@ come from this project; the rest is the user's own:
   patches\\                downloaded patches: one JSON per patch, scripts, slots.json, recorded compiler output
   EBOOTs\\                 the builds
 
+  patches\\steps\\         how the game folder files are made (gamesteps.py), checked against the manifest: steploader.py
+  patches\\layout.json    order and names of the tabs, groups, statuses and folders in the window: layout.py
+
+A new patch needs no new program: see "What a patch can say" at the class Patch.
+
 The scripts run inside this process (runpy) with PATCH_NEWSEG=1, PATCH_SYMS (addresses one patch hands to the next),
 PATCH_SLOTS (fixed code address per script), and subprocess.run replaced by toolcache (recorded compiler output)."""
 import contextlib, hashlib, io, json, os, runpy, shutil, sys, tempfile, time, traceback, zlib
-# modules the patch scripts import (so the frozen exe contains them)
-import ast, base64, math, re, struct, subprocess  # noqa: F401
+import ast, re, struct, subprocess, types         # what scripts and steps may import: steploader.STDLIB (build_exe.py)
 
-import gamesteps
+import layout
+import steploader
 import toolcache
 
 FROZEN = getattr(sys, "frozen", False)
@@ -25,6 +30,10 @@ APPDIR = os.path.dirname(sys.executable) if FROZEN else os.environ.get("SA_PATCH
 PATCHDIR = os.path.join(APPDIR, "patches")
 SCRIPTS = os.path.join(PATCHDIR, "ghidra", "scripts")
 SLOTS = os.path.join(PATCHDIR, "slots.json")
+MANIFEST = os.path.join(PATCHDIR, "manifest.json")
+LAYOUT_FILE = os.path.join(PATCHDIR, "layout.json")
+STAGE = os.path.join(PATCHDIR, "_download")           # an update before it goes in place (update, recover)
+READY = os.path.join(STAGE, "_ready.json")            # there when every file of it was downloaded and checked: its manifest
 TOOLCACHE = os.path.join(PATCHDIR, "toolcache")
 FREEZE = os.path.join(PATCHDIR, "frozen")             # recorded effect of scripts marked "frozen" (no game data needed)
 CACHE = os.path.join(PATCHDIR, "_cache")
@@ -34,15 +43,37 @@ RESIGNER = os.path.join(APPDIR, "resigner")           # separate signing tool, n
 
 
 SETTINGS = os.path.join(APPDIR, "settings.json")
+UPDATE_BLOCK = "noupdate"      # the patch that stands for set_updates_blocked: nothing in the EBOOT, no step
+DEFAULT_NAME = "EBOOT_patched"
 
 
 def user_paths():
     """The folders and tools the user chose (settings.json "paths"): eboot, game, ps2, resigner, gtatool."""
+    return {k: v for k, v in (load_settings().get("paths") or {}).items() if v}
+
+
+def load_settings():
+    """settings.json, {} when there is none."""
     try:
         with open(SETTINGS, encoding="utf-8") as f:
-            return {k: v for k, v in (json.load(f).get("paths") or {}).items() if v}
-    except Exception:
+            s = json.load(f)
+        return _moved_settings(s) if isinstance(s, dict) else {}
+    except (OSError, ValueError):
         return {}
+
+
+def _moved_settings(s):
+    """What older programs kept as settings of their own belongs to patches since 3.12.0."""
+    skin, block = s.pop("skin", ""), s.pop("noupdate", False)
+    s.pop("grassfiles", None)
+    if s.get("name") == "EBOOT_patcher":                                # the name nobody had chosen
+        s.pop("name")
+    if skin and isinstance(skin, str):
+        s.setdefault("options", {}).setdefault("skin", {}).setdefault("model", skin)
+    if block and isinstance(s.get("on"), list):
+        for k in ("on", "known"):
+            s[k] = sorted(set(s.get(k) or []) | {UPDATE_BLOCK})
+    return s
 
 
 def apply_paths():
@@ -114,6 +145,13 @@ ART = os.path.join(RES, "art")
 GAMEFILES = os.environ.get("SA_GAMEFILES") or os.path.join(APPDIR, "gamefiles")   # the user's own PS2 files
 SUBST = {"@PLANTS": os.path.join(PATCHDIR, "ps2", "DATA", "PLANTS.DAT"),
          "@SURFINFO": os.path.join(PATCHDIR, "work", "grass", "stock", "data", "surfinfo.dat")}
+ORIGINAL_FILES = {        # BLUS31584 as it is on the disc, and the same file decrypted
+    "EBOOT.BIN": {"size": 8113656, "crc32": "aa3fbf0e", "md5": "8f05496ba1b674a487520c600fd23d50",
+                      "sha1": "2cac172aad06704f7a7d87942d9fe495f4586817",
+                      "sha256": "11d6979ad164d0415d494deb9967d0741b7928938cd4522da6343bca211b3ab8"},
+    "EBOOT.ELF": {"size": 8111224, "crc32": "f38c7085", "md5": "bd03038835d96c8dfaa9629045bea925",
+                      "sha1": "bc1f89226bcab22d4bef2277de918e53b55e2b7f",
+                      "sha256": "2a67d40077158c67bb0342e6a4b3f5c4bb766c6fd0038c1b92908e25dd8a55a2"}}
 ORIGINAL_ELF_SHA1 = "bc1f89226bcab22d4bef2277de918e53b55e2b7f"     # BLUS31584 EBOOT.BIN, decrypted
 RECORD = os.environ.get("SA_RECORD") == "1"                         # development machine only
 USE_SLOTS = os.environ.get("SA_NOSLOTS") != "1"
@@ -128,9 +166,57 @@ NOWIN = 0x08000000 if os.name == "nt" else 0
 apply_paths()
 
 
+# ---------- What a patch can say ----------
+# Every field this program reads or knows to ignore. A field that is not here is ignored too, so a patch that depends on
+# one gives "min_app": the program that brought it; older ones then leave out this patch alone (HELD) and offer the update.
+#   replaces   ids of older patches this one takes the place of (merged or renamed): their saved selection and options move
+#              to it, they are not listed any more, and "needs" / "conflicts" that name them mean this one (restore)
+#   options    what the user chooses, shown on the patch's card, kept in settings.json "options":
+#                {"id": "size", "type": "choice", "default": "big", "en": "Size", "pt": "Tamanho",
+#                 "choices": [{"id": "small", "en": "Small", "pt": "Pequeno"}, {"id": "big", ...}]}
+#                {"id": "hover", "type": "bool", "default": true, "en": ..., "pt": ..., "replaces": ["old_id"]}
+#                {"id": "name", "type": "text", "default": "", "en": ..., "pt": ..., "pattern": "[a-z0-9_]{0,20}"}
+#              also "note" / "note_pt": a line below it. Options are shown while their patch is on
+#              "replaces" of a bool: after a merge it starts on when the user had one of these old patches on, else off.
+#              The value reaches a script as the argument "@OPT:size" (bool: 1 or 0) and a step as ctx.options[id]["size"]
+#   args       also "@PATCHES/<file>" (a file that came with the patches) and "@USER:<folder>/<file>" (@USER:ps2/DATA/X.DAT)
+#   folders    folders the patch needs besides those of its steps: ps2, pc, gtatool, or one of layout.json
+#   files      what it reads in those folders, for the info buttons: {"ps2": ["DATA/X.DAT"]}. A folder that is only here, not in
+#              "folders", is optional. What a step reads is said once, in STEP_FILES of gamesteps.py
+#   gtatool    oldest GTASAtool it works with, "1.3.0"
+#   recipe     files made with GTASAtool alone, no code: patches\\steps\\gamesteps.py
+FIELDS = set("""id name group rank order default status scripts args needs conflicts deps summary details data required frozen
+version gamefiles recommends indispensable tab min_app replaces steps step good bad contribute addresses pt options folders
+files gtatool recipe release author isolated""".split())
+NEW_FIELDS = {"replaces", "options", "folders", "files", "gtatool", "recipe"}      # since 3.12.0
+
+
+class Option:
+    """One entry of a patch's "options"."""
+    def __init__(self, m):
+        self.id, self.type = m["id"], m["type"]
+        if not re.fullmatch(r"\w+", self.id) or self.type not in ("choice", "bool", "text"):
+            raise ValueError("wrong id or type")
+        self.name = (m["en"], m.get("pt") or m["en"])
+        self.note = (str(m.get("note") or ""), str(m.get("note_pt") or m.get("note") or ""))
+        self.replaces = m.get("replaces") or []
+        self.pattern = re.compile(m.get("pattern") or r"[\w .-]{0,60}")
+        self.choices = [(c["id"], (c["en"], c.get("pt") or c["en"])) for c in m.get("choices") or []]
+        self.default = m["default"]
+        if not self.valid(self.default):
+            raise ValueError("wrong default")
+
+    def valid(self, v):
+        if self.type == "bool":
+            return isinstance(v, bool)
+        return isinstance(v, str) and (any(v == c for c, _ in self.choices) if self.type == "choice"
+                                       else bool(self.pattern.fullmatch(v)))
+
+
 class Patch:
     def __init__(self, m, path):
         self.path = path
+        self.raw = m
         self.id = m["id"]
         self.name = m.get("name", self.id)
         self.group = m.get("group", "Other")
@@ -153,6 +239,8 @@ class Patch:
         self.recommends = m.get("recommends") or []
         self.indispensable = m.get("indispensable", False)
         self.tab = m.get("tab", "gameplay")
+        self.min_app = m.get("min_app", "0")           # oldest program that can use it (only when it needs more)
+        self.replaces = m.get("replaces") or []        # ids of older patches merged into this one
         self.steps = list(m.get("steps") or ([m["step"]] if m.get("step") else []))   # game folder steps (gamesteps.py)
         self.step = self.steps[0] if self.steps else ""
         self.good = m.get("good") or []
@@ -160,10 +248,49 @@ class Patch:
         self.contribute = m.get("contribute") or []
         self.addresses = m.get("addresses") or []
         self.pt = m.get("pt") or {}
+        self.gtatool = m.get("gtatool") or ""
+        self.options, defaults = [], {}
+        for o in m.get("options") or []:
+            try:
+                self.options.append(Option(o))
+            except (KeyError, TypeError, ValueError, re.error):
+                if isinstance(o, dict) and "id" in o:                   # a newer kind: not shown, its default is used
+                    defaults[o["id"]] = o.get("default")
+        self.fixed_options = defaults
         self.problems = [s for s in self.scripts if not os.path.exists(os.path.join(SCRIPTS, s)) and
                          not (self.frozen and os.path.exists(os.path.join(FREEZE, s[:-3] + ".json")))]
         # the folders / files this patch needs (PS2 game, PC game, GTASAtool): the union over its game steps
-        self.folder_needs = set().union(*(gamesteps.STEP_NEEDS.get(s, set()) for s in self.steps))
+        self.folder_needs = set(m.get("folders") or []).union(*(step_code().needs.get(s, set()) for s in self.steps))
+
+    @property
+    def uses(self):
+        """What the patch reads from the user's folders: folder key -> {"files", "optional", "why": [(en, pt)]}."""
+        out, code = {}, step_code()
+
+        def add(folder, files, optional, why=None):
+            e = out.setdefault(folder, {"files": [], "optional": True, "why": []})
+            e["files"] += [f for f in files or [] if isinstance(f, str) and f not in e["files"]]
+            e["optional"] = e["optional"] and optional
+            if why:
+                e["why"].append(why)
+        for s in self.steps:
+            need, files = code.needs.get(s, set()), code.files.get(s, {})
+            for folder in sorted(set(need) | set(files)):
+                add(folder, files.get(folder), folder not in need, code.why.get(s, {}).get(folder))
+        own = self.raw.get("files") if isinstance(self.raw.get("files"), dict) else {}
+        for folder in list(dict.fromkeys((self.raw.get("folders") or []) + list(own))):
+            add(folder, own.get(folder), folder not in (self.raw.get("folders") or []))
+        if self.gamefiles:
+            add("ps2", self.gamefiles, False)
+        for e in out.values():                              # a file of a folder that is listed itself says nothing new
+            e["files"] = [f for f in e["files"] if not any(f.startswith(d + "/") for d in e["files"])]
+        return out
+
+    def option_values(self, saved):
+        """{option id: value}: the saved ones ({patch id: {option id: value}}) that are valid, else the defaults."""
+        mine = (saved or {}).get(self.id) or {}
+        out = {o.id: mine[o.id] if o.valid(mine.get(o.id)) else o.default for o in self.options}
+        return dict(self.fixed_options, **out)
 
     def docstrings(self):
         out = []
@@ -175,17 +302,97 @@ class Patch:
         return out
 
 
+# From source on the development machine (SA_PATCHER_HOME is set there) the steps are the master gamesteps.py next to this
+# file; everywhere else the ones that came with the patches. SA_STEPS=delivered tests the latter from source.
+OWN_STEPS = not FROZEN and os.environ.get("SA_STEPS", "source" if "SA_PATCHER_HOME" in os.environ else "") == "source"
+
+
+_step_code = None
+
+
+def step_code(again=False):
+    """The game folder steps in use (steploader.Steps): from the patches when they match the manifest, else built in.
+    The files are read once; scan() looks at them again."""
+    global _step_code
+    if again or _step_code is None:
+        _step_code = steploader.load(PATCHDIR, MANIFEST, OWN_STEPS)
+    return _step_code
+
+
+def steps_info():
+    s = step_code()
+    return "step API %d, %d steps from the %s%s" % (steploader.API, len(s.module.ORDER), s.origin,
+                                                    " (the patches' own were refused: %s)" % s.error if s.error else "")
+
+
+def run_steps(steps, usrdir, paths, skin="", log=print, patches=(), progress=lambda i, n, text: None,
+              cancelled=lambda: False, options=None):
+    """Make the game folder files (USRDIR/mods) of the given steps. paths: the user's folders (ps2, pc, gtatool, ...).
+    Returns (text key, args) notes. The ctx fields are STEP_API 1, described in steploader.py."""
+    code = step_code()
+    if code.error:
+        raise RuntimeError(STEPS_REFUSED % code.error)
+    if code.unknown(steps):
+        raise RuntimeError("unknown step: " + ", ".join(sorted(code.unknown(steps))))
+    mine = [p for p in PATCHES if p.id in patches]
+    log("  " + steps_info())
+    return code.module.run_steps(types.SimpleNamespace(
+        api=steploader.API, app_version=APP_VERSION, steps=set(steps), patches=set(patches), usrdir=usrdir,
+        data={p.id: p.raw for p in mine}, options={p.id: p.option_values(options) for p in mine},
+        paths={k: v for k, v in paths.items() if v}, settings=load_settings(), skin=skin, patchdir=PATCHDIR, scripts=SCRIPTS,
+        work=os.path.join(APPDIR, "_work"), log=log, progress=progress, cancelled=cancelled, run_script=run_script,
+        source_elf=lambda: source_elf(lambda s: None)))
+
+
+STEPS_REFUSED = "the files that make the game files were not used: %s. Connect to the internet and update the patches."
+
+
+LAYOUT = layout.Layout()       # patches\\layout.json
+PATCHES = []                   # what the last scan() found
+HELD = {}                      # patches that need a newer program: id -> its version. They are left out, the others work
+DAMAGED = []                   # files of the patch set that are not the published ones
+
+
 def scan():
     """All patches in application order. Returns (patches, errors)."""
+    global LAYOUT, PATCHES, DAMAGED
     pats, errs = [], []
+    step_code(again=True)
+    LAYOUT = layout.load(LAYOUT_FILE)
+    DAMAGED = damaged()
+    HELD.clear()
+    RENAMED.clear()
+    RENAMED.update(MERGED_2_0)
     if not os.path.isdir(PATCHDIR):
         return [], ["the patches folder is missing: " + PATCHDIR]
     for f in sorted(os.listdir(PATCHDIR)):
-        if f.endswith(".json") and f not in ("slots.json", "manifest.json"):
+        if f.endswith(".json") and f not in ("slots.json", "manifest.json", "layout.json"):
             try:
-                pats.append(Patch(json.load(open(os.path.join(PATCHDIR, f), encoding="utf-8")), os.path.join(PATCHDIR, f)))
+                with open(os.path.join(PATCHDIR, f), encoding="utf-8") as h:
+                    m = json.load(h)
+                if isinstance(m, dict) and "id" in m:          # another kind of file: not for this program
+                    pats.append(Patch(m, os.path.join(PATCHDIR, f)))
             except Exception as e:
                 errs.append("%s: %s" % (f, e))
+    gone = {}
+    for p in pats:
+        for old in p.replaces:
+            if old != p.id:
+                gone.setdefault(old, []).append(p.id)
+    RENAMED.update(gone)
+    pats = [p for p in pats if p.id not in gone]
+    for p in pats:                                         # an old id in another patch means the one that replaces it
+        for field in ("needs", "conflicts", "recommends"):
+            setattr(p, field, [i for i in renamed_ids(getattr(p, field)) if i != p.id])
+    HELD.update({p.id: p.min_app for p in pats if _vtuple(p.min_app) > _vtuple(APP_VERSION)})
+    while True:                                            # and the patches that need them
+        more = {p.id: HELD[n] for p in pats if p.id not in HELD for n in p.needs if n in HELD}
+        if not more:
+            break
+        HELD.update(more)
+    pats = [p for p in pats if p.id not in HELD]
+    for p in pats:
+        p.conflicts, p.recommends = ([i for i in ids if i not in HELD] for ids in (p.conflicts, p.recommends))
     ids = [p.id for p in pats]
     for i in set(ids):
         if ids.count(i) > 1:
@@ -196,12 +403,36 @@ def scan():
             if n not in known:
                 errs.append("%s refers to unknown patch '%s'" % (p.id, n))
     pats.sort(key=lambda p: (p.order, p.id))
+    PATCHES = pats
     return pats, errs
 
 
 def display(pats):
-    """Patches in the order the list shows them (importance)."""
-    return sorted(pats, key=lambda p: (p.rank, p.order, p.id))
+    """Patches in the order the list shows them: tab, group (layout.json; a group it does not have goes last, by its best
+    patch), importance."""
+    best = {}
+    for p in pats:
+        k = (p.tab, p.group.lower())
+        best[k] = min(best.get(k, (p.rank, p.order)), (p.rank, p.order))
+    return sorted(pats, key=lambda p: (LAYOUT.place(p.tab, p.group), best[p.tab, p.group.lower()], p.group.lower(),
+                                       p.rank, p.order, p.id))
+
+
+def sections(pats, tab):
+    """[(group, patches)] of a tab, in the order the list shows them."""
+    out = []
+    for p in display(pats):
+        if p.tab == tab:
+            if not out or out[-1][0].lower() != p.group.lower():
+                out.append((p.group, []))
+            out[-1][1].append(p)
+    return out
+
+
+def folder_users(pats, key):
+    """[(patch, what it reads there)] of the patches that use the folder key; those that cannot do without it first."""
+    out = [(p, p.uses[key]) for p in display(pats) if key in p.uses]
+    return sorted(out, key=lambda x: x[1]["optional"])
 
 
 def missing_files(p):
@@ -221,20 +452,51 @@ def missing_files(p):
     return have
 
 
-# patches merged into one (2.0.0): saved selections and "known" lists from before the merge map to the new id
-RENAMED = {"carrefl": "ps2cars", "carlight": "ps2cars", "carspeconly": "ps2cars", "carfxps2": "ps2cars"}
+# Old id -> the patches that took its place: merged in ps2cars 2.0.0 (its JSON has no "replaces"), then every "replaces"
+MERGED_2_0 = {i: ["ps2cars"] for i in ("carrefl", "carlight", "carspeconly", "carfxps2")}
+RENAMED = dict(MERGED_2_0)
 
 
 def renamed_ids(ids):
-    """The ids with the merged patches renamed, in the same order, without repeats (None stays None)."""
+    """The ids with the replaced patches renamed (also twice: a -> b -> c), in the same order, without repeats (None stays
+    None)."""
     if ids is None:
         return None
     out = []
-    for i in ids:
-        i = RENAMED.get(i, i)
-        if i not in out:
+
+    def add(i, seen):
+        if i in RENAMED and i not in seen:
+            for new in RENAMED[i]:
+                add(new, seen | {i})
+        elif i not in out:
             out.append(i)
+    for i in ids:
+        add(i, frozenset())
     return out
+
+
+def restore(saved, pats):
+    """What settings.json (or the window, before an update) says about patches, in today's ids: (on, known, options).
+    on: the patches that are on (None: never chosen); a new patch is on when one of those it replaces was on.
+    known: the patches the user has seen; one that replaces a seen one is not new, so it stays off if the old ones were off.
+    options: a replaced patch's values go to the options of the same id in the new one, unless that has its own."""
+    on, known = saved.get("on"), saved.get("known")
+    options = {i: dict(v) for i, v in (saved.get("options") or {}).items() if isinstance(v, dict)}
+    was_on, seen = set(on or []), set(on or []) | set(known or [])
+    by = {p.id: p for p in pats}
+    for old in [i for i in options if i in RENAMED]:
+        values = options.pop(old)
+        for new in renamed_ids([old]):
+            if new in by:
+                mine = options.setdefault(new, {})
+                for o in by[new].options:
+                    if o.id in values and o.valid(values[o.id]):
+                        mine.setdefault(o.id, values[o.id])
+    for p in pats:
+        for o in p.options:
+            if o.type == "bool" and seen & set(o.replaces):
+                options.setdefault(p.id, {}).setdefault(o.id, bool(was_on & set(o.replaces)))
+    return renamed_ids(on), renamed_ids(known), options
 
 
 def closure(pats, on):
@@ -332,7 +594,7 @@ def turn_on(pats, on, pid, valid):
 
 def check(pats, on):
     by = {p.id: p for p in pats}
-    errs = []
+    errs = [DAMAGED_TEXT % ", ".join(DAMAGED[:3])] if DAMAGED else []
     seen = set()
     for i in on:
         p = by.get(i)
@@ -348,11 +610,56 @@ def check(pats, on):
                 errs.append("%s cannot be used with %s" % (p.name, by[c].name if c in by else c))
         for s in p.problems:
             errs.append("%s: script %s is missing" % (p.name, s))
+        for s in step_code().unknown(p.steps) if not step_code().error else []:
+            errs.append("%s: the step %s is unknown: update the patches and SA_Patcher" % (p.name, s))
+        tool = user_paths().get("gtatool") if p.gtatool else None
+        if tool and os.path.isfile(tool) and _vtuple(gtatool_version(tool)) < _vtuple(p.gtatool):
+            errs.append("%s needs GTASAtool %s or later (yours is %s)" % (p.name, p.gtatool, gtatool_version(tool)))
         miss = missing_files(p)
         if miss:
             errs.append("%s: put your own PS2 files in the gamefiles folder (missing %s%s)" % (
                 p.name, miss[0], " and %d more" % (len(miss) - 1) if len(miss) > 1 else ""))
+    makes = sorted(by[i].name for i in on if i in by and by[i].steps)
+    if makes and step_code().error:
+        errs.append("%s: %s" % (", ".join(makes), STEPS_REFUSED % step_code().error))
     return errs
+
+
+_tool_version = {}
+
+
+def gtatool_version(tool):
+    """The version of the user's GTASAtool. 1.3.0 and older do not say it: told by a command 1.3.0 brought."""
+    key = (tool, os.path.getmtime(tool))
+    if key not in _tool_version:
+        try:
+            r = subprocess.run([tool, "--version"], capture_output=True, text=True, errors="replace", timeout=20,
+                               creationflags=NOWIN, stdin=subprocess.DEVNULL)
+            text = r.stdout + r.stderr
+        except (OSError, subprocess.TimeoutExpired):
+            text = ""
+        said = re.match(r"\D{0,20}(\d+\.\d+\.\d+)", text)
+        _tool_version[key] = said[1] if said else "1.3.0" if "game cinfo" in text else "1.2.0"
+    return _tool_version[key]
+
+
+# What must be in a folder the user picks (paths below it); patches\\layout.json can change these and add folders
+FOLDER_FILES = {"ps2": ["DATA/PLANTS.DAT", "DATA/SURFINFO.DAT", "MODELS/PARTICLE.TXD", "MODELS/GRASS/GRASS2_1.DFF"],
+                "pc": ["models/gta3.img", "models/gta_int.img"]}
+
+
+def folder_fault(key, path):
+    """What is wrong with the folder or file picked for key: "" if nothing, "file" if it is not there, else the first
+    file missing in it."""
+    entry = LAYOUT.folders.get(key, {})
+    if entry.get("kind") == "file" or key == "gtatool":
+        return "" if os.path.isfile(path) else "file"
+    if not os.path.isdir(path):
+        return "file"
+    for rel in entry.get("files") or FOLDER_FILES.get(key, []):
+        if not os.path.exists(os.path.join(path, *rel.split("/"))):
+            return rel
+    return ""
 
 
 def plan(pats, on):
@@ -372,6 +679,22 @@ def find_source():
         if p and os.path.isfile(p):
             return p
     return None
+
+
+_facts = {}
+
+
+def file_facts(path):
+    """Size and hashes of a file (kept until it changes)."""
+    st = os.stat(path)
+    key = (path, st.st_mtime_ns, st.st_size)
+    if key not in _facts:
+        with open(path, "rb") as f:
+            d = f.read()
+        _facts.clear()
+        _facts[key] = {"size": len(d), "crc32": "%08x" % zlib.crc32(d), "md5": hashlib.md5(d).hexdigest(),
+                       "sha1": hashlib.sha1(d).hexdigest(), "sha256": hashlib.sha256(d).hexdigest()}
+    return _facts[key]
 
 
 def _scetool(args):
@@ -530,8 +853,36 @@ def clear_cache():
     shutil.rmtree(CACHE, ignore_errors=True)
 
 
-def build(pats, on, log=print, progress=lambda i, n, text: None, use_cache=True, cancel=lambda: False, measure=None):
-    """Patched ELF bytes for the selection (ids). measure: dict filled with code bytes each script added."""
+def _args(p, run, options):
+    """(arguments for the patch's scripts, the same as text for the cache key). The @ names: "What a patch can say"."""
+    values, out, key = p.option_values(options), [], []
+    for a in p.args:
+        text = a
+        if a in SUBST:
+            a = SUBST[a]
+        elif a == "@WORK":
+            a = os.path.join(run, "gen")
+        elif a.startswith("@OPT:"):
+            v = values[a[5:]]
+            a = text = str(int(v)) if isinstance(v, bool) else str(v)
+        elif a.startswith("@PATCHES/") and safe_rel(a[9:]):
+            a = os.path.join(PATCHDIR, *a[9:].split("/"))
+        elif a.startswith("@USER:") and safe_rel(a[6:]):
+            folder, _, rel = a[6:].partition("/")
+            if folder not in user_paths():
+                raise RuntimeError("%s needs your %s folder" % (p.name, folder))
+            a = os.path.join(user_paths()[folder], *rel.split("/"))
+        elif a.startswith("@"):
+            raise RuntimeError("%s: this program does not know the argument %s" % (p.name, a))
+        out.append(a)
+        key.append(text)
+    return out, " ".join(key)
+
+
+def build(pats, on, log=print, progress=lambda i, n, text: None, use_cache=True, cancel=lambda: False, measure=None,
+          options=None):
+    """Patched ELF bytes for the selection (ids). measure: dict filled with code bytes each script added.
+    options: {patch id: {option id: value}}, the defaults where it says nothing."""
     errs = check(pats, on)
     if errs:
         raise RuntimeError("\n".join(errs))
@@ -551,9 +902,9 @@ def build(pats, on, log=print, progress=lambda i, n, text: None, use_cache=True,
                 raise RuntimeError("cancelled")
             frozen = os.path.join(FREEZE, s[:-3] + ".json") if p.frozen else None
             files = [s] + _local_imports(s) + ([] if frozen else p.deps)
-            args = [SUBST.get(a, os.path.join(run, "gen") if a == "@WORK" else a) for a in p.args]
+            args, argkey = _args(p, run, options)
             game = [_filehash(os.path.join(GAMEFILES, f)) for f in p.gamefiles]
-            key = _h(key, s, " ".join(p.args), *game, *([_filehash(frozen)] if frozen else
+            key = _h(key, s, argkey, *game, *([_filehash(frozen)] if frozen else
                      [f + _filehash(os.path.join(SCRIPTS, f)) for f in files] + [_filehash(a) for a in args if os.path.isfile(a)]))
             progress(i, len(steps), "%s: %s" % (p.name, s))
             hit = _cache_get(key) if use_cache and measure is None else None
@@ -766,11 +1117,17 @@ def sign(elf, log=print):
                 pass
 
 
+def clean_name(name):
+    """What can be the name of a build's folder; "" when nothing is left."""
+    return "".join(ch for ch in name.strip() if ch.isalnum() or ch in "_-. ").strip(" .")[:60]
+
+
 def free_name(name):
+    """name, or name2, name3... when there is a build of that name already (test1: test1_2)."""
     n, k = name, 1
     while os.path.exists(os.path.join(OUTDIR, n)):
         k += 1
-        n = "%s_%d" % (name, k)
+        n = "%s%s%d" % (name, "_" if name[-1:].isdigit() else "", k)
     return n
 
 
@@ -855,8 +1212,8 @@ def make_carfx_cache(usrdir, log=print):
     return ("carfx_done", ())
 
 
-def save(name, elf, binary, pats, on, install=None, log=print):
-    """EBOOTs\\NAME\\EBOOT.BIN + patches.txt; with install, also put into that game folder."""
+def save(name, elf, binary, pats, on, install=None, log=print, options=None):
+    """EBOOTs\\NAME\\EBOOT.BIN + patches.txt (which patches it has); with install, also put into that game folder."""
     name = free_name(name)
     d = os.path.join(OUTDIR, name)
     os.makedirs(d, exist_ok=True)
@@ -871,7 +1228,15 @@ def save(name, elf, binary, pats, on, install=None, log=print):
         open(pb, "wb").write(binary)
         lines = ["%s  built %s" % (name, time.strftime("%Y-%m-%d %H:%M")),
                  "sha1 EBOOT.BIN %s" % hashlib.sha1(binary).hexdigest(), "patches:"]
-    lines += ["  %-14s %s" % (p.id, p.name) for p in display(pats) if p.id in on]
+    lines.insert(1, "made with SA Patcher %s, %d patches" % (APP_VERSION, sum(p.id in on for p in pats)))
+    for p in display(pats):
+        if p.id in on:
+            lines.append("  %-14s %-8s %s" % (p.id, p.version, p.name))
+            values = p.option_values(options)
+            for o in p.options:
+                v = values[o.id]
+                v = ("on" if v else "off") if o.type == "bool" else dict((c, t[0]) for c, t in o.choices).get(v, v)
+                lines.append("  %-14s %-8s   %s: %s" % ("", "", o.name[0], v or "-"))
     data = [x for p in display(pats) if p.id in on for x in p.data]
     if data:
         lines += ["", "game files these patches expect (USRDIR/mods):"] + ["  " + x for x in data]
@@ -890,11 +1255,9 @@ def save(name, elf, binary, pats, on, install=None, log=print):
 
 
 # ---------- patches from GitHub ----------
-APP_VERSION = "3.11.0"
-MIN_APP = "3.11.0"             # oldest program that understands the published patches
-REPO = "phoonsz/sa_patches"
+APP_VERSION = "3.12.0"
+REPO = "phoonsz/GTASApatcher"         # was phoonsz/sa_patches; GitHub redirects the former name
 RAW = "https://raw.githubusercontent.com/%s/main/patches/" % REPO
-MANIFEST = os.path.join(PATCHDIR, "manifest.json")
 PUBLISH_SKIP = ("_cache", "_work", "_errors.log", "ps2", "work", "_hidden_ps2", "_hidden_work", ".git", "manifest.json", "app", "docs", "tools", "__pycache__", "_download", "record.stamp")
 
 
@@ -905,8 +1268,28 @@ def _vtuple(v):
         return (0,)
 
 
+DATA_APP = "3.12.0"            # the first program that takes steps, layout and NEW_FIELDS from the patches
+
+
+def min_app(pats):
+    """Oldest program that can use the whole set. Before 3.12.0 a program knows only its own steps and fields, and reads
+    every JSON of patches\\ as a patch. From 3.12.0 on this never grows by itself: a patch that needs more says so in its
+    own "min_app", and older programs leave out that patch only (HELD). To cut them all off: MIN_APP in gamesteps.py."""
+    need = [steploader.constant(os.path.join(PATCHDIR, "steps", "gamesteps.py"), "MIN_APP") or "0"]
+    old = {v: set(names.split()) for v, names in steploader.OLD_STEPS.items()}
+    if os.path.exists(LAYOUT_FILE):
+        need.append(DATA_APP)
+    for p in pats:
+        need.append(min(p.min_app, DATA_APP, key=_vtuple))
+        if NEW_FIELDS & set(p.raw) or set(p.steps) - set().union(*old.values()):
+            need.append(DATA_APP)
+        need += [v for v, names in old.items() if set(p.steps) & names]
+    return max(need, key=_vtuple)
+
+
 def make_manifest(pats):
-    """patches\\manifest.json: every shipped file with its sha1, and each patch's version."""
+    """patches\\manifest.json: every shipped file with its sha1, and each patch's version. step_api: what the shipped
+    steps need from the program (3.12.0 and later read it; older ones only read min_app)."""
     files = {}
     for root, dirs, names in os.walk(PATCHDIR):
         rel = os.path.relpath(root, PATCHDIR).replace("\\", "/")
@@ -915,11 +1298,24 @@ def make_manifest(pats):
             if n in PUBLISH_SKIP or n.endswith((".tmp", ".pyc")):
                 continue
             path = n if rel == "." else rel + "/" + n
+            if not safe_rel(path):
+                raise RuntimeError("the program would refuse this file name: " + path)
             files[path] = _filehash(os.path.join(root, n))
-    m = {"format": 1, "min_app": MIN_APP, "updated": time.strftime("%Y-%m-%d %H:%M"),
+    if HELD:
+        raise RuntimeError("these patches need a newer program than this one: %s" % HELD)
+    m = {"format": 1, "min_app": min_app(pats),
+         "step_api": steploader.constant(os.path.join(PATCHDIR, "steps", "gamesteps.py"), "STEP_API"),
+         "updated": time.strftime("%Y-%m-%d %H:%M"),
          "patches": {p.id: p.version for p in pats}, "files": dict(sorted(files.items()))}
-    json.dump(m, open(MANIFEST, "w", encoding="utf-8"), indent=1)
+    _save_manifest(m)
     return m
+
+
+def _trusted(url):
+    """Whether an address (also the one a redirect ends at) is GitHub's, over HTTPS."""
+    m = re.match(r"https://([a-z0-9.-]+)/", url, re.I)
+    host = m[1].lower() if m else ""
+    return host in ("github.com", "api.github.com") or host.endswith(".githubusercontent.com")
 
 
 def _stream_wininet(url, timeout):
@@ -936,6 +1332,7 @@ def _stream_wininet(url, timeout):
     w.InternetSetOptionW.argtypes = [ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
     w.HttpQueryInfoW.argtypes = [ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p, ctypes.POINTER(wintypes.DWORD),
                                  ctypes.POINTER(wintypes.DWORD)]
+    w.InternetQueryOptionW.argtypes = [ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p, ctypes.POINTER(wintypes.DWORD)]
     w.InternetReadFile.argtypes = [ctypes.c_void_p, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD)]
     w.InternetCloseHandle.argtypes = [ctypes.c_void_p]
     h = w.InternetOpenW("SA_Patcher/" + APP_VERSION, 0, None, None, 0)         # 0 = the system's proxy settings
@@ -951,6 +1348,9 @@ def _stream_wininet(url, timeout):
         u = w.InternetOpenUrlW(h, url, hdr, len(hdr), flags, None)
         if not u:
             raise OSError("cannot reach %s (WinINet error %d)" % (url.split("/")[2], ctypes.get_last_error()))
+        end, n = ctypes.create_unicode_buffer(4096), wintypes.DWORD(4096)
+        if not w.InternetQueryOptionW(u, 34, end, ctypes.byref(n)) or not _trusted(end.value):  # after the redirects
+            raise OSError("redirected away from GitHub")
         code, n = wintypes.DWORD(0), wintypes.DWORD(4)
         if not w.HttpQueryInfoW(u, 19 | 0x20000000, ctypes.byref(code), ctypes.byref(n), None):  # status, as number
             raise OSError("no HTTP status")
@@ -971,6 +1371,8 @@ def _stream_wininet(url, timeout):
 
 def _stream(url, timeout=10):
     """The body of url in pieces: OpenSSL (urllib) when Python has it, else Windows' own HTTPS."""
+    if not _trusted(url):
+        raise OSError("not an address of this project: " + url)
     try:
         import ssl  # noqa: F401
     except ImportError:
@@ -979,6 +1381,8 @@ def _stream(url, timeout=10):
     import urllib.request
     req = urllib.request.Request(url, headers={"User-Agent": "SA_Patcher/" + APP_VERSION, "Cache-Control": "no-cache"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
+        if not _trusted(r.geturl()):
+            raise OSError("redirected away from GitHub")
         while True:
             b = r.read(1 << 16)
             if not b:
@@ -990,62 +1394,164 @@ def _fetch(url, timeout=10):
     return b"".join(_stream(url, timeout))
 
 
-def update(log=print):
-    """Download new or changed patch files listed in the GitHub manifest. Returns (changed patch ids -> (old, new)
-    versions, message). Never raises for network problems: the local patches stay as they are."""
+# ---------- the patch set on disk ----------
+PROGRAMS = tuple(".exe .dll .pyd .pyc .pyw .com .bat .cmd .ps1 .vbs .js .jse .wsf .hta .msi .scr .lnk .cpl .sys".split())
+DEVICES = re.compile(r"(con|prn|aux|nul|com\d|lpt\d)(\.|$)", re.I)
+
+
+def safe_rel(rel):
+    """Whether a name from a list can be a file of the patches folder: a plain relative path that cannot leave it, no
+    Windows program, not one of this program's own files there (_cache, _work, manifest.json...)."""
+    parts = rel.split("/") if isinstance(rel, str) else [""]
+    return all(re.fullmatch(r"\w[\w .+()-]*", x, re.A) and not x.endswith((".", " ")) and not DEVICES.match(x)
+               for x in parts) and not rel.startswith("_") and rel.lower() != "manifest.json" and \
+        not rel.lower().endswith(PROGRAMS)
+
+
+def _read_manifest(data):
+    """A manifest from bytes or text; RuntimeError when it is not one, or lists something that is not allowed."""
     try:
-        remote = json.loads(_fetch(RAW + "manifest.json?t=%d" % time.time()))
-    except Exception as e:
-        return {}, "offline (%s): using the local patches" % e.__class__.__name__
-    if _vtuple(remote.get("min_app", "0")) > _vtuple(APP_VERSION):
-        return {}, "new patches need SA_Patcher %s or later: download the new program" % remote["min_app"]
-    local = {}
+        m = json.loads(data)
+        files = m["files"]
+        good = all(safe_rel(f) and re.fullmatch("[0-9a-f]{40}", h) for f, h in files.items())
+        if not good or len({f.lower() for f in files}) != len(files) or not isinstance(m.get("patches", {}), dict):
+            raise ValueError
+        return m
+    except (ValueError, KeyError, TypeError, AttributeError):
+        raise RuntimeError("the list of patches is not valid") from None
+
+
+def _local_manifest():
     try:
-        local = json.load(open(MANIFEST, encoding="utf-8"))
-    except Exception:
-        pass
-    if local.get("updated", "") > remote.get("updated", ""):     # never replace newer local patches by older ones
-        return {}, "the local patches are newer than the published ones (%s)" % local["updated"]
-    want = remote.get("files", {})
-    get = [f for f, h in want.items() if _filehash(os.path.join(PATCHDIR, f)) != h]
-    if not get:
-        return {}, "patches are up to date (%s)" % remote.get("updated", "")
-    stage = os.path.join(PATCHDIR, "_download")
-    shutil.rmtree(stage, ignore_errors=True)
+        with open(MANIFEST, encoding="utf-8") as f:
+            return _read_manifest(f.read())
+    except (OSError, RuntimeError):
+        return {}
+
+
+def _save_manifest(m, path=MANIFEST):
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(m, f, indent=1)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(path + ".tmp", path)
+
+
+# The files are compared with the manifest before they are used. Not from source: there they are being worked on.
+STRICT = FROZEN or os.environ.get("SA_STEPS") == "delivered"
+DAMAGED_TEXT = ("some patch files are not the published ones (%s): connect to the internet, press Check for new changes, "
+                "and they are downloaded again")
+
+
+def damaged():
+    """The files of the manifest that are missing or changed."""
+    if not STRICT:
+        return []
+    return [f for f, h in _local_manifest().get("files", {}).items() if _filehash(os.path.join(PATCHDIR, f)) != h]
+
+
+def _replace(src, dst):
+    for tries in range(5):                              # a virus scanner may hold a new file for a moment
+        try:
+            os.replace(src, dst)
+            return
+        except OSError:
+            if tries == 4:
+                raise
+            time.sleep(0.5)
+
+
+def recover():
+    """Put a completely downloaded update in place: the end of update(), and at the start of the program when it was
+    stopped in the middle of that. Without READY the download was not complete and the patches in place are untouched.
+    True if there was one."""
     try:
-        for k, f in enumerate(get):
-            log("  downloading %s (%d/%d)" % (f, k + 1, len(get)))
-            data = _fetch(RAW + f)
-            if hashlib.sha1(data).hexdigest() != want[f]:
-                raise RuntimeError("%s: download is damaged" % f)
-            t = os.path.join(stage, f)
+        with open(READY, encoding="utf-8") as f:
+            new = _read_manifest(f.read())
+    except (OSError, RuntimeError):
+        return False
+    for f, sha in new["files"].items():
+        t, staged = os.path.join(PATCHDIR, f), os.path.join(STAGE, f)
+        if os.path.isfile(staged) and _filehash(staged) == sha:
             os.makedirs(os.path.dirname(t), exist_ok=True)
-            open(t, "wb").write(data)
-    except Exception as e:
-        shutil.rmtree(stage, ignore_errors=True)
-        return {}, "update failed (%s): using the local patches" % e
-    for f in get:                                       # everything downloaded and checked: now replace
-        t = os.path.join(PATCHDIR, f)
-        os.makedirs(os.path.dirname(t), exist_ok=True)
-        for tries in range(5):                          # a virus scanner may hold a new file for a moment
-            try:
-                os.replace(os.path.join(stage, f), t)
-                break
-            except OSError:
-                if tries == 4:
-                    raise
-                time.sleep(0.5)
-    for f in local.get("files", {}):                    # files the new set no longer has
-        if f not in want:
+            _replace(staged, t)
+    for f in _local_manifest().get("files", {}):        # files the new set no longer has
+        if f not in new["files"]:
             try:
                 os.remove(os.path.join(PATCHDIR, f))
             except OSError:
                 pass
-    shutil.rmtree(stage, ignore_errors=True)
-    json.dump(remote, open(MANIFEST, "w", encoding="utf-8"), indent=1)
+    _save_manifest(new)                                 # a file that still does not match shows up in damaged()
+    shutil.rmtree(STAGE, ignore_errors=True)
+    clear_cache()
+    return True
+
+
+def finish_update():
+    """recover() for the start of the program: a file in use is no reason not to start (damaged() then tells)."""
+    try:
+        return recover()
+    except OSError:
+        log_error(traceback.format_exc())
+        return False
+
+
+NEED_APP = ""                  # set by update(): the program version the published patches ask for
+
+
+def update(log=print):
+    """Download new or changed patch files listed in the GitHub manifest. Returns (changed patch ids -> (old, new)
+    versions, message). Never raises for network problems: the local patches stay as they are."""
+    global NEED_APP
+    finish_update()
+    try:
+        remote = _fetch(RAW + "manifest.json?t=%d" % time.time())
+    except Exception as e:
+        return {}, "offline (%s): using the local patches" % e.__class__.__name__
+    try:
+        remote = _read_manifest(remote)
+    except RuntimeError as e:
+        return {}, "update failed (%s): using the local patches" % e
+    NEED_APP = ""
+    if _vtuple(remote.get("min_app", "0")) > _vtuple(APP_VERSION):
+        NEED_APP = str(remote["min_app"])
+        return {}, "new patches need SA_Patcher %s or later: download the new program" % remote["min_app"]
+    if remote.get("format", 1) != 1 or remote.get("step_api", 1) > steploader.API:
+        NEED_APP = "> " + APP_VERSION
+        return {}, "new patches need a newer SA_Patcher (step API %s): download the new program" % remote.get("step_api")
+    local = _local_manifest()
+    # never replace newer local patches by older ones, except damaged ones (nothing else could repair them)
+    if local.get("updated", "") > remote.get("updated", "") and not damaged():
+        return {}, "the local patches are newer than the published ones (%s)" % local["updated"]
+    want = remote["files"]
+    get = [f for f, h in want.items() if _filehash(os.path.join(PATCHDIR, f)) != h]
+    if not get and local.get("files") == want:
+        return {}, "patches are up to date (%s)" % remote.get("updated", "")
+    try:
+        for k, f in enumerate(get):
+            t = os.path.join(STAGE, f)
+            if _filehash(t) == want[f]:                 # from a download that stopped
+                continue
+            log("  downloading %s (%d/%d)" % (f, k + 1, len(get)))
+            data = _fetch(RAW + f.replace(" ", "%20") + "?v=" + want[f][:12])
+            if hashlib.sha1(data).hexdigest() != want[f]:
+                raise RuntimeError("%s: download is damaged" % f)
+            os.makedirs(os.path.dirname(t), exist_ok=True)
+            with open(t + ".tmp", "wb") as h:
+                h.write(data)
+                h.flush()
+                os.fsync(h.fileno())
+            os.replace(t + ".tmp", t)
+        os.makedirs(STAGE, exist_ok=True)
+        _save_manifest(remote, READY)                   # everything downloaded and checked
+    except Exception as e:
+        return {}, "update failed (%s): using the local patches" % e
+    try:
+        recover()
+    except OSError as e:
+        return {}, "update downloaded, but a file is in use (%s): it goes in place at the next start" % e
     old = local.get("patches", {})
     changed = {i: (old.get(i), v) for i, v in remote.get("patches", {}).items() if old.get(i) != v}
-    clear_cache()
     return changed, "%d patch files updated (%s)" % (len(get), remote.get("updated", ""))
 
 
@@ -1067,7 +1573,9 @@ def app_latest():
         if not dig.startswith("sha256:") or len(dig) != 71:
             return None
         url = a["browser_download_url"]
-        if not url.startswith("https://github.com/%s/releases/download/" % REPO):
+        # any repository name of the same owner: 3.8.0 - 3.11.0 compared the whole name, and after the repository was
+        # renamed they never offered an update again
+        if not re.match(r"https://github\.com/%s/[\w.-]+/releases/download/" % REPO.split("/")[0], url, re.I):
             return None
         return {"version": ver, "url": url, "sha256": dig[7:].lower(), "size": int(a.get("size") or 0)}
     except Exception:
@@ -1143,9 +1651,23 @@ def log_error(text):
 
 
 def main(argv):
-    """Command line: update | selfupdate | list | build NAME [default|id,id,...] [--nocache]"""
+    """Command line: update | selfupdate | list | build NAME [default|saved|id,id,...] [--nocache] | mods saved|id,id,...
+    | steps
+    saved: the patches that are on in the window (settings.json); their options always come from there
+    mods: only the game folder files of these patches, with the folders chosen in the window (settings.json)
+    steps: where the step code comes from, and whether every promised Python module is there"""
     app_cleanup()
+    if finish_update():
+        print("an update that was stopped is now in place")
     pats, errs = scan()
+    settings = load_settings()
+    on_saved, _, options = restore(settings, pats)
+    ids = {p.id for p in pats}
+
+    def chosen(sel):
+        if sel == "default":
+            return closure(pats, {p.id for p in pats if p.default})
+        return closure(pats, ids & set(on_saved or []) if sel == "saved" else set(renamed_ids(sel.split(","))))
     for e in errs:
         print("warning:", e)
     if argv and argv[0] == "update":
@@ -1167,21 +1689,48 @@ def main(argv):
         print("SA_Patcher updated to %s: run it again" % info["version"])
         return 0
     if not argv or argv[0] == "list":
+        head = None
+        on = {p.id for p in pats if p.default} if on_saved is None else set(on_saved)
         for p in display(pats):
-            print("%3d %-3s %-14s %-18s %-12s %s" % (p.rank, "on" if p.default else "", p.id, p.group, p.status, p.summary))
+            if head != (p.tab, p.group.lower()):
+                head = (p.tab, p.group.lower())
+                print("[%s] %s" % (p.tab, LAYOUT.group_name(p.tab, p.group)[0]))
+            values = p.option_values(options)
+            print("%3d %-3s %-14s %-12s %s%s" % (p.rank, "on" if p.id in on else "", p.id, p.status, p.summary,
+                                                 "  %s" % values if values else ""))
+        for i, v in sorted(HELD.items()):
+            print("%s needs SA_Patcher %s" % (i, v))
+        for e in LAYOUT.problems:
+            print("note:", e)
         return 0
     if argv[0] == "build":
         name = argv[1]
         sel = argv[2] if len(argv) > 2 and not argv[2].startswith("--") else "default"
-        on = {p.id for p in pats if p.default} if sel == "default" else set(sel.split(","))
-        on = closure(pats, on)
+        on = chosen(sel)
         t = time.time()
-        elf = build(pats, on, use_cache="--nocache" not in argv)
+        elf = build(pats, on, use_cache="--nocache" not in argv, options=options)
         binary = sign(elf)
-        real, d, pb = save(name, elf, binary, pats, on)
+        real, d, pb = save(name, elf, binary, pats, on, options=options)
         if binary is None:
             print("UNSIGNED (no resigner folder): sign %s yourself" % pb)
         print("done in %.1fs: %s" % (time.time() - t, pb))
+        return 0
+    if argv[0] == "steps":
+        gone = steploader.missing_modules()
+        print(steps_info())
+        print("missing modules: %s" % ", ".join(gone) if gone else "all %d promised modules are there" % len(steploader.STDLIB))
+        return 1 if gone or step_code().error else 0
+    if argv[0] == "mods":
+        on = chosen(argv[1])
+        bad = check(pats, on)
+        usr = game_usrdir()
+        if bad or not usr:
+            print("\n".join(bad or ["choose your PS3 game folder in the window first"]))
+            return 1
+        if UPDATE_BLOCK in on:
+            set_updates_blocked(usr, True)
+        print("notes:", run_steps({k for p in pats if p.id in on for k in p.steps}, usr, user_paths(),
+                                  patches=on, options=options))
         return 0
     print(main.__doc__)
     return 2

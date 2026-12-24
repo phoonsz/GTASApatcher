@@ -15,7 +15,7 @@ patches; the program applies them to **your own** copy of the game's executable 
 |---|---|
 | `app/` | the program (Python, tkinter) |
 | [`patches/`](patches/README.md) | the patches the program downloads, with a list of them |
-| `tools/` | `build_exe.py` builds `SA_Patcher.exe` (the ready one is on the [Releases](https://github.com/phoonsz/sa_patches/releases) page), `check_repo.py`, `prepare.py` (how the patch files are made) |
+| `tools/` | `build_exe.py` builds `SA_Patcher.exe` (the ready one is on the [Releases](https://github.com/phoonsz/GTASApatcher/releases) page), `check_repo.py`, `prepare.py` (how the patch files are made) |
 | `docs/` | the tutorial |
 | `docs/ADDRESSES.md`, `docs/research/` | PS3 and PS2 addresses, function names and research notes, free to use in decompilation projects |
 | `AGENTS.md` | handover for agents and contributors: rules, how a build works, status |

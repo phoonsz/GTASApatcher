@@ -1,7 +1,7 @@
 {
   "id": "ps2water",
   "name": "PS2 sea without the square",
-  "group": "Image",
+  "group": "Sky, weather and water",
   "order": 61,
   "default": false,
   "status": "tested",
@@ -11,7 +11,7 @@
   ],
   "summary": "The water near the camera is drawn as on the PS2, so no square shows on the sea from high up.",
   "details": "The PS2 draws every piece of water twice (two texture scales); this version kept that for far rectangles only, and lit the near water with the PC formula, 12% brighter than the far one on still water. Now all pieces have both layers and the near ones use the PS2's VU1 formula: 0.577 * colour * (1 + 1.5 * clamp(0.75 * wave height, 0, 1)), waves fading with 1 - (distance / 48)^2. The water also leaves the mobile shader (alpha growing with distance, detail texture, highlight) for the plain one, and its fog comes from the depth, both as on the PS2. Its opacity is the PS2's: two layers made from the time cycle's water alpha, with an opaque texture. In place, no game file changes.\n1.2.0 (2026-12-23): PS2 opacity (94% at the usual alpha 240; 1.1.0 had 74%).\n1.1.0 (2026-12-23): plain shader and depth fog; the square and its edge line were still visible.\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
-  "rank": 8,
+  "rank": 1240,
   "version": "1.2.0",
   "good": [
     "No more square under planes and helicopters over the sea.",

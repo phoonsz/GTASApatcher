@@ -15,17 +15,16 @@
   "deps": [
     "skinface.c"
   ],
-  "summary": "Play as any model named in mods/skin.txt, also in cutscenes.",
+  "summary": "Play as any character model, also in cutscenes. You type its name here.",
   "details": "One unit made of five scripts:\n- skin: the player model comes from USRDIR/mods/skin.txt (e.g. \"claude\"); no file = normal CJ with clothes.\n- cutscene: the same model replaces CJ in cutscenes.\n- skinbones: the model keeps its own bone layout.\n- skinface: face and chest follow the skin's own bind pose.\n- cutsceneanim: cutscene animation works on the new skin.\nWithout skin.txt the game is unchanged.",
   "data": [
-    "mods/skin.txt (one model name)",
     "the skin's DFF/TXD in the game archives or mods/"
   ],
-  "rank": 2,
+  "rank": 500,
   "needs": [
     "modsmem"
   ],
-  "version": "1.0.0",
+  "version": "1.1.0",
   "good": [
     "Choose your character, with working animations in game and in cutscenes. Without skin.txt the game is unchanged."
   ],
@@ -35,7 +34,7 @@
   "contribute": [],
   "pt": {
     "name": "Skin do jogador",
-    "summary": "Jogue com qualquer modelo indicado em mods/skin.txt, inclusive nas cenas.",
+    "summary": "Jogue com qualquer modelo de personagem, inclusive nas cenas. O nome dele é digitado aqui.",
     "good": [
       "Escolha o seu personagem, com animações funcionando no jogo e nas cenas. Sem skin.txt o jogo não muda."
     ],
@@ -90,5 +89,17 @@
   ],
   "steps": [
     "skin"
+  ],
+  "options": [
+    {
+      "id": "model",
+      "type": "text",
+      "default": "",
+      "pattern": "[\\w.-]{0,23}",
+      "en": "Model name",
+      "pt": "Nome do modelo",
+      "note": "For example: claude. The model must be in the game or in your mods folder. Empty: the game keeps CJ.",
+      "note_pt": "Por exemplo: claude. O modelo precisa estar no jogo ou na pasta mods. Vazio: o jogo mantém o CJ."
+    }
   ]
 }

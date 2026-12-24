@@ -7,9 +7,9 @@
   "version": "1.1.0",
   "id": "weatherfx",
   "name": "PS2 weather effects",
-  "group": "Image",
+  "group": "Sky, weather and water",
   "order": 96,
-  "rank": 20,
+  "rank": 1220,
   "scripts": [
     "patch_weatherfx.py"
   ],

@@ -1,7 +1,7 @@
 {
   "id": "texclash",
   "name": "Textures with the same name",
-  "group": "Image",
+  "group": "Map",
   "order": 46,
   "default": true,
   "status": "testing",
@@ -10,20 +10,19 @@
     "modsmem"
   ],
   "summary": "Models get their own texture back where the PS3 kept only one picture for a name that the PS2 uses for different pictures (about 210 textures: steel, mesh, signs...).",
-  "details": "Where the PS2 has different pictures under one texture name in different TXDs, the PS3 kept only one. The TXDs that lost theirs get it back under a name of their own (the PC's HD copy when it is the same picture), and their models (map objects, vehicles, peds) ask for that name.",
+  "details": "Where the PS2 has different pictures under one texture name in different TXDs, the PS3 kept only one. The TXDs that lost theirs get it back under a name of their own (the PS2's picture, or the PC's HD copy of the same picture when you choose a PC game), and their models (map objects, vehicles, peds) ask for that name.",
   "data": [
-    "USRDIR/mods/texdb/gta3.img, gta_int.img and the gta3 / gta_int texture databases (made from your PS3, PS2 and PC games)"
+    "USRDIR/mods/texdb/gta3.img, gta_int.img and the gta3 / gta_int texture databases (made from your PS3 and PS2 games; a PC game is optional)"
   ],
-  "rank": 2,
+  "rank": 1430,
   "required": false,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "tab": "world",
   "good": [
     "Each model shows its own picture again, as on the PS2: for example the flatbed's grille is no longer see-through and plain steel is no longer a wire fence.",
-    "The HD picture of the PC is used whenever it is the same picture."
+    "Needs only your PS2 game. If you also choose a PC game, its sharper copy is used where it is the same picture."
   ],
   "bad": [
-    "Needs your PS2 and your PC game.",
     "Adds about 90 textures to the game's texture files."
   ],
   "contribute": [
@@ -34,23 +33,23 @@
     "summary": "Os modelos recebem de volta a própria textura onde o PS3 guardou só uma imagem para um nome que o PS2 usa para imagens diferentes (umas 210 texturas: aço, grades, placas...).",
     "good": [
       "Cada modelo mostra de novo a própria imagem, como no PS2: por exemplo a grade do flatbed não fica mais vazada e o aço liso não vira mais uma cerca de arame.",
-      "A imagem HD do PC é usada sempre que é a mesma imagem."
+      "Precisa só do seu jogo de PS2. Se você também escolher um jogo de PC, a cópia mais nítida dele é usada onde é a mesma imagem."
     ],
     "bad": [
-      "Precisa do seu jogo de PS2 e do de PC.",
       "Acrescenta umas 90 texturas aos arquivos de textura do jogo."
     ],
     "contribute": [
       "Procurar texturas que ainda diferem do PS2 no RPCS3 e num console."
     ],
-    "details": "Onde o PS2 tem imagens diferentes com o mesmo nome de textura em TXDs diferentes, o PS3 guardou só uma. Os TXDs que perderam a sua recebem ela de volta com um nome próprio (a cópia HD do PC quando é a mesma imagem), e os modelos deles (objetos do mapa, veículos, pedestres) pedem esse nome."
+    "details": "Onde o PS2 tem imagens diferentes com o mesmo nome de textura em TXDs diferentes, o PS3 guardou só uma. Os TXDs que perderam a sua recebem ela de volta com um nome próprio (a imagem do PS2, ou a cópia HD do PC da mesma imagem quando você escolhe um jogo de PC), e os modelos deles (objetos do mapa, veículos, pedestres) pedem esse nome."
   },
   "steps": [
     "texclash"
   ],
   "release": true,
   "deps": [
-    "texclash.py"
+    "texclash.py",
+    "texclash_pc.json"
   ],
   "addresses": []
 }

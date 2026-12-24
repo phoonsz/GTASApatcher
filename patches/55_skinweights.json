@@ -1,7 +1,7 @@
 {
   "id": "skinweights",
   "name": "PS2 faces and bodies",
-  "group": "Player",
+  "group": "Cars and people",
   "order": 55,
   "default": false,
   "status": "tested",
@@ -10,7 +10,7 @@
   ],
   "summary": "Fixes swollen faces and joints on CJ and other people: bone weights add up exactly, as on the PS2.",
   "details": "The PS3 cuts the bone weights to one byte each and they add up to 253 or 254 instead of 255, so points shared by several bones are pulled towards the body's origin. The new code rounds them and gives the rest to the main bone. In place, no game file changes.\n1.0.0 (2026-12-22): first version, tested in RPCS3.\nMade by lchrxxx.",
-  "rank": 6,
+  "rank": 1120,
   "version": "1.0.0",
   "good": [
     "CJ's jaw, cheeks and eyes keep their shape when he stands or sits in the barber's chair."

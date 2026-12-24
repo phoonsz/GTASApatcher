@@ -24,15 +24,76 @@ os.environ["SA_PATCHER_HOME"] = APP
 sys.path.insert(0, HERE)
 
 
+def step_files():
+    """gamesteps.py and the modules of this folder it imports: they go to the users with the patches (steploader.py)."""
+    todo, done = ["gamesteps.py"], []
+    while todo:
+        f = todo.pop()
+        done.append(f)
+        for line in re.findall(r"^\s*(?:import|from)\s+([\w, ]+)", open(os.path.join(HERE, f), encoding="utf-8").read(), re.M):
+            for n in re.split(r"[, ]+", line):
+                if os.path.exists(os.path.join(HERE, n + ".py")) and n + ".py" not in done + todo:
+                    todo.append(n + ".py")
+    return sorted(done)
+
+
+def sync_steps():
+    dst = os.path.join(PATCHES, "steps")
+    shutil.rmtree(dst, ignore_errors=True)
+    os.makedirs(dst)
+    for f in step_files():
+        shutil.copy2(os.path.join(HERE, f), dst)
+    return step_files()
+
+
+LAYOUT = os.path.join(HERE, "layout.json")            # tabs and groups of the window (layout.py): goes with the patches
+
+
+def published_versions(ids):
+    """The published JSON and scripts of these patch ids (HEAD of REPO_DIR), into PATCHES. A patch that waits for the owner's
+    test ("release": false) and those it replaces stay online as they are; without this publish would take them away."""
+    show = lambda path: subprocess.run(["git", "show", "HEAD:patches/" + path], cwd=REPO_DIR, capture_output=True, check=True).stdout
+    names = subprocess.run(["git", "ls-tree", "--name-only", "HEAD", "patches/"], cwd=REPO_DIR, capture_output=True, text=True,
+                           check=True).stdout.split()
+    groups = {}                                     # (tab, first words of a group) -> the group of layout.json
+    for t in json.load(open(LAYOUT, encoding="utf-8"))["tabs"]:
+        for g in t["groups"]:
+            groups.setdefault((t["id"], g["id"].split(" ")[0].lower()), g["id"])
+    kept = []
+    for n in names:
+        n = os.path.basename(n)
+        if not re.match(r"\d+_\w+\.json$", n):
+            continue
+        m = json.loads(show(n).decode("utf-8"))
+        if m["id"] not in ids:
+            continue
+        m["group"] = groups.get((m.get("tab"), m["group"].split(" ")[0].lower()), m["group"])
+        with open(os.path.join(PATCHES, n), "w", encoding="utf-8", newline="\n") as f:
+            json.dump(m, f, indent=2, ensure_ascii=False)
+        for rel in (m.get("scripts") or []) + (m.get("deps") or []):
+            path = os.path.normpath(os.path.join(PATCHES, "ghidra", "scripts", rel))
+            data = show(os.path.relpath(path, PATCHES).replace(os.sep, "/"))
+            if os.path.exists(path) and open(path, "rb").read().replace(b"\r\n", b"\n") != data.replace(b"\r\n", b"\n"):
+                sys.exit("%s: another patch needs a different %s" % (m["id"], rel))
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            open(path, "wb").write(data)
+        kept.append("%s %s" % (m["id"], m["version"]))
+    return kept
+
+
 def sync():
     src_json = os.path.join(G, "patcher", "patches")
+    waiting = set()
     for f in glob.glob(os.path.join(PATCHES, "*.json")):
         if os.path.basename(f) != "slots.json":
             os.remove(f)
+    if os.path.isfile(LAYOUT):
+        shutil.copy2(LAYOUT, PATCHES)
     scripts, deps = set(), set()
     for f in glob.glob(os.path.join(src_json, "*.json")):
         m = json.load(open(f, encoding="utf-8"))
         if not m.get("release", True):               # not confirmed by the owner: stays on the development machine
+            waiting |= {m["id"], *(m.get("replaces") or [])}
             continue
         shutil.copy2(f, PATCHES)
         scripts.update(m.get("scripts", []))
@@ -59,11 +120,16 @@ def sync():
         t = os.path.normpath(os.path.join(dst, d))
         os.makedirs(os.path.dirname(t), exist_ok=True)
         shutil.copy2(s, t)
+    for f in ("ps2audio/make_tables.py",):           # how a dep was made: for readers, no patch runs it
+        if os.path.isdir(os.path.dirname(os.path.join(dst, f))):
+            shutil.copy2(os.path.join(sdir, f), os.path.join(dst, f))
     for s, t in (("ps2/DATA/PLANTS.DAT", "ps2/DATA/PLANTS.DAT"),
                  ("work/grass/stock/data/surfinfo.dat", "work/grass/stock/data/surfinfo.dat")):
         os.makedirs(os.path.dirname(os.path.join(PATCHES, t)), exist_ok=True)
         shutil.copy2(os.path.join(G, s), os.path.join(PATCHES, t))
-    print("synced %d scripts, %d data files" % (len(done | extra), len(deps) + 2))
+    if waiting and os.path.isdir(os.path.join(REPO_DIR, ".git")):
+        print("waiting for a test, the published version stays: %s" % ", ".join(published_versions(waiting)))
+    print("synced %d scripts, %d data files, steps: %s" % (len(done | extra), len(deps) + 2, ", ".join(sync_steps())))
 
 
 def _engine():
@@ -98,32 +164,44 @@ def combos(pats, engine):
     return out
 
 
+def variants(pats, cs):
+    """[(selection, options)]: every combination with the default options, then each patch whose scripts take an option once
+    per other value of it (a text option: only its default; its scripts must not hand the text to a compiler)."""
+    out = [(on, {}) for on in cs]
+    for p in pats:
+        for o in p.options:
+            if "@OPT:" + o.id in p.args:
+                values = [c for c, _ in o.choices] if o.type == "choice" else [True, False] if o.type == "bool" else []
+                on = next(on for on in cs if p.id in on)
+                out += [(on, {p.id: {o.id: v}}) for v in values if v != o.default]
+    return out
+
+
 def slots():
+    """Give every script that adds code and has no slot one at the end of slots.json, 25% + 1 KB larger than its code (a script that
+    only changes instructions in place needs none). Slots in use never move or shrink: the addresses in the notes, both people's work and the published records depend on them."""
+    path = os.path.join(PATCHES, "slots.json")
+    table = json.load(open(path)) if os.path.isfile(path) else {}
     os.environ["SA_NOSLOTS"] = "1"
     os.environ["SA_RECORD"] = "1"
     engine = _engine()
     pats, errs = engine.scan()
     assert not errs, errs
-    m = {}
-    by = {p.id: p for p in pats}
-    first = set()                                      # greedy set without conflicts, then each left-out patch alone
-    for p in sorted(pats, key=lambda p: p.id):
-        if not any(c in first for c in p.conflicts) and not any(p.id in by[q].conflicts for q in first):
-            first.add(p.id)
-    sets = [engine.closure(pats, first)] + [engine.closure(pats, {p.id}) for p in pats if p.id not in first]
-    for on in sets:
-        engine.build(pats, on, measure=m, use_cache=False, log=lambda s: None)
-    table, at = {}, 0xC30000
+    at, new = max([a + size for a, size in table.values()] or [0xC30000]), []
     for p in pats:                                     # application order
-        for s in p.scripts:
-            if s in table:
-                continue
-            size = (int(m.get(s, 0) * 1.25) + 0x400 + 0xFF) & ~0xFF
-            table[s] = [at, size]
-            at += size
-    json.dump(table, open(os.path.join(PATCHES, "slots.json"), "w"), indent=1)
+        missing = [s for s in p.scripts if s not in table]
+        if missing:
+            m = {}
+            engine.build(pats, engine.closure(pats, {p.id}), measure=m, use_cache=False, log=lambda s: None)
+            for s in [s for s in missing if m.get(s)]:
+                size = (int(m[s] * 1.25) + 0x400 + 0xFF) & ~0xFF
+                table[s] = [at, size]
+                at += size
+                new.append(s)
+    if new:
+        json.dump(table, open(path, "w"), indent=1)
     del os.environ["SA_NOSLOTS"], os.environ["SA_RECORD"]
-    print("slots: %d scripts, %d bytes (0xC30000..%#x)" % (len(table), at - 0xC30000, at))
+    print("slots: %d scripts up to %#x, new: %s" % (len(table), at, ", ".join(new) or "none"))
 
 
 def scrub():
@@ -164,19 +242,43 @@ STAMP = os.path.join(PATCHES, "record.stamp")
 
 
 def _inputs_hash():
-    """Everything a recording depends on: the shipped patch files (not its own output) and the original EBOOT."""
+    """Everything a recording depends on: the shipped patch files (not its own output, not the game folder steps) and the
+    original EBOOT."""
     import hashlib
     h = hashlib.sha1()
     for root, dirs, files in os.walk(PATCHES):
-        dirs[:] = sorted(d for d in dirs if d not in ("toolcache", "frozen") and not d.startswith("_hidden_"))
+        dirs[:] = sorted(d for d in dirs if d not in ("toolcache", "frozen", "steps") and not d.startswith("_hidden_"))
         for f in sorted(files):
             path = os.path.join(root, f)
-            if path == STAMP:
+            if path == STAMP or f == "layout.json":
                 continue
             h.update(os.path.relpath(path, PATCHES).replace("\\", "/").encode() + b"\0")
             h.update(open(path, "rb").read())
     h.update(open(os.environ.get("SA_EBOOT", os.path.join(G, "EBOOT.ELF")), "rb").read())
     return h.hexdigest()
+
+
+def combo_key(on, options):
+    return ",".join(sorted(on)) + (" %s" % options if options else "")
+
+
+def replay():
+    """One part of record()'s second half: python prepare.py replay --part I N FILE (FILE.json: combination -> SHA-1)."""
+    import hashlib, toolcache
+    i, n, shared = sys.argv[sys.argv.index("--part") + 1:][:3]
+    want = json.load(open(shared + ".json", encoding="utf-8"))
+    engine = _engine()
+    pats, errs = engine.scan()
+    assert not errs, errs
+    cs = variants(pats, combos(pats, engine))
+    assert {combo_key(*c) for c in cs} == set(want), "other combinations than the recorded ones"
+    toolcache.USED.clear()
+    for k, (on, options) in list(enumerate(cs))[int(i)::int(n)]:
+        print("replay %2d/%d %s" % (k + 1, len(cs), combo_key(on, options)), flush=True)
+        h = hashlib.sha1(engine.build(pats, on, log=lambda s: None, use_cache=False, options=options)).hexdigest()
+        if want[combo_key(on, options)] != h:
+            raise SystemExit("replay differs from the recorded build: " + combo_key(on, options))
+    json.dump(sorted(toolcache.USED), open("%s_%s.json" % (shared, i), "w"))
 
 
 def record():
@@ -196,7 +298,7 @@ def record():
         engine.clear_cache()
         pats, errs = engine.scan()
         assert not errs, errs
-        cs = combos(pats, engine)
+        cs = variants(pats, combos(pats, engine))
         hidden = []
         if mode == "0":
             scrub()
@@ -209,14 +311,22 @@ def record():
                     hidden.append(d)
             toolcache.USED.clear()
         try:
-            for k, on in enumerate(cs):
-                key = ",".join(sorted(on))
-                print("%s %2d/%d %s" % ("record" if mode == "1" else "replay", k + 1, len(cs), key))
-                h = hashlib.sha1(engine.build(pats, on, log=lambda s: None, use_cache=False)).hexdigest()
-                if mode == "1":
-                    want[key] = h
-                elif want[key] != h:
-                    raise SystemExit("replay differs from the recorded build: " + key)
+            if mode == "1":
+                for k, (on, options) in enumerate(cs):
+                    print("record %2d/%d %s" % (k + 1, len(cs), combo_key(on, options)), flush=True)
+                    want[combo_key(on, options)] = hashlib.sha1(engine.build(pats, on, log=lambda s: None, use_cache=False,
+                                                                             options=options)).hexdigest()
+            else:                                    # only reads: in parallel
+                os.makedirs(engine.WORK, exist_ok=True)
+                shared = os.path.join(engine.WORK, "replay_%d" % os.getpid())
+                json.dump(want, open(shared + ".json", "w", encoding="utf-8"))
+                n = 4
+                jobs = [subprocess.Popen([sys.executable, "-I", os.path.abspath(__file__), "replay", "--part", str(i), str(n), shared])
+                        for i in range(n)]
+                if any([j.wait() for j in jobs]):
+                    raise SystemExit("a replay failed, see above")
+                for i in range(n):
+                    toolcache.USED.update(json.load(open("%s_%d.json" % (shared, i))))
         finally:
             for d in hidden:
                 os.rename(os.path.join(PATCHES, "_hidden_" + d), os.path.join(PATCHES, d))
@@ -324,9 +434,11 @@ def addresses():
         found = [["0x%X" % s, e - s] for s, e in marks]
         for folder in (PATCHES, os.path.join(G, "patcher", "patches")):
             f = os.path.join(folder, os.path.basename(p.path))
-            m = json.load(open(f, encoding="utf-8"))
-            m["addresses"] = found
-            json.dump(m, open(f, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+            m = json.load(open(f, encoding="utf-8")) if os.path.isfile(f) else {}
+            if m.get("version") == p.version and m.get("addresses") != found:      # else: waiting for a test, see sync()
+                m["addresses"] = found
+                with open(f, "w", encoding="utf-8", newline="\n") as out:
+                    json.dump(m, out, indent=2, ensure_ascii=False)
         print("%-16s %3d places  %s" % (p.id, len(found), " ".join(x[0] for x in found[:6])))
 
 
@@ -345,6 +457,29 @@ def patch_index(folder, pats):
     open(os.path.join(folder, "README.md"), "w", encoding="utf-8", newline="\n").write("\n".join(head + rows) + "\n")
 
 
+def merge_problems(pats, published):
+    """Merged patches that would lose a saved selection: the published patches (folder) against the new ones. A patch that
+    replaces another must also list what that one replaced, or users who skipped a version lose it."""
+    new = {p.id: set(p.raw.get("replaces") or []) for p in pats}
+    out = ["%s is listed and also replaced by %s" % (i, k) for k, ids in new.items() for i in ids if i in new]
+    for f in sorted(glob.glob(os.path.join(published, "*.json"))):
+        m = json.load(open(f, encoding="utf-8"))
+        old = m.get("id")
+        if not old or old in new:
+            lost = set(m.get("replaces") or []) - new.get(old, set()) if old else set()
+            if lost and not any(lost <= ids for ids in new.values()):
+                out.append("%s no longer replaces %s" % (old, ", ".join(sorted(lost))))
+            continue
+        heirs = [k for k, ids in new.items() if old in ids]
+        if not heirs:
+            print("NOTE: %s is no longer published and nothing replaces it: who had it on loses it" % old)
+        for k in heirs:
+            lost = set(m.get("replaces") or []) - new[k]
+            if lost:
+                out.append("%s replaces %s and must also list what that one replaced: %s" % (k, old, ", ".join(sorted(lost))))
+    return out
+
+
 def publish():
     """Write manifest.json and lay out the git folder REPO_DIR (then commit + push there): patches/ is what the
     program downloads, app/ the program, tools/ the helper scripts, docs/ the documentation.
@@ -352,6 +487,13 @@ def publish():
     engine = _engine()
     pats, errs = engine.scan()
     assert not errs, errs
+    stale = [f for f in step_files() if open(os.path.join(HERE, f), "rb").read() !=
+             open(os.path.join(PATCHES, "steps", f), "rb").read()]
+    assert not stale, "run prepare.py sync first: %s changed" % ", ".join(stale)
+    assert not os.path.isfile(LAYOUT) or open(LAYOUT, "rb").read() == open(os.path.join(PATCHES, "layout.json"), "rb").read(), \
+        "run prepare.py sync first: layout.json changed"
+    lost = merge_problems(pats, os.path.join(REPO_DIR, "patches"))
+    assert not lost, "\n".join(lost)
     m = engine.make_manifest(pats)
     os.makedirs(REPO_DIR, exist_ok=True)
     for name in os.listdir(REPO_DIR):                  # mirror: drop what is no longer shipped (keep .git, README)
@@ -370,7 +512,8 @@ def publish():
     extra = os.path.join(G, "repo_extra")              # README, docs, contribution guide, tools
     shutil.copytree(extra, REPO_DIR, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
     os.makedirs(os.path.join(REPO_DIR, "app"), exist_ok=True)
-    for f in ("app.pyw", "engine.py", "toolcache.py", "art.py", "strings.py", "grassmods.py", "gamesteps.py"):
+    # not gamesteps.py / grassmods.py: their one public copy is patches/steps, so a change there is not a new program
+    for f in ("app.pyw", "engine.py", "layout.py", "steploader.py", "toolcache.py", "art.py", "strings.py"):
         shutil.copy2(os.path.join(HERE, f), os.path.join(REPO_DIR, "app", f))
     os.makedirs(os.path.join(REPO_DIR, "tools"), exist_ok=True)          # how the patch files are made
     shutil.copy2(os.path.join(HERE, "prepare.py"), os.path.join(REPO_DIR, "tools", "prepare.py"))

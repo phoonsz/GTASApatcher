@@ -1,7 +1,7 @@
 {
   "id": "ps2intro",
   "name": "PS2 start: films and last save",
-  "group": "Other",
+  "group": "Start, menus and HUD",
   "order": 72,
   "default": false,
   "status": "tested",
@@ -11,7 +11,7 @@
   ],
   "summary": "The game starts as on the PS2: the logos, the film with the people who made it, then straight into the last save. No start menu.",
   "details": "The PS3 has both films, but its start skipped the second one and then opened the mobile start menu. Now both play (PS2 0x2458a0; PS3 0x628398), with the PS2's skip rule for Cross. The number of the last save is kept in the settings save, as on the PS2 (PS2 0x246610; PS3 0xb79633), and that save is loaded at once; without a save a new game starts.\n1.0.0 (2026-12-23): first version.\n1.0.1 (2026-12-23): the black screen after the films (the thread that reads the saves ended itself too early).\n1.1.0 (2026-12-23): saves of the list wait for the game to be written into the buffer (they stored the save loaded before); no autosave, and its folder is not in the lists.\n1.1.1 (2026-12-23): the crash when the last save starts in a room with a mirror (the start menu used to set up the camera of the renderer).\nMade by diechrist.",
-  "rank": 14,
+  "rank": 700,
   "version": "1.1.1",
   "good": [
     "The logos play, then the film with the names of the people who made the game. Cross skips: the logos only after 10.7 seconds, the second film at any time, as on the PS2.",
@@ -41,6 +41,50 @@
   "required": false,
   "addresses": [
     [
+      "0xF2E4C",
+      4
+    ],
+    [
+      "0x416AEC",
+      4
+    ],
+    [
+      "0x417074",
+      4
+    ],
+    [
+      "0x417930",
+      4
+    ],
+    [
+      "0x417A38",
+      4
+    ],
+    [
+      "0x417D40",
+      4
+    ],
+    [
+      "0x417DFC",
+      4
+    ],
+    [
+      "0x4183EC",
+      4
+    ],
+    [
+      "0x418554",
+      4
+    ],
+    [
+      "0x4189F4",
+      4
+    ],
+    [
+      "0x4190FC",
+      4
+    ],
+    [
       "0x628448",
       4
     ],
@@ -61,60 +105,12 @@
       84
     ],
     [
-      "0x4190FC",
-      4
-    ],
-    [
-      "0x4183EC",
-      4
-    ],
-    [
-      "0x417074",
-      4
-    ],
-    [
-      "0x417930",
-      4
-    ],
-    [
-      "0xF2E4C",
-      4
-    ],
-    [
-      "0x76AD28",
-      4
-    ],
-    [
-      "0x417A38",
-      4
-    ],
-    [
-      "0x417D40",
-      4
-    ],
-    [
-      "0x416AEC",
-      4
-    ],
-    [
-      "0x417DFC",
-      4
-    ],
-    [
-      "0x418554",
-      4
-    ],
-    [
-      "0x4189F4",
-      4
-    ],
-    [
       "0x628D1C",
       8
     ],
     [
-      "0xC57000",
-      1040
+      "0x76AD28",
+      4
     ]
   ]
 }

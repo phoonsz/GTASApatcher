@@ -1,7 +1,7 @@
 {
   "id": "ps2songs",
   "name": "PS2 radio songs",
-  "group": "Other",
+  "group": "Sound",
   "order": 58,
   "default": false,
   "status": "tested",
@@ -11,7 +11,7 @@
   ],
   "summary": "The radio plays all the songs of the PS2 again, also the 15 this version lost.",
   "details": "This version refuses the 122 radio tracks of 15 songs whose licences ended (IsRemovedTrack, 0x2ce6d8) and ships them as silence. The PS2 has no such test: the function now says no for every track.\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
-  "rank": 9,
+  "rank": 610,
   "version": "1.0.0",
   "good": [
     "Brings back the songs taken out of the radio, with their intros and endings, from your own PS2 disc."

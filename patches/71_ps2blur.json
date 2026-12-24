@@ -14,7 +14,7 @@
   ],
   "summary": "The soft double image of the PS2 colour filter.",
   "details": "The PS2 adds its second filter layer shifted by a few pixels, which softens the picture. Mixed in before the final blit.",
-  "rank": 20,
+  "rank": 1320,
   "version": "1.0.0",
   "good": [
     "The smooth, slightly doubled look of the PS2 picture, which hides hard edges."

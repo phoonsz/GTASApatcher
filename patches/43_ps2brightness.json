@@ -1,7 +1,7 @@
 {
   "id": "ps2brightness",
   "name": "PS2 brightness",
-  "group": "Colour and light",
+  "group": "Colour",
   "order": 43,
   "default": true,
   "status": "tested",
@@ -10,7 +10,7 @@
   ],
   "summary": "The menu brightness changes only the ambient light.",
   "details": "The PS3 applied the brightness twice: to the ambient light and to the whole picture. The screen step is removed.",
-  "rank": 11,
+  "rank": 910,
   "version": "1.0.0",
   "good": [
     "Fixes a PS3 mistake: brightness was applied twice and washed out the picture."

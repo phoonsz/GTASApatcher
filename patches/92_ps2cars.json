@@ -1,9 +1,9 @@
 {
   "id": "ps2cars",
   "name": "PS2 cars",
-  "group": "Cars",
+  "group": "Cars and people",
   "order": 92,
-  "rank": 19,
+  "rank": 1100,
   "default": true,
   "status": "tested",
   "version": "2.1.0",

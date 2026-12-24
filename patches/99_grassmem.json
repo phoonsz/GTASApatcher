@@ -10,7 +10,7 @@
   ],
   "summary": "A small block of memory the grass needs.",
   "details": "2026-12-12: extends the data segment's .bss to 0xC30000; grass_ps2.rs keeps its SPU thread, frame counter and control block at 0xC2FF00. Last in the order because grain, radiosity and carfxps2 place their own .bss at the segment end first.",
-  "rank": 8,
+  "rank": 1520,
   "needs": [],
   "version": "1.0.0",
   "good": [

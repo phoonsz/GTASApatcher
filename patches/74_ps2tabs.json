@@ -1,7 +1,7 @@
 {
   "id": "ps2tabs",
   "name": "PS2 pause menu",
-  "group": "Other",
+  "group": "Start, menus and HUD",
   "order": 74,
   "default": false,
   "status": "testing",
@@ -11,7 +11,7 @@
   ],
   "summary": "The whole PS2 menu instead of the mobile one: eight tabs, the map with zoom and blips, the save and load screens.",
   "details": "The PS2's CMenuManager (0x233600 to 0x2424xx) in C over the PS3's stock menu, which still pauses the game.\n1.0.1 (2026-12-23): leaving the menu no longer crashes (wrong radio function).\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
-  "rank": 14,
+  "rank": 720,
   "version": "1.0.1",
   "good": [
     "Start opens the PS2's menu: Game, Brief, Map, Stats, Controller, Audio, Gallery and Display, with its pictures, colours, buttons and sounds.",
@@ -52,11 +52,7 @@
     ],
     [
       "0xF489C",
-      4
-    ],
-    [
-      "0xF48A4",
-      4
+      12
     ],
     [
       "0x244F14",
@@ -89,10 +85,6 @@
     [
       "0x3AD138",
       4
-    ],
-    [
-      "0xC58D00",
-      44224
     ]
   ],
   "needs": [

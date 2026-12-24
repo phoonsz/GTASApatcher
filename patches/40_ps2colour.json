@@ -1,7 +1,7 @@
 {
   "id": "ps2colour",
   "name": "PS2 colour filter",
-  "group": "Colour and light",
+  "group": "Colour",
   "order": 40,
   "default": true,
   "status": "approved",
@@ -10,7 +10,7 @@
   ],
   "summary": "The screen colour filter of the PS2, from timecyc.dat.",
   "details": "PS2: out = src*rgb1/128 + src*rgb2/128*a2/128.\nPS3 used colorcycle.dat and only the hue of the filter colours. After this patch colorcycle.dat has no effect and the picture gets the PS2 tint.",
-  "rank": 8,
+  "rank": 900,
   "version": "1.0.0",
   "good": [
     "Brings back the PS2 colours: the warm, tinted picture the game was designed with."

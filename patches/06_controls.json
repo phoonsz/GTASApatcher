@@ -1,7 +1,7 @@
 {
   "id": "controls",
   "name": "Controls: Definitive and Classic",
-  "group": "Controls",
+  "group": "Controls and aiming",
   "order": 6,
   "default": true,
   "status": "tested",

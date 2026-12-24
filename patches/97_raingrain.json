@@ -7,9 +7,9 @@
   "version": "1.0.0",
   "id": "raingrain",
   "name": "PS2 rain grain",
-  "group": "Image",
+  "group": "Sky, weather and water",
   "order": 97,
-  "rank": 21,
+  "rank": 1230,
   "scripts": [
     "patch_raingrain.py"
   ],

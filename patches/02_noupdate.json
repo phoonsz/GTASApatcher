@@ -1,0 +1,35 @@
+{
+  "id": "noupdate",
+  "name": "Block game updates",
+  "group": "Base",
+  "order": 40,
+  "default": false,
+  "status": "testing",
+  "scripts": [],
+  "summary": "The console no longer offers the game's online update, which would replace your changed files.",
+  "details": "Sets APP_VER to 99.99 in PARAM.SFO of your game folder, so no update is newer. The original is kept next to it as PARAM.SFO.bak; building again with this off puts it back. The EBOOT itself is not changed. Done by the program (set_updates_blocked in app/engine.py).",
+  "rank": 5000,
+  "version": "1.0.0",
+  "good": [
+    "An update can't undo your changes by accident."
+  ],
+  "bad": [
+    "Needs your PS3 game folder: it changes PARAM.SFO there (the original is kept)."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Bloquear atualizações do jogo",
+    "summary": "O console deixa de oferecer a atualização online do jogo, que trocaria os seus arquivos modificados.",
+    "good": [
+      "Uma atualização não desfaz as suas mudanças sem querer."
+    ],
+    "bad": [
+      "Precisa da pasta do seu jogo de PS3: muda o PARAM.SFO dela (o original é guardado)."
+    ],
+    "contribute": []
+  },
+  "tab": "base",
+  "required": false,
+  "addresses": [],
+  "release": true
+}

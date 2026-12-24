@@ -3,7 +3,7 @@ Needs the user's own original EBOOT; patches in patches\\, builds go to EBOOTs\\
 Each patch is a rounded card with a switch; "More" opens what it fixes and what to know, "Technical details" opens the
 addresses, code and how to contribute. Two languages (English, Portuguese). Screen texts: strings.py; patch texts:
 patches\\*.json. Rounded shapes: antialiased corner pictures (PIL) plus flat canvas rectangles."""
-import json, os, queue, sys, threading, time, traceback, webbrowser
+import ctypes, json, os, queue, re, sys, threading, time, traceback, webbrowser
 import tkinter as tk
 import tkinter.font as tkfont
 from tkinter import filedialog
@@ -14,7 +14,6 @@ if getattr(sys, "frozen", False) and sys.stdout is None:      # windowed exe: no
 sys.path.insert(0, HERE)
 import art
 import engine
-import grassmods, gamesteps
 from strings import S
 
 try:
@@ -29,10 +28,10 @@ GREEN, GREEN_D, GREEN_H, AMBER, RED, BLUE = "#55c06a", "#3a9a4e", "#44ad59", "#e
 OFF = "#454b53"
 PILL = {"approved": ("#1d3d2a", "#7fe3a0"), "tested": ("#20382a", "#86d898"), "testing": ("#2a3346", "#9cbcf0"), "untested": ("#3b3121", "#f0c46c"), "experimental": ("#42241f", "#f59a8e"),
         "required": ("#2b2f45", "#a9b4f5")}
-TABS = ["base", "image", "world", "gameplay", "performance"]
 ICONS = {"base": "", "image": "", "world": "", "gameplay": "", "performance": "",
          "folder": "", "settings": "", "help": "", "info": "", "check": "",
          "lang": "", "build": "", "warn": "", "link": ""}
+ICONS.update(update="\ue896", edit="\ue70f", back="\ue72b", log="\ue8fd")
 FONT, FONT_SB, ICON_FONT = "Segoe UI", "Segoe UI Semibold", "Segoe MDL2 Assets"
 SETTINGS = engine.SETTINGS
 PATHS = [("game", "folder"), ("ps2", "folder"), ("pc", "folder"), ("eboot", "EBOOT.BIN EBOOT.ELF EBOOT.BIN.bak"),
@@ -75,6 +74,126 @@ def hold_paint(windows, fn, *args):
             if c.winfo_exists():
                 c.destroy()
 
+
+def on_screen():
+    """Wait until what was shown or hidden so far is really on the screen (two refreshes)."""
+    try:
+        for _ in range(2):
+            ctypes.windll.dwmapi.DwmFlush()
+    except Exception:
+        pass
+
+
+def calm(win):
+    """Tk asks Windows to repaint a widget fully, with all it contains, at every change of size: with frames in frames the same
+    picture is painted many times over. The widgets repaint themselves when their size changes, so that is not needed."""
+    try:
+        u = _user32()
+        for h in (win.winfo_id(), u.GetParent(win.winfo_id())):
+            u.SetClassLongW(h, -26, u.GetClassLongW(h, -26) & ~3)       # GCL_STYLE without CS_HREDRAW, CS_VREDRAW
+    except Exception:
+        pass
+
+
+class Stage:
+    """Stands in for a window while its size changes. The window itself lies outside the screen, where nobody sees it being laid
+    out and painted piece by piece; show() puts its finished picture on the screen, with its place and size, in one go."""
+    AWAY = 20000
+
+    def __init__(self, win):
+        self.win, self.u, self.g = win, ctypes.WinDLL("user32"), ctypes.WinDLL("gdi32")
+        P, I, U = ctypes.c_void_p, ctypes.c_int, ctypes.c_uint
+        for f, res, args in (
+                (self.u.GetParent, P, [P]), (self.u.GetWindow, P, [P, U]), (self.u.GetDC, P, [P]), (self.u.ReleaseDC, I, [P, P]),
+                (self.u.GetDCEx, P, [P, P, U]), (self.u.DestroyWindow, I, [P]), (self.u.ShowWindow, I, [P, I]),
+                (self.u.CreateWindowExW, P, [U, ctypes.c_wchar_p, ctypes.c_wchar_p, U, I, I, I, I, P, P, P, P]),
+                (self.u.SetWindowPos, I, [P, P, I, I, I, I, U]),
+                (self.u.UpdateLayeredWindow, I, [P, P, P, P, P, P, U, P, U]),
+                (self.g.CreateCompatibleDC, P, [P]), (self.g.CreateCompatibleBitmap, P, [P, I, I]), (self.g.SelectObject, P, [P, P]),
+                (self.g.DeleteObject, I, [P]), (self.g.DeleteDC, I, [P]), (self.g.BitBlt, I, [P, I, I, I, I, P, I, I, U])):
+            f.restype, f.argtypes = res, args
+        self.frame = self.u.GetParent(win.winfo_id())
+        self.mem = self.g.CreateCompatibleDC(None)
+        self.bmp, self.room, self.away = None, (0, 0), False
+        # LAYERED, TOOLWINDOW, NOACTIVATE; a plain window without a frame
+        self.h = self.u.CreateWindowExW(0x80000 | 0x80 | 0x8000000, "Static", "", 0x80000000, 0, 0, 1, 1, None, None, None, None)
+        if not self.h:
+            raise OSError("no window")
+        try:
+            self.x, self.y = win.winfo_rootx(), win.winfo_rooty()
+            self.show()
+            # directly above the window, under the program's other windows
+            self.u.SetWindowPos(self.h, self.u.GetWindow(self.frame, 3), 0, 0, 0, 0, 0x1 | 0x2 | 0x10 | 0x40)
+            on_screen()
+            self.place(win.winfo_width(), win.winfo_height(), self.x, self.y)
+        except Exception:
+            self.free()
+            raise
+
+    def show(self):
+        """The window as it is painted now, at x, y."""
+        w, h = self.win.winfo_width(), self.win.winfo_height()
+        if w > self.room[0] or h > self.room[1]:
+            self.room = (max(w + 200, self.room[0]), max(h + 200, self.room[1]))
+            screen = self.u.GetDC(None)
+            new = self.g.CreateCompatibleBitmap(screen, *self.room)
+            self.u.ReleaseDC(None, screen)
+            self.g.SelectObject(self.mem, new)
+            if self.bmp:
+                self.g.DeleteObject(self.bmp)
+            self.bmp = new
+        dc = self.u.GetDCEx(self.frame, None, 1 | 2)                    # WINDOW, CACHE: with everything in it
+        ok = self.g.BitBlt(self.mem, 0, 0, w, h, dc, 0, 0, 0x00CC0020)
+        self.u.ReleaseDC(self.frame, dc)
+        pos, size, src = (ctypes.c_long * 2)(self.x, self.y), (ctypes.c_long * 2)(w, h), (ctypes.c_long * 2)(0, 0)
+        if not ok or not self.u.UpdateLayeredWindow(self.h, None, pos, size, self.mem, src, 0, None, 4):       # OPAQUE
+            raise OSError("no picture")
+
+    def place(self, w, h, x, y):
+        """The window's new size, and the place it will have. Lays it out; show() shows it."""
+        self.x, self.y, self.away = x, y, True
+        self.win.geometry("%dx%d+%d+%d" % (w, h, x - self.AWAY, y))
+
+    def end(self):
+        """The window takes its place again."""
+        try:
+            if self.away:
+                self.win.geometry("+%d+%d" % (self.x, self.y))
+                self.win.update_idletasks()
+                self.away = False
+                on_screen()
+        finally:
+            self.free()
+
+    def free(self):
+        self.u.DestroyWindow(self.h)
+        self.g.DeleteDC(self.mem)
+        if self.bmp:
+            self.g.DeleteObject(self.bmp)
+
+
+def in_one_go(win, geometry=None, change=None):
+    """A new size and place for the window (w, h, x, y), or another change of all it shows, seen only when it is finished."""
+    try:
+        stage = Stage(win)
+    except Exception:
+        stage = None
+    try:
+        if stage and geometry:
+            stage.place(*geometry)
+        elif geometry:
+            win.geometry("%dx%d+%d+%d" % geometry)
+        if change:
+            change()
+        for _ in range(3):
+            win.update()
+        if stage:
+            stage.show()
+    finally:
+        if stage:
+            stage.end()
+
+
 # ---------- own title bar: the window has no Windows frame ----------
 CHROMES = {}                                        # toplevel path -> Chrome
 EDGE_CURSOR = {"n": "size_ns", "s": "size_ns", "e": "size_we", "w": "size_we",
@@ -90,6 +209,7 @@ def _user32():
     u.ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]
     u.GetWindowLongW.argtypes = [ctypes.c_void_p, ctypes.c_int]
     u.SetWindowLongW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_long]
+    u.PostMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_ssize_t]
     return u
 
 
@@ -119,7 +239,8 @@ class Chrome:
     def __init__(self, win, main=False, minsize=(400, 300)):
         self.win, self.main, self.minsize = win, main, (dp(minsize[0]), dp(minsize[1]))
         self.normal = None                          # geometry before maximising
-        self.grab = self.sizing = None
+        self.grab = self.sizing = self.wanted = self.stage = None
+        self.changing = False                       # maximising at the moment
         self.maxbtn = None
         win.overrideredirect(True)
         win.configure(highlightthickness=1, highlightbackground=LINE, highlightcolor=LINE)
@@ -178,20 +299,26 @@ class Chrome:
                 w.bind("<Double-Button-1>", lambda e: self.toggle_max(), add="+")
 
     def press(self, e):
-        if self.sizing:
-            return
-        if self.normal:                             # dragging a maximised window: back to its size, under the mouse
-            frac = (e.x_root - self.win.winfo_rootx()) / max(1, self.win.winfo_width())
-            self.toggle_max()
-            self.win.update_idletasks()
-            x = int(e.x_root - frac * self.win.winfo_width())
-            self.win.geometry("+%d+%d" % (x, e.y_root - dp(16)))
-            self.win.update_idletasks()
-        self.grab = (e.x_root - self.win.winfo_rootx(), e.y_root - self.win.winfo_rooty())
+        if not self.sizing and not self.changing:
+            self.grab = (e.x_root, e.y_root)
 
     def move(self, e):
-        if self.grab and not self.sizing:
-            self.win.geometry("+%d+%d" % (e.x_root - self.grab[0], e.y_root - self.grab[1]))
+        """Once the mouse really moves, Windows moves the window itself, as it does with any title bar: in step with the mouse,
+        without a round through this program for every pixel."""
+        if not self.grab or self.sizing or max(abs(e.x_root - self.grab[0]), abs(e.y_root - self.grab[1])) < dp(3):
+            return
+        self.grab = None
+        if self.normal:                             # dragging a maximised window: back to its size, under the mouse
+            frac = (e.x_root - self.win.winfo_rootx()) / max(1, self.win.winfo_width())
+            w = int(self.normal.split("x")[0])
+            self.toggle_max((int(e.x_root - frac * w), e.y_root - dp(16)))
+        try:
+            u = _user32()
+            x, y = self.win.winfo_pointerxy()
+            u.ReleaseCapture()                      # posted, not sent: Windows' move loop then runs inside Tk's own loop
+            u.PostMessageW(u.GetParent(self.win.winfo_id()), 0xA1, 2, (y & 0xffff) << 16 | (x & 0xffff))   # NCLBUTTONDOWN, CAPTION
+        except Exception:
+            pass
 
     # buttons
     def controls(self, parent, bg, close):
@@ -223,19 +350,26 @@ class Chrome:
         except Exception:
             pass
 
-    def toggle_max(self):
-        if not self.main:
+    def toggle_max(self, at=None):
+        """Maximise, or back to the size before (at: to this place)."""
+        if not self.main or self.changing:
             return
         if self.normal:
-            self.win.geometry(self.normal)
+            to = [int(v) for v in re.findall(r"-?\d+", self.normal.replace("x", " "))]
+            to = to[:2] + list(at or to[2:])
             self.normal = None
         else:
             self.normal = self.win.geometry()
             x, y, w, h = work_area(self.win)
-            self.win.geometry("%dx%d+%d+%d" % (w, h, x, y))
+            to = (w, h, x, y)
         if self.maxbtn is not None and self.maxbtn.winfo_exists():
             key = "restore" if self.normal else "max"
             self.maxbtn.configure(text=WIN_GLYPHS[key] if ICON_FONT else WIN_TEXT[key])
+        self.changing = True
+        try:
+            in_one_go(self.win, tuple(to))
+        finally:
+            self.changing = False
 
     def saved_geometry(self):
         return self.normal or self.win.geometry()
@@ -299,7 +433,7 @@ def _edge_press(e):
     c = _chrome_of(e)
     if c is None:
         return
-    side = c.edge(e.x_root, e.y_root)
+    side = "" if c.changing else c.edge(e.x_root, e.y_root)
     if side:
         w = c.win
         c.sizing = (side, e.x_root, e.y_root, w.winfo_rootx(), w.winfo_rooty(), w.winfo_width(), w.winfo_height())
@@ -324,7 +458,46 @@ def _edge_drag(e):
     if "n" in side:
         h = max(mh, h0 - dy)
         y = t + h0 - h
-    c.win.geometry("%dx%d+%d+%d" % (w, h, x, y))
+    first, c.wanted = c.wanted is None, (w, h, x, y)
+    if first and not c.changing:                    # the mouse reports faster than a window can be laid out: only the last size
+        c.win.after_idle(_edge_apply, c)
+
+
+def _edge_apply(c):
+    """The newest size the mouse asked for; again while it moved on in the meantime."""
+    if c.changing or not c.win.winfo_exists():
+        return
+    c.changing = True
+    try:
+        if c.wanted and c.stage is None:
+            try:
+                c.stage = Stage(c.win)
+            except Exception:
+                c.stage = False                     # without it: the window changes on the screen itself
+        while c.wanted:
+            to, c.wanted = c.wanted, None
+            if c.stage:
+                c.stage.place(*to)
+            else:
+                c.win.geometry("%dx%d+%d+%d" % to)
+            c.win.update()                          # takes in the mouse too: it may set wanted, or end the resizing
+            if not c.win.winfo_exists():
+                return
+            if c.stage:
+                c.stage.show()
+        if not c.sizing:
+            _edge_end(c)
+    except Exception:
+        _edge_end(c)
+        raise
+    finally:
+        c.changing = False
+
+
+def _edge_end(c):
+    stage, c.stage = c.stage, None
+    if stage:
+        stage.end()
 
 
 def _edge_release(e):
@@ -332,7 +505,8 @@ def _edge_release(e):
     if c is not None and c.sizing:
         c.sizing = None
         _set_cursor(e.widget, "")
-
+        if not c.changing and not c.wanted:
+            _edge_end(c)
 
 
 def dp(n):
@@ -350,16 +524,11 @@ def icon_font(size):
     return (ICON_FONT, size) if ICON_FONT else (FONT, size)
 
 
-def load_settings():
-    try:
-        return json.load(open(SETTINGS, encoding="utf-8"))
-    except Exception:
-        return {}
-
-
 def save_settings(s):
     try:
-        json.dump(s, open(SETTINGS, "w", encoding="utf-8"), indent=2)
+        with open(SETTINGS + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(s, f, indent=2)
+        os.replace(SETTINGS + ".tmp", SETTINGS)
     except OSError:
         pass
 
@@ -479,6 +648,10 @@ class RoundButton(tk.Canvas):
         self.hover = on
         self.draw()
 
+    def rebg(self, bg):
+        self.configure(bg=bg)
+        self.draw()
+
     def set(self, text=None, kind=None):
         self.text = text if text is not None else self.text
         self.kind = kind or self.kind
@@ -528,6 +701,66 @@ class Toggle(tk.Canvas):
         self.draw()
 
 
+class Info(tk.Label):
+    """A small info icon: its facts appear while the mouse is on it, a click opens them in a window. facts() returns rows
+    (text, style): "h" heading, "b" name, "m" small, "ok" / "bad", "c" fixed width."""
+    STYLE = {"h": (GREEN, 10, True), "b": (TEXT, 10, True), "m": (MUTED, 9, False), "ok": (GREEN, 9, False),
+             "bad": (AMBER, 9, False), "c": ("#b9c0b5", 9, False),
+             "t": (FAINT, 9, False)}
+
+    def __init__(self, master, facts, click, hint="", icon="info", plain="(i)", color=None):
+        self.color = color or MUTED
+        super().__init__(master, text=ICONS[icon] if ICON_FONT else plain, bg=master["bg"], fg=self.color, cursor="hand2",
+                         font=icon_font(12) if ICON_FONT else font(10))
+        self.facts, self.hint, self.tip, self.due = facts, hint, None, None
+        self.bind("<Enter>", self.enter)
+        self.bind("<Leave>", self.leave)
+        self.bind("<Destroy>", self.leave)
+        self.bind("<Button-1>", lambda e: (self.leave(), click()))
+
+    def enter(self, e=None):
+        self.configure(fg=TEXT)
+        self.due = self.after(150, self.show)
+
+    def leave(self, e=None):
+        if self.due:
+            self.after_cancel(self.due)
+            self.due = None
+        if self.tip is not None:
+            self.tip.destroy()
+            self.tip = None
+        if e is None or e.type != tk.EventType.Destroy:
+            self.configure(fg=self.color)
+
+    def show(self):
+        self.due = None
+        tip = self.tip = tk.Toplevel(self, bg=LINE)
+        tip.overrideredirect(True)
+        tip.attributes("-alpha", 0.0)
+        tip.attributes("-topmost", True)
+        box = tk.Frame(tip, bg=CARD_HI, padx=dp(14), pady=dp(10))
+        box.pack(padx=1, pady=1)
+        ax, ay, aw, ah = work_area(self)
+        rows = self.facts() + ([(self.hint, "t")] if self.hint else [])
+        for text, style in rows:
+            color, size, bold = self.STYLE[style]
+            tk.Label(box, text=text, bg=CARD_HI, fg=color, anchor="w", justify="left", wraplength=dp(560), bd=0, pady=0,
+                     font=("Consolas", size) if style == "c" else font(size, "bold" if bold else "normal")).pack(
+                fill="x", pady=(dp(6) if style in "hbt" else 0, 0))
+        tip.update_idletasks()
+        w, h = tip.winfo_reqwidth(), tip.winfo_reqheight()
+        x = min(max(ax, self.winfo_rootx() - dp(20)), ax + aw - w)
+        y = self.winfo_rooty() + self.winfo_height() + dp(6)
+        if y + h > ay + ah:                         # no room below: above, or as high as it goes
+            y = max(ay, self.winfo_rooty() - h - dp(6))
+            if y + h > self.winfo_rooty():          # over the icon itself it would flicker: beside it
+                x = self.winfo_rootx() + self.winfo_width() + dp(10)
+                x = x if x + w <= ax + aw else max(ax, self.winfo_rootx() - w - dp(10))
+        tip.geometry("+%d+%d" % (x, y))
+        tip.update_idletasks()
+        tip.attributes("-alpha", 1.0)
+
+
 class Check(tk.Frame):
     """A rounded check box with its label; var is a BooleanVar."""
     def __init__(self, master, text, var, command, size=10):
@@ -556,19 +789,17 @@ class Check(tk.Frame):
             draw_round(self.box, 0, 0, s, s, dp(6), CARD, outline="#59606a")
 
 
-class Scroll(tk.Frame):
-    """A frame that scrolls, with a thin rounded scroll bar; put widgets in .inner."""
+class Scroller(tk.Frame):
+    """A canvas that scrolls, with a thin rounded scroll bar."""
+    BAR = 14                                        # what the bar takes of the width
+
     def __init__(self, master, bg=BG):
         super().__init__(master, bg=bg)
-        self.canvas = tk.Canvas(self, bg=bg, highlightthickness=0, yscrollincrement=dp(24))
+        self.canvas = self.area(bg)
         self.bar = tk.Canvas(self, width=dp(10), bg=bg, highlightthickness=0)
         self.canvas.configure(yscrollcommand=self.on_scroll)
         self.bar.pack(side="right", fill="y", padx=(dp(2), dp(2)))
         self.canvas.pack(side="left", fill="both", expand=True)
-        self.inner = tk.Frame(self.canvas, bg=bg)
-        item = self.canvas.create_window(0, 0, window=self.inner, anchor="nw")
-        self.inner.bind("<Configure>", lambda e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
-        self.canvas.bind("<Configure>", lambda e: self.canvas.itemconfigure(item, width=e.width))
         self.bind("<Enter>", lambda e: self.bind_all("<MouseWheel>", self.wheel))
         self.bind("<Leave>", lambda e: self.unbind_all("<MouseWheel>"))
         self.bar.bind("<Configure>", lambda e: self.draw_bar())
@@ -576,6 +807,9 @@ class Scroll(tk.Frame):
         self.bar.bind("<B1-Motion>", self.drag)
         self.view = (0.0, 1.0)
         self.grab_at = 0
+
+    def area(self, bg):
+        return tk.Canvas(self, bg=bg, highlightthickness=0, yscrollincrement=1)
 
     def on_scroll(self, lo, hi):
         self.view = (float(lo), float(hi))
@@ -596,13 +830,400 @@ class Scroll(tk.Frame):
         self.canvas.yview_moveto(e.y / max(1, self.bar.winfo_height()) - self.grab_at)
 
     def wheel(self, e):
-        if self.inner.winfo_reqheight() > self.canvas.winfo_height():
-            self.canvas.yview_scroll(-e.delta // 120 * 3, "units")
+        if self.content() > self.canvas.winfo_height():
+            self.canvas.yview_scroll(-e.delta // 120 * 3 * dp(24), "units")
+
+
+class TextArea(Scroller):
+    """A text to read and copy, with the same scroll bar; .canvas is the tk.Text."""
+    def __init__(self, master, bg=BG, **kw):
+        self.kw = kw
+        super().__init__(master, bg)
+
+    def area(self, bg):
+        t = tk.Text(self, bg=bg, **dict(dict(fg=TEXT, wrap="word", relief="flat", highlightthickness=0, height=1, state="disabled",
+                                             selectbackground="#3a5a45", inactiveselectbackground="#3a5a45"), **self.kw))
+        t.bind("<Button-1>", lambda e: t.focus_set())            # else Ctrl+C has nothing to copy from
+        return t
+
+    def wheel(self, e):
+        pass                                        # the text does it by itself
+
+    def write(self, text, tag=(), clear=False):
+        t = self.canvas
+        end = t.yview()[1] >= 0.999
+        t.configure(state="normal")
+        if clear:
+            t.delete("1.0", "end")
+        t.insert("end", text, tag)
+        t.configure(state="disabled")
+        if end:
+            t.see("end")
+
+
+class Scroll(Scroller):
+    """A frame that scrolls; put widgets in .inner."""
+    def __init__(self, master, bg=BG):
+        super().__init__(master, bg)
+        self.inner = tk.Frame(self.canvas, bg=bg)
+        item = self.canvas.create_window(0, 0, window=self.inner, anchor="nw")
+        self.inner.bind("<Configure>", lambda e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
+        self.canvas.bind("<Configure>", lambda e: self.canvas.itemconfigure(item, width=e.width))
+
+    def content(self):
+        return self.inner.winfo_reqheight()
 
     def clear(self):
         for w in self.inner.winfo_children():
             w.destroy()
         self.canvas.yview_moveto(0)
+
+
+# ---------- the page of cards: everything is drawn on one canvas ----------
+# A window made of a widget per text needs about 1/4 second for a new size (each is a window of Windows', moved and painted by
+# itself), which flickers while an edge is dragged. On a canvas a new width only wraps the texts again and moves the shapes.
+_FONTS = {}
+
+
+def measure(master, f):
+    if f not in _FONTS:
+        _FONTS[f] = tkfont.Font(root=master, font=f)
+    return _FONTS[f]
+
+
+class Text:
+    """A text of a card: wraps to the width it is given."""
+    PAD = 3                                         # room around it, on every side
+
+    def __init__(self, cv, text, color, size=10, bold=False, top=0, bottom=0, tags=()):
+        self.cv, self.top, self.bottom, self.f = cv, top, bottom, font(size, "bold" if bold else "normal")
+        self.id = cv.create_text(0, 0, text=text, fill=color, font=self.f, anchor="nw", tags=tags)
+        self.at, self.wrap, self.shown = None, None, True
+        self.set(text)
+
+    def set(self, text):
+        m = measure(self.cv, self.f)
+        self.line, self.width = m.metrics("linespace"), max(m.measure(x) for x in text.split("\n"))
+        self.lines = text.count("\n") + 1
+        self.cv.itemconfigure(self.id, text=text)
+        self.wrap, self.height = None, 0
+
+    def place(self, x, y, width):
+        """Put it at x, y. Returns its height."""
+        wrap = 0 if self.width <= width else width  # it fits in one line: no need to ask the canvas
+        if wrap != self.wrap:
+            self.wrap = wrap
+            self.cv.itemconfigure(self.id, width=wrap)
+            box = self.cv.bbox(self.id) if wrap else None
+            self.height = box[3] - box[1] if box else self.line * self.lines
+        if (x, y) != self.at:
+            self.at = (x, y)
+            self.cv.coords(self.id, x + self.PAD, y + self.PAD)
+        return self.height + 2 * self.PAD
+
+    def show(self, on):
+        if on != self.shown:
+            self.shown = on
+            self.cv.itemconfigure(self.id, state="normal" if on else "hidden")
+
+
+class Shape:
+    """A small drawing (switch, label, button) that moves as one. draw(tag) draws it at 0, 0."""
+    def __init__(self, cv, tag, width, height, draw, click=None, hover=None):
+        self.cv, self.tag, self.width, self.height, self.draw, self.at = cv, tag, width, height, draw, (0, 0)
+        self.shown = True
+        self.redraw()
+        if click:
+            clickable(cv, tag, click, hover)
+
+    def redraw(self):
+        self.cv.delete(self.tag)
+        if self.shown:
+            self.draw(self.tag)
+            self.cv.move(self.tag, *self.at)
+
+    def show(self, on):
+        if on != self.shown:
+            self.shown = on
+            self.redraw()
+
+    def place(self, x, y):
+        if (x, y) != self.at:
+            self.cv.move(self.tag, x - self.at[0], y - self.at[1])
+            self.at = (x, y)
+
+
+def clickable(cv, tag, click, hover=None):
+    def over(on):
+        cv.configure(cursor="hand2" if on else "")
+        if hover:
+            hover(on)
+    cv.tag_bind(tag, "<Enter>", lambda e: over(True))
+    cv.tag_bind(tag, "<Leave>", lambda e: over(False))
+    cv.tag_bind(tag, "<Button-1>", lambda e: click())
+
+
+class Panel:
+    """The rounded background of a card."""
+    def __init__(self, cv, fill, outline, radius):
+        self.cv, self.r, self.at = cv, radius, None
+        self.rects = [cv.create_rectangle(0, 0, 1, 1, width=0) for _ in range(2)]
+        self.pics = [cv.create_image(0, 0, anchor="nw") for _ in range(4)] if ImageTk else []
+        self.lines = [cv.create_line(0, 0, 1, 1) for _ in range(4)]
+        self.color(fill, outline)
+
+    def color(self, fill, outline):
+        for i in self.rects:
+            self.cv.itemconfigure(i, fill=fill)
+        if self.pics:
+            for i, pic in zip(self.pics, _corners(self.r, fill, outline, self.cv["bg"])):
+                self.cv.itemconfigure(i, image=pic)
+        for i in self.lines:
+            self.cv.itemconfigure(i, fill=outline or fill, state="normal" if outline else "hidden")
+
+    def place(self, x0, y0, w, h):
+        if (x0, y0, w, h) == self.at:
+            return
+        self.at = (x0, y0, w, h)
+        c, r, x1, y1 = self.cv.coords, self.r, x0 + w, y0 + h
+        c(self.rects[0], x0 + r, y0, x1 - r, y1)
+        c(self.rects[1], x0, y0 + r, x1, y1 - r)
+        for i, x, y in zip(self.pics, (x0, x1 - r, x0, x1 - r), (y0, y0, y1 - r, y1 - r)):
+            c(i, x, y)
+        for i, xy in zip(self.lines, ((x0 + r, y0, x1 - r, y0), (x0 + r, y1 - 1, x1 - r, y1 - 1), (x0, y0 + r, x0, y1 - r),
+                                      (x1 - 1, y0 + r, x1 - 1, y1 - r))):
+            c(i, *xy)
+
+
+class CardPage(Scroller):
+    """One category: headings and cards below each other. A block has place(x, y, width), which returns its height."""
+    def __init__(self, master, bg=BG):
+        super().__init__(master, bg)
+        self.blocks, self.width, self.total = [], 0, 1          # blocks: [block, side margin, above, below, y, height]
+        self.canvas.bind("<Configure>", lambda e: self.arrange(e.width))
+
+    def content(self):
+        return self.total
+
+    def add(self, block, side, above, below):
+        self.blocks.append([block, side, above, below, 0, 0])
+
+    def arrange(self, width=None):
+        """Lay everything out for this width (None: something inside changed). What is at the top of the view stays there."""
+        if width == self.width or not (width or self.width) or not self.blocks:
+            return
+        top = self.canvas.canvasy(0)
+        first = next((b for b in self.blocks if b[4] + b[5] > top), None) if top > 0 else None
+        off = top - first[4] if first else 0
+        self.width = width = width or self.width
+        y = 0
+        for b in self.blocks:
+            b[4] = y + b[2]
+            b[5] = b[0].place(b[1], b[4], max(dp(160), width - 2 * b[1]))
+            y = b[4] + b[5] + b[3]
+        self.total = max(1, y + dp(12))
+        self.canvas.configure(scrollregion=(0, 0, width, self.total))
+        if first:
+            self.canvas.yview_moveto((first[4] + min(off, first[5])) / self.total)
+
+    def add_widget(self, widget, side, above, below):
+        """A block that is a widget (a child of .canvas)."""
+        page = self
+
+        class Block:
+            item = self.canvas.create_window(0, 0, window=widget, anchor="nw")
+
+            def place(self, x, y, w):
+                page.canvas.coords(self.item, x, y)
+                page.canvas.itemconfigure(self.item, width=w)
+                return widget.winfo_reqheight()
+        self.add(Block(), side, above, below)
+        widget.bind("<Configure>", lambda e: page.after_idle(lambda: page.winfo_exists() and page.arrange()), add="+")
+
+
+class Note:
+    """A card with a heading and a text."""
+    def __init__(self, page, title, text):
+        self.panel = Panel(page.canvas, CARD, None, dp(14))
+        self.texts = [Text(page.canvas, title, TEXT, 12, True)] if title else []
+        self.texts.append(Text(page.canvas, text, MUTED, 10, top=dp(2) if title else 0))
+
+    def place(self, x0, y0, width):
+        y = y0 + dp(14)
+        for t in self.texts:
+            y += t.top + t.place(x0 + dp(18), y + t.top, width - 2 * dp(18) - 4)
+        self.panel.place(x0, y0, width, y + dp(14) - y0)
+        return y + dp(14) - y0
+
+
+class Card:
+    """One patch: name, status, switch, texts, options, and more when opened."""
+    def __init__(self, page, app, p):
+        self.page, self.app, self.p, self.cv = page, app, p, page.canvas
+        self.on, self.open, self.bg = None, False, CARD
+        cv, tag, t = self.cv, "c_%s_" % p.id, app.t
+        self.panel = Panel(cv, CARD, None, dp(14))
+        self.name = Text(cv, app.px(p, "name"), TEXT, 12, True, tags=(tag + "name",))
+        clickable(cv, tag + "name", lambda: app.toggle(p.id))
+        pills = [(t("st_" + p.status) if app.has("st_" + p.status) else p.status,
+                  engine.LAYOUT.colors.get(p.status) or PILL.get(p.status, PILL["untested"]))]
+        if p.indispensable:
+            pills.append((t("indispensable"), PILL["required"]))
+        self.pills = [self.pill(tag + "pill%d" % i, *x) for i, x in enumerate(pills)]
+        self.switch = Shape(cv, tag + "switch", dp(44), dp(24), self.draw_switch, lambda: app.toggle(p.id))
+        self.texts = [Text(cv, app.px(p, "summary"), MUTED, 10, top=dp(2))]
+        good, bad, rel, miss = app.px(p, "good"), app.px(p, "bad"), app.relations(p), engine.missing_files(p)
+        if miss:
+            self.texts.append(Text(cv, "⚠  " + t("missing_files", len(miss), engine.GAMEFILES), AMBER, 9, top=dp(6)))
+        elif bad:
+            self.texts.append(Text(cv, "ℹ  " + bad[0], FAINT, 9, top=dp(6)))
+        self.options = [self.option(tag + "opt%d" % i, o) for i, o in enumerate(p.options)]
+        self.extra = []
+        for title, color, mark, lines in (("h_good", GREEN, "✓  ", good), ("h_bad", AMBER, "•  ", bad)):
+            if lines:
+                self.extra.append((t(title), color, 9, True, dp(10), dp(2)))
+                self.extra += [(mark + x, TEXT, 10, False, 0, 0) for x in lines]
+        self.extra += [("↳  " + x, MUTED, 9, False, dp(12) if i == 0 else 0, 0) for i, x in enumerate(rel)]
+        self.extra_texts = None                     # made when the card is opened for the first time
+        self.more = self.link(tag + "more", t("more") + "  ▾", BLUE, lambda: app.expand(p.id))
+        self.tech = self.link(tag + "tech", t("tech"), MUTED, lambda: app.show_details(p.id))
+        self.tech.show(False)
+
+    # drawings
+    def pill(self, tag, text, colors):
+        f = font(8, "bold")
+        m = measure(self.cv, f)
+        w, h = m.measure(text) + dp(18), m.metrics("linespace") + dp(4)
+
+        def draw(tag):
+            draw_round(self.cv, 0, 0, w, h, h // 2, colors[0], bg=self.bg, tags=(tag,))
+            self.cv.create_text(w // 2, h // 2, text=text, font=f, fill=colors[1], tags=(tag,))
+        return Shape(self.cv, tag, w, h, draw)
+
+    def draw_switch(self, tag):
+        w, h, k = dp(44), dp(24), dp(18)
+        color = GREEN_D if self.on else OFF
+        draw_round(self.cv, 0, 0, w, h, h // 2, color, bg=self.bg, tags=(tag,))
+        x = w - k - dp(3) if self.on else dp(3)
+        draw_round(self.cv, x, dp(3), x + k, dp(3) + k, k // 2, "#f7f6f0", bg=color, tags=(tag,))
+
+    def link(self, tag, text, color, click):
+        lk = Text(self.cv, text, color, 9, True, tags=(tag,))
+        clickable(self.cv, tag, click, lambda on: self.cv.itemconfigure(
+            lk.id, font=(FONT_SB or FONT, 9, "underline") if on else lk.f))
+        return lk
+
+    def option(self, tag, o):
+        """An option: (name, its buttons or the canvas item of the text field, that field or None, note or None)."""
+        app, p, cv, pt = self.app, self.p, self.cv, 1 if self.app.lang == "pt" else 0
+        name = Text(cv, o.name[pt], TEXT, 9, True)
+        note = Text(cv, o.note[pt], MUTED, 9) if o.note[pt] else None
+        if o.type == "text":
+            var = app.optvars.get((p.id, o.id))
+            if var is None:
+                var = app.optvars[p.id, o.id] = tk.StringVar(value=p.option_values(app.options)[o.id])
+            field = app.entry(cv, var, 24)
+
+            def typed(*a):
+                if field.winfo_exists():
+                    field.configure(fg=TEXT if o.valid(var.get()) else RED)
+                    app.set_option(p.id, o, var.get())
+            var.trace_add("write", typed)
+            return name, cv.create_window(0, 0, window=field, anchor="nw"), field, note
+        f, shapes = font(9, "bold"), []
+        m = measure(cv, f)
+        for i, (value, text) in enumerate(o.choices if o.type == "choice" else ((True, S["opt_on"]), (False, S["opt_off"]))):
+            w, h, state = m.measure(text[pt]) + 2 * dp(12), m.metrics("linespace") + 2 * dp(3), {"hover": False}
+
+            def draw(tag, value=value, text=text[pt], w=w, h=h, state=state):
+                now = p.option_values(app.options)[o.id] == value
+                fill = (GREEN_H if state["hover"] else GREEN_D) if now else ("#3e454e" if state["hover"] else "#343a42")
+                draw_round(cv, 0, 0, w, h, h // 2, fill, bg=self.bg, tags=(tag,))
+                cv.create_text(w // 2, h // 2, text=text, font=f, fill="white" if now else TEXT, tags=(tag,))
+            sh = Shape(cv, "%s_%d" % (tag, i), w, h, draw)
+
+            def hover(on, sh=sh, state=state):
+                if state["hover"] != on:
+                    state["hover"] = on
+                    cv.after_idle(lambda: cv.winfo_exists() and sh.redraw())
+            clickable(cv, sh.tag, lambda v=value: app.set_option(p.id, o, v), hover)
+            shapes.append(sh)
+        return name, shapes, None, note
+
+    # what changes
+    def show_choices(self):
+        for name, shapes, field, note in self.options:
+            for x in [name] + ([note] if note else []) + (shapes if field is None else []):
+                x.show(self.on)
+            if field is not None:
+                self.cv.itemconfigure(shapes, state="normal" if self.on else "hidden")
+            else:
+                for sh in shapes:
+                    sh.redraw()
+
+    def paint(self, on):
+        if on == self.on:
+            return
+        self.on, self.bg = on, CARD_ON if on else CARD
+        self.panel.color(self.bg, LINE_ON if on else None)
+        for sh in self.pills + [self.switch]:
+            sh.redraw()
+        self.show_choices()
+        if self.options:                            # they show while the patch is on
+            self.page.arrange()
+
+    def set_open(self, on):
+        if on == self.open:
+            return
+        self.open = on
+        if on and self.extra_texts is None:
+            self.extra_texts = [Text(self.cv, *x) for x in self.extra]
+        for x in self.extra_texts or []:
+            x.show(on)
+        self.tech.show(on)
+        self.more.set(self.app.t("less") + "  ▴" if on else self.app.t("more") + "  ▾")
+        self.page.arrange()
+
+    def place(self, x0, y0, width):
+        x, y, w = x0 + dp(18), y0 + dp(14), width - 2 * dp(18)
+        self.switch.place(x + w - dp(44), y + dp(2))
+        w -= dp(44) + dp(16)                        # the texts, left of the switch
+        row = max([self.name.line + 2 * Text.PAD] + [sh.height + dp(2) for sh in self.pills])
+        self.name.place(x, y, 10000)
+        at = x + self.name.width + 2 * Text.PAD
+        for sh in self.pills:
+            sh.place(at + dp(10), y + dp(2) + (row - dp(2) - sh.height) // 2)
+            at += dp(10) + sh.width
+        y += row
+        wrap = max(dp(120), w - 4)
+        for t in self.texts:
+            y += t.top
+            y += t.place(x, y, wrap) + t.bottom
+        for name, shapes, field, note in self.options if self.on else []:
+            h = field.winfo_reqheight() + 2 * dp(2) if field else shapes[0].height
+            row = max(h, name.line + 2 * Text.PAD)
+            y += dp(8)
+            name.place(x, y + (row - name.line - 2 * Text.PAD) // 2, 10000)
+            at = x + name.width + 2 * Text.PAD + dp(10)
+            if field:
+                self.cv.coords(shapes, at, y + (row - h) // 2)
+                self.cv.itemconfigure(shapes, height=h)
+            else:
+                for sh in shapes:
+                    sh.place(at, y + (row - h) // 2)
+                    at += sh.width + dp(6)
+            y += row
+            if note:
+                y += note.place(x, y, wrap)
+        for t in self.extra_texts if self.open else []:
+            y += t.top
+            y += t.place(x, y, wrap) + t.bottom
+        y += dp(8)
+        h = self.more.place(x, y, 10000)
+        self.tech.place(x + self.more.width + 2 * Text.PAD + dp(18), y, 10000)
+        y += h + dp(14)
+        self.panel.place(x0, y0, width, y - y0)
+        return y - y0
 
 
 class SideItem(tk.Canvas):
@@ -653,32 +1274,25 @@ class App:
         self.pages, self.tabitems = {}, {}
         self.views = {}                             # language -> its finished window contents (see VIEW)
         self.progress = None                        # last draw_prog arguments
-        self.filling = self.sizing = None           # pending after() calls
+        self.filling = None                         # pending after() call
         self.ready = False                          # the window is visible: hidden pages may be built
         self.expanded = set()
         self.log_lines = []
-        self.settings = load_settings()
+        self.settings = engine.load_settings()
         self.lang = self.settings.get("lang", "en")
         self.tab = self.settings.get("tab", "base")
-        self.name = tk.StringVar(value=self.settings.get("name", "EBOOT_patcher"))
+        self.name = engine.clean_name(str(self.settings.get("name") or ""))         # "": engine.DEFAULT_NAME
         self.paths = dict(self.settings.get("paths") or {})
         old = self.settings.get("install")
         if old and "game" not in self.paths:
             self.paths["game"] = old
         self.install_on = tk.BooleanVar(value=self.settings.get("install_on", True))
-        self.noupdate = tk.BooleanVar(value=self.settings.get("noupdate", False))
-        self.grassfiles = tk.BooleanVar(value=self.settings.get("grassfiles", True))
-        self.skin = tk.StringVar(value=self.settings.get("skin", ""))
-        self.paths_window = self.settings_window = None
-        self.pats, self.errs = engine.scan()
-        self.by = {p.id: p for p in self.pats}
-        saved = engine.renamed_ids(self.settings.get("on"))
-        self.on = engine.closure(self.pats, {i for i in saved if i in self.by}) if saved is not None \
-            else self.defaults()
-        self.on = engine.drop_unmet(self.pats, self.on, self.folder_ok)[0]   # saved patches whose folders are gone
-        self.known = set(engine.renamed_ids(self.settings.get("known", [p.id for p in self.pats])))
-        self.add_new_defaults(self.pats)
-        self.on = engine.resolve_conflicts(self.pats, self.on)[0]   # saved pairs that cannot go together
+        self.panel = None                           # Help, Game folders...: (key, frame, function that opens it, one that leaves it)
+        self.log_open = bool(self.settings.get("log_open", False))
+        self.asked = False                          # the user pressed Update
+        self.optvars = {}                           # (patch id, option id) -> StringVar of a text option
+        engine.finish_update()
+        self.load_patches(self.settings)
         self.sig = self.signature()
         self.images = {}
         self.holding = False
@@ -686,6 +1300,7 @@ class App:
         root.configure(bg=BG)
         root.attributes("-alpha", 0.0)              # shown only once the first layout is complete
         self.chrome = Chrome(root, main=True, minsize=(900, 620))
+        calm(root)
         geo = self.settings.get("geometry") or ""
         if "+" in geo:
             root.geometry(geo)
@@ -701,6 +1316,7 @@ class App:
             root.update()
         root.attributes("-alpha", 1.0)
         root.protocol("WM_DELETE_WINDOW", self.close)
+        root.bind("<Escape>", lambda e: self.panel and self.panel[3]())
         root.after(60, self.poll)
         root.after(1500, self.watch)
         engine.app_cleanup()
@@ -715,15 +1331,21 @@ class App:
             return fn(*args)
         self.holding = True
         try:
-            wins = [self.root] + [w for w in (self.paths_window, self.settings_window) if w is not None and w.winfo_exists()]
-            return hold_paint(wins, fn, *args)
+            return hold_paint([self.root], fn, *args)
         finally:
             self.holding = False
 
     # ---------- texts ----------
     def t(self, key, *args):
-        s = S[key][1 if self.lang == "pt" else 0]
-        return s % args if args else s
+        s = (engine.LAYOUT.texts.get(key) or engine.step_code().texts.get(key) or S.get(key) or
+             (key, key))[1 if self.lang == "pt" else 0]
+        try:
+            return s % args if args else s
+        except (TypeError, ValueError):             # a text that came with the patches and does not fit its values
+            return " ".join([s] + [str(a) for a in args])
+
+    def has(self, key):
+        return key in engine.LAYOUT.texts or key in engine.step_code().texts or key in S
 
     def px(self, p, field):
         """A patch's text in the current language (name, summary, good, bad, contribute)."""
@@ -801,6 +1423,7 @@ class App:
             w.pack(anchor="w")
         self.chrome.draggable(*grip)
         RoundButton(head, self.t("help"), self.show_help, "ghost", icon=ICONS["help"]).pack(side="right")
+        RoundButton(head, self.t("update"), self.ask_update, "ghost", icon=ICONS["update"]).pack(side="right", padx=(0, dp(6)))
         RoundButton(head, self.t("lang_other"), self.toggle_lang, "ghost", icon=ICONS["lang"]).pack(
             side="right", padx=(0, dp(6)))
         self.divider(self.view)
@@ -814,8 +1437,17 @@ class App:
         self.divider(bottom)
         self.build_bottom(bottom)
 
-        body = tk.Frame(self.view, bg=BG)
+        self.logpane = tk.Frame(self.view, bg=BG, height=dp(190))
+        self.logpane.pack_propagate(False)
+        self.view.bind("<Configure>", lambda e, w=self.logpane: w.configure(height=min(dp(190), e.height * 21 // 100)))
+        self.divider(self.logpane)
+        self.logbox = TextArea(self.logpane, font=("Consolas", 9), fg="#b9c0b5", padx=dp(24), pady=dp(8))
+        self.logbox.pack(fill="both", expand=True)
+        self.logbox.write("".join(x + "\n" for x in self.log_lines) or self.t("log_empty"))
+
+        body = self.body = tk.Frame(self.view, bg=BG)
         body.pack(fill="both", expand=True)
+        self.place_log()
         side = tk.Frame(body, bg=BG, width=dp(210))
         side.pack(side="left", fill="y")
         side.pack_propagate(False)
@@ -824,8 +1456,8 @@ class App:
         self.sidebar.pack(fill="x", padx=dp(12), pady=dp(14))
         foot = tk.Frame(side, bg=BG)
         foot.pack(side="bottom", fill="x", padx=dp(12), pady=dp(12))
-        SideItem(foot, ICONS["folder"], self.t("paths"), self.show_paths, small=True).pack(fill="x")
-        SideItem(foot, ICONS["settings"], self.t("settings"), self.show_settings, small=True).pack(fill="x")
+        self.paths_item = SideItem(foot, ICONS["folder"], self.t("paths"), self.show_paths, small=True)
+        self.paths_item.pack(fill="x")
 
         main = tk.Frame(body, bg=BG)
         main.pack(side="left", fill="both", expand=True)
@@ -844,9 +1476,18 @@ class App:
     def build_bottom(self, bottom):
         row = tk.Frame(bottom, bg=PANEL)
         row.pack(fill="x", padx=dp(22), pady=dp(14))
-        self.build_btn = RoundButton(row, self.t("cancel" if self.busy else "build"), self.start_build, "primary",
+        right = tk.Frame(row, bg=PANEL)
+        right.pack(side="right", anchor="n")
+        buttons = tk.Frame(right, bg=PANEL)
+        buttons.pack(anchor="e")
+        self.build_btn = RoundButton(buttons, self.t("cancel" if self.busy else "build"), self.start_build, "primary",
                                      size=12, padx=26, pady=11, icon=ICONS["build"])
-        self.build_btn.pack(side="right", anchor="center")
+        self.build_btn.pack(side="right")
+        self.log_btn = RoundButton(buttons, self.t("log"), self.toggle_log, "ghost", icon=ICONS["log"])
+        self.log_btn.pack(side="right", padx=(0, dp(8)))
+        self.name_row = tk.Frame(right, bg=PANEL)
+        self.name_row.pack(anchor="e", pady=(dp(6), 0))
+        self.fill_name()
         left = tk.Frame(row, bg=PANEL)
         left.pack(side="left", fill="x", expand=True, padx=(0, dp(20)))
         top = tk.Frame(left, bg=PANEL)
@@ -897,7 +1538,7 @@ class App:
 
     # Both languages stay drawn. These attributes belong to the contents in use; switching swaps all of them.
     VIEW = ("view", "stepbar", "sidebar", "tabnote", "deck", "pages", "tabitems", "cards", "build_btn", "count",
-            "status", "prog", "install_check")
+            "status", "prog", "install_check", "body", "logpane", "logbox", "log_btn", "name_row", "paths_item")
 
     def use_view(self, lang):
         """Make lang the current language; its contents are built if they are not there yet."""
@@ -912,24 +1553,31 @@ class App:
             self.build_ui()
 
     def toggle_lang(self):
-        for w in (self.paths_window, self.settings_window):
-            if w is not None and w.winfo_exists():
-                w.destroy()
         other = "en" if self.lang == "pt" else "pt"
-        if other in self.views and self.tab in self.views[other]["pages"]:
+        view = self.views[other]["view"] if other in self.views else None
+        if view is not None and getattr(view, "aside", False):          # the window changed size since: lay it out first
+            in_one_go(self.root, change=lambda: self._toggle_lang(other))
+        elif view is not None and self.tab in self.views[other]["pages"]:
             self._toggle_lang(other)
         else:
             self.still(self._toggle_lang, other)
 
     def _toggle_lang(self, lang):
         at = self.pages[self.tab].canvas.yview()[0] if self.tab in self.pages else 0
+        panel = self.panel
+        self.drop_panel()
         status, glyph = (self.status.cget("text"), self.status.cget("fg")), self.chrome.maxbtn.cget("text")
         self.use_view(lang)
+        if getattr(self.view, "aside", False):
+            self.view.aside = False
+            self.view.place(x=0, relwidth=1, relheight=1, width="", height="")
+            self.view.tkraise()
+            self.root.update()
         self.chrome.maxbtn.configure(text=glyph)         # what changed while these contents were hidden
         self.install_check.draw()
         for pid, cd in self.cards.items():
-            if cd["open"] != (pid in self.expanded):
-                self.show_extra(pid)
+            cd.set_open(pid in self.expanded)
+            cd.show_choices()
         self.set_status(*(status if self.busy else ("", MUTED)))
         self.build_btn.set(self.t("cancel" if self.busy else "build"), "danger" if self.busy else "primary")
         self.refresh_state()
@@ -938,13 +1586,17 @@ class App:
             self.pages[self.tab].canvas.yview_moveto(at)
         if self.progress:
             self.draw_prog(*self.progress)
+        self.fill_name()
+        self.place_log()
+        if panel:
+            panel[2]()
         self.root.update_idletasks()
+        self.logbox.canvas.see("end")
         self.view.tkraise()
 
     # ---------- categories and cards ----------
     def tabs(self):
-        have = {p.tab for p in self.pats}
-        return [x for x in TABS if x in have] + sorted(have - set(TABS))
+        return engine.LAYOUT.tab_order(p.tab for p in self.pats)
 
     def fill_tabs(self):
         tabs = self.tabs()
@@ -955,17 +1607,21 @@ class App:
                 w.destroy()
             self.tabitems = {}
             for tab in tabs:
-                it = SideItem(self.sidebar, ICONS.get(tab, ICONS["info"]), "", lambda x=tab: self.set_tab(x))
+                icon = engine.LAYOUT.icons.get(tab) or ICONS.get(tab, ICONS["info"])
+                it = SideItem(self.sidebar, icon, "", lambda x=tab: self.set_tab(x))
                 it.pack(fill="x", pady=1)
                 self.tabitems[tab] = it
         for tab, it in self.tabitems.items():
             ids = [p.id for p in self.pats if p.tab == tab]
-            label = self.t("tab_" + tab) if "tab_" + tab in S else tab
-            it.set("%s   %d/%d" % (label, sum(i in self.on for i in ids), len(ids)), tab == self.tab)
-        self.tabnote.configure(text=self.t("note_" + self.tab) if "note_" + self.tab in S else "")
+            label = self.t("tab_" + tab) if self.has("tab_" + tab) else tab
+            it.set("%s   %d/%d" % (label, sum(i in self.on for i in ids), len(ids)), tab == self.tab and not self.panel)
+        self.paths_item.set(self.t("paths"), bool(self.panel) and self.panel[0] == "paths")
+        self.tabnote.configure(text=self.t("paths_note") if self.panel[0] == "paths" else "") if self.panel else self.tabnote.configure(text=self.t("note_" + self.tab) if self.has("note_" + self.tab) else "")
 
     def set_tab(self, tab):
+        self.drop_panel()
         if tab == self.tab:
+            self.fill_tabs()
             return
         if tab in self.pages:                     # already built: only bring it to the front
             self._set_tab(tab)
@@ -987,24 +1643,21 @@ class App:
         if size[0] > 1 and getattr(page, "placed", None) != size:
             page.placed = size
             page.place(x=0, y=0, width=size[0], height=size[1])
+            page.arrange(size[0] - dp(10) - 2 * dp(2))
 
     def size_pages(self, e=None):
-        """The window changed size: the visible page follows at once, the hidden ones when the size settles."""
+        """The window changed size: the page in front follows. The others, and the other language, are put aside (Windows works
+        on whatever lies under the page) and follow when they come to the front."""
+        for tab, page in self.pages.items():
+            if tab != self.tab and getattr(page, "placed", None):
+                page.placed = None
+                page.place(x=-9000)
+        for lang, v in self.views.items():
+            if lang != self.lang and not getattr(v["view"], "aside", False):
+                v["view"].aside = True
+                v["view"].place(x=-9000, relwidth=0, relheight=0, width=self.view.winfo_width(), height=self.view.winfo_height())
         if self.tab in self.pages:
             self.place_page(self.pages[self.tab])
-        if self.sizing:
-            self.root.after_cancel(self.sizing)
-        self.sizing = self.root.after(250, self.size_hidden)
-
-    def size_hidden(self):
-        self.sizing = None
-        hidden = [v["pages"] for lang, v in self.views.items() if lang != self.lang]
-        for pages in [self.pages] + hidden:
-            for page in pages.values():
-                self.place_page(page)
-
-    def shown(self, tab):
-        return [p for p in engine.display(self.pats) if p.tab == tab]
 
     def relations(self, p):
         out = []
@@ -1017,8 +1670,10 @@ class App:
             out.append(self.t("use_with", ", ".join(self.pname(i) for i in p.recommends)))
         if p.conflicts:
             out.append(self.t("not_with", ", ".join(self.pname(i) for i in p.conflicts)))
-        if p.gamefiles:
-            out.append(self.t("your_files"))
+        uses = p.uses
+        if uses:
+            out.append(self.t("uses_folders", ", ".join(self.t("optional_mark", self.folder_label(k)) if u["optional"] else
+                                                         self.folder_label(k) for k, u in uses.items())))
         return out
 
     def fill_cards(self):
@@ -1057,14 +1712,12 @@ class App:
         self.filling = self.root.after(30, self.fill_next)
 
     def build_page(self, tab):
-        page = self.pages[tab] = Scroll(self.deck)
+        page = self.pages[tab] = CardPage(self.deck)
         if tab != self.tab:
             page.lower()
-        self.place_page(page)
-        inner = page.inner
         if engine.find_source() is None:
-            box = RoundBox(inner, "#2a2418", "#5a4a26", 14, (18, 14))
-            box.pack(fill="x", padx=dp(14), pady=(dp(8), dp(6)))
+            box = RoundBox(page.canvas, "#2a2418", "#5a4a26", 14, (18, 14))
+            page.add_widget(box, dp(14), dp(8), dp(6))
             b = box.inner
             RoundButton(b, self.t("choose_game"), lambda: self.pick("game", "folder"), "primary",
                         icon=ICONS["folder"]).pack(side="right", padx=(dp(12), 0))
@@ -1072,106 +1725,48 @@ class App:
             txt.pack(side="left", fill="x", expand=True)
             self.line(txt, self.t("start_title"), AMBER, 11, True)
             self.line(txt, self.t("start_body"), TEXT, 10, pady=(dp(2), 0))
-        for p in self.shown(tab):
-            self.make_card(p, inner)
-            self.paint(p.id)
-        tk.Frame(inner, bg=BG, height=dp(12)).pack()
+        groups = engine.sections(self.pats, tab)
+        for group, pats in groups:
+            if len(groups) > 1:
+                name = engine.LAYOUT.group_name(tab, group)[1 if self.lang == "pt" else 0]
+                page.add(Text(page.canvas, name, TEXT, 11, True), dp(18), dp(14), dp(2))
+            for p in pats:
+                card = self.cards[p.id] = Card(page, self, p)
+                card.paint(p.id in self.on)
+                card.set_open(p.id in self.expanded)
+                page.add(card, dp(14), dp(5), dp(5))
+        self.place_page(page)
+        if self.panel and self.panel[1].master is self.deck:
+            self.panel[1].tkraise()
 
-    def make_card(self, p, inner):
-        box = RoundBox(inner, CARD, None, 14, (18, 14))
-        box.pack(fill="x", padx=dp(14), pady=dp(5))
-        c = box.inner
-        tg = Toggle(c, p.id in self.on, lambda i=p.id: self.toggle(i))
-        tg.pack(side="right", anchor="n", padx=(dp(16), 0), pady=(dp(2), 0))
-        txt = tk.Frame(c, bg=CARD)
-        txt.pack(side="left", fill="x", expand=True)
-        top = tk.Frame(txt, bg=CARD)
-        top.pack(fill="x")
-        frames, pills = [c, txt, top], []
-        nm = self.label(top, self.px(p, "name"), TEXT, 12, True, cursor="hand2")
-        nm.pack(side="left")
-        nm.bind("<Button-1>", lambda e, i=p.id: self.toggle(i))
-        pills.append(Pill(top, self.t("st_" + p.status) if "st_" + p.status in S else p.status,
-                          PILL.get(p.status, PILL["untested"])))
-        if p.indispensable:
-            pills.append(Pill(top, self.t("indispensable"), PILL["required"]))
-        for pl in pills:
-            pl.pack(side="left", padx=(dp(10), 0), pady=(dp(2), 0))
-        labels = [nm, self.line(txt, self.px(p, "summary"), MUTED, 10, pady=(dp(2), 0))]
-        bad = self.px(p, "bad")
-        miss = engine.missing_files(p)
-        if miss:
-            labels.append(self.line(txt, "⚠  " + self.t("missing_files", len(miss), engine.GAMEFILES), AMBER, 9,
-                                    pady=(dp(6), 0)))
-        elif bad:
-            labels.append(self.line(txt, "ℹ  " + bad[0], FAINT, 9, pady=(dp(6), 0)))
-
-        extra = tk.Frame(txt, bg=CARD)
-        frames.append(extra)
-        good, rel = self.px(p, "good"), self.relations(p)
-        if good:
-            labels.append(self.line(extra, self.t("h_good"), GREEN, 9, True, pady=(dp(10), dp(2))))
-            labels += [self.line(extra, "✓  " + g, TEXT, 10) for g in good]
-        if bad:
-            labels.append(self.line(extra, self.t("h_bad"), AMBER, 9, True, pady=(dp(10), dp(2))))
-            labels += [self.line(extra, "•  " + b, TEXT, 10) for b in bad]
-        if rel:
-            labels.append(self.line(extra, "", MUTED, 4))
-            labels += [self.line(extra, "↳  " + r, MUTED, 9) for r in rel]
-
-        links = tk.Frame(txt, bg=CARD)
-        links.pack(fill="x", pady=(dp(8), 0))
-        frames.append(links)
-        more = self.link(links, "", lambda i=p.id: self.expand(i))
-        more.pack(side="left")
-        tech = self.link(links, self.t("tech"), lambda i=p.id: self.show_details(i), MUTED)
-        labels += [more, tech]
-        self.cards[p.id] = dict(box=box, frames=frames, labels=labels, pills=pills, toggle=tg, extra=extra,
-                                links=links, more=more, tech=tech)
-        self.show_extra(p.id)
+    def set_option(self, pid, o, value):
+        if self.busy or not o.valid(value):
+            return
+        self.options.setdefault(pid, {})[o.id] = value
+        if o.type == "text" and not self.built:     # while typing
+            self.settings.update(self.state())
+            return
+        self.built = False
+        if pid in self.cards:
+            self.cards[pid].show_choices()
+        self.refresh_state()
 
     def expand(self, pid):
         self.expanded ^= {pid}
-        self.still(self.show_extra, pid)
-
-    def show_extra(self, pid):
-        cd = self.cards[pid]
-        cd["open"] = pid in self.expanded
-        if cd["open"]:
-            cd["extra"].pack(fill="x", before=cd["links"])
-            cd["more"].configure(text=self.t("less") + "  ▴")
-            cd["tech"].pack(side="left", padx=(dp(18), 0))
-        else:
-            cd["extra"].pack_forget()
-            cd["more"].configure(text=self.t("more") + "  ▾")
-            cd["tech"].pack_forget()
-
-    def paint(self, pid):
-        if pid not in self.cards:
-            return
-        cd = self.cards[pid]
-        on = pid in self.on
-        if cd.get("on") == on:
-            return
-        cd["on"] = on
-        bg = CARD_ON if on else CARD
-        for w in cd["frames"] + cd["labels"]:
-            w.configure(bg=bg)
-        for pl in cd["pills"]:
-            pl.rebg(bg)
-        cd["box"].recolor(bg, LINE_ON if on else None)
-        cd["toggle"].set(on, bg)
+        self.cards[pid].set_open(pid in self.expanded)
 
     # ---------- technical details ----------
     def show_details(self, pid):
         p = self.by.get(pid)
         if not p:
             return
-        w = self.dialog("%s · %s" % (self.px(p, "name"), self.t("tech")), 760, 680)
+        self.open_panel("details", lambda w: self.fill_details(w, self.by.get(pid) or p), lambda: self.show_details(pid))
+
+    def fill_details(self, w, p):
         sc = Scroll(w)
         sc.pack(fill="both", expand=True)
         box = tk.Frame(sc.inner, bg=BG)
-        box.pack(fill="both", expand=True, padx=dp(26), pady=dp(20))
+        box.pack(fill="both", expand=True, padx=dp(16), pady=(dp(6), dp(20)))
 
         def head(key, color=MUTED):
             self.line(box, self.t(key), color, 10, True, pady=(dp(16), dp(4)))
@@ -1246,6 +1841,24 @@ class App:
                     on |= add
         return on
 
+    def load_patches(self, saved):
+        """Read the patches folder; saved (settings.json, or the state of this window) says what is on and what was seen.
+        waiting: ids that are on but not here now (no download yet, or a newer program is needed): kept for later."""
+        self.pats, self.errs = engine.scan()
+        self.by = {p.id: p for p in self.pats}
+        on, known, self.options = engine.restore(saved, self.pats)
+        self.waiting = {i for i in on or [] if i not in self.by}
+        self.on = self.defaults() if on is None else engine.closure(self.pats, set(on) - self.waiting)
+        self.on = engine.drop_unmet(self.pats, self.on, self.folder_ok)[0]   # saved patches whose folders are gone
+        self.known = set(known if known is not None else self.by)
+        self.add_new_defaults(self.pats)
+        self.on = engine.resolve_conflicts(self.pats, self.on)[0]   # saved pairs that cannot go together
+        self.optvars.clear()
+
+    def state(self):
+        """What settings.json keeps about the patches."""
+        return dict(on=sorted(self.on | self.waiting), known=sorted(self.known), options=self.options)
+
     def add_new_defaults(self, pats):
         ok = self.defaults()
         for p in pats:                      # patches added since last time: use their default
@@ -1293,14 +1906,14 @@ class App:
         self.set_on(self.defaults())
 
     def preset_tested(self):
-        self.set_on({i for i in self.defaults() if self.by[i].status in ("tested", "approved")})
+        self.set_on({i for i in self.defaults() if self.by[i].status in engine.LAYOUT.tested})
 
     def preset_none(self):
         self.set_on(set())
 
     def set_on(self, on):
         if not self.busy:
-            self.on = set(on)
+            self.on, self.waiting = set(on), set()
             self.built = False
             self.still(self.refresh_state)
 
@@ -1325,26 +1938,29 @@ class App:
         return out
 
     def refresh_state(self, note=""):
-        for pid in self.cards:
-            self.paint(pid)
+        for pid, card in self.cards.items():
+            card.paint(pid in self.on)
         self.fill_tabs()
         self.draw_steps()
         n = len(self.on)
         self.count.configure(text=self.t("count", n) if n > 1 else self.t("count1" if n else "count0"))
         if not self.busy:
             errs = self.problems()
+            newer = engine.NEED_APP or max(engine.HELD.values(), key=engine._vtuple, default="")
             if not self.pats:
                 self.set_status(self.t("no_patches"), AMBER)
             elif note:
                 self.set_status(note, TEXT)
             elif errs:
                 self.set_status("⚠  " + errs[0] + ("  (+%d)" % (len(errs) - 1) if len(errs) > 1 else ""), AMBER)
+            elif newer and not self.built:
+                self.set_status(self.t("need_app", newer), AMBER)
             elif not self.on:
                 self.set_status(self.t("pick_one"), MUTED)
             elif not self.built:
                 self.set_status(self.t("ready" if engine.resigner() else "ready_unsigned"), GREEN)
             self.build_btn.set(self.t("build"), "primary" if self.on and not errs else "off")
-        self.settings.update(on=sorted(self.on), known=sorted(self.known))
+        self.settings.update(self.state())
 
     def set_status(self, text, col=MUTED):
         self.status.configure(text=text, fg=col)
@@ -1358,13 +1974,12 @@ class App:
         ch = Chrome(win)
         self.root.update_idletasks()
         ch.center(dp(w), dp(h), self.root)
-        bar = tk.Frame(win, bg=PANEL)
+        bar = tk.Frame(win, bg=BG)                  # as the main window: one surface, no bar of its own
         bar.pack(fill="x")
-        ch.controls(bar, PANEL, win.destroy).pack(side="right")
-        name = self.label(bar, title, TEXT, 10, True)
-        name.pack(side="left", padx=dp(16))
+        ch.controls(bar, BG, win.destroy).pack(side="right", anchor="n")
+        name = self.label(bar, title, TEXT, 15, True)
+        name.pack(side="left", padx=dp(24), pady=(dp(16), 0))
         ch.draggable(bar, name)
-        self.divider(win)
         win.chrome = ch
         self.root.after_idle(self.reveal, win)
         return win
@@ -1378,71 +1993,132 @@ class App:
                 win.attributes("-alpha", 1.0)
                 win.focus_force()
 
-    def text_window(self, title, text):
-        w = self.dialog(title, 820, 640)
-        frame = tk.Frame(w, bg=BG)
-        box = tk.Text(frame, bg=BG, fg=TEXT, wrap="word", relief="flat", padx=dp(26), pady=dp(20), font=font(11),
-                      highlightthickness=0, spacing1=dp(2), spacing3=dp(2))
-        box.tag_configure("h", font=font(12, "bold"), foreground=GREEN, spacing1=dp(8))
-        box.pack(fill="both", expand=True)
-        frame.pack(fill="both", expand=True)
-        for para in text.split("\n\n"):
-            first, _, rest = para.partition("\n")
-            if rest:                 # heading line, then text whose line breaks are only for the source file
-                box.insert("end", first + "\n", "h")
-                out = ""
-                for ln in rest.split("\n"):
-                    out += ("\n" if out and ln[:2].rstrip(".").isdigit() else " " if out else "") + ln
-                box.insert("end", out + "\n\n")
-            else:
-                box.insert("end", para + "\n\n")
-        box.configure(state="disabled")
-        return w
+    # Help, Game folders and the like open in place of the cards; a category, Back or Esc leads back.
+    def open_panel(self, key, fill, again, leave=None, back=True):
+        """fill(frame) puts the contents in; again() opens it anew (other language); leave(): where Back leads."""
+        leave = leave or self.close_panel
+
+        def make():
+            self.drop_panel()
+            w = tk.Frame(self.deck, bg=BG)
+            self.panel = (key, w, again, leave)
+            if back:
+                bar = tk.Frame(w, bg=BG)
+                bar.pack(fill="x", padx=dp(6), pady=(0, dp(4)))
+                RoundButton(bar, self.t("back"), leave, "ghost", icon=ICONS["back"]).pack(side="left")
+                self.tabnote.pack_forget()          # Back takes its place
+                self.deck.pack_configure(pady=(dp(8), 0))
+            fill(w)
+            w.place(x=0, y=0, relwidth=1, relheight=1)
+            self.fill_tabs()
+        self.still(make)
+
+    def drop_panel(self):
+        if self.panel:
+            self.panel[1].destroy()
+            self.panel = None
+            if not self.tabnote.winfo_manager():
+                self.deck.pack_configure(pady=0)
+                self.tabnote.pack(fill="x", padx=dp(24), pady=(dp(14), dp(4)), before=self.deck)
+
+    def close_panel(self):
+        self.drop_panel()
+        self.fill_tabs()
 
     def show_help(self):
-        w = self.text_window(self.t("help"), self.t("help_text"))
-        doc = "TUTORIAL.pt-BR.md" if self.lang == "pt" else "TUTORIAL.md"
-        RoundButton(w, self.t("tutorial_link"), lambda: webbrowser.open(REPO_URL + "/blob/main/docs/" + doc),
-                    "secondary", icon=ICONS["link"]).pack(pady=dp(12))
+        if self.panel and self.panel[0] == "help":
+            return self.close_panel()
+        self.open_panel("help", self.fill_help, self.show_help)
 
-    def show_log(self):
-        w = self.dialog("Log", 820, 640)
-        box = tk.Text(w, bg=BG, fg=TEXT, wrap="word", relief="flat", padx=dp(20), pady=dp(16), font=("Consolas", 10),
-                      highlightthickness=0)
-        box.pack(fill="both", expand=True)
-        box.insert("end", "\n".join(self.log_lines) or "-")
-        box.configure(state="disabled")
+    def fill_help(self, w):
+        page = CardPage(w)
+        page.pack(fill="both", expand=True)
+        for para in self.t("help_text").strip().split("\n\n"):
+            first, _, rest = para.partition("\n")
+            out = ""                                # its line breaks are only for the source file, but for numbered lines
+            for ln in rest.split("\n"):
+                out += ("\n" if out and ln[:2].rstrip(".").isdigit() else " " if out else "") + ln
+            page.add(Note(page, first, out) if rest else Note(page, "", para), dp(14), dp(5), dp(5))
+        row = tk.Frame(page.canvas, bg=BG)
+        doc = "TUTORIAL.pt-BR.md" if self.lang == "pt" else "TUTORIAL.md"
+        RoundButton(row, self.t("tutorial_link"), lambda: webbrowser.open(REPO_URL + "/blob/main/docs/" + doc),
+                    "secondary", icon=ICONS["link"]).pack(side="left")
+        page.add_widget(row, dp(14), dp(8), dp(6))
+
+    # ---------- the log, between the cards and the build button ----------
+    def add_log(self, text, clear=False):
+        fresh = clear or not self.log_lines
+        self.log_lines = [text] if clear else self.log_lines + [text]
+        for box in [self.logbox] + [v["logbox"] for lang, v in self.views.items() if lang != self.lang]:
+            box.write(text + "\n", clear=fresh)
+
+    def place_log(self):
+        self.log_btn.set(self.t("log") + ("  ▾" if self.log_open else "  ▴"))
+        if self.log_open:
+            self.logpane.pack(side="bottom", fill="x", before=self.body)
+        else:
+            self.logpane.pack_forget()
+
+    def toggle_log(self):
+        if self.chrome.changing:
+            return
+        self.log_open = not self.log_open
+        self.settings["log_open"] = self.log_open
+        self.chrome.changing = True
+        try:
+            in_one_go(self.root, change=self.place_log)
+        finally:
+            self.chrome.changing = False
+        self.logbox.canvas.see("end")
+
+    def open_log(self):
+        if not self.log_open:
+            self.toggle_log()
+            if not self.log_open:                   # the window is being resized
+                self.root.after(200, self.open_log)
+
+    # ---------- the build's name ----------
+    def fill_name(self, edit=False):
+        """The name the next build gets, a pencil to change it, and its folder."""
+        row = self.name_row
+        for w in row.winfo_children():
+            w.destroy()
+        tk.Frame(row, bg=PANEL, width=1, height=dp(30)).pack(side="left")
+        hint = lambda key: (lambda: [(self.t(key), "m")])
+        if not edit:
+            Info(row, hint("open_out"), self.open_out, icon="folder", plain="[…]").pack(side="left", padx=(0, dp(12)))
+            Info(row, hint("name_edit"), lambda: self.fill_name(True), icon="edit", plain="✎").pack(side="right", padx=(dp(8), dp(4)))
+            name = self.label(row, engine.free_name(self.name or engine.DEFAULT_NAME), TEXT, 10)
+            name.configure(cursor="hand2")
+            name.bind("<Button-1>", lambda e: self.fill_name(True))
+            name.pack(side="right")
+            return
+        var = tk.StringVar(value=self.name or engine.DEFAULT_NAME)
+
+        def use(e=None):
+            name = engine.clean_name(var.get())
+            self.name = "" if name == engine.DEFAULT_NAME else name
+            self.store()
+            self.fill_name()
+            return "break"
+
+        def leave(e=None):
+            self.fill_name()
+            return "break"
+        Info(row, hint("name_ok"), use, icon="check", plain="✓", color=GREEN).pack(side="right", padx=(dp(8), dp(4)))
+        field = self.entry(row, var, 24)
+        field.configure(font=font(10))
+        field.pack(side="right", ipady=dp(2))
+        field.bind("<Return>", use)
+        field.bind("<Escape>", leave)
+        field.select_range(0, "end")
+        field.icursor("end")
+        field.focus_set()
 
     def open_out(self):
         """The last build's folder (EBOOT + patches.txt) if there is one, else EBOOTs."""
         os.makedirs(engine.OUTDIR, exist_ok=True)
         os.startfile(self.last_build if self.last_build and os.path.isdir(self.last_build) else engine.OUTDIR)
-
-    def show_settings(self):
-        if self.settings_window is not None and self.settings_window.winfo_exists():
-            self.settings_window.destroy()
-        w = self.settings_window = self.dialog(self.t("settings"), 640, 470)
-        box = tk.Frame(w, bg=BG)
-        box.pack(fill="both", expand=True, padx=dp(24), pady=dp(20))
-        self.line(box, self.t("settings"), TEXT, 15, True, pady=(0, dp(10)))
-        card = RoundBox(box, CARD, None, 14, (18, 14))
-        card.pack(fill="x")
-        c = card.inner
-        self.line(c, self.t("output"), TEXT, 10, True)
-        self.line(c, self.t("output_note"), MUTED, 9, pady=(0, dp(6)))
-        self.entry(c, self.name, 30).pack(anchor="w", ipady=dp(3))
-        card2 = RoundBox(box, CARD, None, 14, (18, 14))
-        card2.pack(fill="x", pady=(dp(10), 0))
-        Check(card2.inner, self.t("noupdate"), self.noupdate, self.options_changed).pack(anchor="w")
-        Check(card2.inner, self.t("grassfiles"), self.grassfiles, self.options_changed).pack(anchor="w", pady=(dp(8), 0))
-        self.line(card2.inner, self.t("skin_name"), TEXT, 10, True, pady=(dp(10), 0))
-        self.line(card2.inner, self.t("skin_note"), MUTED, 9, pady=(0, dp(6)))
-        self.entry(card2.inner, self.skin, 20).pack(anchor="w", ipady=dp(3))
-        row = tk.Frame(box, bg=BG)
-        row.pack(fill="x", pady=(dp(16), 0))
-        RoundButton(row, self.t("open_out"), self.open_out, icon=ICONS["folder"]).pack(side="left")
-        RoundButton(row, self.t("update"), self.start_update).pack(side="left", padx=dp(8))
-        RoundButton(row, self.t("log"), self.show_log).pack(side="left")
 
     # ---------- the user's folders and tools ----------
     def options_changed(self):
@@ -1450,9 +2126,7 @@ class App:
         self.refresh_state()
 
     def store(self):
-        self.settings.update(paths=self.paths, install_on=self.install_on.get(), noupdate=self.noupdate.get(),
-                             grassfiles=self.grassfiles.get(), name=self.name.get(),
-                             skin=self.skin.get().strip())
+        self.settings.update(paths=self.paths, install_on=self.install_on.get(), name=self.name)
         save_settings(self.settings)
         engine.apply_paths()
 
@@ -1460,25 +2134,96 @@ class App:
         """(colour, text) under a path field."""
         v = self.paths.get(key)
         if not v:
-            return MUTED, self.t("none_" + key)
+            if key in dict(PATHS[:1] + PATHS[3:5]) or "none_" + key in engine.LAYOUT.texts:
+                return MUTED, self.t("none_" + key)
+            users = engine.folder_users(self.pats, key)
+            need = sum(not u["optional"] for _, u in users)
+            return MUTED, self.t("none_needed", need) if need else self.t("none_optional" if users else "none_unused")
         if key == "game":
             usr = engine.game_usrdir(v)
             return (GREEN, "✓  " + usr) if usr else (RED, self.t("bad_game"))
-        if key == "pc":
-            miss = [r for r in ("models/gta3.img", "models/gta_int.img") if not os.path.isfile(os.path.join(v, *r.split("/")))]
-            return (RED, self.t("bad_ps2", miss[0])) if miss else (GREEN, "✓")
-        if key == "ps2":
-            need = ["DATA/PLANTS.DAT", "DATA/SURFINFO.DAT", "MODELS/PARTICLE.TXD", "MODELS/GRASS/GRASS2_1.DFF"]
-            miss = [r for r in need if not os.path.isfile(os.path.join(v, *r.split("/")))]
-            return (RED, self.t("bad_ps2", miss[0])) if miss else (GREEN, "✓")
-        ok = os.path.isfile(os.path.join(v, "scetool.exe")) if key == "resigner" else os.path.isfile(v)
-        return (GREEN, "✓") if ok else (RED, self.t("bad_file"))
+        if key in ("resigner", "eboot"):
+            fault = "" if os.path.isfile(os.path.join(v, "scetool.exe") if key == "resigner" else v) else "file"
+        else:
+            fault = engine.folder_fault(key, v)
+        return (GREEN, "✓") if not fault else (RED, self.t("bad_file") if fault == "file" else self.t("bad_ps2", fault))
+
+    def path_fields(self):
+        """[(key, "folder" or the file names to look for)]: PATHS, the folders of layout.json, and any other a patch
+        asks for."""
+        own = [k for k, _ in PATHS]
+        more = [(k, f["kind"] if f["kind"] == "folder" else " ".join(f["files"]) or "*.*")
+                for k, f in engine.LAYOUT.folders.items() if k not in own]
+        asked = {k for p in self.pats for k in p.folder_needs} - set(own) - set(engine.LAYOUT.folders)
+        return PATHS + more + [(k, "folder") for k in sorted(asked)]
+
+    def folder_facts(self, key):
+        """Rows for the info button of a folder: which patches use it and what they read there. All of it comes with the
+        patches (STEP_FILES in gamesteps.py, "files" in a patch's JSON)."""
+        rows, users = [], engine.folder_users(self.pats, key)
+        for optional, title in ((False, "info_needed"), (True, "info_optional")):
+            mine = [(p, u) for p, u in users if u["optional"] == optional]
+            if mine:
+                rows.append((self.t(title), "h"))
+            for p, u in mine:
+                rows.append((self.pname(p.id) + (self.t("info_on") if p.id in self.on else ""), "b"))
+                if u["files"]:
+                    rows.append((self.t("info_reads", ", ".join(u["files"])), "m"))
+                rows += [(w[1 if self.lang == "pt" else 0], "m") for w in u["why"]]
+        return rows or [(self.t("info_unused"), "m")]
+
+    def eboot_facts(self):
+        """Rows for the info button of the original EBOOT: the hashes it must have, and those of the user's file."""
+        def table(f):
+            return [("%-9s%s" % (n, v), "c") for n, v in
+                    ((self.t("size"), "%d bytes" % f["size"]), ("CRC32", f["crc32"]), ("MD5", f["md5"]), ("SHA-1", f["sha1"]),
+                     ("SHA-256", f["sha256"]))]
+        rows = []
+        for name, f in engine.ORIGINAL_FILES.items():
+            rows += [(self.t("info_original", name), "h")] + table(f)
+        path = engine.find_source()
+        if not path:
+            return rows + [(self.t("info_no_file"), "bad")]
+        try:
+            f = engine.file_facts(path)
+        except OSError as e:
+            return rows + [(str(e), "bad")]
+        same = [n for n, o in engine.ORIGINAL_FILES.items() if o["sha256"] == f["sha256"]]
+        rows += [(self.t("info_yours", path), "h")] + table(f)
+        if same:
+            rows.append((self.t("info_same", same[0]), "ok"))
+        else:
+            rows.append((self.t("info_inside"), "ok") if engine.is_original(path) else (self.t("info_other"), "bad"))
+        return rows
+
+    def show_facts(self, title, facts):
+        def fill(w):
+            rows = facts()
+            bar = w.winfo_children()[0]
+
+            def copy():
+                self.root.clipboard_clear()
+                self.root.clipboard_append("\n".join(t for t, _ in rows))
+                b.set(self.t("copied"))
+            b = RoundButton(bar, self.t("copy"), copy)
+            b.pack(side="right", padx=dp(16))
+            box = TextArea(w, padx=dp(16), pady=dp(6))
+            box.pack(fill="both", expand=True)
+            for style, (color, size, bold) in Info.STYLE.items():
+                box.canvas.tag_configure(style, foreground=color, font=("Consolas", size + 1) if style == "c" else
+                                         font(size + 1, "bold" if bold else "normal"), spacing1=dp(8) if style in "hb" else dp(2))
+            box.write(title() + "\n", "title", clear=True)
+            box.canvas.tag_configure("title", foreground=TEXT, font=font(15, "bold"))
+            for text, style in rows:
+                box.write(text + "\n", style)
+            box.canvas.yview_moveto(0)
+        self.open_panel("facts", fill, lambda: self.show_facts(title, facts), self.show_paths)
 
     def pick(self, key, kind):
         start = self.paths.get(key) or engine.APPDIR
         if not os.path.isdir(start):
             start = os.path.dirname(start) or engine.APPDIR
-        parent = self.paths_window if self.paths_window is not None and self.paths_window.winfo_exists() else self.root
+        parent = self.root
         if kind == "folder":
             got = filedialog.askdirectory(parent=parent, initialdir=start, title=self.t("p_" + key))
         else:
@@ -1509,24 +2254,24 @@ class App:
         self.refresh_state(note)
 
     def show_paths(self):
-        if self.paths_window is not None and self.paths_window.winfo_exists():
-            self.paths_window.destroy()
-        w = self.paths_window = self.dialog(self.t("paths"), 820, 700)
-        sc = Scroll(w)
-        sc.pack(fill="both", expand=True)
-        self.paths_box = tk.Frame(sc.inner, bg=BG)
-        self.paths_box.pack(fill="both", expand=True, padx=dp(22), pady=dp(18))
-        self.fill_paths()
+        if self.panel and self.panel[0] == "paths":
+            return
+
+        def fill(w):
+            sc = Scroll(w)
+            sc.pack(fill="both", expand=True)
+            self.paths_box = tk.Frame(sc.inner, bg=BG)
+            self.paths_box.pack(fill="both", expand=True, padx=dp(14), pady=(dp(3), dp(12)))
+            self.fill_paths()
+        self.open_panel("paths", fill, self.show_paths, back=False)
 
     def fill_paths(self):
-        if self.paths_window is None or not self.paths_window.winfo_exists():
+        if not self.panel or self.panel[0] != "paths":
             return
         for child in self.paths_box.winfo_children():
             child.destroy()
         box = self.paths_box
-        self.line(box, self.t("paths"), TEXT, 15, True)
-        self.line(box, self.t("paths_note"), MUTED, 10, pady=(dp(2), dp(8)))
-        for key, kind in PATHS:
+        for key, kind in self.path_fields():
             card = RoundBox(box, CARD, None, 14, (18, 12))
             card.pack(fill="x", pady=dp(5))
             c = card.inner
@@ -1538,13 +2283,26 @@ class App:
                         icon=ICONS["folder"]).pack(side="right", anchor="n", padx=(dp(8), dp(4)))
             txt = tk.Frame(c, bg=CARD)
             txt.pack(side="left", fill="x", expand=True)
-            self.line(txt, self.t("p_" + key), TEXT, 11, True)
+            top = tk.Frame(txt, bg=CARD)
+            top.pack(fill="x")
+            self.label(top, self.t("p_" + key), TEXT, 11, True).pack(side="left")
+            facts = self.eboot_facts if key == "eboot" else (lambda k=key: self.folder_facts(k)) \
+                if key not in ("game", "resigner") else None
+            if facts:
+                Info(top, facts, lambda f=facts, k=key: self.show_facts(lambda: self.t("p_" + k), f), self.t("info_click")).pack(
+                    side="left", padx=(dp(8), 0))
             if shown:
                 self.line(txt, shown, MUTED, 9)
             color, text = self.path_state(key)
             self.line(txt, text, color, 9, pady=(dp(2), 0))
 
     # ---------- startup: patches from GitHub, then check the user's EBOOT ----------
+    def ask_update(self):
+        if not self.busy:
+            self.asked = True
+            self.offered.clear()                    # a new program is offered again, also after "Later"
+            self.start_update()
+
     def start_update(self):
         if self.busy:
             return
@@ -1576,9 +2334,9 @@ class App:
         if info["version"] in self.offered:
             return
         self.offered.add(info["version"])
-        w = self.dialog(self.t("app_title"), 560, 260)
+        w = self.dialog(self.t("app_title"), 560, 270)
         box = tk.Frame(w, bg=BG)
-        box.pack(fill="both", expand=True, padx=dp(24), pady=dp(20))
+        box.pack(fill="both", expand=True, padx=dp(24), pady=(dp(12), dp(20)))
         self.line(box, self.t("app_new", info["version"], engine.APP_VERSION), TEXT, 12, True)
         self.line(box, self.t("app_note"), MUTED, 10, pady=(dp(6), dp(16)))
         row = tk.Frame(box, bg=BG)
@@ -1609,7 +2367,7 @@ class App:
     # ---------- watching the folder ----------
     def signature(self):
         sig = []
-        for d, ext in ((engine.PATCHDIR, ".json"), (engine.SCRIPTS, ".py")):
+        for d, ext in ((engine.PATCHDIR, ".json"), (engine.SCRIPTS, ".py"), (os.path.join(engine.PATCHDIR, "steps"), ".py")):
             try:
                 sig += [(f, os.path.getmtime(os.path.join(d, f))) for f in sorted(os.listdir(d)) if f.endswith(ext)]
             except OSError:
@@ -1630,10 +2388,7 @@ class App:
         self.still(self._rescan)
 
     def _rescan(self):
-        self.pats, self.errs = engine.scan()
-        self.by = {p.id: p for p in self.pats}
-        self.on = {i for i in self.on if i in self.by}
-        self.add_new_defaults(self.pats)
+        self.load_patches(self.state())
         self.fill_tabs()
         self.fill_cards()
         self.refresh_state()
@@ -1649,7 +2404,7 @@ class App:
             if engine.find_source() is None:
                 self.show_paths()
             return
-        name = "".join(ch for ch in self.name.get().strip() if ch.isalnum() or ch in "_-.") or "EBOOT_patcher"
+        name = self.name or engine.DEFAULT_NAME
         game = self.paths.get("game")
         install = game if self.install_on.get() and game else None
         if install and not engine.game_usrdir(install):
@@ -1658,22 +2413,23 @@ class App:
         self.store()
         self.busy, self.cancel, self.built = True, False, False
         self.build_btn.set(self.t("cancel"), "danger")
-        self.log_lines = ["%s: %d patches, source %s" % (name, len(self.on), engine.find_source())]
+        self.add_log("%s: %d patches, source %s" % (engine.free_name(name), len(self.on), engine.find_source()), clear=True)
         on, pats = set(self.on), list(self.pats)
-        options = dict(noupdate=self.noupdate.get() if game else None, game=game,
-                       steps={k for i in on for k in self.by[i].steps if k != "grass" or self.grassfiles.get()},
-                       skin=self.skin.get().strip(), pc=self.paths.get("pc"),
-                       ps2=self.paths.get("ps2"), gtatool=self.paths.get("gtatool"))
+        options = dict(noupdate=engine.UPDATE_BLOCK in on if engine.UPDATE_BLOCK in self.by else None, game=game,
+                       steps={k for i in on for k in self.by[i].steps}, paths=dict(self.paths), patches=on,
+                       choices=json.loads(json.dumps(self.options)))
         threading.Thread(target=self.worker, args=(name, on, pats, install, options), daemon=True).start()
 
     def worker(self, name, on, pats, install, options):
         t0 = time.time()
         try:
             elf = engine.build(pats, on, log=lambda s: self.q.put(("log", s)),
-                               progress=lambda i, n, s: self.q.put(("prog", i, n, s)), cancel=lambda: self.cancel)
+                               progress=lambda i, n, s: self.q.put(("prog", i, n, s)), cancel=lambda: self.cancel,
+                               options=options["choices"])
             self.q.put(("prog", 1, 1, "resigner" if engine.resigner() else "EBOOT.ELF"))
             binary = engine.sign(elf, log=lambda s: self.q.put(("log", s)))
-            real, pe, pb = engine.save(name, elf, binary, pats, on, install, log=lambda s: self.q.put(("log", s)))
+            real, pe, pb = engine.save(name, elf, binary, pats, on, install, log=lambda s: self.q.put(("log", s)),
+                                       options=options["choices"])
             notes = self.game_folder_steps(options)
             data = sorted({d for p in pats if p.id in on for d in p.data})
             self.q.put(("done", real, pb, time.time() - t0, install, data, binary is not None, notes))
@@ -1682,22 +2438,20 @@ class App:
             engine.log_error(traceback.format_exc())
 
     def game_folder_steps(self, o):
-        """After the EBOOT: the update block and the grass files in the game folder. Returns (key, args) notes."""
+        """After the EBOOT: the update block and the files in the game folder. Returns (key, args) notes."""
         notes = []
         usr = engine.game_usrdir(o["game"]) if o["game"] else None
         log = lambda s: self.q.put(("log", s))
-        if usr and engine.set_updates_blocked(usr, o["noupdate"], log):
+        if usr and o["noupdate"] is not None and engine.set_updates_blocked(usr, o["noupdate"], log):
             notes.append(("blocked_done" if o["noupdate"] else "unblocked_done", ()))
         if o["steps"]:
             if not usr:
                 notes.append(("steps_skipped", ()))
             else:
                 self.q.put(("prog", 1, 1, "mods"))
-                grass = lambda u, lg: grassmods.build(u, o["ps2"], o["gtatool"], engine.SCRIPTS,
-                                                      os.path.join(engine.APPDIR, "_work", "grass"), lg)
-                notes += gamesteps.run(o["steps"], usr, o["ps2"], o["pc"], o["gtatool"], engine.SCRIPTS,
-                                       os.path.join(engine.APPDIR, "_work", "steps"), log, engine.run_script,
-                                       o["skin"], grass)
+                notes += engine.run_steps(o["steps"], usr, o["paths"], "", log, o["patches"],
+                                          lambda i, n, text: self.q.put(("prog", i, n, text)), lambda: self.cancel,
+                                          o["choices"])
         return notes
 
     def draw_prog(self, frac, col=GREEN):
@@ -1713,7 +2467,7 @@ class App:
             while True:
                 m = self.q.get_nowait()
                 if m[0] == "log":
-                    self.log_lines.append(m[1])
+                    self.add_log(m[1])
                 elif m[0] == "prog":
                     _, i, n, s = m
                     self.draw_prog(i / max(1, n))
@@ -1732,8 +2486,9 @@ class App:
                         msg += "\n" + self.t("remember", "; ".join(data))
                     self.draw_steps()
                     self.set_status(msg, GREEN)
-                    self.log_lines.append("done: " + pb)
+                    self.add_log("done: " + pb)
                     self.last_build = os.path.dirname(pb)
+                    self.fill_name()
                 elif m[0] == "appnew":
                     self.offer_app(m[1])
                 elif m[0] == "appprog":
@@ -1758,18 +2513,22 @@ class App:
                     _, changed, msg, ok = m
                     self.busy = False
                     self.src_ok = ok
-                    self.log_lines.append("patches: " + msg)
-                    if changed:
+                    self.add_log("patches: " + msg)
+                    asked, self.asked = self.asked, False
+                    if changed or engine.DAMAGED:
                         self.rescan()
-                        self.refresh_state(self.t("updated", ", ".join(self.pname(i) for i in list(changed)[:4])))
+                        new = [self.pname(i) for i in changed if i in self.by][:4]
+                        self.refresh_state(self.t("updated", ", ".join(new)) if new else "")
+                    elif asked and not engine.NEED_APP:
+                        self.refresh_state(self.t("not_updated", msg) if msg.startswith(("offline", "update ")) else self.t("up_to_date"))
                     else:
                         self.refresh_state()
                 elif m[0] == "fail":
                     self.finish()
                     self.draw_prog(1, RED)
-                    self.log_lines.append(m[1])
+                    self.add_log(m[1].rstrip())
                     self.set_status(self.t("failed", m[1].strip().splitlines()[0][:150]), RED)
-                    self.show_log()
+                    self.open_log()
         except queue.Empty:
             pass
         self.root.after(60, self.poll)
@@ -1779,9 +2538,7 @@ class App:
         self.build_btn.set(self.t("build"), "primary")
 
     def close(self):
-        self.settings.update(on=sorted(self.on), known=sorted(self.known), name=self.name.get(),
-                             paths=self.paths, install_on=self.install_on.get(), noupdate=self.noupdate.get(),
-                             grassfiles=self.grassfiles.get(),
+        self.settings.update(self.state(), name=self.name, paths=self.paths, install_on=self.install_on.get(),
                              geometry=self.chrome.saved_geometry(), lang=self.lang, tab=self.tab)
         save_settings(self.settings)
         self.root.destroy()
@@ -1789,7 +2546,7 @@ class App:
 
 def main():
     global SCALE, FONT_SB, ICON_FONT
-    if len(sys.argv) > 1 and sys.argv[1] in ("list", "build", "update", "selfupdate"):    # command line: SA_Patcher.exe build NAME [ids]
+    if len(sys.argv) > 1 and sys.argv[1] in ("list", "build", "update", "selfupdate", "mods", "steps"):    # command line: SA_Patcher.exe build NAME [ids]
         log = open(os.path.join(engine.APPDIR, "SA_Patcher_cli.log"), "w", encoding="utf-8")
         sys.stdout = sys.stderr = log
         try:

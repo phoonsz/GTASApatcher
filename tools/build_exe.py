@@ -5,7 +5,7 @@
 
 Only the program is packed. No signing tool (scetool), no keys, no game files and no gtatool go into the exe: the
 program looks for the user's own at run time."""
-import argparse, os, subprocess, sys, time
+import argparse, ast, os, re, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # the repository
 
@@ -29,6 +29,11 @@ def build(src, out, work):
     # the C runtime DLLs Windows 10/11 already has (Python 3.14 needs Windows 10 anyway).
     excludes = ["numpy", "charset_normalizer", "PIL._avif", "PIL.AvifImagePlugin", "PIL._webp", "PIL.WebPImagePlugin",
                 "PIL._imagingft", "PIL._imagingcms", "PIL.ImageCms", "_ssl", "ssl", "_hashlib"]
+    # Patches and their game folder steps come from GitHub later and may import any module of steploader.STDLIB, so all of
+    # them go in. The program's own copy of the steps is patches/steps (in the maintainer's folder, next to app.pyw).
+    text = open(os.path.join(src, "steploader.py"), encoding="utf-8").read()
+    promised = ast.literal_eval(re.search(r'^STDLIB = (""".*?""")', text, re.M | re.S)[1]).split()
+    paths = [os.path.abspath(p) for p in (src, os.path.join(HERE, "patches", "steps")) if os.path.isdir(p)]
     spec = os.path.join(work, "SA_Patcher.spec")
     with open(spec, "w", encoding="utf-8") as f:
         f.write("""
@@ -39,12 +44,12 @@ def keep(entry):
     name = entry[0].replace("\\\\", "/")
     return not name.startswith(DROP_DIRS) and not name.lower().startswith(DROP_DLLS)
 
-a = Analysis([%r], pathex=[%r], excludes=%r)
+a = Analysis([%r], pathex=%r, hiddenimports=%r, excludes=%r)
 a.datas = [d for d in a.datas if keep(d)]
 a.binaries = [b for b in a.binaries if keep(b)]
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], name="SA_Patcher", console=False, icon=%r, upx=False)
-""" % (os.path.abspath(os.path.join(src, "app.pyw")), os.path.abspath(src), excludes, os.path.abspath(icon)))
+""" % (os.path.abspath(os.path.join(src, "app.pyw")), paths, promised, excludes, os.path.abspath(icon)))
     subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--distpath", out,
                     "--workpath", work, spec], check=True)
     return target

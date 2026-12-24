@@ -1,7 +1,7 @@
 {
   "id": "ps2chute",
   "name": "PS2 parachute animations",
-  "group": "World",
+  "group": "Player",
   "order": 67,
   "default": false,
   "status": "tested",
@@ -11,7 +11,7 @@
   ],
   "summary": "The parachute opens, sways, turns and folds as on the PS2 instead of staying stiff, and Triangle cuts it loose.",
   "details": "The PS2 parachute is a skinned model (31 bones). The PS3 has the same scripts, animations and skeleton, but the mobile conversion dropped the skin of this one model, so the bones move and the mesh does not. The weights are read from your PS2 game and added to the PS3 model in the layout of its other skinned objects.\n1.0.0 (2026-12-23): first version.\n1.1.0 (2026-12-23): the PS2's Triangle to cut the parachute loose is back in player_parachute.scm (the mobile version had removed it); the EBOOT lets the script read the pad's button (0x249ee4).\nMade by diechrist.",
-  "rank": 14,
+  "rank": 510,
   "version": "1.1.0",
   "good": [
     "The canopy, lines and harness move again: opening, floating, turning left and right, braking, landing on ground and in water.",
@@ -37,7 +37,7 @@
     ],
     "contribute": []
   },
-  "tab": "world",
+  "tab": "gameplay",
   "required": false,
   "addresses": [
     [

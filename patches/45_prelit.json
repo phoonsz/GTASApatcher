@@ -1,7 +1,7 @@
 {
   "id": "prelit",
   "name": "PS2 light on buildings",
-  "group": "Image",
+  "group": "Map",
   "order": 45,
   "default": true,
   "status": "testing",
@@ -14,7 +14,7 @@
   "data": [
     "USRDIR/mods/texdb/gta3.img, gta_int.img (made from your PS3 and PS2 games)"
   ],
-  "rank": 2,
+  "rank": 1420,
   "required": false,
   "version": "1.1.0",
   "tab": "world",

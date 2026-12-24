@@ -14,7 +14,7 @@
   "data": [
     "USRDIR/mods/models/MINFO.BIN (only when needed)"
   ],
-  "rank": 2,
+  "rank": 110,
   "required": false,
   "version": "1.0.0",
   "tab": "base",

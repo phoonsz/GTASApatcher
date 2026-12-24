@@ -3,7 +3,6 @@ S = {
     "subtitle": ("Bring the PS2 look back to your PS3 game", "Traga o visual do PS2 de volta ao seu jogo de PS3"),
     "lang_other": ("Português", "English"),
     "help": ("Help", "Ajuda"),
-    "settings": ("Settings", "Configurações"),
     "step1_ok": ("Your game found", "Jogo encontrado"),
     "step1_no": ("Find your game", "Encontre seu jogo"),
     "step2": ("Choose what to change", "Escolha o que mudar"),
@@ -58,41 +57,53 @@ S = {
     "h_gamefiles": ("Your own game files it is built from", "Arquivos seus do jogo usados na montagem"),
     "gamefiles_note": ("Copy them from your PS2 game into %s :", "Copie-os do seu jogo de PS2 para %s :"),
     "h_scripts": ("What the scripts do", "O que os scripts fazem"),
-    "output": ("Name of the build", "Nome da montagem"),
-    "output_note": ("Each build is saved in its own folder under EBOOTs with this name.",
-                    "Cada montagem é salva numa pasta com este nome dentro de EBOOTs."),
     "browse": ("Choose", "Escolher"),
     "clear": ("Remove", "Remover"),
     "install": ("Put it in my game folder (your original is kept)", "Colocar na pasta do jogo (o original é guardado)"),
-    "noupdate": ("Block game updates (they would undo the changes)", "Bloquear atualizações do jogo (elas desfariam as mudanças)"),
-    "grassfiles": ("Prepare the PS2 grass files", "Preparar os arquivos da grama do PS2"),
     "paths": ("Game folders", "Pastas do jogo"),
     "paths_note": ("Everything here is your own. Nothing is copied into this program or sent anywhere.",
                    "Tudo aqui é seu. Nada é copiado para dentro do programa nem enviado a lugar nenhum."),
     "p_game": ("Your PS3 game folder (PS3_GAME)", "Pasta do seu jogo de PS3 (PS3_GAME)"),
     "p_ps2": ("Your PS2 game folder (the patches take their PS2 files from it)", "Pasta do seu jogo de PS2 (os patches tiram dela os arquivos do PS2)"),
-    "p_pc": ("Your PC game folder (only for the PS2 light on buildings)", "Pasta do seu jogo de PC (só para a luz dos prédios do PS2)"),
-    "none_pc": ("Not chosen. Needed only for the PS2 light on buildings.", "Não escolhida. Só é necessária para a luz dos prédios do PS2."),
+    "p_pc": ("Your PC game folder", "Pasta do seu jogo de PC"),
+    "none_needed": ("Not chosen. Needed by %d patches: see the info button.", "Não escolhida. %d patches precisam dela: veja o botão de informação."),
+    "none_optional": ("Not chosen. Optional: no patch needs it.", "Não escolhida. Opcional: nenhum patch precisa dela."),
+    "none_unused": ("Not chosen. No patch uses it at the moment.", "Não escolhida. Nenhum patch usa isto no momento."),
+    "info_needed": ("Patches that need it", "Patches que precisam disto"),
+    "info_optional": ("Patches that use it if you choose it", "Patches que usam isto se você escolher"),
+    "info_unused": ("No patch uses it at the moment.", "Nenhum patch usa isto no momento."),
+    "info_reads": ("reads: %s", "lê: %s"),
+    "info_on": ("  (on)", "  (ligado)"),
+    "info_click": ("Click to open this as text you can copy.", "Clique para abrir isto como texto que dá para copiar."),
+    "info_original": ("Original %s of BLUS31584 (US disc)", "%s original do BLUS31584 (disco dos EUA)"),
+    "info_yours": ("Your file: %s", "Seu arquivo: %s"),
+    "info_no_file": ("No EBOOT found yet.", "Nenhum EBOOT encontrado ainda."),
+    "info_same": ("Identical to the original %s.", "Idêntico ao %s original."),
+    "info_inside": ("The file is packed differently, but the game code inside is the original: it can be used.",
+                    "O arquivo está empacotado de outra forma, mas o código do jogo dentro dele é o original: pode ser usado."),
+    "info_other": ("Not the original: it is patched, damaged or from another version of the game.",
+                   "Não é o original: está modificado, danificado ou é de outra versão do jogo."),
+    "size": ("Size", "Tamanho"),
+    "copy": ("Copy", "Copiar"),
+    "copied": ("Copied", "Copiado"),
+    "uses_folders": ("Uses: %s.", "Usa: %s."),
+    "optional_mark": ("%s (optional)", "%s (opcional)"),
     "step_done": ("Game files ready: %s.", "Arquivos do jogo prontos: %s."),
     "step_need_ps2": ("%s: skipped, choose your PS2 game folder and GTASAtool in Game folders.", "%s: não feito, escolha a pasta do jogo de PS2 e o GTASAtool em Pastas do jogo."),
     "step_prelit_in_map": ("%s: the PS2 map already has the PS2 light on its buildings.", "%s: o mapa do PS2 já tem a luz do PS2 nos prédios."),
     "step_need_pc": ("%s: skipped, choose your PC game folder in Game folders.", "%s: não feito, escolha a pasta do jogo de PC em Pastas do jogo."),
-    "step_need_skin": ("%s: no skin model name in Settings: the game keeps its own player.", "%s: sem nome de modelo de skin nas Configurações: o jogo mantém o próprio jogador."),
+    "step_need_skin": ("%s: no model name typed on its card: the game keeps CJ.", "%s: nenhum nome de modelo digitado no cartão dele: o jogo mantém o CJ."),
     "step_need_gtatool": ("%s: skipped, choose GTASAtool in Game folders.", "%s: não feito, escolha o GTASAtool em Pastas do jogo."),
-    "skin_name": ("Player skin model", "Modelo da skin do jogador"),
-    "skin_note": ("Model name for the Player skin patch (e.g. claude). It must be in the game or in mods.", "Nome do modelo para o patch da skin (ex.: claude). Precisa estar no jogo ou na pasta mods."),
     "steps_skipped": ("The game files were not made: choose your game folder in Game folders.", "Os arquivos do jogo não foram feitos: escolha a pasta do jogo em Pastas do jogo."),
     "p_eboot": ("Original EBOOT (only if it is not in the game folder)", "EBOOT original (só se não estiver na pasta do jogo)"),
     "p_resigner": ("Your resigner (scetool.exe)", "Seu resigner (scetool.exe)"),
-    "p_gtatool": ("Your GTASAtool (only for the PS2 grass)", "Seu GTASAtool (só para a grama do PS2)"),
+    "p_gtatool": ("Your GTASAtool (makes the game files of some patches)", "Seu GTASAtool (faz os arquivos do jogo de alguns patches)"),
     "none_game": ("Not chosen yet. Without it, the new EBOOT is only saved under EBOOTs.",
                   "Ainda não escolhida. Sem ela, o EBOOT novo só é salvo em EBOOTs."),
-    "none_ps2": ("Not chosen. Needed by the patches that use PS2 files.", "Não escolhida. Necessária para os patches que usam arquivos do PS2."),
     "none_eboot": ("Found by itself in the game folder, or next to this program.",
                    "Encontrado sozinho na pasta do jogo, ou ao lado deste programa."),
     "none_resigner": ("Not chosen. You will get an unsigned EBOOT.ELF to sign yourself.",
                       "Não escolhido. Você recebe um EBOOT.ELF sem assinatura para assinar você mesmo."),
-    "none_gtatool": ("Not chosen. Needed only for the PS2 grass.", "Não escolhido. Só é necessário para a grama do PS2."),
     "bad_game": ("This is not a PS3 game folder: it has no USRDIR with EBOOT.BIN.",
                  "Esta não é uma pasta de jogo de PS3: não tem USRDIR com EBOOT.BIN."),
     "bad_ps2": ("Something is missing here: %s", "Falta algo aqui: %s"),
@@ -100,9 +111,6 @@ S = {
     "no_eboot": ("Choose your game folder first.", "Escolha primeiro a pasta do jogo."),
     "blocked_done": ("Game updates are blocked.", "Atualizações do jogo bloqueadas."),
     "unblocked_done": ("Game updates are allowed again.", "Atualizações do jogo liberadas de novo."),
-    "grass_done": ("Grass files are ready.", "Arquivos da grama prontos."),
-    "grass_skipped": ("The grass files were not prepared: choose your PS2 folder and GTASAtool in Game folders.",
-                      "Os arquivos da grama não foram preparados: escolha a pasta do PS2 e o GTASAtool em Pastas do jogo."),
     "carfx_done": ("The PS2 car shaders are in mods/PS3Cache.dat.", "Os shaders de carro do PS2 estão em mods/PS3Cache.dat."),
     "carfx_skipped": ("The PS2 car shaders were not made: choose your game folder in Game folders.",
                       "Os shaders de carro do PS2 não foram feitos: escolha a pasta do jogo em Pastas do jogo."),
@@ -116,10 +124,23 @@ S = {
     "build": ("Build my game", "Montar meu jogo"),
     "cancel": ("Cancel", "Cancelar"),
     "open_out": ("Open my builds", "Abrir minhas montagens"),
-    "update": ("Check for new changes", "Procurar mudanças novas"),
-    "log": ("Show the log", "Mostrar o log"),
+    "name_note": ("The name of your next build. Each one gets its own folder under EBOOTs, with a list of its patches.",
+                  "O nome da próxima montagem. Cada uma ganha a própria pasta em EBOOTs, com a lista dos patches dela."),
+    "name_edit": ("Change the name", "Mudar o nome"),
+    "name_ok": ("Use this name", "Usar este nome"),
+    "update": ("Update", "Atualizar"),
+    "up_to_date": ("You already have the newest changes.", "Você já tem as mudanças mais novas."),
+    "not_updated": ("Could not look for new changes: %s", "Não deu para procurar mudanças novas: %s"),
+    "log": ("Log", "Log"),
+    "log_empty": ("Nothing has happened yet. What the program does while it builds is written here.",
+                  "Nada aconteceu ainda. O que o programa faz durante a montagem aparece aqui."),
+    "back": ("Back", "Voltar"),
     "checking": ("Looking for new changes online…", "Procurando mudanças novas na internet…"),
     "updated": ("New or updated: %s", "Novas ou atualizadas: %s"),
+    "need_app": ("There are newer changes, but they need SA Patcher %s. Update the program to get them.",
+                 "Há mudanças mais novas, mas elas precisam do SA Patcher %s. Atualize o programa para recebê-las."),
+    "opt_on": ("On", "Ligado"),
+    "opt_off": ("Off", "Desligado"),
     "app_title": ("New version", "Versão nova"),
     "app_new": ("SA Patcher %s is out (you have %s).", "Saiu o SA Patcher %s (você tem o %s)."),
     "app_note": ("It is downloaded from the program's GitHub page and checked before it replaces this one. The program "
@@ -130,8 +151,8 @@ S = {
     "app_later": ("Later", "Depois"),
     "app_downloading": ("Downloading SA Patcher %s… %d%%", "Baixando o SA Patcher %s… %d%%"),
     "app_failed": ("The program was not updated: %s", "O programa não foi atualizado: %s"),
-    "no_patches": ("Nothing to choose yet. Connect to the internet and press Check for new changes in Settings.",
-                   "Nada para escolher ainda. Conecte à internet e clique em Procurar mudanças novas, em Configurações."),
+    "no_patches": ("Nothing to choose yet. Connect to the internet and press Update at the top.",
+                   "Nada para escolher ainda. Conecte à internet e clique em Atualizar, no topo."),
     "no_resigner": ("Your EBOOT.BIN is still encrypted. Choose your resigner in Game folders (see Help).",
                     "Seu EBOOT.BIN ainda está criptografado. Escolha o seu resigner em Pastas do jogo (veja Ajuda)."),
     "not_original": ("Your EBOOT has already been changed. This program needs the original one.",
@@ -171,11 +192,13 @@ S = {
         "1. Show where your PS3 game is (Game folders).\n"
         "2. Turn on the changes you want. \"Approved\": tested and finished. \"Works\": tested, still being improved.\n"
         "\"Being tested\": being tried right now. \"Not tested yet\": nobody has tried it in the game.\n"
-        "3. Press Build my game.\n\n"
+        "3. Press Build my game. The pencil below it changes the name of the build. Next to the new EBOOT you find\n"
+        "patches.txt, the list of the patches it has. Log shows what the program is doing.\n\n"
         "What you provide (in Game folders)\n"
         "1. Your PS3 game folder (PS3_GAME), or only your original EBOOT of GTA San Andreas (BLUS31584).\n"
         "2. Your own tool to decrypt and sign it (a resigner), or sign it yourself: without one you get EBOOT.ELF.\n"
-        "3. For the PS2 grass: your PS2 game folder and your own GTASAtool.\n\n"
+        "3. For the patches that use files of the PS2 game: your PS2 game folder and your own GTASAtool. The info button\n"
+        "next to each folder lists those patches.\n\n"
         "Why the resigner and the EBOOT are not included\n"
         "The executable and the game files belong to their owners, and signing tools are third-party software with\n"
         "their own keys. This project has no right to distribute any of them, so it does not. Where you get them and\n"
@@ -189,11 +212,13 @@ S = {
         "1. Mostre onde está o seu jogo de PS3 (Pastas do jogo).\n"
         "2. Ligue as mudanças que quiser. \"Aprovado\": testado e pronto. \"Funciona\": testado, ainda sendo melhorado.\n"
         "\"Em fase de teste\": sendo testado agora. \"Ainda não testado\": ninguém testou no jogo.\n"
-        "3. Clique em Montar meu jogo.\n\n"
+        "3. Clique em Montar meu jogo. O lápis abaixo muda o nome da montagem. Junto do EBOOT novo fica o\n"
+        "patches.txt, a lista dos patches que ele tem. Log mostra o que o programa está fazendo.\n\n"
         "O que você fornece (em Pastas do jogo)\n"
         "1. A pasta do seu jogo de PS3 (PS3_GAME), ou só o EBOOT original do GTA San Andreas (BLUS31584).\n"
         "2. A sua ferramenta para descriptografar e assinar (um resigner), ou assine você: sem ela sai EBOOT.ELF.\n"
-        "3. Para a grama do PS2: a pasta do seu jogo de PS2 e o seu GTASAtool.\n\n"
+        "3. Para os patches que usam arquivos do jogo de PS2: a pasta do seu jogo de PS2 e o seu GTASAtool. O botão de\n"
+        "informação ao lado de cada pasta mostra quais são.\n\n"
         "Por que o resigner e o EBOOT não vêm junto\n"
         "O executável e os arquivos do jogo pertencem aos donos deles, e ferramentas de assinatura são programas de\n"
         "terceiros com chaves próprias. Este projeto não tem direito de distribuir nada disso, por isso não distribui.\n"

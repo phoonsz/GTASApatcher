@@ -1,7 +1,7 @@
 {
   "id": "ps2stick",
   "name": "PS2 sticks: walking and camera",
-  "group": "Controls",
+  "group": "Controls and aiming",
   "order": 66,
   "default": false,
   "status": "tested",
@@ -66,11 +66,7 @@
     ],
     [
       "0x3161E4",
-      4
-    ],
-    [
-      "0x3161F8",
-      4
+      24
     ],
     [
       "0x316A38",

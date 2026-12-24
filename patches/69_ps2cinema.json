@@ -1,7 +1,7 @@
 {
   "id": "ps2cinema",
   "name": "PS2 cinematic camera",
-  "group": "Controls",
+  "group": "Camera",
   "order": 69,
   "default": false,
   "status": "tested",
@@ -11,7 +11,7 @@
   ],
   "summary": "Vehicles get the PS2's cinematic camera back: one more stop of the camera button, with shots that change by themselves.",
   "details": "The mobile version kept the shots but its camera button only goes back and forth over the four normal views, so the cinematic one (5) was never reached; only the train used it. The PS2's order is back (PS2 0x215164; PS3 0x323268), and so is the right stick as the shot changer (PS2 0x21b1bc; PS3 0x34ea6c), with the PS2's help text.\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
-  "rank": 13,
+  "rank": 320,
   "version": "1.0.0",
   "good": [
     "The camera button goes far, middle, near, bumper, cinematic, then far again, as on the PS2.",
@@ -41,14 +41,6 @@
   "required": false,
   "addresses": [
     [
-      "0x323268",
-      80
-    ],
-    [
-      "0x34EA6C",
-      68
-    ],
-    [
       "0x321E04",
       4
     ],
@@ -69,8 +61,12 @@
       4
     ],
     [
-      "0xC56A00",
-      964
+      "0x323268",
+      80
+    ],
+    [
+      "0x34EA78",
+      40
     ]
   ]
 }

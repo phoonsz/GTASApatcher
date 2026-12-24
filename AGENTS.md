@@ -25,13 +25,15 @@ reference is the PS2 (emulator), not the PC.
 
 | Path | What |
 |---|---|
-| `patches/*.json` | one patch each (list in `patches/README.md`): id, version, texts (`good`, `bad`, `contribute`, `pt`), `tab`, `scripts`, `args`, `needs`, `conflicts`, `rank`, `order`, `addresses`, `release` |
+| `patches/*.json` | one patch each (list in `patches/README.md`): id, version, texts (`good`, `bad`, `contribute`, `pt`), `tab`, `scripts`, `args`, `needs`, `conflicts`, `rank`, `order`, `addresses`, `release`, and `replaces`, `options`, `recipe`... (class `Patch` in `app/engine.py`) |
 | `patches/ghidra/scripts/` | the patch scripts (`IN.ELF OUT.ELF`), `cavelib.py` (code slots), `spubuild.py`, `gamedata.py` |
 | `patches/ghidra/grassdraw/` | PS2 grass renderer: `grass_ps2.rs` (PPU), `spu/grass_spu.c` (SPU) |
+| `patches/steps/` | the game folder steps (what makes the files in `USRDIR/mods`): `gamesteps.py`, `grassmods.py`; downloaded and SHA-1 checked like the scripts |
+| `patches/layout.json` | tabs, groups, statuses and folders of the window (format: `app/layout.py`) |
 | `patches/toolcache/` | recorded compiler output, so users build without compilers |
 | `patches/frozen/` | recorded result of the grass patches with all game data blanked |
 | `patches/slots.json`, `patches/manifest.json` | fixed code address per script; files and SHA-1 the program downloads |
-| `app/` | SA_Patcher: `app.pyw` (window), `engine.py` (build, sign, install, update), `grassmods.py` (grass files from the user's games with their gtatool), `strings.py`, `art.py`, `toolcache.py` |
+| `app/` | SA_Patcher: `app.pyw` (window), `engine.py` (build, sign, install, update), `steploader.py` (checks and loads `patches/steps`; describes the step API), `layout.py`, `strings.py`, `art.py`, `toolcache.py` |
 | `docs/` | tutorial, `ADDRESSES.md`, `research/` (names, notes, address index) |
 
 ## How a build works
@@ -42,6 +44,53 @@ reference is the PS2 (emulator), not the PC.
 3. Signs (key revision 0A, firmware 3.55, capability flags `...3B...`: the settings that boot on PS3HEN), checks by
    decrypting again, saves `EBOOTs/<name>/`, and optionally replaces the game folder's `EBOOT.BIN` (original kept as
    `.bak`), sets `PARAM.SFO` APP_VER 99.99 (no update prompt) and writes the grass files into `mods`.
+
+## Adding patches without a new program
+
+From SA_Patcher 3.12.0 the program only runs what comes in `patches/`. Every field of a patch JSON is described at the class
+`Patch` in `app/engine.py`; `python tools/check_patches.py` checks all of this.
+
+**The info buttons of Game folders** show which patches use a folder and what they read there. This comes from the patches:
+`"files": {"ps2": ["DATA/X.DAT"]}` in the JSON, or `STEP_FILES` in `patches/steps/gamesteps.py` for what a step reads. A folder
+that is only there, and not in `"folders"` (or `STEP_NEEDS`), is shown as optional.
+
+**Files for the game folder.** When reading a file, running GTASAtool and writing the result is enough, a recipe in the JSON does
+it without code: `"steps": ["recipe"]`, `"folders": ["ps2", "gtatool"]` and
+
+```
+"recipe": [
+  {"fetch": "texdb/menu/menu.txt"},
+  {"run": ["txd", "export", "@ps2/MODELS/HUD.TXD", "@work/hud"]},
+  {"put": "texdb/menu/menu.txt", "from": "@work/new/menu.txt"},
+  {"put_folder": "texdb/menu", "from": "@work/new"}]
+```
+
+Allowed commands and paths: "recipes" in `patches/steps/gamesteps.py`. Anything more is a step, in the same file:
+
+1. write `def mystep(s)`: `s.fetch(rel)` copies a game file (mods first, then the archives) and returns its path,
+   `s.put(rel, path)` or `s.put(rel, data=...)` writes a mods file, `s.script(name, in, out, ...)` runs a script of
+   `patches/ghidra/scripts`, `s.run(...)` runs GTASAtool, `s.ctx` has everything else;
+2. add `"mystep"` to `ORDER` (where it runs) and to `STEP_NEEDS` (the user's folders it needs), its texts to `TEXTS`;
+3. put `"steps": ["mystep"]` in the patch's JSON.
+
+What a step may use (`STEP_API` 1: the fields of `ctx` and the Python modules that are always in the program) is at the top of
+`app/steploader.py`.
+
+**Merging or renaming patches.** `"replaces": ["old_id"]` in the new JSON, and delete the old JSON. List every earlier id too (what
+the old one itself replaced): users who skipped a version still have it. The new patch is on when one of the old ones was on.
+
+**What the user chooses.** `"options"` in the JSON: a choice, an on/off or a text, shown on the patch's card while the patch is on (`note`, `note_pt`: a line below it). The value goes to a script
+as `"@OPT:<id>"` in `args`, and to a step in `s.ctx.options`.
+
+**The window.** `patches/layout.json`: order and names (English, Portuguese) of tabs and groups, statuses, and further folders the user
+can pick. The format is at the top of `app/layout.py`. A patch goes under the group its JSON names.
+
+**When a patch does need a newer program**, put `"min_app": "3.13.0"` in its JSON: older programs leave out only that patch and say
+so. That is needed for: a new kind of option or window part, a new `@NAME` in `args`, a new field of `ctx` or Python module for
+steps (then also raise `API` in `app/steploader.py` and `STEP_API` in `gamesteps.py`, which holds back the whole set), a change of
+how the EBOOT is built or signed, of the update itself, or a GTASAtool command that writes outside its output.
+
+A file of `patches/` is used only when its SHA-1 is the one in `patches/manifest.json`, so a changed file must go through `publish`.
 
 ## Facts that cost time to learn
 
@@ -55,7 +104,7 @@ reference is the PS2 (emulator), not the PC.
   of 32 rows (`patch_gputile.py`). The PS2 grass writes depth where pixel alpha >= 63.
 - The grass needs three things together: the EBOOT patch, `mods/texdb/gta3.img` + `procobj.ide` (ten PS2 models in
   unused slots, ids 806 855 818 819 821 822 823 824 826 827) and the atlas texture `txgrass0_0` (128x256).
-  `app/grassmods.py` makes the files; its output was compared with the approved set (same models and texture pixels).
+  `patches/steps/grassmods.py` makes the files; its output was compared with the approved set (same models and texture pixels).
 - A change to a code size can move a patch out of its slot; moving slots invalidates the frozen grass records.
 - A new edit of `PS3Cache.dat` (shaders) must be followed by the fog fix, or far objects show through storms.
 
@@ -65,7 +114,7 @@ Sources live in a private work folder: `patcher/patches/*.json` (texts from `pat
 `patcher_app/`. From `patcher_app`:
 
 ```
-python prepare.py sync       # copy patches into the local program folder
+python prepare.py sync       # copy patches and steps into the local program folder
 python prepare.py record     # compile and record; every combination must replay identically
 python prepare.py addresses  # list the patched addresses per patch
 python engine.py build NAME id1,id2,...

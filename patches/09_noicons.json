@@ -1,7 +1,7 @@
 {
   "id": "noicons",
   "name": "No mobile touch icons",
-  "group": "HUD",
+  "group": "Start, menus and HUD",
   "order": 100,
   "default": false,
   "status": "tested",
@@ -10,7 +10,7 @@
   ],
   "summary": "Removes the round mobile buttons the PS3 port still draws on screen: start vigilante, start/cancel mission, buy, parachute, casino and minigame buttons.",
   "details": "The PS3 port kept the touch screen interface of the phone version and still draws some of its buttons with a pad glyph on the corner, e.g. the pulsing mission-start icon in a police car, ambulance, fire truck or taxi. This patch stops drawing every touch button; the HUD, radar, help text boxes and their button glyphs, the menus, the school menus, video poker and inside track screens stay. Input is not touched: each action is still read from the same pad button as before.\n1.0.0 (2026-12-16): first version.",
-  "rank": 6,
+  "rank": 730,
   "version": "1.0.0",
   "good": [
     "No mobile buttons over the game, as on the PS2.",
