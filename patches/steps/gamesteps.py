@@ -8,7 +8,7 @@ steploader.STDLIB and other files of this folder.
 A new step: a function step(s) here (the Step object: files, tools, scripts), its name in ORDER and STEP_NEEDS, its texts
 in TEXTS, and "steps": ["name"] in the patch JSON. When fetching, GTASAtool and putting are enough: a recipe, no code.
 
-prelit uses the PS2 models (no PC game needed).
+prelit uses the PS2 models (no PC game needed). ps2songs runs right after ps2sounds.
 Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2cars -> texclash -> parachute -> loadscreens
 -> menutabs -> grass -> ps2data -> timecyc -> drawdist -> stream -> carfxcache -> bldcache -> uvcache -> pedcache -> lightcache
 -> ps2sounds -> recipe -> skin -> minfo."""
@@ -27,7 +27,7 @@ TEXTS = {                # screen texts of new steps: "step_need_x": ("%s: skipp
                       "%s: não feito, este Windows não tem o codificador de MP3 (instale o Media Feature Pack dele)."),
 }
 NOWIN = grassmods.NOWIN
-ORDER = ["ps2map", "prelit", "ps2cars", "texclash", "parachute", "loadscreens", "menutabs", "grass", "ps2data", "timecyc", "drawdist", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "ps2sounds", "recipe", "skin", "minfo"]
+ORDER = ["ps2map", "prelit", "ps2cars", "texclash", "parachute", "loadscreens", "menutabs", "grass", "ps2data", "timecyc", "drawdist", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "ps2sounds", "ps2songs", "recipe", "skin", "minfo"]
 
 # The folders / files each step needs (the _need calls below and run()): "ps2" = PS2 game folder, "pc" = PC game folder,
 # "gtatool" = GTASAtool.exe, or a folder of patches/layout.json. A patch needs the union of the needs of its steps and of its
@@ -36,7 +36,7 @@ STEP_NEEDS = {
     "ps2map": {"ps2", "gtatool"}, "prelit": {"ps2", "gtatool"}, "ps2cars": {"ps2", "gtatool"},
     "texclash": {"ps2", "gtatool"}, "parachute": {"ps2"}, "loadscreens": {"ps2", "gtatool"},
     "menutabs": {"ps2", "gtatool"}, "grass": {"ps2", "gtatool"}, "ps2data": {"ps2", "gtatool"},
-    "timecyc": {"ps2"}, "drawdist": {"ps2"}, "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "uvcache": set(), "pedcache": set(), "lightcache": set(), "ps2sounds": {"ps2"}, "recipe": set(), "skin": set(), "minfo": {"gtatool"},
+    "timecyc": {"ps2"}, "drawdist": {"ps2"}, "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "uvcache": set(), "pedcache": set(), "lightcache": set(), "ps2sounds": {"ps2"}, "ps2songs": {"ps2"}, "recipe": set(), "skin": set(), "minfo": {"gtatool"},
 }
 
 # What the steps read from those folders, for the info buttons of the window: step -> folder -> files. A folder that is here but not
@@ -54,6 +54,7 @@ STEP_FILES = {
     "drawdist": {"ps2": ["DATA/MAPS"]},
     "stream": {"ps2": ["STREAM.INI"]},
     "ps2sounds": {"ps2": ["AUDIO/CONFIG", "AUDIO/SFX", "AUDIO/STREAMS"]},
+    "ps2songs": {"ps2": ["AUDIO/CONFIG", "AUDIO/STREAMS"]},
 }
 STEP_WHY = {"texclash": {"pc": ("sharper copies of the same pictures; without it they come from the PS2 game",
                                 "cópias mais nítidas das mesmas imagens; sem ela, elas vêm do jogo de PS2")}}
@@ -734,6 +735,12 @@ def lightcache(s):
 def ps2sounds(s):
     """The PS2's effects, speech, cutscenes, ambience and minigame beats (not the radio), for patch_ps2audio.py."""
     lack = soundmods.build(s)
+    _need(not lack, lack)
+
+
+def ps2songs(s):
+    """The radio tracks this version lost, from the PS2 disc, for patch_ps2songs.py."""
+    lack = soundmods.songs(s)
     _need(not lack, lack)
 
 

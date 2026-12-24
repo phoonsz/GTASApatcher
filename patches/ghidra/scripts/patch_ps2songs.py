@@ -3,7 +3,8 @@
 This version lost 15 songs to licences: their 122 tracks (song, intros, outros) are silent files of 0.15 s and
 IsRemovedTrack (0x2ce6d8, Android AERadioTrackManager.cpp) keeps the radio (6 calls) and the stream thread (0x2e0420) from
 them. The PS2 has no such test. Now it says no for every track. The game's lists and TRKHEAD.DAT still hold the songs.
-Needs the PS2's streams in mods\\audio (tools\\ps3audio\\build.py): with the stock files the radio would play silence."""
+The step ps2songs (patcher_app/soundmods.py) puts the tracks in mods\\audio from the user's PS2 game: with the stock files
+the radio would play silence."""
 import struct, sys
 
 VA = 0x2CE6D8

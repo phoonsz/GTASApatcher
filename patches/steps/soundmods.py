@@ -1,5 +1,7 @@
-"""The step ps2sounds: the PS2's effects, speech, cutscenes, ambience and minigame beats for USRDIR/mods/audio, made on the
-user's PC from the user's own PS2 game. The radio stations are left out. No sound is shipped: only this code.
+"""Two steps. ps2sounds: the PS2's effects, speech, cutscenes, ambience and minigame beats for USRDIR/mods/audio, made on the
+user's PC from the user's own PS2 game. ps2songs: the radio tracks this version lost to licences (15 songs with their
+intros and outros, and one of BEATS), which it ships as one same silent file; every other radio track stays as it is.
+No sound is shipped: only this code.
 
 Speed needs compiled code, and nothing may have to be installed: CODE below is C#, compiled with the compiler every
 Windows 10 / 11 has (.NET Framework 4, csc.exe); the MP3 encoder is Windows' own (Media Foundation).
@@ -7,7 +9,7 @@ Windows 10 / 11 has (.NET Framework 4, csc.exe); the MP3 encoder is Windows' own
 STREAMS (CUTSCENE, AMBIENCE, BEATS): 24000 Hz stereo SPU2 ADPCM -> 48000 Hz with the SPU2's own interpolation (GAUSS of
   ps2audio/tables.h) -> MP3 320 kbps stereo. The stock PS3 files are 22050 Hz mono, about 50 kbps.
   A track on the disc: 8000 bytes of beats, 8 x (bytes per channel, rate), channel count, then blocks of 64 KB L, 64 KB R,
-  4 KB empty. The first MP3 frame says the exact delay and padding, so loops and joints have no gap.
+  4 KB empty; radio: 4 KB of bass (the patch ps2audio makes it in the game), 64 KB L, 64 KB R. The first MP3 frame says the exact delay and padding, so loops and joints have no gap.
 SFX: SPU2 ADPCM -> WAV at the sound's own rate. The first ADPCM block of each sound is silence that the PS3's table
   (SOUNDINF.DAT: sample counts, loop points, rates) does not have: dropped, and the length made that of the table. A
   sound the PS2 does not have in that form (three banks of GENRL have others) stays the stock one."""
@@ -20,7 +22,8 @@ SFX = ("FEET", "GENRL", "PAIN_A", "SCRIPT", "SPC_EA", "SPC_FA", "SPC_GA", "SPC_N
 STREAMS = ("AMBIENCE", "BEATS", "CUTSCENE")
 # PS3 track: PS2 track, where the disc has another order (found by comparing the loudness of all tracks; the PS3 plays the
 # same recording in 44 and 45, the PS2 another one in 44).
-ORDER = {"CUTSCENE": {44: 45, 65: 66, 66: 67, 67: 65, 132: 133, 133: 132, 135: 138, 136: 135, 137: 136, 138: 137}}
+ORDER = {"CUTSCENE": {44: 45, 65: 66, 66: 67, 67: 65, 132: 133, 133: 132, 135: 138, 136: 135, 137: 136, 138: 137},
+         "MR": {128: 129, 129: 130, 130: 128}}
 # The mission speech (SCRIPT) lies on the disc in another order, also inside its banks: for each PS3 sound the number of the
 # PS2 sound (counted over the whole pack, from 1; 0 = none), as differences, 16 bit, zlib, base 85. Found by comparing the
 # decoded sounds themselves with the PC game's; rate, headroom and length are checked again on the user's disc.
@@ -71,6 +74,7 @@ XPO&24Np?;b{3lZ^@+b)t*>0tW|+{uF#{@vwv&hVE@YHwKoAeIZZ({(M(7WqG<d$1b$7U$UPjewC4PXl
 7hP=t@|?aIdARmzob!vsJBJh{z+z@d0$EYccA4x4cFv2m1VKB8(u@p`sLeE5zX!L8&|w<v+<FPS=sOH_eu311o>Di!)|i;W}dU7-zyPDdVhto#D4&iH2-k
 """
 KBPS = 320
+CUT = 836                               # bytes of the silent file (0.15 s) the PS3 has in place of a track it lost
 SPACE = 4 << 30                         # bytes that must be free: about 3 GB of files and the temporary tracks
 
 CODE = r"""
@@ -167,14 +171,14 @@ static class P {
     string[] a = line.Split(' '); int num = int.Parse(a[0]), size = int.Parse(a[2]) + 8068;      /* the table counts the blocks only */
     byte[] d = new byte[size]; Read(f, long.Parse(a[1]), d, size);
     int nc = BitConverter.ToUInt16(d, 8064), len = BitConverter.ToInt32(d, 8000 + 8 * nc - 8), rate = BitConverter.ToInt32(d, 8000 + 8 * nc - 4);
-    if (nc != 2 || rate != 24000) throw new Exception("track " + num + ": " + nc + " channels " + rate + " Hz");
-    short[][] c = { new short[len / 16 * 28 + 64], new short[len / 16 * 28 + 64] }; int[] s1 = new int[2], s2 = new int[2]; int n = 0;
+    if (nc != 2 && nc != 4 || rate != 24000) throw new Exception("track " + num + ": " + nc + " channels " + rate + " Hz");
+    short[][] c = { new short[len / 16 * 28 + 64], new short[len / 16 * 28 + 64] }; int[] s1 = new int[2], s2 = new int[2]; int n = 0, bass = nc == 4 ? 4096 : 0;
     for (int p = 8068, done = 0; done < len; p += 135168) {
-      int k = Math.Min(len - done, 65536) & ~15; if (k == 0 || p + 65536 + k > size) throw new Exception("track " + num + ": cut at " + done);
-      for (int q = 0; q < 2; q++) Adpcm(d, p + 65536 * q, k, ref s1[q], ref s2[q], c[q], n);
+      int k = Math.Min(len - done, 65536) & ~15; if (k == 0 || p + bass + 65536 + k > size) throw new Exception("track " + num + ": cut at " + done);
+      for (int q = 0; q < 2; q++) Adpcm(d, p + bass + 65536 * q, k, ref s1[q], ref s2[q], c[q], n);
       n += k / 16 * 28; done += k;
     }
-    while (n > 24000 && c[0][n - 1] == 0 && c[1][n - 1] == 0) n--;                       /* silence at the end */
+    if (a[3] == "1") while (n > 24000 && c[0][n - 1] == 0 && c[1][n - 1] == 0) n--;                       /* silence at the end */
     int total = 2 * n, feed = (total + 5 * 1152) / 1152 * 1152; byte[] pcm = new byte[feed * 4];
     for (int q = 0; q < 2; q++) for (int i = 0; i < n; i++) for (int k = 0; k < 256; k += 128) {
       float x0 = i > 0 ? c[q][i - 1] : 0, a0 = G[255 - k] * x0, a1 = G[511 - k] * c[q][i], a2 = G[256 + k] * c[q][i + 1], a3 = G[k] * c[q][i + 2];
@@ -410,20 +414,21 @@ def _sfx(name, s, exe, target, ours, stopped):
     return "%s: %d sounds from the PS2, %d kept" % (name, made, len(jobs) - made)
 
 
-def _stream(name, s, exe, gauss, target, ours, stopped, threads):
-    """One pack of tracks."""
+def _tracks(name, s, exe, gauss, stopped, threads, only=None):
+    """The PS2's tracks of a pack as MP3 files in the work folder: {"track_001": path}. only: these PS3 numbers."""
     pak, table = s.ps2_file("AUDIO/STREAMS/%s.PAK" % name), _read(s.ps2_file("AUDIO/CONFIG/TRAKLKUP.DAT"))
     raw = _read(s.ps2_file("AUDIO/CONFIG/STRMPAKS.DAT"))
     number = [raw[i:i + 16].split(b"\0")[0].decode("latin1") for i in range(0, len(raw), 16)].index(name)
     tracks = sorted((o, z) for p, o, z in struct.iter_unpack("<B3xII", table) if p == number)
-    todo = [(n, *tracks[ORDER.get(name, {}).get(n, n) - 1]) for n in range(1, len(tracks) + 1)]
+    trim = 1 if name in STREAMS else 0                               # the radio joins its tracks: their silence stays
+    todo = [(n, *tracks[ORDER.get(name, {}).get(n, n) - 1], trim) for n in only or range(1, len(tracks) + 1)]
     folder = os.path.join(s.work, name)
     os.makedirs(folder)
 
     def run(part):
         with subprocess.Popen([exe, "stream", pak, folder, str(KBPS), gauss], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
                               stderr=subprocess.PIPE, text=True, errors="replace", creationflags=NOWIN) as p:
-            text = "".join("%d %d %d\n" % t for t in part)
+            text = "".join("%d %d %d %d\n" % t for t in part)
             while True:
                 try:
                     err = p.communicate(text, timeout=1)[1]
@@ -437,7 +442,13 @@ def _stream(name, s, exe, gauss, target, ours, stopped, threads):
     todo.sort(key=lambda t: -t[2])                                   # long tracks shared out evenly
     with concurrent.futures.ThreadPoolExecutor(threads) as ex:
         list(ex.map(run, [t for t in (todo[i::threads] for i in range(threads)) if t]))
-    made = {"track_%03d" % t[0]: os.path.join(folder, "Track_%03d.mp3" % t[0]) for t in todo}
+    return {"track_%03d" % t[0]: os.path.join(folder, "Track_%03d.mp3" % t[0]) for t in todo}
+
+
+def _stream(name, s, exe, gauss, target, ours, stopped, threads):
+    """One pack of tracks."""
+    made = _tracks(name, s, exe, gauss, stopped, threads)
+    count = len(made)
     stock, out, kept = _stock(s.game, "audio/STREAMS/%s.osw" % name), Out(target), 0
     try:
         for i in stock.infolist():
@@ -451,8 +462,8 @@ def _stream(name, s, exe, gauss, target, ours, stopped, threads):
         out.done(ours)
     finally:
         out.drop()
-    shutil.rmtree(folder)
-    return "%s: %d tracks from the PS2, %d kept" % (name, len(todo), kept)
+    shutil.rmtree(os.path.join(s.work, name))
+    return "%s: %d tracks from the PS2, %d kept" % (name, count, kept)
 
 
 def missing(s):
@@ -518,4 +529,60 @@ def build(s):
         return "need_mp3"
     except InterruptedError:
         s.log("  stopped; the packs already made stay and the next build goes on from there")
+    return None
+
+
+def _packs(s):
+    raw = _read(s.ps2_file("AUDIO/CONFIG/STRMPAKS.DAT"))
+    return [n for n in (raw[i:i + 16].split(b"\0")[0].decode("latin1") for i in range(0, len(raw), 16)) if n]
+
+
+def songs(s):
+    """The tracks this version lost, into the packs of mods/audio/STREAMS; everything else in them stays as it is: the
+    stock tracks, or those of a pack that is already in mods. Returns a note key if it cannot be done, or None."""
+    if not all(s.ps2_file("AUDIO/CONFIG/" + n) for n in ("TRAKLKUP.DAT", "STRMPAKS.DAT")) or \
+       not all(s.ps2_file("AUDIO/STREAMS/%s.PAK" % n) for n in _packs(s)):
+        return "need_ps2"
+    if not _compiler():
+        return "need_net"
+    todo = []                                                        # (pack, its file in mods, the open pack, track numbers)
+    try:
+        for n in _packs(s):
+            rel = "audio/STREAMS/%s.osw" % n
+            target = s.game.modded(rel)
+            pack = zipfile.ZipFile(target) if os.path.isfile(target) else _stock(s.game, rel)
+            cut = [int(m[1]) for i in pack.infolist() for m in [re.search(r"track_(\d+)\.mp3$", i.filename, re.I)] if m and i.file_size == CUT]
+            if cut:
+                todo.append((n, target, pack, cut))
+            else:
+                pack.close()
+        if not todo:
+            s.log("  the songs are already there")
+            return None
+        os.makedirs(os.path.dirname(todo[0][1]), exist_ok=True)
+        if min(shutil.disk_usage(d).free for d in (os.path.dirname(todo[0][1]), s.work)) < SPACE // 2:
+            return "need_space"
+        exe, gauss, ctx = _build(s.work), _gauss(s.scripts), getattr(s, "ctx", None)
+        stopped = lambda: bool(ctx and getattr(ctx, "cancelled", None) and ctx.cancelled())
+        for n, target, pack, cut in todo:
+            made = _tracks(n, s, exe, gauss, stopped, max(1, min((os.cpu_count() or 2) - 1, 8)), cut)
+            out = Out(target)
+            try:
+                for i in pack.infolist():
+                    if not i.filename.endswith("/"):
+                        new = made.get(i.filename.rsplit(".", 1)[0].lower())
+                        out.add(i.filename, _read(new) if new else pack.read(i))
+                pack.close()
+                out.done(False)
+            finally:
+                out.drop()
+            shutil.rmtree(os.path.join(s.work, n))
+            s.log("  %s: %d lost tracks back from the PS2" % (n, len(cut)))
+    except NoEncoder:
+        return "need_mp3"
+    except InterruptedError:
+        s.log("  stopped; the stations already made stay and the next build goes on from there")
+    finally:
+        for _, _, pack, _ in todo:
+            pack.close()
     return None
