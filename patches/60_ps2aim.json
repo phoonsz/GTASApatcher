@@ -1,41 +1,46 @@
 {
   "id": "ps2aim",
-  "name": "PS2 aiming: crosshairs, zoom, no assist",
+  "name": "PS2 aiming: lock-on, crosshairs, zoom",
   "group": "Controls and aiming",
   "order": 60,
   "default": true,
-  "status": "testing",
+  "status": "tested",
   "scripts": [
     "patch_ps2aim.py",
-    "patch_noaimassist.py"
+    "patch_noaimassist.py",
+    "patch_ps2lock.py"
   ],
-  "summary": "Crosshair sizes and weapon zoom with the PS2's numbers, and the crosshair no longer moves by itself towards people and cars. The lock-on stays.",
-  "details": "Sniper scope, camera frame, rocket and gun crosshairs have the PS2 sizes and the shape they have on a 4:3 television. Zoom: the PS3 version adds 11 degrees to every view angle on a 16:9 screen, so the sniper and the camera zoomed in much less than on the PS2; below the normal view the angle now gives the PS2 magnification. The sniper's closest zoom is the PS2's 15 degrees, and the country rifle zooms at once after a camera reset. The normal view, cars and cutscenes do not change.\nNo aim assist (was its own patch): The mobile version adds a pull towards a nearby target to the right stick while you aim or shoot. That pull is now zero. Locking on to a target with the aim button is not changed.\n1.1.0 (2026-12-23): works together with PS2 widescreen and sky (then aiming keeps the height of the PS2 picture too); takes in No aim assist.",
+  "summary": "Lock-on works by the PS2's rules, crosshair sizes and weapon zoom have the PS2's numbers, and the crosshair no longer moves by itself towards people and cars.",
+  "details": "Sniper scope, camera frame, rocket and gun crosshairs have the PS2 sizes and the shape they have on a 4:3 television. Zoom: the PS3 version adds 11 degrees to every view angle on a 16:9 screen, so the sniper and the camera zoomed in much less than on the PS2; below the normal view the angle now gives the PS2 magnification. The sniper's closest zoom is the PS2's 15 degrees, and the country rifle zooms at once after a camera reset. The normal view, cars and cutscenes do not change.\nNo aim assist (was its own patch): The mobile version adds a pull towards a nearby target to the right stick while you aim or shoot. That pull is now zero.\nLock-on (with \"lock on\" in the menu; \"free aim\" stays as it is): a target is looked for once, when you press aim, where CJ faces or where the left stick points. The PS3 version searched in every frame, among what the camera sees, and jumped to the next person by itself. Now the right stick pushed far, or a target that dies or gets out of reach, gives free aim. The buttons for the next target act at once and also lock on from free aim. People in cars are not targets, people on motorbikes are. Letting go of the fire button no longer drops the target. Fists and blades follow the same rules.\n1.2.2 (2026-12-24): people on bicycles can be locked on too; with aim held, only pressing aim looks for a target.\n1.2.1 (2026-12-24): fists and blades lock on too.\n1.2.0 (2026-12-24): lock-on.\n1.1.0 (2026-12-23): works together with PS2 widescreen and sky (then aiming keeps the height of the PS2 picture too); takes in No aim assist.",
   "rank": 220,
-  "version": "1.1.0",
+  "version": "1.2.2",
   "good": [
+    "Lock-on keeps its target until it dies, gets out of reach or you push the right stick.",
+    "No jump to the next person by itself.",
     "Sniper scope, camera and rocket crosshairs have the PS2 size.",
     "Sniper, camera, AK-47, M4 and country rifle zoom as much as on the PS2.",
     "The normal camera is unchanged.",
     "Free aiming goes only where the right stick points.",
-    "Lock-on, recruiting and robbing still work."
+    "Recruiting and robbing use the same lock-on."
   ],
   "bad": [
-    "Not tested yet."
+    "Tested in RPCS3 only, not on a console."
   ],
   "contribute": [],
   "pt": {
-    "name": "Mira do PS2: tamanhos, zoom, sem ajuda",
-    "summary": "Tamanho das miras e zoom das armas com os números do PS2, e a mira não se move mais sozinha na direção de pessoas e carros. A trava de mira continua.",
+    "name": "Mira do PS2: trava, tamanhos, zoom",
+    "summary": "A trava de mira segue as regras do PS2, o tamanho das miras e o zoom das armas têm os números do PS2, e a mira não se move mais sozinha na direção de pessoas e carros.",
     "good": [
+      "A trava fica no alvo até ele morrer, sair do alcance ou você empurrar o analógico direito.",
+      "Não pula mais sozinha para a próxima pessoa.",
       "Mira da sniper, da câmera e do lança-foguetes com o tamanho do PS2.",
       "Sniper, câmera, AK-47, M4 e rifle comum dão o mesmo zoom do PS2.",
       "A câmera normal não muda.",
       "A mira livre vai só para onde o analógico direito aponta.",
-      "Travar a mira, recrutar e assaltar continuam funcionando."
+      "Recrutar e assaltar usam a mesma trava."
     ],
     "bad": [
-      "Ainda não testado."
+      "Testado só no RPCS3, não em um console."
     ],
     "contribute": []
   },
@@ -119,9 +124,36 @@
       4
     ],
     [
+      "0x46E6AC",
+      4
+    ],
+    [
+      "0x470344",
+      4
+    ],
+    [
+      "0x52AFF8",
+      4
+    ],
+    [
+      "0x52B048",
+      4
+    ],
+    [
+      "0x52B08C",
+      4
+    ],
+    [
+      "0x52B0D8",
+      4
+    ],
+    [
       "0x5D0220",
       4
     ]
   ],
-  "release": true
+  "release": true,
+  "deps": [
+    "ps2lock/ps2lock.c"
+  ]
 }

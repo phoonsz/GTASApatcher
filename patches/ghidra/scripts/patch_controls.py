@@ -69,7 +69,12 @@ entries (digital ones are all tried; an analog entry answers at once, so analog 
    - blackjack hit Circle, stick Cross, split R2; bets up Square, down Circle; basketball shot Cross.
 patch_vehcam.py reads GANG_FOLLOW 0x2c (d-pad Up), GANG_HOLD_POSITION 0x2d (Down), VITAL_STATS 0xe (Left) and
 HELI_MAGNET_DOWN 0x54 (Right) for the Hydra: those entries keep
-their buttons in aircraft in both schemes (classic: VITAL_STATS moves to L1 on foot only)."""
+their buttons in aircraft in both schemes (classic: VITAL_STATS moves to L1 on foot only).
+11. Melee with the aim held, both schemes (3.4.1, PS2 0x464114..0x4642c0). CPad::MeleeAttackJustDown(aiming) 0x249f10 gives
+   1 Circle, 2 Cross, 3 Square, 4 Triangle; the player code makes 1 = attack, 4 = special attack, 3 = block, and Cross
+   only counts for a stealth kill that is ready (0x464168), so CJ sprints with it and does not hit. The mobile build had
+   the special attack on X, and made every attack with the aim held and no target a special one (0x52a098).
+"""
 import os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cavelib
@@ -206,6 +211,7 @@ SCHEMES = {
             ((X, 0x5F), (L1, 0x5F)),           # bunny hop: L1
             ((O, 0x58), (X, 0x58)),            # flight primary fire: X
             ((X, 0x59), (O, 0x59)),            # flight secondary fire: Circle
+            ((X, ALT_ATTACK), (TRI, ALT_ATTACK)),   # aiming: special melee attack on Triangle, X only sprints (section 11)
         ],
         extra=[
             (R3, VEH_LOOK_BACK),                                   # look behind in vehicles (on foot: PED_LOOK_BACK R3)
@@ -464,9 +470,18 @@ a(D(36, 5, 6, 4))                               # stw
 a.L("phone_go")
 a(BCTR)
 
-a.L("car")                                      # 0x34bd90 IsReleased(ENTER_CAR): classic, not while aiming on foot
+a.L("melee")                                    # 0x529f14 MeleeAttackJustDown(r3 pad): Cross with the aim held = 3 (stealth kill only)
+a(stdu(1, -0x80, 1), MFLR0, std(0, 0x90, 1), std(3, 0x70, 1)); a.j("bl", 0x34C938)
+a(cmpwi(3, 0)); a.j("bne", "melee_end")
+a(ld(3, 0x70, 1), D(40, 3, 3, 0x110), cmpwi(3, 0), li(3, 0)); a.j("bne", "melee_end")      # lhz: controls off
+pressed(AIM); a.j("beq", "melee_end")
+a(li(3, SPRINT), li(4, 0)); a.j("bl", IS_JUST_PRESSED); a(clrlwi(3, 3, 24), cmpwi(3, 0)); a.j("beq", "melee_end")
+a(li(3, 3))
+a.L("melee_end")
+a(ld(0, 0x90, 1), MTLR0, addi(1, 1, 0x80), BLR)
+
+a.L("car")                                      # 0x34bd90 IsReleased(ENTER_CAR): not while aiming on foot (PS2 0x261a1c)
 a(stdu(1, -0x70, 1), MFLR0, std(0, 0x80, 1))
-classic(); a.j("bne", "car_go")
 a(lis(3, CH), lbz(3, CL, 3), cmpwi(3, FOOT)); a.j("bne", "car_go")
 pressed(AIM); a(li(3, 0)); a.j("bne", "car_no")
 a.L("car_go")
@@ -533,13 +548,17 @@ for va, old in ((0x34C6A4, TOUCHED), (0x34C6D0, RELEASED), (0x34CBD8, TOUCHED)):
     put(va, bto(va, IS_JUST_PRESSED, True), bto(va, old, True))
     assert get(va - 12) == li(3, 1)              # r3 = widget ATTACK 1 = mapping ATTACK 1
 put(0x34CC64, bto(0x34CC64, IS_JUST_PRESSED, True), bto(0x34CC64, IS_PRESSED, True))   # ... aim + ALT_ATTACK
+put(0x529F14, bto(0x529F14, a.labels["melee"], True), bto(0x529F14, 0x34C938, True))
+put(0x52A098, cmpwi(3, 2), li(3, 0x24))          # no target: special attack only when the button says so (r3 = 2)
+put(0x52A0A0, 0x41820000 | (0x529F98 - 0x52A0A0) & 0xFFFC, li(4, 0))
+put(0x52A0A4, bto(0x52A0A4, 0x52A0B8), bto(0x52A0A4, IS_PRESSED, True))
 put(0x52ACEC, mr(4, 3), 0x7C640034)              # ControlThrow(WeaponJustDown), not its inverse
 put(0x52ACF4, clrlwi(4, 4, 24), 0x5484DFFE)
 put(0xFCB9C, li(8, ANS_NO), li(8, 0x2B))               # answer widgets
 put(0xFCBF0, li(8, ANS_YES), li(8, 0x2A))
 
 open(dst, "wb").write(d)
-print("controls 3.4: definitive + classic by the menu; %s; sprint taps; %d bytes at %x"
+print("controls 3.4.1: definitive + classic by the menu; %s; sprint taps; %d bytes at %x"
       % (", ".join("%s %d edits %d extra %d split" % (n, len(SCHEMES[n]["edits"]), len(SCHEMES[n]["extra"]),
                                                      sum(map(len, SCHEMES[n]["split"].values()))) for n in ORDER),
          len(blob), at))
