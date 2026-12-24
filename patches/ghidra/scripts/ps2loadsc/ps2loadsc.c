@@ -1,12 +1,12 @@
 /* ps2loadsc: the PS2's CLoadingScreen (SLUS_209.46 0x592430..0x5931f0) for the PS3 game. PPC32 code without globals;
    the game's functions are reached through the stubs that patch_ps2loadsc.py links in. The PS2 runs this in a thread of
    its own at every vsync; here the loading code calls it (the places where the stock screen was drawn) and, once the
-   loading is over, a loop. Everything in the PS2's order, but in 12 s (asked for by diechrist, 2026-12-23) where the PS2
-   has 38: title 3 s (6), three pictures (six), full bar at 11 s (36), fades of 1 s (2). Cross ends it as soon as the
+   loading is over, a loop. Everything in the PS2's order, but in 10 s (asked for by diechrist, 2026-12-24) where the PS2
+   has 38: title 2.5 s (6), three pictures (six), full bar at 9 s (36), fades of 1 s (2). Cross ends it as soon as the
    loading is over. */
 #define PICS 3
-#define LEGAL 3.f
-#define FULL 11.f
+#define LEGAL 2.5f
+#define FULL 9.f
 #define FADE 1.f
 typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; typedef int s32; typedef float f32;
 
@@ -62,7 +62,7 @@ static void load_splashes(void) {        /* 0x592b20. The textures are in the da
     loadsc0..14, made 1280x720 (step "loadscreens") */
     u8 left[16];
     char name[12];
-    s32 i, k, n = 14, slot;
+    s32 i, k, n = 13, slot;
     u32 db;
     set_dir((const char *)0x72524c);                                    /* MODELS\TXD\ */
     slot = txd_add((const char *)0x72525c, (const char *)0x725264, 0);  /* loadscs */
@@ -72,7 +72,8 @@ static void load_splashes(void) {        /* 0x592b20. The textures are in the da
     txd_current(slot, 0);
     db = db_get((const char *)0x72527c);                                /* menu */
     db_register(db);
-    for (i = 0; i < 14; i++) left[i] = i + 1;
+    for (i = 0; i < 12; i++) left[i] = i + 1;
+    left[12] = 14;                      /* without 13: its car is cut on both sides, so it cannot be made wide */
     for (i = 0; i <= PICS; i++) {       /* the first is always the title, the others come once each */
         char *p = name;
         const char *q = "loadsc";
@@ -129,7 +130,8 @@ static u8 mix(u32 alpha) {
     return (u8)(s32)(255.f * q / (1.f - a + q) + .5f);
 }
 
-/* The pictures are 16:9: the PS2's 4:3 one is whole in the middle. As high as the screen */
+/* The pictures are 16:9: the PS2's 4:3 one is whole at the left, its background goes on to the right. In 4, 9, 10 and 11,
+   whose figure is cut at the right, it goes on to the left and the logo was moved there. As high as the screen */
 static void picture(s32 i, const u8 *c) {
     f32 w = (f32)SCREEN_W, h = (f32)SCREEN_H, r[4];
     r[0] = w * .5f - h * (8.f / 9.f); r[2] = w * .5f + h * (8.f / 9.f); r[1] = h; r[3] = 0;
@@ -164,10 +166,11 @@ static void render(void) {              /* 0x5927a0, 0x592940 */
     }
     {
         u8 add[4];
-        f32 h = (f32)SCREEN_H / 448.f, w = (f32)SCREEN_H / 480.f;       /* 640x448 = the 4:3 picture in the middle */
+        f32 h = (f32)SCREEN_H / 448.f, w = (f32)SCREEN_H / 480.f;       /* 640x448 = the 4:3 picture, the bar at x 50 */
         c[0] = c[1] = c[2] = 225; c[3] = 255;                           /* HudColour 4 */
         add[0] = add[1] = add[2] = add[3] = 0;
-        bar_chart(c, add, (u32)(s32)(180.f * w), (u32)(s32)(9.f * h), (f32)SCREEN_W * .5f - 270.f * w, 408.8f * h, S->percent);
+        f32 x = (f32)SCREEN_W * .5f - (f32)SCREEN_H * (8.f / 9.f) + 50.f * w;
+        bar_chart(c, add, (u32)(s32)(180.f * w), (u32)(s32)(9.f * h), x, 408.8f * h, S->percent);
         if (S->bar_seen == 0.f) S->bar_seen = now();
     }
 }

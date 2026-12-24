@@ -12,9 +12,10 @@ prelit uses the PS2 models (no PC game needed). ps2songs runs right after ps2sou
 Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2cars -> texclash -> parachute -> loadscreens
 -> menutabs -> grass -> ps2data -> timecyc -> drawdist -> stream -> carfxcache -> bldcache -> uvcache -> pedcache -> lightcache
 -> ps2sounds -> recipe -> skin -> minfo."""
-import concurrent.futures, filecmp, math, os, re, shutil, struct, subprocess, threading, zipfile, zlib
+import filecmp, math, os, re, shutil, struct, subprocess, zipfile, zlib
 
 import grassmods
+import loadmods
 import soundmods
 
 STEP_API = 1             # raise only when this file uses something an older program does not have (steploader.API)
@@ -48,7 +49,7 @@ STEP_FILES = {
     "ps2cars": {"ps2": ["DATA/VEHICLES.IDE", "MODELS/GTA3.IMG"]},
     "texclash": {"ps2": _MAPS, "pc": ["models/gta3.img", "models/gta_int.img"]},
     "parachute": {"ps2": ["MODELS/GTA3.IMG"]},
-    "loadscreens": {"ps2": ["MODELS/TXD/LOADSCS.TXD"]},
+    "loadscreens": {"ps2": ["MODELS/TXD/LOADSCS.TXD"], "pc": ["models/txd/LOADSCS.txd"]},
     "grass": {"ps2": ["DATA/PLANTS.DAT", "MODELS/PARTICLE.TXD", "MODELS/GRASS"]},
     "timecyc": {"ps2": ["DATA/TIMECYC.DAT"]},
     "drawdist": {"ps2": ["DATA/MAPS"]},
@@ -57,7 +58,9 @@ STEP_FILES = {
     "ps2songs": {"ps2": ["AUDIO/CONFIG", "AUDIO/STREAMS"]},
 }
 STEP_WHY = {"texclash": {"pc": ("sharper copies of the same pictures; without it they come from the PS2 game",
-                                "cópias mais nítidas das mesmas imagens; sem ela, elas vêm do jogo de PS2")}}
+                                "cópias mais nítidas das mesmas imagens; sem ela, elas vêm do jogo de PS2")},
+            "loadscreens": {"pc": ("a larger title picture; without it, it comes from the PS2 game",
+                                   "uma tela de título maior; sem ela, vem do jogo de PS2")}}
 
 # PS2 game files copied as they are (PS2 path, game path)
 PS2_DATA = [("DATA/HANDLING.CFG", "data/handling.cfg"), ("DATA/OBJECT.DAT", "data/object.dat"),
@@ -429,100 +432,49 @@ def _resample(plane, size, scale, middle):
     return new
 
 
-def _blurred(plane, radius):
-    """The mean of the 2 * radius + 1 rows around each row, three times; the first and last row go on outside."""
-    for _ in range(3):
-        n = len(plane)
-        total = [sum(c) for c in zip(*(plane[min(max(j, 0), n - 1)] for j in range(-radius, radius + 1)))]
-        new = []
-        for i in range(n):
-            new.append([v / (2 * radius + 1) for v in total])
-            total = [t + a - o for t, a, o in zip(total, plane[min(i + radius + 1, n - 1)], plane[max(i - radius, 0)])]
-        plane = new
-    return plane
-
-
-def _wide(path, out, title):
-    """A loading picture of the PS2 (512x512, shown 4:3) as 1280x720, not stretched and not cut. The title: what is drawn
-    on its black ground (x 43..455, y 22..480), 684 of the 720 lines high. The others: whole, 960x720 in the middle (the
-    logo and the bar stay where the PS2 has them), beside it the same picture, wider, blurred and darker."""
+def _title(path, out):
+    """The title picture of the PS2 (512x512, shown 4:3) as 1280x720, not stretched: what is drawn on its black ground
+    (x 43..455, y 22..480), 684 of the 720 lines high."""
     turned = lambda plane: [list(c) for c in zip(*plane)]
     w, h, px = _png(path)
     if (w, h) != (512, 512):
-        raise RuntimeError("a loading picture of your PS2 game is not 512x512")
-    down, y0, x0 = (684 / 458, 251, 249) if title else (720 / 512, 256, 256)
+        raise RuntimeError("the title picture of your PS2 game is not 512x512")
     new = bytearray(b"\xff") * (1280 * 720 * 4)
     for c in range(3):
         old = [[float(v) for v in px[y * w * 4 + c:(y + 1) * w * 4:4]] for y in range(h)]
-        plane = turned(_resample(turned(_resample(old, 720, down, y0)), 1280, down * 4 / 3, x0))
-        if not title:                   # the ground: rows 64..448 of the picture are 16:9
-            small = [[sum(sum(r[x:x + 8]) for r in old[y:y + 8]) / 64 for x in range(0, w, 8)] for y in range(64, 448, 8)]
-            small = turned(_blurred(turned(_blurred(small, 2)), 2))
-            line = [(min(max((x + .5) / 20 - .5, 0), 62.999)) for x in range(1280)]
-            for y in range(720):
-                v = min(max((y + .5) / 15 - .5, 0), 46.999)
-                a, f = small[int(v)], v - int(v)
-                b = small[int(v) + 1]
-                row = [p + (q - p) * f for p, q in zip(a, b)]
-                for x in (*range(160), *range(1120, 1280)):
-                    k = int(line[x])
-                    plane[y][x] = .6 * (row[k] + (row[k + 1] - row[k]) * (line[x] - k))
+        plane = turned(_resample(turned(_resample(old, 720, 684 / 458, 251)), 1280, 684 / 458 * 4 / 3, 249))
         new[c::4] = bytes(min(max(int(v + .5), 0), 255) for row in plane for v in row)
     _write_png(out, 1280, 720, new)
 
 
-def _all_wide(s, jobs):
-    """_wide for each (path, out, title), one Python interpreter for each processor core (same code, same pixels). Where
-    that does not work (an older Python): one after the other."""
-    def work(turn):
-        with lock:
-            here = _interpreters.create()
-        try:
-            for job in turn:
-                failed = _interpreters.exec(here, _WIDE_ALONE, {"code": code, "path": job[0], "out": job[1], "title": job[2]})
-                if failed is not None:
-                    raise RuntimeError(str(getattr(failed, "formatted", failed)))
-        finally:
-            with lock:
-                _interpreters.destroy(here)
-    try:
-        import _interpreters, marshal
-        code = marshal.dumps([f.__code__ for f in (_png, _write_png, _resample, _blurred, _wide)])
-        lock, n = threading.Lock(), min(len(jobs), os.cpu_count() or 1)
-        with concurrent.futures.ThreadPoolExecutor(n) as pool:
-            list(pool.map(work, [jobs[i::n] for i in range(n)]))
-    except Exception as e:
-        s.log("  one picture after the other (%s)" % str(e).splitlines()[0][:100])
-        for job in jobs:
-            _wide(*job)
-
-
-# only modules that are inside Python itself: a new interpreter in SA_Patcher.exe does not find the others
-_WIDE_ALONE = """import marshal, math, _struct as struct, zlib
-here = {"math": math, "struct": struct, "zlib": zlib, "__builtins__": __builtins__}
-for c in marshal.loads(code):
-    here[c.co_name] = type(lambda: 0)(c, here)
-here["_wide"](path, out, title)
-"""
-
-
 def loadscreens(s):
-    """The PS2's 15 loading pictures, made 1280x720, as "loadsc0" (the title) .. "loadsc14" in the database "menu", for
-    patch_ps2loadsc.py."""
+    """The PS2's title and 13 of its 14 loading pictures, wide and in 1920x1080 (loadmods.py), as "loadsc0" (the title) ..
+    "loadsc14" in the database "menu", for patch_ps2loadsc.py."""
     txd = s.ps2_file("MODELS/TXD/LOADSCS.TXD")
     _need(txd and s.tool, "need_ps2")
-    names = ["loadsc%d" % i for i in range(15)]
-    size = _picture_sizes(s.fetch("texdb/menu/menu.txt", os.path.join("menu", "menu.txt")))
-    if all(math.prod(size.get(n, (0, 0))) >= 1280 * 720 for n in names):        # _menu_pictures would leave them all
+    _need(loadmods.compiler(), "step_need_net")
+    menu = s.fetch("texdb/menu/menu.txt", os.path.join("menu", "menu.txt"))
+    size, names = _picture_sizes(menu), ["loadsc%d" % n for n in loadmods.NUMBERS]
+    pc = s.pc_file("models/txd/LOADSCS.txd")
+    title = _exported(s, pc).get("title_pc_us") if pc else None
+    there = lambda n, w, h: math.prod(size.get(n, (0, 0))) >= w * h
+    if all(there(n, 1920, 1080) for n in names) and there("loadsc0", *((1792, 1008) if title else (1280, 720))):
         s.log("  the pictures are already there")
         return
-    found, wide = _exported(s, txd), {}
-    for name in names:
+    found = _exported(s, txd)
+    for name in ["loadsc0"] + names:
         if name not in found:
             raise RuntimeError("LOADSCS.TXD of your PS2 game has no " + name)
-        wide[name] = os.path.join(s.work, name + "_wide.png")
-    _all_wide(s, [(found[n], wide[n], n == "loadsc0") for n in names])
-    _menu_pictures(s, wide)
+    for e in ("ps3.dat", "ps3.sz", "ps3.tmb", "ps3.toc"):
+        s.fetch("texdb/menu/menu." + e, os.path.join("menu", "menu." + e))
+    larger = os.path.join(s.work, "mobilesc")
+    shutil.rmtree(larger, ignore_errors=True)
+    s.run("texdb", "export", menu, larger, *loadmods.LARGER)
+    pictures = loadmods.make(s.work, found, {n: os.path.join(larger, n + ".png") for n in loadmods.LARGER}, title)
+    if not title:
+        pictures["loadsc0"] = os.path.join(s.work, "loadsc0_wide.png")
+        _title(found["loadsc0"], pictures["loadsc0"])
+    _menu_pictures(s, pictures)
 
 
 # the PS2 menu's pictures in the order of ps2tabs.c: file of MODELS, names, transparent
