@@ -1,4 +1,4 @@
-/* ps2audio 1.2.0: the PS2's pan, voice mixing and radio bass for the PS3 game. PPC32 code without globals; called by the
+/* ps2audio 1.2.1: the PS2's pan, voice mixing and radio bass for the PS3 game. PPC32 code without globals; called by the
    glue of patch_ps2audio.py. The same file builds on the PC for the tests (-DHOST, memory passed as pointers). */
 #ifndef SCALE                  /* the patch script gives tables.h to the compiler by name */
 #include "tables.h"
@@ -107,6 +107,18 @@ static void value(const s16 *p, u32 stereo, u32 direct, u32 frac, const f32 *v, 
     o[0] = x * v[0] + y * v[2]; o[1] = x * v[1] + y * v[3];
 }
 
+/* p - c. Written out, clang adds 2^32 - 2c: right in 32 bits, but the game runs in 64-bit mode, the sum passes 32 bits and
+   the read crashes (1.2.0, at the first sound that is not a 48000 Hz stream). The barrier makes it a subtraction. */
+static const s16 *back(const s16 *p, u32 c) {
+#ifdef HOST
+    return p - c;
+#else
+    u32 n = c * 2, a = (u32)p;
+    __asm__("subf %0,%1,%0" : "+r"(a) : "r"(n));
+    return (const s16 *)a;
+#endif
+}
+
 /* returns 0 for a format it leaves to OpenAL. pos: whole part, 14 bit fraction */
 u32 mix(u8 *src, u8 *dev, u32 format, const s16 *data, u32 *pos, u32 at, u32 todo, u32 size) {
     Volume *v = (Volume *)(src + 0x144);
@@ -138,7 +150,7 @@ u32 mix(u8 *src, u8 *dev, u32 format, const s16 *data, u32 *pos, u32 at, u32 tod
         const f32 *f = w;
         if (n > size) n = size;
         if (v->left > 0) { if (n > (u32)v->left) n = v->left; } else dl = dr = dl2 = dr2 = 0;
-        convert(w, direct ? p : p - c, (((frac + (n - 1) * step) >> 14) + (direct ? 1 : 4)) * c);
+        convert(w, direct ? p : back(p, c), (((frac + (n - 1) * step) >> 14) + (direct ? 1 : 4)) * c);
         if (direct)
             for (i = 0; i < n; i++, f += 2, dry += 9) {
                 f32 x = f[0] * SCALE, y = f[1] * SCALE;

@@ -37,7 +37,9 @@ What the PS3 build does (all of it comes from the mobile version) and what this 
 12. mix() gives the same values with a fraction of the waiting (see ps2audio.c; tools\\ps2sim\\check_mixer.py).
 
 The small helpers lie in 0x2d97b0..0x2d9828, CAESmoothFadeThread::InitialiseRequestSlots, which nothing calls
-(Initialise has its own inlined copy)."""
+(Initialise has its own inlined copy).
+1.2.1: the mixer of 1.2.0 crashed at the first sound that is not a 48000 Hz stream: p - c became p + (2^32 - 2c), an address
+    past 32 bits in 64-bit mode (see back() in ps2audio.c). """
 import os, shutil, struct, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cavelib
