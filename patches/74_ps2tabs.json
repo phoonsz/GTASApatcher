@@ -14,9 +14,9 @@
     "patch_ps2tabs.py"
   ],
   "summary": "The whole PS2 menu instead of the mobile one: eight tabs, the map with zoom and blips, the save and load screens.",
-  "details": "The PS2's CMenuManager (0x233600 to 0x2424xx) in C over the PS3's stock menu, which still pauses the game.\n1.4.0 (2026-12-25): the gallery works as on the PS2: a photo taken with L1 held is kept as a JPEG and the menu opens on it; look through them, delete one or all, replace one. Nothing opens a window of the console any more: saving, loading and deleting stay in the menu's own screens.\n1.3.0 (2026-12-25): Triangle goes back and closes the menu and Circle sets the target on the map again, as on the PS2.\n1.2.0 (2026-12-24): without the rows Output (Audio) and Widescreen (Display), which had one choice only.\n1.1.4 (2026-12-24): Circle goes back and closes the menu, Triangle sets the target on the map (the PS2 has them the other way round).\n1.1.3 (2026-12-24): the map opens on the player, also inside buildings.\n1.1.1 (2026-12-23): the control scheme takes effect at once (the button table is built again); the names Lock On and Free Aim were swapped; Free Aim is no longer pulled to the nearest target.\n1.1.0 (2026-12-23): map and radar icons show again (the hook lost their opacity); question after a failed mission; control scheme, targeting mode and car camera height in their pages; the PS2 font of the tabs; pictures and letters keep their shape on a wide screen, larger pictures where the PC game has them.\n1.0.1 (2026-12-23): leaving the menu no longer crashes (wrong radio function).\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
+  "details": "The PS2's CMenuManager (0x233600 to 0x2424xx) in C over the PS3's stock menu, which still pauses the game.\n1.4.1 (2026-12-25): saving the first photo into an empty gallery no longer stops the game (1.4.0 wrote the file's name into memory it had not asked for).\n1.4.0 (2026-12-25): the gallery works as on the PS2: a photo taken with L1 held is kept as a JPEG and the menu opens on it; look through them, delete one or all, replace one. Nothing opens a window of the console any more: saving, loading and deleting stay in the menu's own screens.\n1.3.0 (2026-12-25): Triangle goes back and closes the menu and Circle sets the target on the map again, as on the PS2.\n1.2.0 (2026-12-24): without the rows Output (Audio) and Widescreen (Display), which had one choice only.\n1.1.4 (2026-12-24): Circle goes back and closes the menu, Triangle sets the target on the map (the PS2 has them the other way round).\n1.1.3 (2026-12-24): the map opens on the player, also inside buildings.\n1.1.1 (2026-12-23): the control scheme takes effect at once (the button table is built again); the names Lock On and Free Aim were swapped; Free Aim is no longer pulled to the nearest target.\n1.1.0 (2026-12-23): map and radar icons show again (the hook lost their opacity); question after a failed mission; control scheme, targeting mode and car camera height in their pages; the PS2 font of the tabs; pictures and letters keep their shape on a wide screen, larger pictures where the PC game has them.\n1.0.1 (2026-12-23): leaving the menu no longer crashes (wrong radio function).\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
   "rank": 720,
-  "version": "1.4.0",
+  "version": "1.4.1",
   "good": [
     "Start opens the PS2's menu: Game, Brief, Map, Stats, Controller, Audio, Gallery and Display, with its pictures, colours, buttons and sounds.",
     "Triangle goes back and Circle sets the target on the map, as on the PS2. The map opens on CJ, with zoom, cursor, target, legend and blip menu; radar mode and HUD switches, as on the PS2. Control scheme and targeting mode are in Controller, the height of the car camera in Display.",
@@ -25,7 +25,7 @@
   ],
   "bad": [
     "Gallery photos cannot be copied to a PC, no picture position and no Dolby: the PS3 version does not have them.",
-    "1.3.0 ran on a PS3; the gallery and the screens without the console's windows (1.4.0) are not tested in the game yet. Back up your saves first."
+    "1.3.0 ran on a PS3; the gallery and the screens without the console's windows (1.4.1) are not tested in the game yet. Back up your saves first."
   ],
   "contribute": [],
   "pt": {
@@ -39,7 +39,7 @@
     ],
     "bad": [
       "Não dá para copiar as fotos da galeria para um PC; sem ajuste da posição da imagem e sem Dolby: a versão de PS3 não tem isso.",
-      "A 1.3.0 rodou em um PS3; a galeria e as telas sem janelas do console (1.4.0) ainda não foram testadas no jogo. Faça uma cópia dos seus saves antes."
+      "A 1.3.0 rodou em um PS3; a galeria e as telas sem janelas do console (1.4.1) ainda não foram testadas no jogo. Faça uma cópia dos seus saves antes."
     ],
     "contribute": []
   },

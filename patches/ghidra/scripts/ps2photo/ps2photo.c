@@ -12,9 +12,9 @@ typedef struct {                        /* PSTATE */
     u32 jpg;
     s32 size;
     volatile u8 ready;                  /* the copy is there: the menu may open */
-    u8 want, prev, flash, late, step, pad[2];
-    u32 list, buf;
-    s32 slot, len, op;
+    u8 want, prev, flash, late, step, op, pad;
+    u32 list, buf, name;
+    s32 slot, len;
 } Photo;
 #define P ((Photo *)PSTATE)
 
@@ -400,8 +400,8 @@ static void ask(u32 *set, s32 op, s32 slot, u32 buf, s32 size) {
     s32 i;
     set[0] = op; set[1] = 0; set[2] = 1;                /* read 0, write 1, delete 2; a plain file */
     for (i = 3; i < 7; i++) set[i] = 0;
-    sprintf_((char *)P->buf + CAP, "PHOTO%03d.JPG", slot);
-    set[7] = P->buf + CAP;
+    sprintf_((char *)P->name, "PHOTO%03d.JPG", slot);
+    set[7] = P->name;
     set[8] = 0; set[9] = size; set[10] = size; set[11] = buf;
 }
 
@@ -427,7 +427,7 @@ void get_file(s32 *result, u32 *get, u32 *set) {
     result[0] = 2;
 }
 
-/* runs in the menu's thread; buf: 0x14000 bytes and room for a name; list: size of the file in each place, 0 none */
+/* runs in the menu's thread; buf: 0x14000 bytes, only for P_READ; list: size of the file in each place, 0 none */
 s32 photo_job(s32 op, s32 slot, u32 buf, u32 *list) {
     u32 set[10];
     s32 r, i;
@@ -436,8 +436,9 @@ s32 photo_job(s32 op, s32 slot, u32 buf, u32 *list) {
     if (op == P_READ && (!buf || !list[slot] || list[slot] > CAP) || op == P_SAVE && !P->size) return -1;
     set[1] = LIST + 10;
     set[8] = 0x4000;
-    set[9] = malloc_(0x4000);
+    set[9] = malloc_(0x4000 + 32);                      /* the system's part, then the file's name */
     if (!set[9]) return -1;
+    P->name = set[9] + 0x4000;
     if (op == P_LIST) {
         for (i = 0; i < LIST; i++) { list[i] = 0; __asm__("" : : : "memory"); }
         r = save_load(FOLDER, set, (u32)desc_names, (u32)desc_get);
