@@ -9,14 +9,15 @@
   "scripts": [
     "patch_ps2cinema.py"
   ],
-  "summary": "Vehicles get the PS2's cinematic camera back: one more stop of the camera button, with shots that change by themselves.",
-  "details": "The mobile version kept the shots but its camera button only goes back and forth over the four normal views, so the cinematic one (5) was never reached; only the train used it. The PS2's order is back (PS2 0x215164; PS3 0x323268), and so is the right stick as the shot changer (PS2 0x21b1bc; PS3 0x34ea6c), with the PS2's help text.\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
+  "summary": "Vehicles get the PS2's cinematic camera back: one more stop of the camera button, with shots that change by themselves. The button makes the PS2's sound again.",
+  "details": "The mobile version kept the shots but its camera button only goes back and forth over the four normal views, so the cinematic one (5) was never reached; only the train used it. The PS2's order is back (PS2 0x215164; PS3 0x323268), and so is the right stick as the shot changer (PS2 0x21b1bc; PS3 0x34ea6c), with the PS2's help text.\n1.0.0 (2026-12-23): first version.\n1.1.0 (2026-12-25): the camera button makes the sound of the help text again, on foot and in vehicles, by the PS2's rule (PS2 0x21a3b0, the end of CamControl; PS3 0x327b50); the mobile version had cut it. Tested in RPCS3.\nMade by diechrist.",
   "rank": 320,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "good": [
     "The camera button goes far, middle, near, bumper, cinematic, then far again, as on the PS2.",
     "In the cinematic view the right stick, left or right, picks another shot.",
-    "Cars, bikes, boats, helicopters and planes each have the PS2's list of shots; the help says how to use it."
+    "Cars, bikes, boats, helicopters and planes each have the PS2's list of shots; the help says how to use it.",
+    "Changing the camera, on foot or in a vehicle, makes the same short sound as the help texts, as on the PS2."
   ],
   "bad": [
     "Tested in RPCS3 only, not on a console.",
@@ -25,11 +26,12 @@
   "contribute": [],
   "pt": {
     "name": "Câmera cinematográfica do PS2",
-    "summary": "Os veículos voltam a ter a câmera cinematográfica do PS2: mais uma posição do botão de câmera, com tomadas que trocam sozinhas.",
+    "summary": "Os veículos voltam a ter a câmera cinematográfica do PS2: mais uma posição do botão de câmera, com tomadas que trocam sozinhas. O botão volta a fazer o som do PS2.",
     "good": [
       "O botão de câmera vai em longe, média, perto, para-choque, cinematográfica e longe de novo, como no PS2.",
       "Na câmera cinematográfica, o analógico direito para o lado escolhe outra tomada.",
-      "Carros, motos, barcos, helicópteros e aviões têm cada um a lista de tomadas do PS2; a ajuda na tela diz como usar."
+      "Carros, motos, barcos, helicópteros e aviões têm cada um a lista de tomadas do PS2; a ajuda na tela diz como usar.",
+      "Trocar a câmera, a pé ou em um veículo, faz o mesmo som curto das caixas de texto, como no PS2."
     ],
     "bad": [
       "Testado só no RPCS3, não em um console.",
@@ -61,8 +63,16 @@
       4
     ],
     [
+      "0x322FC0",
+      4
+    ],
+    [
       "0x323268",
       80
+    ],
+    [
+      "0x327B50",
+      4
     ],
     [
       "0x34EA78",

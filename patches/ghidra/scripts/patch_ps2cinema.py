@@ -11,6 +11,13 @@ cinema itself is all there and only the train used it: shot lists, IsItTimeForNe
     caller still has the PS2's limits (32 and 96) and direction.
  3. The help (GXT key CINCAM, shown twice) says "press the camera button". The PS2's sentence for the languages 0..4
     (byte 0xa9ba48: English, French, German, Italian, Spanish); Russian and Japanese keep the game's text.
+ 4. (1.1.0) The sound of the camera button. The PS2 ends CamControl (0x21a3b0..0x21a490) with the help text's sound (0x20,
+    volume 0, speed 1), on foot and in vehicles; the mobile version cut that part. Rule: the camera mode is another one than at
+    the start of the function, or the cinematic camera was just left, or the mode is 4 (on foot) or 18 (vehicle); the camera
+    button was used in this frame; the camera looks at the player (+0x29 = 1) or is the cinematic one (+0xac = 2); no wide
+    screen bars (+0x3b); and for the cinematic one a shot was found (0x7bb958) and the controls are on (pad +0x110).
+    0x322fc0 keeps the mode of the start in the CR save word of the caller's frame, which this function never uses;
+    0x327b50 is the end. The button is the PS3's own test (0x34cef4), the one the view changes with.
 """
 import struct, sys
 from cavelib import cave, commit, fileoff
@@ -97,10 +104,54 @@ code = [
     b(at(10), GET)]                                  # 10
 assert len(code) == NW
 data = struct.pack(">%dI" % NW, *code) + struct.pack(">5I", *off) + blob
+
+# 4. the sound of the camera button
+START, FIN, OUT, OLD = 0x322FC0, 0x327B50, 0x327B74, 0x5F8     # OLD(r1) = the CR save word of the caller's frame
+GETPAD, BUTTON, SOUND, AUDIO = 0x3489E0, 0x34CEF4, 0x2F8E20, 0xA5B7B8
+expect(START, [0x30630364])                          # addic r3, r3, 0x364; r3 = TheCamera + active * 0x210
+expect(FIN, [0x2C1C0000, 0x40820020, 0x807900AC, 0x2C030002, 0x40820014, 0x63230000])
+lhz = lambda t, o, a: D(40, t, a, o)
+lfs = lambda t, o, a: D(48, t, a, o)
+S0 = base + len(data)
+consts = struct.pack(">2f", 0., 1.)
+first = [lhz(0, 0x17E, 3), stw(0, OLD, 1), get(START), b(S0 + 8 + 12, START + 4)]
+S1 = S0 + 8 + 4 * len(first)
+prog = [                                             # (label or None, word or function of (address, labels))
+    (None, cmpwi(28, 0)), (None, lambda p, L: bc(BNE, p, L["modes"])),
+    (None, lwz(3, 0xAC, 25)), (None, cmpwi(3, 2)), (None, lambda p, L: bc(BNE, p, L["modes"])),
+    (None, 0x63230000), (None, lambda p, L: b(p, 0x31F258, 1)),          # the game's own two calls: leave the cinema
+    (None, 0x63230000), (None, lambda p, L: b(p, 0x320E94, 1)),
+    (None, lambda p, L: b(p, L["button"])),
+    ("modes", lbz(3, 0x57, 25)), (None, 0x1C630210),                     # mulli r3, r3, 0x210
+    (None, 0x7C63CA14), (None, lhz(3, 0x17E, 3)),                        # add r3, r3, r25
+    (None, lwz(4, OLD, 1)), (None, 0x7C032000), (None, lambda p, L: bc(BNE, p, L["button"])),      # cmpw r3, r4
+    (None, cmpwi(3, 4)), (None, lambda p, L: bc(BEQ, p, L["button"])),
+    (None, cmpwi(3, 18)), (None, lambda p, L: bc(BNE, p, L["out"])),
+    ("button", li(3, 0)), (None, lambda p, L: b(p, GETPAD, 1)), (None, lambda p, L: b(p, BUTTON, 1)),
+    (None, cmpwi(3, 0)), (None, lambda p, L: bc(BEQ, p, L["out"])),
+    (None, lbz(3, 0x29, 25)), (None, cmpwi(3, 1)), (None, lambda p, L: bc(BEQ, p, L["bars"])),
+    (None, lwz(3, 0xAC, 25)), (None, cmpwi(3, 2)), (None, lambda p, L: bc(BNE, p, L["out"])),
+    ("bars", lbz(3, 0x3B, 25)), (None, cmpwi(3, 0)), (None, lambda p, L: bc(BNE, p, L["out"])),
+    (None, lwz(3, 0xAC, 25)), (None, cmpwi(3, 2)), (None, lambda p, L: bc(BNE, p, L["play"])),
+    (None, lis(3, 0x7C)), (None, lbz(3, 0xB958 - 0x10000, 3)),
+    (None, cmpwi(3, 1)), (None, lambda p, L: bc(BNE, p, L["out"])),
+    (None, li(3, 0)), (None, lambda p, L: b(p, GETPAD, 1)), (None, lhz(3, 0x110, 3)),
+    (None, cmpwi(3, 0)), (None, lambda p, L: bc(BNE, p, L["out"])),
+    ("play", lis(3, (S0 + 0x8000) >> 16)),
+    (None, lfs(1, S0, 3)), (None, lfs(2, S0 + 4, 3)),
+    (None, lis(3, (AUDIO + 0x8000) >> 16)), (None, addi(3, 3, AUDIO)), (None, li(4, 0x20)),
+    (None, lambda p, L: b(p, SOUND, 1)),
+    ("out", lambda p, L: b(p, OUT))]
+L = {n: S1 + 4 * i for i, (n, _) in enumerate(prog) if n}
+last = [w(S1 + 4 * i, L) if callable(w) else w for i, (_, w) in enumerate(prog)]
+assert (S0 & 0x7FFF) < 0x7FF0
+data += consts + struct.pack(">%dI" % (len(first) + len(last)), *(first + last))
 commit(d, base, data)
 SITES = (0x321E04, 0x322084, 0x3222F0, 0x322588, 0x32289C)     # car, train, boat, helicopter, plane
 for va in SITES:
     expect(va, [b(va, GET, 1)])
     put(va, va + 4, [b(va, base, 1)])
+put(START, START + 4, [b(START, S0 + 8)])
+put(FIN, FIN + 4, [b(FIN, S1)])
 open(dst, "wb").write(d)
 print("ps2cinema: %d bytes at %#x" % (len(data), base))
