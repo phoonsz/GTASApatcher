@@ -238,9 +238,10 @@ void player_info(u32 widget) {                          /* CWidgetPlayerInfo::Dr
     s32 a = U8(widget + 0x4c), one = 0, two = 0, f = FOCUS;
     u32 ped = U32(PLAYER(f)), ped2 = U32(PLAYER(1));
     if (!U8(0xa9ba19) || !U8(0x92614f) || !ped) return;
-    gamma_set(1);
+    font_flush();                                       /* the stock Draw turns the shader flag for colours x 1.5 on here. The PS2 */
+    gamma_set(0);                                       /* has none, and it made the ammunition's light blue white */
     clock_money(a);
-    if (U8(widget + 0xb4)) { font_flush(); gamma_set(0); return; }     /* at the betting shop: only these two */
+    if (U8(widget + 0xb4)) { font_flush(); return; }    /* at the betting shop: only these two */
     health_bar(f, 499, (s32)up(f, 10.f, 71.866667f), a);
     if (ped2) health_bar(1, 499, (s32)up(1, 12.f, up(f, 12.f, 181.06667f)), a);
     armour_bar(f, 546, (s32)up(f, 3.f, 44.8f), a);
@@ -254,7 +255,7 @@ void player_info(u32 widget) {                          /* CWidgetPlayerInfo::Dr
     ammo(ped, 520, 58, a);
     if (ped2) ammo(ped2, 520, (s32)up(f, 12.f, 168.93333f), a);
     stars(widget, a);
-    gamma_set(0);
+    font_flush();
 }
 
 /* ---- radar: the map is 94 x 76 round (87, 382), as in the PS2's 0x26ae00 ---- */

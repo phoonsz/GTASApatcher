@@ -4,7 +4,8 @@ PS2 (SLUS-20946) CHud 0x2a90b0..0x2b0230: clock, money with zeros ($%08d, -$%07d
 (CSprite2d::DrawBarChart 0x2b0b00), weapon and ammunition, stars, radar ring, height bar, names of places and vehicles.
 PS3: the mobile game's widgets: money as $%d, bars without a border, other sizes and places.
 ps2hud/ps2hud.c is the PS2's code; notes in ghidra/PS2HUD.md.
- 1. CWidgetPlayerInfo::Draw 0x114300 goes to ours (the flags that hide the HUD, the betting mode and the widget's fading stay).
+ 1. CWidgetPlayerInfo::Draw 0x114300 goes to ours (the flags that hide the HUD, the betting mode and the widget's fading stay). The
+    stock one drew with the shader flag for colours x 1.5 (0x3ac60): off, the colours are the PS2's 0x581770 as they are.
  2. DrawRadar: the widget gets the PS2's place before DrawMap (call at 0x3a0fa0); horizon, height bar and ring are the PS2's
     (0x3a0fd0, back at 0x3a152c, the blips). The hooks of patch_ps2tabs.py (0x3a0ed8, 0x3a0fcc) stay in front of them.
  3. Vehicle name (print at 0x3a1bd4) and place name (0x3a3860): the PS2's size and place; both keep their fading.

@@ -3,7 +3,7 @@
 PS2 (SLUS-20946) CLoadingScreen, 0x592430..0x5931f0, a thread that draws at every vsync: the title picture with the legal
 text (loadsc0) for 6 s, then six other pictures in random order, one after another over 36 s, with 2 s of
 cross-fade, the bar and the loading music (event 50, volume follows the fades). Always 36 s, then 2 s to black; here
-12 s in all, with three pictures (diechrist, 2026-12-23), and Cross ends it as soon as the loading is over.
+15 s in all, with three pictures (diechrist, 2026-12-25), and longer when the loading takes longer. No button ends it, as on the PS2.
 PS3: one mobile picture that stands still. The music is there and starts (0x2faea0), but nobody turns its volume up.
  1. State 8 of the start (0x62877c) runs our Init; ps2loadsc.c is the PS2's class.
  2. The places where the loading code drew the stock screen (0x3a51ec, 0x3a5298, 0x3a5794) call ours while it is up, and
@@ -35,7 +35,7 @@ cmpwi = lambda a, v: D(11, 0, a, v)
 hi = lambda v: v + 0x8000 >> 16
 BR = {"b": 0x48000000, "bl": 0x48000001, "beq": 0x41820000, "bne": 0x40820000}
 
-GAME = {"seconds": 0x1B288, "sleep_us": 0x1A6F4, "pads": 0x349BB8, "get_pad": 0x3489E0, "rand_": 0x645DFC, "set_dir": 0x33CFD0, "txd_add": 0x60F984,
+GAME = {"seconds": 0x1B288, "sleep_us": 0x1A6F4, "pads": 0x349BB8, "rand_": 0x645DFC, "set_dir": 0x33CFD0, "txd_add": 0x60F984,
         "txd_load": 0x6100EC, "txd_ref": 0x610470, "txd_push": 0x610350, "txd_current": 0x610240, "txd_pop": 0x610394,
         "db_get": 0x81B20, "db_register": 0x81D2C, "db_unregister": 0x81E44, "set_texture": 0x600C8C,
         "delete_sprite": 0x60081C, "begin": 0x5D0B0, "default_state": 0x60AE98, "render_state": 0x73D2C,
@@ -139,10 +139,7 @@ STUBS = CALL + [w for n, a in GAME.items() for w in stub(n, a)] + [
     *stub("font_print", 0x5D66F0, mr(5, 3)), *stub("font_lines", 0x5D6590, mr(5, 3)),     # a float uses up a register
     # service_tune(volume, audio): a float takes a number's register away in the PPC64 calls
     "service_tune:", stdu(1, -0x90, 1), MFLR, std(0, 0x80, 1), mr(4, 3), ("bl", 0x2F90D8), NOP, ld(0, 0x80, 1), MTLR,
-    addi(1, 1, 0x90), BLR,
-    # bar_chart(r3 colour, r4 colour that is added, r5 w, r6 h, f1 x, f2 y, f3 percent): 0x602070 as 0x3a4dc0 calls it
-    "bar_chart:", stdu(1, -0xB0, 1), MFLR, std(0, 0xA0, 1), std(3, 0x70, 1), std(4, 0x78, 1), li(8, 0), li(9, 0), li(10, 1),
-    ("bl", 0x602070), NOP, ld(0, 0xA0, 1), MTLR, addi(1, 1, 0xB0), BLR]
+    addi(1, 1, 0x90), BLR]
 
 F, SAVE = 0x160, 0x80                                    # the C code is PPC32: it keeps only the low halves of r14..r31
 ENTER = [stdu(1, -F, 1), MFLR, std(0, F + 0x10, 1)] + [std(r, SAVE + 8 * (r - 14), 1) for r in range(14, 32)]

@@ -26,7 +26,7 @@ typedef struct {                        /* allocated while the menu is open */
     u32 sprite[37];
     Slot s[8];
     f32 ex[12], ey[12];
-    u8 leave;                           /* Circle is down and closes the menu when it comes up */
+    u8 leave;                           /* Triangle is down and closes the menu when it comes up */
 } Menu;
 
 typedef struct {                        /* STATE: unused bytes behind the loading screen's */
@@ -228,19 +228,9 @@ static f32 pieces(f32 x, f32 y, const u16 *s, s32 draw) {
     }
     return x - from;
 }
-/* Circle and Triangle change places in the menu (diechrist's choice; on the PS2 Triangle goes back, Circle sets the target) */
 static void help(f32 x, f32 y, s32 al, const char *key) {
-    const u16 *t = T(key);
-    u16 s[96];
-    s32 i;
-    f32 w;
-    for (i = 0; i < 95 && t[i]; i++) {
-        u32 c = t[i];
-        if (i && t[i - 1] == '~' && t[i + 1] == '~') c = c == 'o' ? 't' : c == 't' ? 'o' : c == 'O' ? 'T' : c == 'T' ? 'O' : c;
-        s[i] = (u16)c;
-    }
-    s[i] = 0;
-    w = al == 1 ? 0.f : pieces(0.f, 0.f, s, 0);
+    const u16 *s = T(key);
+    f32 w = al == 1 ? 0.f : pieces(0.f, 0.f, s, 0);
     pieces(al == 2 ? x - w : al == 0 ? x - w / 2.f : x, y, s, 1);
 }
 
@@ -1094,7 +1084,7 @@ static void map_input(u32 pad) {                        /* 0x23bc70 */
         if (!NEW->r1) { M->blipmenu = 0; event(EV_BACK); }
         return;
     }
-    if (PRESSED(triangle) && !HIDE_BLIPS) {
+    if (PRESSED(circle) && !HIDE_BLIPS) {
         s32 *way = (s32 *)(MOBILE + 0x4c);
         if (*way) { event(EV_BACK); blip_clear(*way); *way = 0; }
         else {
@@ -1205,10 +1195,10 @@ void update(void) {                                     /* 0x239fd0, 0x23ed40, 0
     if (!S->active) return;
     p = M->page;
     if (S->busy || working() || slot_page() && M->scanned != 2) return;
-    if (M->leave) { if (NEW->circle <= 0) close_(); return; }     /* Circle hits and shoots in the game: closed when it comes up */
+    if (M->leave) { if (NEW->triangle <= 0) close_(); return; }   /* Triangle gets into cars in the game: closed when it comes up */
     if (PRESSED(start)) { close_(); return; }
     if (!M->inside) {
-        if (PRESSED(circle)) { M->leave = 1; return; }
+        if (PRESSED(triangle)) { M->leave = 1; return; }
         if (PRESSED(cross)) {
             s32 ok = p == 6 ? 0 : p == 5 ? !HIDE_BLIPS : p == 2 ? brief_scrolls() : 1;
             if (ok) {
@@ -1228,7 +1218,7 @@ void update(void) {                                     /* 0x239fd0, 0x23ed40, 0
         M->cursor = 0;
         return;
     }
-    if (PRESSED(circle)) {
+    if (PRESSED(triangle)) {
         if (M->save) {
             if (p == 32 || p == 40) { M->leave = 1; return; }
             if (M->count >= 2) { event(EV_BACK); go(32); }

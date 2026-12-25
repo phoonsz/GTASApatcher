@@ -1,12 +1,11 @@
 /* ps2loadsc: the PS2's CLoadingScreen (SLUS_209.46 0x592430..0x5931f0) for the PS3 game. PPC32 code without globals;
    the game's functions are reached through the stubs that patch_ps2loadsc.py links in. The PS2 runs this in a thread of
    its own at every vsync; here the loading code calls it (the places where the stock screen was drawn) and, once the
-   loading is over, a loop. Everything in the PS2's order, but in 10 s (asked for by diechrist, 2026-12-24) where the PS2
-   has 38: title 2.5 s (6), three pictures (six), full bar at 9 s (36), fades of 1 s (2). Cross ends it as soon as the
-   loading is over. */
+   loading is over, a loop. Everything in the PS2's order, but in 15 s (asked for by diechrist, 2026-12-25) where the PS2
+   has 38: title 4 s (6), three pictures (six), full bar at 14 s (36), fades of 1 s (2). No button ends it, as on the PS2. */
 #define PICS 3
-#define LEGAL 2.5f
-#define FULL 9.f
+#define LEGAL 4.f
+#define FULL 14.f
 #define FADE 1.f
 typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; typedef int s32; typedef float f32;
 
@@ -33,7 +32,6 @@ extern void set_texture(u32 *, const char *), delete_sprite(u32 *);
 extern s32 begin(u32);
 extern void default_state(void), render_state(s32, s32), drop_target(void), init_frame(void), gamma(s32), end(u32), show(u32);
 extern void draw_sprite(u32 *, const f32 *, const u8 *), draw_rect(const f32 *, const u8 *);
-extern void bar_chart(const u8 *, const u8 *, u32 w, u32 h, f32 x, f32 y, f32 percent);
 extern void font_init(void), font_flush(void), font_back(s32, s32), font_wrap(f32), font_centre(f32), font_orient(s32);
 extern void font_justify(s32), font_prop(s32), font_style(s32), font_edge(s32), font_drop(s32), font_dropcolour(const u8 *);
 extern void font_colour(const u8 *), font_alpha(f32), font_print(f32, f32, const u16 *);
@@ -42,7 +40,6 @@ extern const u16 *text_get(u32, const char *);
 extern void audio_hardware(u32), start_tune(u32), service_tune(f32, u32);
 extern void stock_shutdown(s32);
 extern void pads(void);
-extern const u8 *get_pad(s32);
 #define CAMERA (*(u32 *)0xb892bc)
 #define SCREEN_W (*(s32 *)0xb89280)
 #define SCREEN_H (*(s32 *)0xb89284)
@@ -138,6 +135,30 @@ static void picture(s32 i, const u8 *c) {
     draw_sprite(&S->sprite[i], r, c);
 }
 
+/* DrawBarChart 0x2b0b00 with 180, 9, 0, 0, 1 at 51, 408.8: the full part, the rest in half the colour, a border of four black
+   boxes of 2. The game's own (0x602070) has no border. In units of the PS2's 640x448, on the 4:3 picture at the left */
+static void part(f32 l, f32 t, f32 r, f32 b, u32 grey) {
+    f32 h = (f32)SCREEN_H / 448.f, w = (f32)SCREEN_H / 480.f, x = (f32)SCREEN_W * .5f - (f32)SCREEN_H * (8.f / 9.f), p[4];
+    u8 c[4];
+    p[0] = x + l * w; p[1] = b * h; p[2] = x + r * w; p[3] = t * h;
+    c[0] = c[1] = c[2] = grey; c[3] = 255;
+    render_state(0xc, 1);
+    draw_rect(p, c);
+}
+static void bar(f32 percent) {
+    f32 l = 51.f, t = 408.8f, r = l + 180.f, b = t + 9.f, end = l + 180.f * (percent / 100.f);
+    if (end < l) end = l;
+    if (end > r) end = r;
+    render_state(1, 0);
+    render_state(7, 1);
+    part(l, t, end, b, 225);                                            /* HudColour 4 */
+    part(end, t, r, b, 112);
+    part(l, t, r, t + 2.f, 0);
+    part(l, b - 2.f, r, b, 0);
+    part(l, t, l + 2.f, b, 0);
+    part(r - 2.f, t, r, b, 0);
+}
+
 static void render(void) {              /* 0x5927a0, 0x592940 */
     f32 rect[4];
     u8 c[4];
@@ -164,15 +185,8 @@ static void render(void) {              /* 0x5927a0, 0x592940 */
         if (now() - S->bar_timer > .3f) S->bar_timer = 0.f;
         return;
     }
-    {
-        u8 add[4];
-        f32 h = (f32)SCREEN_H / 448.f, w = (f32)SCREEN_H / 480.f;       /* 640x448 = the 4:3 picture, the bar at x 50 */
-        c[0] = c[1] = c[2] = 225; c[3] = 255;                           /* HudColour 4 */
-        add[0] = add[1] = add[2] = add[3] = 0;
-        f32 x = (f32)SCREEN_W * .5f - (f32)SCREEN_H * (8.f / 9.f) + 50.f * w;
-        bar_chart(c, add, (u32)(s32)(180.f * w), (u32)(s32)(9.f * h), x, 408.8f * h, S->percent);
-        if (S->bar_seen == 0.f) S->bar_seen = now();
-    }
+    bar(S->percent);
+    if (S->bar_seen == 0.f) S->bar_seen = now();
 }
 
 static void tune(void) {                /* end of 0x592de0: ServiceLoadingTune, once per vsync */
@@ -230,15 +244,10 @@ static void unload(void) {
     stock_shutdown(0);                  /* the texture dictionary */
 }
 
-void finish(void) {                     /* 0x5925d0 with 0: until the bar is full and the last picture gone, or Cross */
+void finish(void) {                     /* 0x5925d0 with 0: until the bar is full and the last picture gone */
     S->signal = 1;
     while (!S->ready || S->fading) {
-        if (frame(GAP)) {
-            const u8 *p;
-            pads();
-            p = get_pad(0);
-            if (*(u16 *)(p + 0x20) && !*(u16 *)(p + 0x50)) break;
-        }
+        if (frame(GAP)) pads();
         sleep_us(1000);
     }
     S->ready = 1;
