@@ -194,5 +194,9 @@
  "patch_ps2menus.py": [
   13036800,
   32768
+ ],
+ "patch_ps2aimpoint.py": [
+  13069568,
+  512
  ]
 }

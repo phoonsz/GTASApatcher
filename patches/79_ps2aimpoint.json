@@ -1,0 +1,57 @@
+{
+  "id": "ps2aimpoint",
+  "name": "Shots hit the crosshair",
+  "group": "Controls and aiming",
+  "order": 79,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_ps2aimpoint.py"
+  ],
+  "summary": "Bullets go where the crosshair points, as on the PS2. On a wide screen they landed too low and to the left of it.",
+  "details": "The game finds the direction of a shot from the crosshair's place and the camera's view angle, but shows a wider angle on a 16:9 screen. Now both use the angle that is shown; the aiming camera and locked targets, too. Works with and without the patches Widescreen and PS2 crosshairs.\n1.0.0 (2026-12-25): first version, tested in RPCS3.\nMade by diechrist.",
+  "rank": 221,
+  "version": "1.0.0",
+  "good": [
+    "Shots land on the crosshair.",
+    "A locked target stands on the crosshair."
+  ],
+  "bad": [],
+  "contribute": [],
+  "pt": {
+    "name": "Tiros na mira",
+    "summary": "As balas vão para onde a mira aponta, como no PS2. Na tela larga elas caíam abaixo e à esquerda da mira.",
+    "good": [
+      "Os tiros acertam onde a mira está.",
+      "O alvo travado fica em cima da mira."
+    ],
+    "bad": [],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [
+    [
+      "0x31EB24",
+      4
+    ],
+    [
+      "0x31EB44",
+      4
+    ],
+    [
+      "0x314AF8",
+      4
+    ],
+    [
+      "0x314B24",
+      4
+    ],
+    [
+      "0x3141AC",
+      4
+    ]
+  ],
+  "needs": []
+}

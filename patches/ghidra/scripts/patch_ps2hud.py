@@ -19,6 +19,9 @@ ps2hud/ps2hud.c is the PS2's code; notes in ghidra/PS2HUD.md.
  7. Subtitles: CHud::DrawSubtitles 0x3a0360 goes to ours.
  8. The big messages: mission passed 0x39f3b8, wasted / busted 0x39f028, words in the middle 0x39f9c0, mission name 0x3a2ce0 go to ours.
  9. Script command 0x989 SET_HELP_MESSAGE_BOX_SIZE, which the PS3 had switched off (0x230440), sets the help box's width again.
+10. The dot in the gun crosshair: the four quarters (calls at 0x3a20e8, 0x3a212c, 0x3a2170, 0x3a21b0) are drawn without the white corner
+    that touches the middle, then one round soft point as large as the PS2's; the box under the smallest crosshair (0x3a2044) goes.
+    patch_ps2aim.py (the box's size, 0x3a2014) may be on or off.
 The C code is PPC32 (clang)."""
 import os, shutil, struct, subprocess, sys, tempfile
 import cavelib
@@ -37,6 +40,7 @@ BR = {"b": 0x48000000, "bl": 0x48000001, "beq": 0x41820000, "bne": 0x40820000}
 GAME = {"player_ped": 0x361574, "player_vehicle": 0x361354, "player_wanted": 0x3615BC, "weapon_info": 0x627FC8,
         "weapon_skill": 0x431CD4, "in_water": 0x459EE0, "menu_mode": 0x1E2C40, "sprintf_": 0x64B5D0, "stat_modifier": 0x378780,
         "atan2_": 0x62BFA4, "gamma_set": 0x3AC60, "render_state": 0x73D2C, "draw_rect": 0x601E94, "draw_sprite": 0x601304,
+        "set_vertices": 0x601128, "draw_vertices": 0x60BF50,
         "font_flush": 0x5D4880, "font_back": 0x5D6A48, "font_centre": 0x5D6AC8, "font_rjwrap": 0x5D6AA8, "font_orient": 0x5D6D50,
         "font_prop": 0x5D6A38, "font_style": 0x5D6AD8, "font_edge": 0x5D6CF8, "font_dropcolour": 0x5D6C78,
         "font_colour": 0x5D4F48, "ascii_to_gxt": 0x5D28E0, "font_wrap": 0x5D6AB8, "font_shadow": 0x5D2EE4, "font_justify": 0x5D6D40,
@@ -163,6 +167,7 @@ def glue(c):
             "help_draw:", *ENTER, ("bl", c["help_draw"]), *LEAVE, BLR,
             "help_size:", mr(3, 27), D(14, 4, 0, 1), ("bl", 0x215F88), NOP, D(15, 3, 0, 0x8C), D(32, 3, 3, 0x3E10),
             *ENTER, ("bl", c["help_size"]), *LEAVE, D(14, 3, 0, 0), ("b", 0x232AE0),     # script command 0x989
+            "quarter:", *ENTER, ("bl", c["aim_quarter"]), *LEAVE, BLR,
             "subtitles:", *ENTER, ("bl", c["subtitles"]), *LEAVE, BLR,
             *(w for n in BIG for w in (n + ":", *ENTER, ("bl", c[n]), *LEAVE, BLR))]
 
@@ -209,6 +214,9 @@ def main(src, dst):
     put(0x230440, BR["b"] | (0x232ADC - 0x230440), "b", lab["help_size"])
     put(0x10AF58, stdu(1, -0x100, 1), "b", lab["help_draw"])
     put(0x3A0360, stdu(1, -0xC0, 1), "b", lab["subtitles"])
+    put(0x3A2044, call(0x3A2044, 0x601E94), None, 0)
+    for va in (0x3A20E8, 0x3A212C, 0x3A2170, 0x3A21B0):
+        put(va, call(va, 0x601304), "bl", lab["quarter"])
     for n, va in BIG.items():
         old, = struct.unpack_from(">I", d, cavelib.fileoff(d, va))
         assert old >> 16 == 0xF821, hex(va)                              # stdu r1, -x(r1)

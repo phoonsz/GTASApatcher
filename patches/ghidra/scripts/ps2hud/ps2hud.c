@@ -9,6 +9,7 @@ extern u32 player_ped(s32), player_vehicle(s32, s32), player_wanted(s32), weapon
 extern s32 in_water(u32), menu_mode(void), sprintf_(char *, const char *, ...);
 extern f32 stat_modifier(s32), sine(f32, s32 quarter), atan2_(f32, f32);
 extern void gamma_set(s32), render_state(s32, s32), draw_rect(const f32 *, const u8 *), draw_sprite(u32, const f32 *, const u8 *);
+extern void set_vertices(const f32 *, const u8 *, const u8 *, const u8 *, const u8 *), draw_vertices(s32, const void *, s32);
 extern void draw_quad(u32, const u8 *, f32, f32, f32, f32, f32, f32, f32, f32), weapon_icon(u32, u32, const f32 *, f32);
 extern void font_flush(void), font_back(s32, s32), font_centre(f32), font_rjwrap(f32), font_orient(s32), font_prop(s32);
 extern void font_style(s32), font_edge(s32), font_dropcolour(const u8 *), font_colour(const u8 *);
@@ -813,4 +814,71 @@ void big_title(void) {                                  /* 0x2afc10 */
     font_bottom(R(620.f), Y(340.66667f), TEXT(1));
     font_edge(0);
     normal(was);
+}
+
+/* The gun crosshair, drawn as four quarters that meet in the middle (calls at 0x3a20e8, 0x3a212c, 0x3a2170, 0x3a21b0, PS2
+   0x2aabd4). Each quarter of the picture siteM16 (64 x 64) has a white square of 3 x 3 in the corner that touches the middle, and
+   the PS2 lays a white box of 2 x 2 pixels under the smallest crosshair. On 640 x 448 and a television that is a small soft point; on
+   the PS3's finer screen it was a square that grew with every shot, and grey on one side where the small picture is mixed. So
+   the quarters are drawn without that corner (it is empty but for the square) and one round soft point takes the place of both,
+   as large as the PS2's: half a side of 1 pixel for the box, else 3 / 64 of a quarter. */
+#define CUT .75f
+static void quarter(u32 sprite, const f32 *p, const u8 *c, f32 u, f32 v0, f32 v1) {
+    f32 q[4], e = 1.f / 1024.f;
+    u32 tex = U32(sprite);
+    s32 i;
+    q[0] = p[0]; q[2] = p[0] + (p[2] - p[0]) * u;
+    q[3] = p[3] + (p[1] - p[3]) * v0; q[1] = p[3] + (p[1] - p[3]) * v1;
+    set_vertices(q, c, c, c, c);                                    /* 4 x 28 bytes at 0xc088f0: u at 20, v at 24 */
+    for (i = 0; i < 4; i++) {
+        F32(0xc08904 + i * 28) = e + (i & 1 ? u : 0.f);
+        F32(0xc08908 + i * 28) = e + (i & 2 ? v1 : v0);
+    }
+    render_state(1, tex ? U32(tex) : 0);
+    draw_vertices(4, (const void *)0xc088f0, 4);
+    render_state(1, 0);
+}
+/* A ring from radius r0 to r1 (screen pixels) whose alpha runs from a0 to a1: one strip, the graphics chip blends it at the
+   resolution of the picture. Boxes of one game pixel came out ragged where the emulator enlarges the game by 1.5. */
+typedef struct { f32 x, y, z, rhw; u8 c[4]; f32 u, v; } Vertex;
+static void ring(f32 cx, f32 cy, f32 r0, f32 r1, s32 a0, s32 a1) {
+    static const f32 t[24][2] = {
+        {1.000000f, 0.000000f}, {0.965926f, 0.258819f}, {0.866025f, 0.500000f}, {0.707107f, 0.707107f},
+        {0.500000f, 0.866025f}, {0.258819f, 0.965926f}, {0.000000f, 1.000000f}, {-0.258819f, 0.965926f},
+        {-0.500000f, 0.866025f}, {-0.707107f, 0.707107f}, {-0.866025f, 0.500000f}, {-0.965926f, 0.258819f},
+        {-1.000000f, 0.000000f}, {-0.965926f, -0.258819f}, {-0.866025f, -0.500000f}, {-0.707107f, -0.707107f},
+        {-0.500000f, -0.866025f}, {-0.258819f, -0.965926f}, {-0.000000f, -1.000000f}, {0.258819f, -0.965926f},
+        {0.500000f, -0.866025f}, {0.707107f, -0.707107f}, {0.866025f, -0.500000f}, {0.965926f, -0.258819f}};
+    Vertex b[50];
+    s32 i;
+    for (i = 0; i < 50; i++) {
+        const f32 *d = t[i >= 48 ? 0 : i >> 1];
+        f32 r = i & 1 ? r1 : r0;
+        b[i].x = cx + d[0] * r; b[i].y = cy + d[1] * r; b[i].z = F32(0xc089d4); b[i].rhw = F32(0xc089d0);
+        rgba(b[i].c, 255, 255, 255, i & 1 ? a1 : a0);
+        b[i].u = b[i].v = 0.f;
+    }
+    draw_vertices(4, b, 50);
+}
+static void dot(f32 cx, f32 cy, f32 a) {
+    f32 k = SCREEN_H / 480.f, e = 1.f / k, in = a - e, top = 1.f;    /* the circle inside the PS2's square; its edge fades over */
+    s32 v;                                                          /* one pixel of the game's picture, and not past the square */
+    if (in < 0.f) in = 0.f;
+    if (a < .5f) top *= 4.f * a * a;                                /* smaller than a pixel: as much of it as is covered */
+    v = (s32)(255.f * top + .5f);
+    render_state(1, 0);
+    render_state(0xa, 5);
+    render_state(0xb, 6);
+    render_state(0xc, 1);
+    render_state(7, 2);                                             /* blend the colours of the corners */
+    if (in > 0.f) ring(cx, cy, 0.f, in * k, v, v);
+    ring(cx, cy, in * k, (in > 0.f ? a : e) * k, v, 0);
+    render_state(7, 1);
+}
+void aim_quarter(u32 sprite, const f32 *p, const u8 *c) {
+    f32 spread = (p[3] - p[1]) / (32.f * Y(1.f));
+    quarter(sprite, p, c, 1.f, 0.f, CUT);
+    quarter(sprite, p, c, CUT, CUT, 1.f);
+    if (p[3] > p[1] && p[0] > p[2])                                 /* the fourth */
+        dot(p[2], p[1], spread < .2001f ? 1.f : 1.5f * spread);
 }
