@@ -1,0 +1,54 @@
+{
+  "id": "ps2gym",
+  "name": "PS2 gym effort",
+  "group": "Player",
+  "order": 78,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [],
+  "summary": "Weights, bicycle and treadmill take the PS2's effort: press Cross and Circle in turns, and the heavy weights only go up when CJ is strong enough.",
+  "details": "The mobile version set the power to 100 with one touch, so 320 lbs were as light as 40. The four gym scripts get the PS2's loops back: the power falls by the weight's number in every picture and each new press adds CJ's strength. The two help texts are the PS2's (English only).\n1.0.0 (2026-12-24): first version, compared with the PS2's scripts.\nTested in RPCS3 (2026-12-25).\nMade by diechrist.",
+  "rank": 512,
+  "version": "1.0.0",
+  "good": [
+    "Bench and dumbbells: Cross and Circle in turns; bicycle and treadmill: Cross. The power bar is back.",
+    "The weight matters again, as does CJ's strength.",
+    "On the treadmill CJ falls when the power runs out."
+  ],
+  "bad": [
+    "Needs your PS2 game.",
+    "Not tested on a console."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Esforço da academia do PS2",
+    "summary": "Pesos, bicicleta e esteira pedem o esforço do PS2: apertar X e bola alternados, e peso alto só sobe quando o CJ tem força.",
+    "good": [
+      "Supino e halteres: X e bola alternados; bicicleta e esteira: X. A barra de força voltou.",
+      "O peso volta a contar, e a força do CJ também.",
+      "Na esteira o CJ cai quando a força acaba."
+    ],
+    "bad": [
+      "Precisa do seu jogo de PS2.",
+      "Não testado em um console."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "needs": [
+    "modsmem",
+    "ps2chute"
+  ],
+  "steps": [
+    "gym"
+  ],
+  "deps": [
+    "gym_scripts.py"
+  ],
+  "data": [
+    "USRDIR/mods/data/script/scriptps3.img and mainPS3.scm (made from your PS3 game)",
+    "USRDIR/mods/Text/PS3/american.gxt (made from your PS3 and PS2 games)"
+  ]
+}

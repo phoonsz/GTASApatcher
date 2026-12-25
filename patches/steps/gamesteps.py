@@ -9,7 +9,7 @@ A new step: a function step(s) here (the Step object: files, tools, scripts), it
 in TEXTS, and "steps": ["name"] in the patch JSON. When fetching, GTASAtool and putting are enough: a recipe, no code.
 
 prelit uses the PS2 models (no PC game needed). ps2songs runs right after ps2sounds.
-Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2cars -> texclash -> parachute -> loadscreens
+Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2cars -> texclash -> parachute -> gym -> loadscreens
 -> menutabs -> grass -> ps2data -> timecyc -> drawdist -> stream -> carfxcache -> bldcache -> uvcache -> pedcache -> lightcache
 -> ps2sounds -> recipe -> skin -> minfo."""
 import filecmp, math, os, re, shutil, struct, subprocess, zipfile, zlib
@@ -28,14 +28,14 @@ TEXTS = {                # screen texts of new steps: "step_need_x": ("%s: skipp
                       "%s: não feito, este Windows não tem o codificador de MP3 (instale o Media Feature Pack dele)."),
 }
 NOWIN = grassmods.NOWIN
-ORDER = ["ps2map", "prelit", "ps2cars", "texclash", "parachute", "loadscreens", "menutabs", "grass", "ps2data", "timecyc", "drawdist", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "ps2sounds", "ps2songs", "recipe", "skin", "minfo"]
+ORDER = ["ps2map", "prelit", "ps2cars", "texclash", "parachute", "gym", "dance", "loadscreens", "menutabs", "grass", "ps2data", "timecyc", "drawdist", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "ps2sounds", "ps2songs", "recipe", "skin", "minfo"]
 
 # The folders / files each step needs (the _need calls below and run()): "ps2" = PS2 game folder, "pc" = PC game folder,
 # "gtatool" = GTASAtool.exe, or a folder of patches/layout.json. A patch needs the union of the needs of its steps and of its
 # own "folders" (engine.Patch.folder_needs); a recipe's are there.
 STEP_NEEDS = {
     "ps2map": {"ps2", "gtatool"}, "prelit": {"ps2", "gtatool"}, "ps2cars": {"ps2", "gtatool"},
-    "texclash": {"ps2", "gtatool"}, "parachute": {"ps2"}, "loadscreens": {"ps2", "gtatool"},
+    "texclash": {"ps2", "gtatool"}, "parachute": {"ps2"}, "gym": {"ps2"}, "dance": {"ps2", "gtatool"}, "loadscreens": {"ps2", "gtatool"},
     "menutabs": {"ps2", "gtatool"}, "grass": {"ps2", "gtatool"}, "ps2data": {"ps2", "gtatool"},
     "timecyc": {"ps2"}, "drawdist": {"ps2"}, "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "uvcache": set(), "pedcache": set(), "lightcache": set(), "ps2sounds": {"ps2"}, "ps2songs": {"ps2"}, "recipe": set(), "skin": set(), "minfo": {"gtatool"},
 }
@@ -48,7 +48,7 @@ STEP_FILES = {
     "prelit": {"ps2": _MAPS + ["MODELS/GTA3_1.IMG"]},
     "ps2cars": {"ps2": ["DATA/VEHICLES.IDE", "MODELS/GTA3.IMG"]},
     "texclash": {"ps2": _MAPS, "pc": ["models/gta3.img", "models/gta_int.img"]},
-    "parachute": {"ps2": ["MODELS/GTA3.IMG"]},
+    "parachute": {"ps2": ["MODELS/GTA3.IMG"]}, "gym": {"ps2": ["TEXT/AMERICAN.GXT"]}, "dance": {"ps2": ["DATA/SCRIPT/MAIN.SCM", "MODELS/TXD/LD_BEAT.TXD", "MODELS/TXD/LD_TATT.TXD", "TEXT/AMERICAN.GXT"]},
     "loadscreens": {"ps2": ["MODELS/TXD/LOADSCS.TXD"], "pc": ["models/txd/LOADSCS.txd"]},
     "grass": {"ps2": ["DATA/PLANTS.DAT", "MODELS/PARTICLE.TXD", "MODELS/GRASS"]},
     "timecyc": {"ps2": ["DATA/TIMECYC.DAT"]},
@@ -294,6 +294,118 @@ def parachute(s):
     s.put("data/script/mainPS3.scm", scm)
 
 
+def gym(s):
+    """The gym's four scripts with the PS2's effort, and the PS2's two help texts for the weights (gym_scripts.py). Runs after
+    parachute: both change the script archive, and patch_ps2chute.py is what lets a script read the pad."""
+    words = s.ps2_file("TEXT/AMERICAN.GXT")
+    _need(words, "need_ps2")
+    img, scm, gxt = (os.path.join(s.work, n) for n in ("gym.img", "gym.scm", "gym.gxt"))
+    s.log("  " + s.script("gym_scripts.py", s.fetch("data/script/scriptps3.img", "gym_in.img"), img,
+                          s.fetch("data/script/mainPS3.scm", "gym_in.scm"), scm).strip().replace("\n", " / "))
+    s.put("data/script/scriptps3.img", img)
+    s.put("data/script/mainPS3.scm", scm)
+    s.log("  " + s.script("gym_scripts.py", s.fetch("Text/PS3/american.gxt"), gxt, "--text", words).strip().replace("\n", " / "))
+    s.put("Text/PS3/american.gxt", gxt)
+
+
+# the PS2's ring and arrows of the beat bar (4 times as large) under the names that dance_script.py (PICTURES) asks for
+BEAT_PICTURES = {"cring": "2ring", "up": "2u", "down": "2dwn", "left": "2lft", "right": "2rght", "upr": "2ur", "upl": "2ul",
+                 "downr": "2dwnr", "downl": "2dwnl"}
+# and its buttons, from the PS3's own sheet of them (database "mobile", 512x512): the place of each in cells of 64
+BETTING_PICTURES = {"backbet": "2backb", "butna": "2buta", "butnao": "2butao", "butnb": "2butb", "butnbo": "2butbo", "butnc": "2butc",
+                    "ric1": "2ric1", "ric2": "2ric2", "ric3": "2ric3", "ric4": "2ric4", "ric5": "2ric5"}   # ps2missions.py, PICTURES
+SCHOOL_PICTURES = {"bronze": "2bronz", "silver": "2silvr", "gold": "2gold", "brfly": "2brfly", "silfly": "2silfl", "golfly": "2golfl",
+                   "naward": "2nawar", "nawtxt": "2nawtx", "ribb": "2ribb", "tvbase": "2tvbas"}
+# the arrows inside texts, 4 times as large (patch_ps2menus.py, font_button)
+TEXT_ARROWS = {"up": "2btnu", "down": "2btnd", "left": "2btnl", "right": "2btnr"}
+BEAT_BUTTONS = {"2cros": 0, "2circl": 1, "2squar": 2, "2trian": 3}
+
+
+def dance(s):
+    """The PS2's beat bar in the dance and lowrider games (dance_script.py): its script, ring and arrows, the pad's buttons and
+    the texts for leaving; the shops' help texts, which the PS3 loses after a choice (shop_scripts.py); the arcade games' screens; the
+    PS2's own dance, lowriders' contest, horse betting shop, video poker and schools (ps2missions.py)."""
+    ps2, small, words, txd, bets = (s.ps2_file(n) for n in ("DATA/SCRIPT/MAIN.SCM", "DATA/SCRIPT/SCRIPT.IMG", "TEXT/AMERICAN.GXT",
+                                                            "MODELS/TXD/LD_BEAT.TXD", "MODELS/TXD/LD_OTB2.TXD"))
+    medals, buttons = s.ps2_file("MODELS/TXD/LD_DRV.TXD"), s.ps2_file("MODELS/PS2BTNS.TXD")
+    _need(ps2 and small and words and txd and bets and medals and buttons and s.tool, "need_ps2")
+    img, scm, gxt = (os.path.join(s.work, n) for n in ("dance.img", "dance.scm", "dance.gxt"))
+    say = lambda t: s.log("  " + t.strip().replace("\n", " / "))
+    say(s.script("shop_scripts.py", s.fetch("data/script/scriptps3.img", "dance_in.img"), img + "1",
+                 s.fetch("data/script/mainPS3.scm", "dance_in.scm"), scm + "1"))
+    say(s.script("arcade_scripts.py", scm + "1", scm + "2"))
+    say(s.script("dance_script.py", img + "1", img + "3", scm + "2", scm + "3", ps2))
+    say(s.script("ps2missions.py", img + "3", img, scm + "3", scm, ps2, small))
+    say(s.script("ps2missions.py", s.fetch("Text/PS3/american.gxt"), gxt, "--text", words))
+    txt = s.fetch("texdb/txd/txd.txt", os.path.join("txd", "txd.txt"))
+    for rel in grassmods.TXD[1:]:
+        s.fetch(rel, os.path.join("txd", rel.rsplit("/", 1)[1]))
+    have, todo = _picture_sizes(txt), {}
+    named = os.path.join(s.work, "beat")
+    shutil.rmtree(named, ignore_errors=True)
+    os.makedirs(named)
+    at = lambda n: os.path.join(named, n + ".png")
+    for source, pictures in ((txd, BEAT_PICTURES), (buttons, TEXT_ARROWS)):
+        found = _exported(s, source) if any(n not in have for n in pictures.values()) else {}
+        for old, new in pictures.items():
+            if new not in have:
+                todo[new] = "add"
+                shutil.copyfile(found[old], at(new))
+                _enlarge(at(new), 4)
+                _steeper(at(new), (3,))
+    for source, pictures in ((bets, BETTING_PICTURES), (medals, SCHOOL_PICTURES)):
+        found = _exported(s, source) if any(n not in have for n in pictures.values()) else {}
+        for old, new in pictures.items():
+            if new not in have:
+                todo[new] = "add"
+                shutil.copyfile(found[old], at(new))
+                k = 256 // max(_png(at(new))[:2])
+                if k > 1:
+                    _enlarge(at(new), k)
+    if any(n not in have for n in BEAT_BUTTONS):
+        for e in ("ps3.dat", "ps3.sz", "ps3.tmb", "ps3.toc", "txt"):
+            sheet = s.fetch("texdb/mobile/mobile." + e, os.path.join("mobile", "mobile." + e))
+        s.run("texdb", "export", sheet, os.path.join(s.work, "buttons"), "ButtonsPS3", "--platform", "ps3")
+        w, h, px = _png(os.path.join(s.work, "buttons", "ButtonsPS3.png"))
+        if (w, h) != (512, 512):
+            raise RuntimeError("ButtonsPS3 is not the game's own picture")
+        for n, i in BEAT_BUTTONS.items():
+            todo[n] = "add"
+            _write_png(at(n), 64, 64, b"".join(bytes(px[(y * w + i * 64) * 4:(y * w + i * 64 + 64) * 4]) for y in range(64, 128)))
+    if "tvcorn4" not in have:       # the arcade games' dark television corners, which the PS2 draws four times: one picture
+        s.run("texdb", "export", txt, named, "tvcorn", "--platform", "ps3")
+        w, h, px = _png(at("tvcorn"))
+        rows = [bytes(px[y * w * 4:(y + 1) * w * 4]) for y in range(h)]
+        rows = [r + b"".join(r[x * 4:x * 4 + 4] for x in reversed(range(w))) for r in rows]
+        _write_png(at("tvcorn4"), 2 * w, 2 * h, b"".join(rows + rows[::-1]))
+        todo["tvcorn4"] = "add"
+    tattoos = s.ps2_file("MODELS/TXD/LD_TATT.TXD")
+    for n, p in (_exported(s, tattoos) if tattoos else {}).items():    # the tattoo shop's pictures: 64x64 in every version
+        if have.get(n) == (64, 64):
+            todo[n] = "replace"
+            shutil.copyfile(p, at(n))
+            _enlarge(at(n), 4)
+            _steeper(at(n), (0, 1, 2))
+    if todo:
+        first, files = txt, [r.rsplit("/", 1)[1] for r in grassmods.TXD]
+        for step in ("replace", "add"):
+            pngs = [at(n) for n in sorted(todo) if todo[n] == step]
+            if pngs:
+                done = os.path.join(s.work, "txd_" + step)
+                shutil.rmtree(done, ignore_errors=True)
+                s.run("texdb", step, txt, done, *pngs)
+                for f in files:             # "replace" may write only what changed
+                    if not os.path.exists(os.path.join(done, f)):
+                        shutil.copyfile(os.path.join(os.path.dirname(txt), f), os.path.join(done, f))
+                txt = os.path.join(done, "txd.txt")
+        _alphamode(txt, [n for n in todo if todo[n] == "add"], first)
+        for rel in grassmods.TXD:
+            s.put(rel, os.path.join(os.path.dirname(txt), rel.rsplit("/", 1)[1]))
+    s.put("data/script/scriptps3.img", img)
+    s.put("data/script/mainPS3.scm", scm)
+    s.put("Text/PS3/american.gxt", gxt)
+
+
 def _png(path):
     """(width, height, RGBA) of an 8 bit PNG as GTASAtool writes it (RGB or RGBA)."""
     d = open(path, "rb").read()
@@ -356,6 +468,16 @@ def _enlarge(path, k):
         plane = zip(*lines([list(col) for col in zip(*plane)]))
         new[c::4] = bytes(min(max(int(v + .5), 0), 255) for row in plane for v in row)
     _write_png(path, w * k, h * k, new)
+
+
+def _steeper(path, channels):
+    """An enlarged picture's edges as steep as those of a picture drawn that large (twice the contrast round the middle)"""
+    w, h, px = _png(path)
+    curve = bytes(min(max(2 * v - 127, 0), 255) for v in range(256))
+    new = bytearray(px)
+    for c in channels:
+        new[c::4] = bytes(new[c::4]).translate(curve)
+    _write_png(path, w, h, new)
 
 
 def _exported(s, path):

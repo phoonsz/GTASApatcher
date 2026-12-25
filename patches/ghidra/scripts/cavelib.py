@@ -17,7 +17,7 @@ NEW = os.environ.get("PATCH_NEWSEG") == "1"
 SYMS = os.environ.get("PATCH_SYMS")
 NEWBASE = 0xC30000
 SLOTS = os.environ.get("PATCH_SLOTS") if NEW else None
-RESERVE = 0x40000 if SLOTS else 0x20000  # 2026-12-12: 0x10000 -> 0x20000 (grass SPU program)
+RESERVE = 0x50000 if SLOTS else 0x20000  # 2026-12-12: 0x10000 -> 0x20000 (grass SPU program); 2026-12-24: slots to 0xC80000
 _slot = None
 
 

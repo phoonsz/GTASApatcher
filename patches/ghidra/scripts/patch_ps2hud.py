@@ -8,6 +8,16 @@ ps2hud/ps2hud.c is the PS2's code; notes in ghidra/PS2HUD.md.
  2. DrawRadar: the widget gets the PS2's place before DrawMap (call at 0x3a0fa0); horizon, height bar and ring are the PS2's
     (0x3a0fd0, back at 0x3a152c, the blips). The hooks of patch_ps2tabs.py (0x3a0ed8, 0x3a0fcc) stay in front of them.
  3. Vehicle name (print at 0x3a1bd4) and place name (0x3a3860): the PS2's size and place; both keep their fading.
+ 4. Mission clock and counters: CWidgetMissionTimers::Draw 0x1120b8 goes to ours. The PS2 shows them with CJ's stats open, too: the
+    test at 0x3a29ec and the one in the widget's Update (0x112d44) go.
+ 5. CJ's stats: CWidgetVitalStats::Draw 0x1248f0 goes to ours. As in the PS2 not in a vehicle (0x3a2a8c) and instead of the radar
+    (call at 0x3a2ac8). L1 shows them at once: the mobile game waited for a long touch (0x114fac), and hid them for nothing else;
+    the PS2 leaves them out while CJ aims.
+ 6. Help texts: the PS2 has one message, not a queue of ten. SetHelpMessage (0x3a2c10; 0x3a2bd8 and 0x3a2c00 lost "quick", its r5), the message
+    about a stat (0x3a3f30), the clearing 0x10c150 and the widget's drawing 0x10af58 go to ours.
+ 7. Subtitles: CHud::DrawSubtitles 0x3a0360 goes to ours.
+ 8. The big messages: mission passed 0x39f3b8, wasted / busted 0x39f028, words in the middle 0x39f9c0, mission name 0x3a2ce0 go to ours.
+ 9. Script command 0x989 SET_HELP_MESSAGE_BOX_SIZE, which the PS3 had switched off (0x230440), sets the help box's width again.
 The C code is PPC32 (clang)."""
 import os, shutil, struct, subprocess, sys, tempfile
 import cavelib
@@ -28,14 +38,17 @@ GAME = {"player_ped": 0x361574, "player_vehicle": 0x361354, "player_wanted": 0x3
         "atan2_": 0x62BFA4, "gamma_set": 0x3AC60, "render_state": 0x73D2C, "draw_rect": 0x601E94, "draw_sprite": 0x601304,
         "font_flush": 0x5D4880, "font_back": 0x5D6A48, "font_centre": 0x5D6AC8, "font_rjwrap": 0x5D6AA8, "font_orient": 0x5D6D50,
         "font_prop": 0x5D6A38, "font_style": 0x5D6AD8, "font_edge": 0x5D6CF8, "font_dropcolour": 0x5D6C78,
-        "font_colour": 0x5D4F48, "ascii_to_gxt": 0x5D28E0}
+        "font_colour": 0x5D4F48, "ascii_to_gxt": 0x5D28E0, "font_wrap": 0x5D6AB8, "font_shadow": 0x5D2EE4, "font_justify": 0x5D6D40,
+        "sound": 0x2F8E20, "number": 0x64910C, "weapon_stat": 0x628038, "members": 0x44E0C4, "coop": 0x1E8270,
+        "font_width": 0x5D5A28, "stat_value": 0x371FB4, "floor_": 0x62C418, "text_": 0x54C7E8, "stats_button": 0x34E620,
+        "active_task": 0x521DC8}
 
 def compiled():
     """ps2hud.c as an object file (SA_Patcher replays the recorded output and needs no compiler)"""
     obj = os.path.join(tempfile.mkdtemp(prefix="ps2hud_"), "ps2hud.o")
     env = dict(os.environ, PATH=TOOLS + os.pathsep + os.environ["PATH"])
     subprocess.run([os.path.join(TOOLS, "clang.exe"), "--target=powerpc-unknown-none-elf", "-mcpu=970", "-mno-altivec",
-                    "-Os", "-ffreestanding", "-fno-builtin", "-fno-math-errno", "-ffp-contract=off", "-fno-pic",
+                    "-Oz", "-fno-inline-functions", "-ffreestanding", "-fno-builtin", "-fno-math-errno", "-ffp-contract=off", "-fno-pic",
                     "-fno-jump-tables", "-fno-vectorize", "-fno-slp-vectorize", "-c",
                     os.path.join(HERE, "ps2hud.c"), "-o", obj], check=True, env=env, capture_output=True, text=True)
     o = open(obj, "rb").read()
@@ -121,7 +134,10 @@ def stub(name, to, before=()):
 
 
 STUBS = [w for n, a in GAME.items() for w in stub(n, a)] + [
-    *stub("font_print", 0x5D66F0, [mr(5, 3)]), *stub("font_bottom", 0x5D6890, [mr(5, 3)]), *stub("sine", 0x62E2BC, [mr(4, 3)]),
+    *stub("font_print", 0x5D66F0, [mr(5, 3)]), *stub("font_lines", 0x5D6590, [mr(5, 3)]),
+    *stub("font_bottom", 0x5D6890, [mr(5, 3)]), *stub("sine", 0x62E2BC, [mr(4, 3)]),
+    "task_type:", stdu(1, -0xB0, 1), MFLR, std(0, 0xA0, 1), std(2, 0x28, 1), D(32, 4, 3, 0), D(32, 4, 4, 0x14), D(32, 5, 4, 0),
+    D(32, 2, 4, 4), 0x7CA903A6, 0x4E800421, ld(2, 0x28, 1), ld(0, 0xA0, 1), MTLR, addi(1, 1, 0xB0), BLR,   # CTask::GetTaskType
     *stub("draw_quad", 0x601554, [std(4, 0x78, 1)]),                     # the colour is the call's tenth argument
     *stub("weapon_icon", 0x1138F8, [ld(6, 8, 5), ld(5, 0, 5)])]          # the box travels in two registers
 
@@ -135,7 +151,23 @@ def glue(c):
             "place:", *ENTER, ("bl", c["radar_place"]), *LEAVE, ("b", 0x3AB4C0),      # called with bl: DrawMap returns there
             "over:", *ENTER, ("bl", c["radar_over"]), *LEAVE, ("b", 0x3A152C),
             "vehicle:", *ENTER, mr(3, 5), ("bl", c["vehicle_name"]), *LEAVE, BLR,
-            "area:", *ENTER, mr(3, 5), ("bl", c["area_name"]), *LEAVE, BLR]
+            "area:", *ENTER, mr(3, 5), ("bl", c["area_name"]), *LEAVE, BLR,
+            "timers:", *ENTER, ("bl", c["mission_timers"]), *LEAVE, BLR,
+            "stats:", *ENTER, ("bl", c["vital_stats"]), *LEAVE, BLR,
+            "stats_on:", *ENTER, ("bl", c["stats_on"]), *LEAVE, BLR,
+            "radar:", D(15, 3, 0, 0xAA), D(34, 3, 3, -0x173C), D(11, 0, 3, 0), ("beq", "map"), BLR, "map:", ("b", 0x3A0ED8),
+            "help:", *ENTER, mr(4, 30), mr(7, 9), ("bl", c["help_set"]), *LEAVE, ("b", 0x3A2C40),
+            "help_stat:", *ENTER, mr(5, 6), ("bl", c["help_stat"]), *LEAVE, BLR,
+            "help_clear:", *ENTER, ("bl", c["help_clear"]), *LEAVE, BLR,
+            "help_draw:", *ENTER, ("bl", c["help_draw"]), *LEAVE, BLR,
+            "help_size:", mr(3, 27), D(14, 4, 0, 1), ("bl", 0x215F88), NOP, D(15, 3, 0, 0x8C), D(32, 3, 3, 0x3E10),
+            *ENTER, ("bl", c["help_size"]), *LEAVE, D(14, 3, 0, 0), ("b", 0x232AE0),     # script command 0x989
+            "subtitles:", *ENTER, ("bl", c["subtitles"]), *LEAVE, BLR,
+            *(w for n in BIG for w in (n + ":", *ENTER, ("bl", c[n]), *LEAVE, BLR))]
+
+
+# the four functions of the big messages, and their first instructions
+BIG = {"big_passed": 0x39F3B8, "big_wasted": 0x39F028, "big_words": 0x39F9C0, "big_title": 0x3A2CE0}
 
 
 def main(src, dst):
@@ -151,13 +183,35 @@ def main(src, dst):
     def put(va, old, kind, to):
         off = cavelib.fileoff(d, va)
         assert struct.unpack_from(">I", d, off)[0] == old, hex(va)
-        struct.pack_into(">I", d, off, BR[kind] | (to - va) & 0x3FFFFFC)
+        struct.pack_into(">I", d, off, BR[kind] | (to - va) & 0x3FFFFFC if kind else to or NOP)
     call = lambda va, to: BR["bl"] | (to - va) & 0x3FFFFFC
     put(0x114300, stdu(1, -0x360, 1), "b", lab["info"])
     put(0x3A0FA0, call(0x3A0FA0, 0x3AB4C0), "bl", lab["place"])
     put(0x3A0FD0, D(12, 3, 30, 0x20), "b", lab["over"])                  # addic r3, r30, 0x20
     put(0x3A1BD4, call(0x3A1BD4, 0x5D66F0), "bl", lab["vehicle"])
     put(0x3A3860, call(0x3A3860, 0x5D66F0), "bl", lab["area"])
+    put(0x1120B8, stdu(1, -0x1640, 1), "b", lab["timers"])
+    put(0x3A29EC, 0x40820060, None, 0)                                   # bne 0x3a2a4c: stats open, no counters
+    put(0x112D44, D(11, 0, 3, 0), "b", 0x112DB0)                         # Update: the same, and a touch widget in the way
+    put(0x1248F0, stdu(1, -0x1C0, 1), "b", lab["stats"])
+    put(0x3A2A8C, call(0x3A2A8C, 0x34E620), "bl", lab["stats_on"])
+    for i, (old, new) in enumerate(((0xF821FF81, 0x80630044), (0x7C0802A6, 0x7C630034), (0xF8010090, 0x5463D97E),
+                                    (0xFBE10078, 0x68630001), (0x607F0000, BLR))):
+        put(0x114FAC + 4 * i, old, None, new)                            # L1 held at all (it was: for so many seconds)
+    put(0x3A2AC8, call(0x3A2AC8, 0x3A0ED8), "bl", lab["radar"])
+    put(0x3A2BD8, D(15, 5, 0, 0x79), None, D(15, 11, 0, 0x79))           # lis r5 -> r11: r5 is "quick"
+    put(0x3A2BE4, D(12, 4, 5, -0x6BD8), None, D(12, 4, 11, -0x6BD8))
+    put(0x3A2C00, 0x54C5063E, None, 0)                                   # clrlwi r5, r6, 24; r6 = for ever
+    put(0x3A2C10, D(15, 4, 0, 0x3A), "b", lab["help"])                   # lis r4, 0x3a
+    put(0x3A3F30, call(0x3A3F30, 0x10BF28), "bl", lab["help_stat"])
+    put(0x10C150, stdu(1, -0xB0, 1), "b", lab["help_clear"])
+    put(0x230440, BR["b"] | (0x232ADC - 0x230440), "b", lab["help_size"])
+    put(0x10AF58, stdu(1, -0x100, 1), "b", lab["help_draw"])
+    put(0x3A0360, stdu(1, -0xC0, 1), "b", lab["subtitles"])
+    for n, va in BIG.items():
+        old, = struct.unpack_from(">I", d, cavelib.fileoff(d, va))
+        assert old >> 16 == 0xF821, hex(va)                              # stdu r1, -x(r1)
+        put(va, old, "b", lab[n])
     open(dst, "wb").write(d)
     print("ps2hud: %d bytes at %#x" % (len(blob), base))
     if "-v" in sys.argv:

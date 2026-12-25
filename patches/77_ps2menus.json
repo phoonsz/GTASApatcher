@@ -1,0 +1,191 @@
+{
+  "id": "ps2menus",
+  "name": "PS2 script menus",
+  "group": "Start, menus and HUD",
+  "order": 77,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_ps2menus.py"
+  ],
+  "summary": "The menus of the shops, barber, tattoo parlour, wardrobe, garage and gym, the casino's wager window and the screens of races, pool, horses, roulette, schools and dancing are the PS2's instead of the mobile version's.",
+  "details": "The PS2's CMenuSystem (0x52c5f4, 0x52ce00) and its window (0x23e510) in C instead of the drawing of the PS3's list and wager widgets. The shops, garage and wardrobe keep the PS3's scripts; the minigames run the PS2's, moved to the PS3's commands and variables.\n1.0.0 (2026-12-24): first version. Both games' code was run side by side on 3800 drawings and button presses: the same. The places of the race, results, pool, horse, roulette, school and score screens are the numbers of the PS2's scripts; the beat bar is the PS2's own script. The arcade machines, horse betting, video poker, slot machine, airport desk and the driving, flying, boat and bike schools run the PS2's own scripts, moved to the PS3's commands and variables, as do dancing, blackjack, roulette, the wheel of fortune, pool and the lowrider contest. The right stick reaches a script while CJ is held still, as on the PS2 (0x3322f8): without it nobody can strike the ball at the pool table. Tested in RPCS3 (2026-12-25).\nMade by diechrist.",
+  "rank": 717,
+  "version": "1.0.0",
+  "good": [
+    "Clothes, barber, tattoos, weapons, wardrobe, garage and gym: black window, title on the edge, prices on the right, the PS2's colours for what CJ wears or has bought.",
+    "The box of the thing being tried on and \"Purchased\" are back.",
+    "The wager window of blackjack, roulette, wheel of fortune and pool is the PS2's.",
+    "Races, their results, pool, horse results, roulette, school results, the car colours and the scores of the dances have the PS2's look.",
+    "Dancing and the beat bar (also in the lowrider games) run the PS2's own scripts: the ring flashes at every press, with the PS2's timing windows and scores; Triangle held leaves the dance.",
+    "Pool and the lowrider contest run the PS2's own scripts: aim, power, camera, texts. Windows, their texts and line breaks keep the PS2's places to each other on a wide screen.",
+    "The help texts of the shops stay after a choice, as on the PS2.",
+    "The arcade machines, horse betting, video poker, slot machine, airport desk and the four schools look and play as on the PS2 (texts, tables, times and medals).",
+    "The tattoos' pictures and the dance's buttons are sharper.",
+    "The driving lessons name the buttons of the controls you chose.",
+    "Blackjack, roulette and the wheel of fortune run the PS2's scripts (the PS3's roulette trophy stays); lines of buttons are spaced by the PS2's own text widths; the d-pad and L1 / R1 / L2 / R2 work in these screens."
+  ],
+  "bad": [
+    "Needs your PS2 game (scripts and pictures are taken from it).",
+    "Cesar's lowrider mission keeps the PS3's script. A second pad cannot play pool: the PS3's scripts read only the first one.",
+    "The flying school asks for the PS2's times, which are harder.",
+    "Not tested on a console."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Menus do PS2 nas lojas",
+    "summary": "Os menus das lojas, barbeiro, tatuador, guarda-roupa, oficina e academia, a janela de aposta e os quadros de corrida, sinuca, cavalos, roleta, escolas e dança são os do PS2, no lugar dos da versão de celular.",
+    "good": [
+      "Roupas, barbeiro, tatuagens, armas, guarda-roupa, oficina e academia: janela preta, título na borda, preço à direita e as cores do PS2 para o que o CJ usa ou já comprou.",
+      "A caixa do item que está sendo provado e o \"Comprado\" voltaram.",
+      "A janela de aposta do blackjack, roleta, roda da fortuna e sinuca é a do PS2.",
+      "Corridas e seus resultados, sinuca, resultado dos cavalos, roleta, resultados das escolas, cores do carro e pontos da dança com a cara do PS2.",
+      "A dança e a barra de ritmo (também no lowrider) rodam os scripts do PS2: o anel pisca a cada aperto, com os tempos e pontos do PS2; segurar triângulo sai da dança.",
+      "A sinuca e o concurso de lowrider rodam os scripts do PS2: mira, força, câmera, textos. Quadros, seus textos e as quebras de linha mantêm entre si as medidas do PS2 na tela larga.",
+      "As mensagens de ajuda das lojas continuam na tela depois de escolher, como no PS2.",
+      "Fliperamas, aposta nos cavalos, videopôquer, caça-níqueis, balcão do aeroporto e as quatro escolas com a cara e as regras do PS2 (textos, tabelas, tempos e medalhas).",
+      "As figuras das tatuagens e os botões da dança estão mais nítidos.",
+      "As aulas de direção mostram os botões do controle que você escolheu.",
+      "Blackjack, roleta e roda da fortuna rodam os scripts do PS2 (o troféu da roleta do PS3 fica); as linhas de botões têm o espaçamento do PS2; direcional e L1 / R1 / L2 / R2 funcionam nessas telas."
+    ],
+    "bad": [
+      "Precisa do seu jogo de PS2 (scripts e figuras saem dele).",
+      "A missão de lowrider do Cesar continua com o script do PS3. A sinuca não aceita um segundo controle: os scripts do PS3 só leem o primeiro.",
+      "A escola de voo pede os tempos do PS2, que são mais difíceis.",
+      "Não testado em um console."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [
+    [
+      "0x10C6B0",
+      4
+    ],
+    [
+      "0x10D890",
+      4
+    ],
+    [
+      "0x10DCE4",
+      4
+    ],
+    [
+      "0x1104D0",
+      4
+    ],
+    [
+      "0x1116D0",
+      4
+    ],
+    [
+      "0x115570",
+      4
+    ],
+    [
+      "0x116188",
+      4
+    ],
+    [
+      "0x116DE8",
+      4
+    ],
+    [
+      "0x11C848",
+      4
+    ],
+    [
+      "0x121B90",
+      4
+    ],
+    [
+      "0x121F28",
+      4
+    ],
+    [
+      "0x125978",
+      4
+    ],
+    [
+      "0x21B54C",
+      4
+    ],
+    [
+      "0x21B5B8",
+      4
+    ],
+    [
+      "0x21C874",
+      4
+    ],
+    [
+      "0x234374",
+      4
+    ],
+    [
+      "0x2346AC",
+      4
+    ],
+    [
+      "0x24DE20",
+      4
+    ],
+    [
+      "0x3A0B40",
+      4
+    ],
+    [
+      "0x3A0BD8",
+      4
+    ],
+    [
+      "0x3A2B78",
+      4
+    ],
+    [
+      "0x3A39E4",
+      4
+    ],
+    [
+      "0x3A3A50",
+      4
+    ],
+    [
+      "0x3A7038",
+      4
+    ],
+    [
+      "0x5D440C",
+      4
+    ],
+    [
+      "0x5D4E98",
+      4
+    ],
+    [
+      "0x5D5CD0",
+      4
+    ]
+  ],
+  "needs": [
+    "modsmem",
+    "ps2chute"
+  ],
+  "deps": [
+    "arcade_scripts.py",
+    "dance_script.py",
+    "gym_scripts.py",
+    "ps2missions.py",
+    "patch_ps2hud.py",
+    "ps2menus/ps2menus.c",
+    "shop_scripts.py"
+  ],
+  "steps": [
+    "dance"
+  ],
+  "data": [
+    "USRDIR/mods/data/script/scriptps3.img and mainPS3.scm, Text/PS3/american.gxt, texdb/txd (made from your PS3 and PS2 games)"
+  ]
+}
