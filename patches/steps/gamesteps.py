@@ -9,7 +9,7 @@ A new step: a function step(s) here (the Step object: files, tools, scripts), it
 in TEXTS, and "steps": ["name"] in the patch JSON. When fetching, GTASAtool and putting are enough: a recipe, no code.
 
 prelit uses the PS2 models (no PC game needed). ps2songs runs right after ps2sounds.
-Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2cars -> texclash -> parachute -> gym -> loadscreens
+Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2cars -> texclash -> parachute -> gym -> dance -> helptime -> loadscreens
 -> menutabs -> grass -> ps2data -> timecyc -> drawdist -> stream -> carfxcache -> bldcache -> uvcache -> pedcache -> lightcache
 -> ps2sounds -> recipe -> skin -> minfo."""
 import filecmp, math, os, re, shutil, struct, subprocess, zipfile, zlib
@@ -27,14 +27,14 @@ TEXTS = {                # screen texts of new steps: "step_need_x": ("%s: skipp
                       "%s: não feito, este Windows não tem o codificador de MP3 (instale o Media Feature Pack dele)."),
 }
 NOWIN = grassmods.NOWIN
-ORDER = ["ps2map", "prelit", "ps2cars", "texclash", "parachute", "gym", "dance", "loadscreens", "menutabs", "grass", "ps2data", "timecyc", "drawdist", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "ps2sounds", "ps2songs", "recipe", "skin", "minfo"]
+ORDER = ["ps2map", "prelit", "ps2cars", "texclash", "parachute", "gym", "dance", "helptime", "loadscreens", "menutabs", "grass", "ps2data", "timecyc", "drawdist", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "ps2sounds", "ps2songs", "recipe", "skin", "minfo"]
 
 # The folders / files each step needs (the _need calls below and run()): "ps2" = PS2 game folder, "pc" = PC game folder,
 # "gtatool" = GTASAtool.exe, or a folder of patches/layout.json. A patch needs the union of the needs of its steps and of its
 # own "folders" (engine.Patch.folder_needs); a recipe's are there.
 STEP_NEEDS = {
     "ps2map": {"ps2", "gtatool"}, "prelit": {"ps2", "gtatool"}, "ps2cars": {"ps2", "gtatool"},
-    "texclash": {"ps2", "gtatool"}, "parachute": {"ps2"}, "gym": {"ps2"}, "dance": {"ps2", "gtatool"}, "loadscreens": {"ps2", "gtatool"},
+    "texclash": {"ps2", "gtatool"}, "parachute": {"ps2"}, "gym": {"ps2"}, "dance": {"ps2", "gtatool"}, "helptime": set(), "loadscreens": {"ps2", "gtatool"},
     "menutabs": {"ps2", "gtatool"}, "grass": {"ps2", "gtatool"}, "ps2data": {"ps2", "gtatool"},
     "timecyc": {"ps2"}, "drawdist": {"ps2"}, "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "uvcache": set(), "pedcache": set(), "lightcache": set(), "ps2sounds": {"ps2"}, "ps2songs": {"ps2"}, "recipe": set(), "skin": set(), "minfo": {"gtatool"},
 }
@@ -562,6 +562,16 @@ def _raw_pictures(s, pictures):
 
 
 RGBA = 0x1401
+
+
+def helptime(s):
+    """The PS2's time limits for the help boxes that the PS3's scripts leave on the screen for ever (help_scripts.py). After gym and
+    dance: the scripts that these take from the PS2 are right already and are left alone."""
+    img, scm = (os.path.join(s.work, n) for n in ("helptime.img", "helptime.scm"))
+    s.log("  " + s.script("help_scripts.py", s.fetch("data/script/scriptps3.img", "helptime_in.img"), img,
+                          s.fetch("data/script/mainPS3.scm", "helptime_in.scm"), scm).strip().replace("\n", " / "))
+    s.put("data/script/scriptps3.img", img)
+    s.put("data/script/mainPS3.scm", scm)
 
 
 def loadscreens(s):

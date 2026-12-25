@@ -505,14 +505,15 @@ void help_clear(u32 w) {                                /* the PS2's SetHelpMess
     FLAG(w) = 0;
 }
 
-void help_set(u32 w, const u16 *s, s32 quick, s32 forever, u32 flag) {
+void help_set(u32 w, const u16 *s, s32 quick, s32 forever, u32 flag, const char *key) {
     const u16 *d = (const u16 *)(w + 0xb8);
     s32 i = 0;
     if (BIG(4) || GARAGE || U8(0xa4e89b)) return;
     while (i < 399 && s[i] && s[i] == d[i]) i++;
     if (s[0] && s[i] == d[i] && !STAT(w)) return;       /* already there: the PS3 asks again and again */
-    /* the phone rings again and again; the box of a machine or a table is asked for once and must not go for it */
-    if (flag == 128 && d[0] && STATE(w) == 1 && OWN->forever) return;
+    /* the phone rings again and again; the box of a machine or a table is asked for once and must not go for it. By the text's
+       name (ANSHID...): help_scripts.py gives it the PS2's timed command, without the PS3's flag 128 */
+    if (key && key[0] == 'A' && key[1] == 'N' && key[2] == 'S' && key[3] == 'H' && d[0] && STATE(w) == 1 && OWN->forever) return;
     put(w, s);
     STAT(w) = 0;
     FLAG(w) = flag;

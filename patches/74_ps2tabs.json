@@ -25,7 +25,7 @@
   ],
   "bad": [
     "Gallery photos cannot be copied to a PC, no picture position and no Dolby: the PS3 version does not have them.",
-    "1.3.0 ran on a PS3; the gallery and the screens without the console's windows (1.4.1) are not tested in the game yet. Back up your saves first."
+    "The menu and the photo gallery (1.4.1) ran on a PS3; saving and loading without the console's windows are not confirmed there yet. Back up your saves first."
   ],
   "contribute": [],
   "pt": {
@@ -39,7 +39,7 @@
     ],
     "bad": [
       "Não dá para copiar as fotos da galeria para um PC; sem ajuste da posição da imagem e sem Dolby: a versão de PS3 não tem isso.",
-      "A 1.3.0 rodou em um PS3; a galeria e as telas sem janelas do console (1.4.1) ainda não foram testadas no jogo. Faça uma cópia dos seus saves antes."
+      "O menu e a galeria de fotos (1.4.1) rodaram em um PS3; salvar e carregar sem as janelas do console ainda não foi confirmado nele. Faça uma cópia dos seus saves antes."
     ],
     "contribute": []
   },

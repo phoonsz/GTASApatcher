@@ -290,6 +290,7 @@ Generated from the built EBOOT (addresses in the game's own code and data).
 | ps2menus | `0x10C6B0` (4 B), `0x10D890` (4 B), `0x10DCE4` (4 B), `0x1104D0` (4 B), `0x1116D0` (4 B), `0x115570` (4 B), `0x116188` (4 B), `0x116DE8` (4 B), `0x11C848` (4 B), `0x121B90` (4 B), `0x121F28` (4 B), `0x125978` (4 B), `0x21B54C` (4 B), `0x21B5B8` (4 B), `0x21C874` (4 B), `0x234374` (4 B), `0x2346AC` (4 B), `0x24DE20` (4 B), `0x3A0B40` (4 B), `0x3A0BD8` (4 B), `0x3A2B78` (4 B), `0x3A39E4` (4 B), `0x3A3A50` (4 B), `0x3A7038` (4 B), `0x5D440C` (4 B), `0x5D4E98` (4 B), `0x5D5CD0` (4 B) |
 | skinweights | `0x481D0` (132 B), `0x48EC4` (188 B), `0x3D29D4` (148 B) |
 | ps2aimpoint | `0x3141AC` (4 B), `0x314AF8` (4 B), `0x314B24` (4 B), `0x31EB24` (4 B), `0x31EB44` (4 B) |
+| drownpose | `0x61AC38` (4 B) |
 | farclip | `0x37C894` (4 B) |
 | radiosity | `0x5E33A8` (2824 B), `0x5E62E0` (4 B), `0x5E65E4` (4 B) |
 | ps2blur | `0x5E6248` (4 B), `0x5E6284` (4 B) |

@@ -161,7 +161,7 @@ def glue(c):
             "stats:", *ENTER, ("bl", c["vital_stats"]), *LEAVE, BLR,
             "stats_on:", *ENTER, ("bl", c["stats_on"]), *LEAVE, BLR,
             "radar:", D(15, 3, 0, 0xAA), D(34, 3, 3, -0x173C), D(11, 0, 3, 0), ("beq", "map"), BLR, "map:", ("b", 0x3A0ED8),
-            "help:", *ENTER, mr(4, 30), mr(7, 9), ("bl", c["help_set"]), *LEAVE, ("b", 0x3A2C40),
+            "help:", *ENTER, mr(4, 30), mr(7, 9), mr(8, 29), ("bl", c["help_set"]), *LEAVE, ("b", 0x3A2C40),
             "help_stat:", *ENTER, mr(5, 6), ("bl", c["help_stat"]), *LEAVE, BLR,
             "help_clear:", *ENTER, ("bl", c["help_clear"]), *LEAVE, BLR,
             "help_draw:", *ENTER, ("bl", c["help_draw"]), *LEAVE, BLR,

@@ -1,0 +1,43 @@
+{
+  "id": "drownpose",
+  "name": "Drowned CJ keeps his pose",
+  "group": "Player",
+  "order": 80,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_drownpose.py"
+  ],
+  "summary": "When CJ drowns he stays in the drowning pose, instead of changing at the surface to a man lying on the floor. Not as on the PS2.",
+  "details": "The dead CJ still has no breath, so the game keeps giving him drowning damage, and each time his body plays the reaction of a dead man who is hit. The PS2 does the same: it is a fault of the original game. With this patch a dead body does not react to drowning damage; it still reacts to every other hit.\n1.0.0 (2026-12-25): first version, tested in RPCS3.\nMade by diechrist.",
+  "rank": 521,
+  "version": "1.0.0",
+  "good": [
+    "The drowning animation is no longer cut at the end."
+  ],
+  "bad": [
+    "The PS2 game does not do this; leave it off for the game exactly as it was."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "CJ afogado mantém a pose",
+    "summary": "Quando o CJ se afoga, ele fica na pose de afogado, em vez de trocar na superfície para a de um morto no chão. Não é igual ao PS2.",
+    "good": [
+      "A animação de afogamento não é mais cortada no fim."
+    ],
+    "bad": [
+      "O jogo do PS2 não faz isso; deixe desligado para ter o jogo exatamente como era."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [
+    [
+      "0x61AC38",
+      4
+    ]
+  ],
+  "needs": []
+}
