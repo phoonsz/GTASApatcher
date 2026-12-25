@@ -8,7 +8,8 @@ enum { TXT = 3, STAT = 2, BACK = 5, GO = 6, WORK = 4, ILU = 7, CDP = 8, SUBT = 1
        BAS = 17, ART = 18, RSS = 19, SLOT = 21, NEWG = 22, CLOSE = 23, SSLOT = 27, RDR = 29, HUDM = 30, ASK = 32,
        VIB = 36, CSC = 60, TAR = 61, CAMH = 62, RETRY = 63, NORETRY = 64 };     /* from 60 on: the PS3 version's own */
 enum { EV_START, EV_SELECT, EV_BACK, EV_MOVE, EV_ERROR };
-enum { JOB_NONE, JOB_SCAN, JOB_LOAD, JOB_SAVE, JOB_DELETE };
+enum { JOB_NONE, JOB_SCAN, JOB_LOAD, JOB_SAVE, JOB_DELETE, P_LIST = 10, P_READ, P_SAVE, P_DELETE, P_DELETE_ALL };  /* P_: ps2photo.c */
+enum { PHOTOS = 100, PHOTO_BYTES = 0x14000 };
 
 typedef struct { u8 act; char key[8]; s8 to; s16 x, y; u8 al; } Entry;     /* al: 1 left, 3 centre */
 typedef struct { s8 id; char title[8]; Entry e[11]; } Page;
@@ -27,6 +28,9 @@ typedef struct {                        /* allocated while the menu is open */
     Slot s[8];
     f32 ex[12], ey[12];
     u8 leave;                           /* Triangle is down and closes the menu when it comes up */
+    u8 keep, listed, reading, broken;           /* gallery: a new photo waits for its place; 1 asked 2 known; 1 message 2 job */
+    s32 photo, photos, places, shown;   /* the one on the screen, how many, highest place + 1, place of the picture that is loaded */
+    u32 picture, file, size[PHOTOS];
 } Menu;
 
 typedef struct {                        /* STATE: unused bytes behind the loading screen's */
@@ -75,8 +79,10 @@ extern s32 load_slot(s32); extern void retry_mission(void), new_buttons(void);
 extern s32 thread_start(u32, s32, s32, const char *, s32, s32), mutex_new(const char *);
 extern void mutex_lock(s32), mutex_unlock(s32), sleep_us(s32);
 extern s32 auto_load(const char *, u32 *, u32 stat, u32 file, u32 type), auto_save(const char *, u32 *, u32 stat, u32 file, u32 type);
-extern s32 list_delete(u32 *, u32 *, u32 list, u32 done, u32 container, u32 type);
+extern s32 fixed_delete(u32 *, u32 *, u32 fixed, u32 done, u32 container, u32 type);
 extern s32 system_param(s32, s32 *);
+extern s32 photo_pack(void), photo_waits(void), photo_show(u32 *, const u8 *, s32), photo_job(s32, s32, u32, u32 *);
+extern void photo_drop(void);
 extern const u32 desc_stat[], desc_list[], desc_job[];     /* {code, TOC} */
 
 #define SCREEN_W ((f32)*(s32 *)0xb89280)
@@ -138,6 +144,14 @@ static const Page pages[] = {
  {24, "FEH_CON", {{CDP, "FEC_CDP", 24, 57, 93, 1}, {CSC, "FEA_CSC", 24, 57, 112, 1}, {TAR, "MOB_TAR", 24, 57, 131, 1},
    {VIB, "FEC_VIB", 24, 57, 150, 1}, {ILU, "FEC_ILU", 24, 57, 169, 1}}},
  {32, "FET_SG", {{TXT, "FES_SCG", 0, 0, 0, 0}, {GO, "GMSAVE", 17, 320, 215, 3}, {CLOSE, "FESZ_CA", 0, 320, 240, 3}}},
+ {34, "FEH_GAL"}, {35, "FEH_GAL"}, {36, "FEH_GAL"},         /* the PS2's 40, 41, 42: they write, delete one, delete all */
+ {37, "FEH_GAL", {{TXT, "", 0, 0, 0, 0}, {GO, "FEM_OK", 6, 320, 270, 3}}},
+ {45, "FEH_GAL", {{TXT, "FEG_DL3", 0, 0, 0, 0}, {GO, "FEG_DL4", 46, 320, 200, 3}, {GO, "FEG_DL5", 47, 0, 0, 3}, {GO, "FESZ_CA", 6, 0, 0, 3}}},
+ {46, "FEH_GAL", {{TXT, "FEG_DL2", 0, 0, 0, 0}, {BACK, "FEM_NO", 6, 320, 215, 3}, {WORK, "FEM_YES", 35, 320, 240, 3}}},
+ {47, "FEH_GAL", {{TXT, "FEG_DL1", 0, 0, 0, 0}, {BACK, "FEM_NO", 6, 320, 215, 3}, {WORK, "FEM_YES", 36, 320, 240, 3}}},
+ {52, "FEH_GAL", {{TXT, "FES_SSC", 0, 0, 0, 0}, {CLOSE, "FEM_OK", 0, 320, 240, 3}}},
+ {53, "FEH_GAL", {{TXT, "FES_CMP", 0, 0, 0, 0}, {GO, "FEM_OK", 6, 320, 240, 3}}},
+ {54, "FEH_GAL", {{TXT, "FEG_OVR", 0, 0, 0, 0}, {BACK, "FEM_NO", 6, 320, 215, 3}, {WORK, "FEM_YES", 34, 320, 240, 3}}},
  {40, "FESZ_MF", {{TXT, "FESZ_RM", 0, 0, 0, 0}, {RETRY, "FEM_YES", 0, 320, 215, 3}, {NORETRY, "FEM_NO", 0, 320, 240, 3}}},
 };
 
@@ -148,7 +162,7 @@ static const Page *page(void) {
 }
 static const Entry *entry(s32 i) { return &page()->e[i]; }
 static s32 has_text(void) { return entry(0)->act == TXT; }
-static s32 working(void) { return M->page == 14 || M->page == 15 || M->page == 19; }
+static s32 working(void) { return M->page == 14 || M->page == 15 || M->page == 19 || M->page >= 34 && M->page <= 36; }
 
 /* ---- drawing ---- */
 static void rgba(u8 *c, s32 r, s32 g, s32 b, s32 a) { c[0] = r; c[1] = g; c[2] = b; c[3] = a; }
@@ -228,8 +242,10 @@ static f32 pieces(f32 x, f32 y, const u16 *s, s32 draw) {
     }
     return x - from;
 }
+static const u16 *own(const char *key, u16 *to);
 static void help(f32 x, f32 y, s32 al, const char *key) {
-    const u16 *s = T(key);
+    u16 own_[32];
+    const u16 *s = own(key, own_);
     f32 w = al == 1 ? 0.f : pieces(0.f, 0.f, s, 0);
     pieces(al == 2 ? x - w : al == 0 ? x - w / 2.f : x, y, s, 1);
 }
@@ -246,7 +262,25 @@ static const u16 *own(const char *key, u16 *to) {       /* texts that the PS3 ve
     if (!strcmp_(key, "FED_HUD")) return A("HUD MODE", to);
     if (!strcmp_(key, "FEC_GER")) return A("Landing gear (plane) ~C~", to);
     if (!strcmp_(key, "FEC_HOV")) return A("Hover (Helicopter) ~A~", to);
+    if (!strcmp_(key, "FEG_HOW")) return A(SETTING(34) ? "To take a photo with a camera press ~o~ OR you can take the photo by pressing ~k~ and it will be added to your Gallery."
+        : "To take a photo with a camera press ~v~ OR you can hold ~k~ and press ~v~ and it will be added to your Gallery.", to);
+    if (!strcmp_(key, "FEG_DL1")) return A("Are you sure you wish to delete all photographs in your Gallery?", to);
+    if (!strcmp_(key, "FEG_PRS")) return A("Photo removed successfully. Empty Gallery space will be used for future photos. Select OK to continue.", to);
+    if (!strcmp_(key, "FES_CMP") && M->keep) return A("Save failed! Check the free space of the system storage and please try again.", to);
+    if (!strcmp_(key, "FE_HLPP")) return A("~K~ Skip back", to);
+    if (!strcmp_(key, "FE_HLPQ")) return A("~J~ Skip forward", to);
     return T(key);
+}
+
+static void window_frame(void) {                        /* the map's and the photo's: black around it and a grey line */
+    rect(0, 0, 640, 60, 0, 0, 0, 255);
+    rect(0, 388, 640, 448, 0, 0, 0, 255);
+    rect(0, 0, 60, 448, 0, 0, 0, 255);
+    rect(580, 0, 640, 448, 0, 0, 0, 255);
+    rect(56, 56, 584, 59, 100, 100, 100, 255);
+    rect(56, 389, 584, 392, 100, 100, 100, 255);
+    rect(56, 56, 59, 392, 100, 100, 100, 255);
+    rect(581, 56, 584, 392, 100, 100, 100, 255);
 }
 
 static void message(const char *key) {                  /* 0x23ead0 */
@@ -267,7 +301,7 @@ static void message(const char *key) {                  /* 0x23ead0 */
 static void background(void) {                          /* 0x233ed0; as wide as on the PS2, and as high as their shape asks for */
     s32 p = M->page, n = 18, w = 0, h = 0;
     if (p == 3) n = 16; else if (p == 24) n = 17; else if (p == 0) n = 15; else if (p == 32 || p == 1) n = 14;
-    else if (p == 6) n = 19; else if (p == 2) n = 13;
+    else if (p == 6 || p >= 34 && p != 40) n = 19; else if (p == 2) n = 13;
     rect(0, 0, 640, 448, 0, 0, 0, 255);
     if (p == 5) return;
     switch (n) {
@@ -300,6 +334,127 @@ static void slider(f32 y, f32 part) {                   /* 0x239b50: 16 bars fro
         if (on) rect(x, y + 20.f - h, x + 3.f, y + 20.f, 172, 203, 241, 255);
         else rect(x, y + 20.f - h, x + 3.f, y + 20.f, 74, 90, 107, 255);
     }
+}
+
+/* ---- the gallery (0x236760) ---- */
+static s32 taken(s32 n) {                               /* place of the n-th photo; -1 the first empty place */
+    s32 i;
+    for (i = 0; i < PHOTOS; i++) if (n < 0 ? !M->size[i] : M->size[i] && !n--) return i;
+    return -1;
+}
+static s32 shots(void) { return M->photos + (M->keep && taken(-1) >= 0); }     /* with the empty place for a new one */
+
+/* text with buttons in lines that fill the width, as the PS2's font does it (justified, but for the last line) */
+static void paragraph(f32 x, f32 y, f32 right, const u16 *s) {
+    f32 sy = *(f32 *)0xbcb658 * 448.f / SCREEN_H, space, w, used;
+    u16 b[64];
+    b[0] = ' '; b[1] = 0;
+    space = width(b);
+    while (*s) {
+        const u16 *e = s;
+        s32 words = 0, k, n;
+        f32 at = x, gap;
+        used = 0.f;
+        while (*e) {                                    /* how many words fit */
+            const u16 *q = e;
+            for (n = 0; *q && *q != ' ' && n < 63; ) b[n++] = *q++;
+            b[n] = 0;
+            w = pieces(0.f, 0.f, b, 0);
+            if (words && x + used + (f32)words * space + w > right) break;
+            used += w; words++;
+            while (*q == ' ') q++;
+            e = q;
+        }
+        gap = *e && words > 1 ? (right - x - used) / (f32)(words - 1) : space;
+        for (k = 0; k < words; k++) {
+            for (n = 0; *s && *s != ' ' && n < 63; ) b[n++] = *s++;
+            b[n] = 0;
+            at += pieces(at, y, b, 1) + gap;
+            while (*s == ' ') s++;
+        }
+        y += 18.f * sy;
+    }
+}
+
+static void gallery(void) {
+    s32 n, new_one;
+    char line[24];
+    u16 b[128];
+    f32 v[4];
+    u8 c[4];
+    if (!M->inside) {
+        font(2, .42f, .8f, 1);
+        drop(0);
+        grey();
+        paragraph(100, 230, 540, own("FEG_HOW", b));
+        font_orient(0);
+        if (M->listed != 2) {
+            font(1, .56f, 1.f, 0);
+            light();
+            print(320, 168, T("FEM_PWT"));
+            return;
+        }
+        sprintf_(line, "%d", M->photos);
+        font(3, 2.1f, 3.f, 0);
+        colour(144, 98, 16, 255);
+        print(320, 150, A(line, b));
+        return;
+    }
+    rect(0, 0, 640, 448, 0, 0, 0, 255);
+    if (M->listed != 2 || M->reading) { message("FELD_WR"); return; }
+    n = shots();
+    new_one = M->photo >= M->photos;
+    if (new_one) {
+        rect(0, 0, 640, 448, 20, 20, 20, 255);
+        message("GAL_SES");
+    } else if (M->picture && !M->broken) {
+        font_flush();
+        v[0] = 0.f; v[1] = SCREEN_H; v[2] = SCREEN_W; v[3] = 0.f;
+        rgba(c, 255, 255, 255, 255);
+        render_state(0xc, 1);
+        draw_sprite(&M->picture, v, c);
+    } else message("FES_LCE");
+    window_frame();
+    sprintf_(line, M->keep ? "%d/%d" : "%d/%d (%d)", M->photo + 1, n, M->places);
+    font(3, .8f, .8f, 2);
+    edge(2);
+    light();
+    print(550, 358, A(line, b));
+}
+
+/* one frame shows the message, the next one works */
+static void start_job(s32 kind, s32 arg);
+static void go(s32 p);
+static void fail(s32 p, const char *title, const char *msg);
+static void gallery_files(void) {
+    s32 i, at;
+    if (S->busy) return;
+    if (M->listed == 0) { M->listed = 1; start_job(P_LIST, 0); return; }
+    if (M->listed == 1) {
+        M->photos = M->places = 0;
+        for (i = 0; i < PHOTOS; i++) if (M->size[i]) { M->photos++; M->places = i + 1; }
+        M->listed = 2;
+        M->photo = M->keep ? M->photos : M->photos - 1;             /* the empty place, or the last photo */
+        if (M->keep && taken(-1) < 0) M->photo = M->photos - 1;
+        M->shown = -1;
+    }
+    if (!M->inside) return;
+    if (!shots()) { M->inside = 0; return; }
+    if (M->photo >= shots()) M->photo = shots() - 1;
+    if (M->photo < 0) M->photo = 0;
+    if (M->photo >= M->photos) { M->reading = 0; return; }
+    at = taken(M->photo);
+    if (at == M->shown) return;
+    if (M->reading < 2) { M->reading++; return; }
+    if (M->reading == 2) {
+        M->reading = 3;
+        if (!M->file) M->file = malloc_(PHOTO_BYTES + 32);
+        start_job(P_READ, at);
+        return;
+    }
+    M->broken = !(S->result > 0 && photo_show(&M->picture, (const u8 *)M->file, S->result));
+    M->shown = at;
+    M->reading = 0;
 }
 
 static const u16 *on_off(s32 v) { return T(v ? "FEM_ON" : "FEM_OFF"); }
@@ -615,14 +770,7 @@ static void map(void) {                                 /* 0x2388a0 */
         return;
     }
     map_frame(1);
-    rect(0, 0, 640, 60, 0, 0, 0, 255);
-    rect(0, 388, 640, 448, 0, 0, 0, 255);
-    rect(0, 0, 60, 448, 0, 0, 0, 255);
-    rect(580, 0, 640, 448, 0, 0, 0, 255);
-    rect(56, 56, 584, 59, 100, 100, 100, 255);
-    rect(56, 389, 584, 392, 100, 100, 100, 255);
-    rect(56, 56, 59, 392, 100, 100, 100, 255);
-    rect(581, 56, 584, 392, 100, 100, 100, 255);
+    window_frame();
     if (*(u32 *)0xa9b9e0 >= 80 || zone_open(M->wx, M->wy)) {
         font(3, .8f, .8f, 2);
         edge(2);
@@ -672,7 +820,7 @@ static void controller(void) {                          /* 0x2400b0 */
 static void tabs(void) {                                /* 0x2420f0 */
     static const char key[8][8] = {"FEH_LOA", "FEH_BRI", "FEH_MAP", "FEH_STA", "FEH_CON", "FEH_AUD", "FEH_GAL", "FEH_DIS"};
     s32 r, i;
-    if (M->save || M->inside && (M->page == 5 || M->page == 6)) return;
+    if (M->save || M->keep || M->inside && (M->page == 5 || M->page == 6)) return;
     for (r = 0; r < 2; r++) {
         f32 x = 60.f;
         font(3, .5f, .9f, 1);
@@ -705,17 +853,25 @@ static void helps(void) {                               /* 0x241290 */
         if (!HIDE_BLIPS) help(275, 408, 0, "FE_HLPC");
         return;
     }
+    if (p == 6 && in) {                                 /* 0x2414fc */
+        if (M->listed != 2 || M->reading) return;
+        help(40, 393, 1, !M->keep ? "FE_HLPM" : M->photo < M->photos ? "FE_HLPU" : "FE_HLPW");
+        help(40, 408, 1, M->keep ? "FE_HLPV" : "FE_HLPE");
+        if (M->keep) help(600, 393, 2, "FE_HLPF"); else if (M->photos >= 2) help(600, 408, 2, "FE_HLPF");
+        if (shots() > 10) { help(275, 393, 0, "FE_HLPP"); help(275, 408, 0, "FE_HLPQ"); }
+        return;
+    }
     i = 1;
     if (p == 0) i = !in;
     if (p == 2) i = !in && brief_scrolls();
     if (p == 5) i = !HIDE_BLIPS;
-    if (p == 6) i = 0;                                  /* no photos */
+    if (p == 6) i = M->photos > 0;
     if (in && (act == MUS || act == SFX || act == BRI)) i = 0;
     if (i) help(40, 378, 1, "FE_HLPH");
     if (M->count >= 2 || in && p == 2) help(40, 393, 1, "FE_HLPE");
     if (in && (p == 24 || p == 3 || p == 4)) help(600, 393, 2, "FE_HLPD");
     if (p == 0 && in) help(600, 393, 2, "FE_HLPF");
-    if (p == 16 || p >= 20 && p <= 22) return;
+    if (p == 16 || p >= 20 && p <= 22 || p >= 34 && p <= 37) return;
     if (!in) help(600, 378, 2, "FE_HLPG");
     else if (M->count >= 2) help(600, 378, 2, "FE_HLPI");
 }
@@ -724,7 +880,7 @@ static s32 slot_page(void) { return M->page == 10 || M->page == 11 || M->page ==
 
 void draw(void) {                                       /* the draw of the mobile menu, 0xf3be8 */
     s32 p = M->page;
-    u16 b[64];
+    u16 b[128];
     if (needs_target()) set_target();
     font_alpha(255.f);
     init_frame();
@@ -743,12 +899,7 @@ void draw(void) {                                       /* the draw of the mobil
     if (p == 0) stats();
     if (p == 2) brief();
     if (p == 3 && M->inside) radio_icons();
-    if (p == 6) {
-        font(1, .49f, 1.2f, 0);
-        drop(2);
-        grey();
-        print(320, 200, A("No photos", b));
-    }
+    if (p == 6) gallery();
     if (!(M->inside && (p == 5 || p == 6))) {
         font(0, 1.7f, 3.1f, 1);
         edge(2);
@@ -756,11 +907,11 @@ void draw(void) {                                       /* the draw of the mobil
         print(40, 28, T(p == 21 ? M->title : page()->title));
     }
     if (slot_page() && M->scanned != 2) message("FEM_PWT");
-    else if (working()) message(p == 14 ? "FELD_WR" : p == 15 ? "FEDL_WR" : "FESZ_WR");
+    else if (working()) message(p == 14 ? "FELD_WR" : p == 15 || p == 35 || p == 36 ? "FEDL_WR" : "FESZ_WR");
     else {
         if (has_text()) {
             const char *k = entry(0)->key;
-            if (p == 21 || p == 22) k = M->msg;
+            if (p == 21 || p == 22 || p == 37) k = M->msg;
             if (p == 18 && M->s[M->slot].state != 1) k = M->s[M->slot].state ? "FESZ_QC" : "FESZ_QO";
             font_wrap(X(600));
             font(1, .49f, 1.2f, 1);
@@ -801,19 +952,17 @@ void scan_stat(s32 *result, const u8 *get, u32 *set) {
     q->name[i] = 0;
 }
 
-/* callback of the delete list: only the folder that was picked */
+/* callback of the deletion: the folder that was picked, without the console's question */
 void delete_list(s32 *result, const u32 *get, u32 *set) {
     u32 i;
     result[0] = -4;                                     /* as 0x419154: nothing there */
-    set[0] = 1; set[1] = 0; set[2] = 0; set[3] = 0; set[4] = 0; set[5] = 0;
+    set[0] = 0; set[1] = 0; set[2] = 1;                 /* folder, no icon, CELL_SAVEDATA_OPTION_NOCONFIRM */
     for (i = 0; i < get[1]; i++) {
         const char *name = (const char *)get[2] + 0x30 * i;
         if (strcmp_(name, RECORD(S->arg))) continue;
-        set[2] = 1;
-        set[3] = (u32)name;
+        set[0] = (u32)name;
         result[0] = 0;
     }
-    *(u8 *)0xb7964d = 0;
 }
 
 static void scan_one(s32 i) {
@@ -832,15 +981,14 @@ void job(void) {
     if (!MUTEX) MUTEX = mutex_new((const char *)0x72cbd0);
     mutex_lock(MUTEX);
     BUSY = 1;
-    if (S->job == JOB_SCAN) for (i = 0; i < 8; i++) scan_one(i);
+    if (S->job >= P_LIST) r = photo_job(S->job, n, M->file, M->size);
+    else if (S->job == JOB_SCAN) for (i = 0; i < 8; i++) scan_one(i);
     else if (S->job == JOB_DELETE) {
         for (i = 0; i < 4; i++) S->setlist[i] = 0;
         S->setlist[2] = 0x7c2020;
-        *(u8 *)0xb7964d = 1;
         setbuf(0xa, 0x1e0);
-        r = S->setbuf[9] ? list_delete(S->setlist, S->setbuf, (u32)desc_list, 0x76ad78, 0xffffffff, 8) : -1;
+        r = S->setbuf[9] ? fixed_delete(S->setlist, S->setbuf, (u32)desc_list, 0x76ad78, 0xffffffff, 8) : -1;
         if (S->setbuf[9]) free_(S->setbuf[9]);
-        *(u8 *)0xb7964d = 0;
         scan_one(n);
     } else {
         setbuf(3, 0xa8);
@@ -898,7 +1046,7 @@ static void apply(void) {
     radio_bass(AUDIO, opts() & O_BASS ? 1 : 0);
 }
 
-/* 0x233600; the game is paused by the stock InitForPause. save: 1 the script's save, 2 a failed mission */
+/* 0x233600; the game is paused by the stock InitForPause. save: 1 the script's save, 2 a failed mission, 3 a new photo */
 void open_(s32 save) {
     s32 i;
     Menu *m = (Menu *)new_(sizeof(Menu));
@@ -915,7 +1063,8 @@ void open_(s32 save) {
         if (t) ++*(s32 *)(t + 0x54);
         m->sprite[i] = t;
     }
-    m->save = save;
+    m->save = save == 3 ? 0 : save;
+    m->shown = -1;
     m->brief = 3;
     m->half = 1100.f; m->cx = 320.f; m->cy = 224.f;
     m->speed = 150.f; m->statdir = 1; m->statcat = -1;
@@ -931,7 +1080,11 @@ void open_(s32 save) {
     h = m->half;
     if (m->cy - h > 0.f) m->cy = h;
     if (m->cy + h < 448.f) m->cy = 448.f - h;
-    if (save) { m->inside = 1; if (save == 1) *(s32 *)0xb79634 = 2; go(save == 1 ? 32 : 40); } else { m->page = 5; m->count = 2; }
+    if (save == 3) {
+        m->keep = m->inside = photo_pack() > 0;
+        m->tab = 7;
+        go(6);
+    } else if (save) { m->inside = 1; go(save == 1 ? 32 : 40); } else { m->page = 5; m->count = 2; }
     S->busy = 0;
     S->active = 1;
 }
@@ -944,6 +1097,9 @@ static void close_(void) {
     apply();
     SETTING(14) = M->station;
     for (i = 0; i < 37; i++) if (M->sprite[i]) delete_sprite(&M->sprite[i]);
+    if (M->picture) delete_sprite(&M->picture);
+    if (M->file) free_(M->file);
+    photo_drop();
     if (*(u32 *)(MOBILE + 0x2c)) pending(MOBILE);
     close_all(MOBILE);
     save_settings();
@@ -1155,17 +1311,57 @@ static void map_input(u32 pad) {                        /* 0x23bc70 */
     if (PRESSED(r1)) { event(EV_SELECT); M->blipmenu = 1; M->blipcur = 0; }
 }
 
+static void gallery_input(u32 pad, s32 left, s32 right) {      /* 0x236ecc, 0x23d1.. */
+    s32 n = shots(), at = M->photo;
+    if (M->reading) return;
+    if (PRESSED(triangle)) {
+        if (M->keep) { M->leave = 1; return; }
+        event(EV_BACK);
+        M->inside = 0;
+        return;
+    }
+    if (PRESSED(cross)) {
+        event(EV_SELECT);
+        M->slot = taken(at < M->photos ? at : -1);
+        go(!M->keep ? 45 : at < M->photos ? 54 : 34);
+        return;
+    }
+    if (left) at = sum(at, -1);
+    if (right) at = sum(at, 1);
+    if (PRESSED(l1)) at = sum(at, -10);
+    if (PRESSED(r1)) at = sum(at, 10);
+    if (at >= n) at = n - 1;
+    if (at < 0) at = 0;
+    if (at != M->photo) { M->photo = at; event(EV_MOVE); }
+}
+
+static void gallery_done(s32 p) {
+    s32 i;
+    M->shown = -1;
+    if (p == 34) {
+        if (S->result < 0) { go(53); return; }
+        M->keep = 0;
+        go(52);
+        return;
+    }
+    M->photos = M->places = 0;
+    for (i = 0; i < PHOTOS; i++) if (M->size[i]) { M->photos++; M->places = i + 1; }
+    fail(37, "FEH_GAL", S->result < 0 ? "FES_DEE" : M->photos ? "FEG_PRS" : "FES_DSC");
+}
+
 static void files(void) {                               /* 0x23d160: the first frame shows the text, the next one works */
     s32 p = M->page;
     if (slot_page()) { if (M->scanned == 1 && !S->busy) M->scanned = 2; return; }
+    if (p == 6) { gallery_files(); return; }
     if (!working()) return;
     if (M->work < 3) { M->work++; return; }
     if (M->work == 3) {
         M->work = 4;
-        start_job(p == 14 ? JOB_LOAD : p == 15 ? JOB_DELETE : JOB_SAVE, M->slot);
+        start_job(p == 34 ? P_SAVE : p == 36 || p == 35 && M->photos < 2 ? P_DELETE_ALL : p == 35 ? P_DELETE : p == 14 ? JOB_LOAD : p == 15 ? JOB_DELETE : JOB_SAVE, M->slot);
         return;
     }
     if (S->busy) return;
+    if (p >= 34) { gallery_done(p); return; }
     if (p == 14) {
         if (S->result >= 0 && load_slot(8) & 0xff) { start_loading(0, 0x1e); close_(); }
         else fail(21, "FET_LG", "FES_LCE");
@@ -1200,11 +1396,12 @@ void update(void) {                                     /* 0x239fd0, 0x23ed40, 0
     if (!M->inside) {
         if (PRESSED(triangle)) { M->leave = 1; return; }
         if (PRESSED(cross)) {
-            s32 ok = p == 6 ? 0 : p == 5 ? !HIDE_BLIPS : p == 2 ? brief_scrolls() : 1;
+            s32 ok = p == 6 ? M->listed == 2 && M->photos > 0 : p == 5 ? !HIDE_BLIPS : p == 2 ? brief_scrolls() : 1;
             if (ok) {
                 event(EV_SELECT);
                 M->inside = 1; M->cursor = 0;
                 if (p == 3) radio_start(AUDIO, M->station, 0);
+                if (p == 6) M->photo = M->photos - 1;
                 if (p == 5) { M->mapready = 0; M->t_map = t; M->blipmenu = 0; map_focus(); }
             }
             return;
@@ -1218,8 +1415,10 @@ void update(void) {                                     /* 0x239fd0, 0x23ed40, 0
         M->cursor = 0;
         return;
     }
+    if (p == 6) { gallery_input(pad, left, right); return; }
     if (PRESSED(triangle)) {
-        if (M->save) {
+        if (M->keep) { if (M->count >= 2) M->leave = 1; }
+        else if (M->save) {
             if (p == 32 || p == 40) { M->leave = 1; return; }
             if (M->count >= 2) { event(EV_BACK); go(32); }
         } else if (M->count >= 2 || p == 2) {
@@ -1261,8 +1460,9 @@ void update(void) {                                     /* 0x239fd0, 0x23ed40, 0
     if (left && !right) change(-1);
 }
 
-void idle(void) {                                       /* no menu on the screen: what the switches hold in place */
+s32 idle(void) {                                       /* no menu on the screen: what the switches hold in place */
     if (opts() & O_NOHUD && HUD_ON) HUD_ON = 0;
+    return photo_waits();                               /* a photo for the gallery: the menu opens */
 }
 
 /* which blips are drawn (0x26bb80): 1 locations, 2 contacts, 4 others */

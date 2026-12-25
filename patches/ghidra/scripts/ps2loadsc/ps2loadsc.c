@@ -56,10 +56,10 @@ static void next_splash(void) {         /* 0x592d10 */
 }
 
 static void load_splashes(void) {        /* 0x592b20. The textures are in the database "menu": the PS2's
-    loadsc0..14, made 1280x720 (step "loadscreens") */
+    loadsc0..14 as they are on its disc, 512x512 (step "loadscreens") */
     u8 left[16];
     char name[12];
-    s32 i, k, n = 13, slot;
+    s32 i, k, n = 14, slot;
     u32 db;
     set_dir((const char *)0x72524c);                                    /* MODELS\TXD\ */
     slot = txd_add((const char *)0x72525c, (const char *)0x725264, 0);  /* loadscs */
@@ -69,8 +69,7 @@ static void load_splashes(void) {        /* 0x592b20. The textures are in the da
     txd_current(slot, 0);
     db = db_get((const char *)0x72527c);                                /* menu */
     db_register(db);
-    for (i = 0; i < 12; i++) left[i] = i + 1;
-    left[12] = 14;                      /* without 13: its car is cut on both sides, so it cannot be made wide */
+    for (i = 0; i < 14; i++) left[i] = i + 1;
     for (i = 0; i <= PICS; i++) {       /* the first is always the title, the others come once each */
         char *p = name;
         const char *q = "loadsc";
@@ -127,18 +126,17 @@ static u8 mix(u32 alpha) {
     return (u8)(s32)(255.f * q / (1.f - a + q) + .5f);
 }
 
-/* The pictures are 16:9: the PS2's 4:3 one is whole at the left, its background goes on to the right. In 4, 9, 10 and 11,
-   whose figure is cut at the right, it goes on to the left and the logo was moved there. As high as the screen */
+/* The PS2's picture fills its 4:3 screen: the same here, as high as the screen, black at both sides (diechrist, 2026-12-25) */
 static void picture(s32 i, const u8 *c) {
     f32 w = (f32)SCREEN_W, h = (f32)SCREEN_H, r[4];
-    r[0] = w * .5f - h * (8.f / 9.f); r[2] = w * .5f + h * (8.f / 9.f); r[1] = h; r[3] = 0;
+    r[0] = w * .5f - h * (2.f / 3.f); r[2] = w * .5f + h * (2.f / 3.f); r[1] = h; r[3] = 0;
     draw_sprite(&S->sprite[i], r, c);
 }
 
 /* DrawBarChart 0x2b0b00 with 180, 9, 0, 0, 1 at 51, 408.8: the full part, the rest in half the colour, a border of four black
-   boxes of 2. The game's own (0x602070) has no border. In units of the PS2's 640x448, on the 4:3 picture at the left */
+   boxes of 2. The game's own (0x602070) has no border. In units of the PS2's 640x448, on the 4:3 picture */
 static void part(f32 l, f32 t, f32 r, f32 b, u32 grey) {
-    f32 h = (f32)SCREEN_H / 448.f, w = (f32)SCREEN_H / 480.f, x = (f32)SCREEN_W * .5f - (f32)SCREEN_H * (8.f / 9.f), p[4];
+    f32 h = (f32)SCREEN_H / 448.f, w = (f32)SCREEN_H / 480.f, x = (f32)SCREEN_W * .5f - (f32)SCREEN_H * (2.f / 3.f), p[4];
     u8 c[4];
     p[0] = x + l * w; p[1] = b * h; p[2] = x + r * w; p[3] = t * h;
     c[0] = c[1] = c[2] = grey; c[3] = 255;

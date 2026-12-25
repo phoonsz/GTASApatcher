@@ -1,4 +1,4 @@
-/* ps2audio 1.1.0: the PS2's pan, voice mixing and radio bass for the PS3 game. PPC32 code without globals; called by the
+/* ps2audio 1.2.0: the PS2's pan, voice mixing and radio bass for the PS3 game. PPC32 code without globals; called by the
    glue of patch_ps2audio.py. The same file builds on the PC for the tests (-DHOST, memory passed as pointers). */
 #ifndef SCALE                  /* the patch script gives tables.h to the compiler by name */
 #include "tables.h"
@@ -76,12 +76,43 @@ void pan_all(u8 *hw, State *s) {
 #define SLIDE 1455                      /* a change of volume takes 33.0 ms at 44100 Hz (IOPAUDIO.IRX 0xacc) */
 typedef struct { f32 to[4], at[4]; s32 left, since; u32 used; } Volume;      /* in ALsource, rows nothing uses in stereo */
 
+/* 1.2.0: the same arithmetic, arranged for the console's processor. It waits some 40 cycles whenever a value is read back
+   right after it was stored, and turning a whole number into a float goes through memory: 1.1.0 did that for every
+   sample. Here a run of samples is converted first and read much later, and the volumes stay in registers. */
+#define WINDOW 128                      /* source frames converted at a time */
+#ifdef HOST
+#define HIGH 1
+#else
+#define HIGH 0
+#endif
+static void convert(f32 *out, const s16 *in, u32 n) {
+    union { double d; u32 w[2]; } t[2 * (WINDOW + 3)];
+    u32 i;
+    for (i = 0; i < n; i++) { t[i].w[HIGH] = 0x43300000; t[i].w[!HIGH] = (u32)(s32)in[i] ^ 0x80000000; }
+    for (i = 0; i < n; i++) out[i] = (f32)(t[i].d - 4503601774854144.0);     /* 2^52 + 2^31: exact */
+}
+#define POINT(f, c) ((q[0] * (f)[0] + q[256] * (f)[c] + g[256] * (f)[2 * (c)] + g[0] * (f)[3 * (c)]) * SCALE)
+
+/* one value of the voice, left and right */
+static void value(const s16 *p, u32 stereo, u32 direct, u32 frac, const f32 *v, f32 *o) {
+    f32 w[8], x, y;
+    const f32 *g = GAUSS + (frac >> 6), *q = GAUSS + 255 - (frac >> 6);
+    if (direct) { convert(w, p, 2); x = w[0] * SCALE; y = w[1] * SCALE; }
+    else if (stereo) { convert(w, p - 2, 8); x = POINT(w, 2); y = POINT(w + 1, 2); }
+    else {
+        convert(w, p - 1, 4); x = POINT(w, 1);
+        o[0] = x * v[0]; o[1] = x * v[1];
+        return;
+    }
+    o[0] = x * v[0] + y * v[2]; o[1] = x * v[1] + y * v[3];
+}
+
 /* returns 0 for a format it leaves to OpenAL. pos: whole part, 14 bit fraction */
 u32 mix(u8 *src, u8 *dev, u32 format, const s16 *data, u32 *pos, u32 at, u32 todo, u32 size) {
     Volume *v = (Volume *)(src + 0x144);
     f32 *dry = (f32 *)(dev + 0x74 + 0x24 * at), *before = (f32 *)(dev + 0x28A04), *after = (f32 *)(dev + 0x28A28);
-    u32 stereo = format >> 8, step = U32(src, 0xF8), frac = pos[1], k, c, direct;
-    f32 to[4], inc[4], s[2][4], x[2], scale = 1;
+    u32 stereo = format >> 8, step = U32(src, 0xF8), frac = pos[1], k, c, direct, end = at + size;
+    f32 to[4], inc[4], o[2], w[2 * (WINDOW + 3)], scale = 1;
     const s16 *p = data;
     if ((format & 255) != 2 || stereo > 1) return 0;
     c = stereo + 1;
@@ -97,36 +128,52 @@ u32 mix(u8 *src, u8 *dev, u32 format, const s16 *data, u32 *pos, u32 at, u32 tod
         v->left = v->since; v->since = 0;
         if (!v->left) for (k = 0; k < 4; k++) v->at[k] = to[k];
     }
-    if (v->left > 0) for (k = 0; k < 4; k++) inc[k] = (v->to[k] - v->at[k]) / (f32)v->left;
-    if (!direct)
-        for (k = 0; k < c; k++) { s[k][0] = p[k - c]; s[k][1] = p[k]; s[k][2] = p[k + c]; s[k][3] = p[k + 2 * c]; }
-#define VALUE() \
-    if (direct) { x[0] = p[0] * SCALE; x[1] = p[1] * SCALE; } \
-    else { const f32 *g = GAUSS + (frac >> 6), *q = GAUSS + 255 - (frac >> 6); \
-        x[0] = (q[0] * s[0][0] + q[256] * s[0][1] + g[256] * s[0][2] + g[0] * s[0][3]) * SCALE; \
-        if (stereo) x[1] = (q[0] * s[1][0] + q[256] * s[1][1] + g[256] * s[1][2] + g[0] * s[1][3]) * SCALE; }
-#define OUT(o, op) \
-    if (stereo) { (o)[0] op x[0] * v->at[0] + x[1] * v->at[2]; (o)[1] op x[0] * v->at[1] + x[1] * v->at[3]; } \
-    else { (o)[0] op x[0] * v->at[0]; (o)[1] op x[0] * v->at[1]; }
-    if (!at) { VALUE() OUT(before, -=) }
-    for (at += size; size; size--, dry += 9) {
-        u32 n;
-        VALUE()
-        OUT(dry, +=)
-        if (v->left > 0) {
-            if (--v->left) { v->at[0] += inc[0]; v->at[1] += inc[1]; if (stereo) { v->at[2] += inc[2]; v->at[3] += inc[3]; } }
-            else for (k = 0; k < 4; k++) v->at[k] = v->to[k];
+    for (k = 0; k < 4; k++) inc[k] = v->left > 0 ? (v->to[k] - v->at[k]) / (f32)v->left : 0;
+    if (!at) { value(p, stereo, direct, frac, v->at, o); before[0] -= o[0]; before[1] -= o[1]; }
+    v->since = v->since + (s32)size < SLIDE ? v->since + (s32)size : SLIDE;
+    while (size) {
+        f32 l = v->at[0], r = v->at[1], l2 = v->at[2], r2 = v->at[3];
+        f32 dl = inc[0], dr = inc[1], dl2 = inc[2], dr2 = inc[3];
+        u32 n = 1 + ((WINDOW << 14) - 1 - frac) / step, i;
+        const f32 *f = w;
+        if (n > size) n = size;
+        if (v->left > 0) { if (n > (u32)v->left) n = v->left; } else dl = dr = dl2 = dr2 = 0;
+        convert(w, direct ? p : p - c, (((frac + (n - 1) * step) >> 14) + (direct ? 1 : 4)) * c);
+        if (direct)
+            for (i = 0; i < n; i++, f += 2, dry += 9) {
+                f32 x = f[0] * SCALE, y = f[1] * SCALE;
+                dry[0] += x * l + y * l2; dry[1] += x * r + y * r2;
+                l += dl; r += dr; l2 += dl2; r2 += dr2;
+            }
+        else if (stereo)
+            for (i = 0; i < n; i++, dry += 9) {
+                u32 t = frac + i * step, e = (t & 0x3FFF) >> 6;
+                const f32 *g = GAUSS + e, *q = GAUSS + 255 - e;
+                f32 x, y;
+                f = w + (t >> 14) * 2;
+                x = POINT(f, 2); y = POINT(f + 1, 2);
+                dry[0] += x * l + y * l2; dry[1] += x * r + y * r2;
+                l += dl; r += dr; l2 += dl2; r2 += dr2;
+            }
+        else
+            for (i = 0; i < n; i++, dry += 9) {
+                u32 t = frac + i * step, e = (t & 0x3FFF) >> 6;
+                const f32 *g = GAUSS + e, *q = GAUSS + 255 - e;
+                f32 x;
+                f = w + (t >> 14);
+                x = POINT(f, 1);
+                dry[0] += x * l; dry[1] += x * r;
+                l += dl; r += dr;
+            }
+        v->at[0] = l; v->at[1] = r;
+        if (stereo) { v->at[2] = l2; v->at[3] = r2; }
+        if (v->left > 0 && !(v->left -= n)) {
+            for (k = 0; k < 4; k++) v->at[k] = v->to[k];
         }
-        if (v->since < SLIDE) v->since++;
-        frac += step; n = frac >> 14; frac &= 0x3FFF;
-        p += n * c;
-        if (direct) continue;
-        if (n == 1)
-            for (k = 0; k < c; k++) { s[k][0] = s[k][1]; s[k][1] = s[k][2]; s[k][2] = s[k][3]; s[k][3] = p[k + 2 * c]; }
-        else if (n)
-            for (k = 0; k < c; k++) { s[k][0] = p[k - c]; s[k][1] = p[k]; s[k][2] = p[k + c]; s[k][3] = p[k + 2 * c]; }
+        frac += n * step; p += (frac >> 14) * c; frac &= 0x3FFF;
+        size -= n;
     }
-    if (at == todo) { VALUE() OUT(after, +=) }
+    if (end == todo) { value(p, stereo, direct, frac, v->at, o); after[0] += o[0]; after[1] += o[1]; }
     pos[0] += (u32)(p - data) / c; pos[1] = frac;
     return 1;
 }

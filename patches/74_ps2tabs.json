@@ -10,21 +10,22 @@
   "status": "tested",
   "release": true,
   "scripts": [
+    "patch_ps2photo.py",
     "patch_ps2tabs.py"
   ],
   "summary": "The whole PS2 menu instead of the mobile one: eight tabs, the map with zoom and blips, the save and load screens.",
-  "details": "The PS2's CMenuManager (0x233600 to 0x2424xx) in C over the PS3's stock menu, which still pauses the game.\n1.3.0 (2026-12-25): Triangle goes back and closes the menu and Circle sets the target on the map again, as on the PS2.\n1.2.0 (2026-12-24): without the rows Output (Audio) and Widescreen (Display), which had one choice only.\n1.1.4 (2026-12-24): Circle goes back and closes the menu, Triangle sets the target on the map (the PS2 has them the other way round).\n1.1.3 (2026-12-24): the map opens on the player, also inside buildings.\n1.1.1 (2026-12-23): the control scheme takes effect at once (the button table is built again); the names Lock On and Free Aim were swapped; Free Aim is no longer pulled to the nearest target.\n1.1.0 (2026-12-23): map and radar icons show again (the hook lost their opacity); question after a failed mission; control scheme, targeting mode and car camera height in their pages; the PS2 font of the tabs; pictures and letters keep their shape on a wide screen, larger pictures where the PC game has them.\n1.0.1 (2026-12-23): leaving the menu no longer crashes (wrong radio function).\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
+  "details": "The PS2's CMenuManager (0x233600 to 0x2424xx) in C over the PS3's stock menu, which still pauses the game.\n1.4.0 (2026-12-25): the gallery works as on the PS2: a photo taken with L1 held is kept as a JPEG and the menu opens on it; look through them, delete one or all, replace one. Nothing opens a window of the console any more: saving, loading and deleting stay in the menu's own screens.\n1.3.0 (2026-12-25): Triangle goes back and closes the menu and Circle sets the target on the map again, as on the PS2.\n1.2.0 (2026-12-24): without the rows Output (Audio) and Widescreen (Display), which had one choice only.\n1.1.4 (2026-12-24): Circle goes back and closes the menu, Triangle sets the target on the map (the PS2 has them the other way round).\n1.1.3 (2026-12-24): the map opens on the player, also inside buildings.\n1.1.1 (2026-12-23): the control scheme takes effect at once (the button table is built again); the names Lock On and Free Aim were swapped; Free Aim is no longer pulled to the nearest target.\n1.1.0 (2026-12-23): map and radar icons show again (the hook lost their opacity); question after a failed mission; control scheme, targeting mode and car camera height in their pages; the PS2 font of the tabs; pictures and letters keep their shape on a wide screen, larger pictures where the PC game has them.\n1.0.1 (2026-12-23): leaving the menu no longer crashes (wrong radio function).\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
   "rank": 720,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "good": [
     "Start opens the PS2's menu: Game, Brief, Map, Stats, Controller, Audio, Gallery and Display, with its pictures, colours, buttons and sounds.",
     "Triangle goes back and Circle sets the target on the map, as on the PS2. The map opens on CJ, with zoom, cursor, target, legend and blip menu; radar mode and HUD switches, as on the PS2. Control scheme and targeting mode are in Controller, the height of the car camera in Display.",
-    "Saving, loading and deleting use the PS2's screens with 8 slots; a failed mission asks in the same menu whether to retry from the checkpoint."
+    "Saving, loading and deleting use the PS2's screens with 8 slots; a failed mission asks in the same menu whether to retry from the checkpoint.",
+    "Photos: take one with the camera while L1 is held (Classic: L1 takes it) and it goes to the Gallery, up to 100, with the PS2's screens."
   ],
   "bad": [
-    "No photos in the gallery, no picture position and no Dolby: the PS3 version does not have them.",
-    "Deleting a save still shows the console's own confirmation.",
-    "Tested in RPCS3 only, not on a console. Back up your saves first."
+    "Gallery photos cannot be copied to a PC, no picture position and no Dolby: the PS3 version does not have them.",
+    "1.3.0 ran on a PS3; the gallery and the screens without the console's windows (1.4.0) are not tested in the game yet. Back up your saves first."
   ],
   "contribute": [],
   "pt": {
@@ -33,12 +34,12 @@
     "good": [
       "O Start abre o menu do PS2: Jogo, Resumo, Mapa, Estatísticas, Controle, Áudio, Galeria e Tela, com as imagens, cores, botões e sons dele.",
       "Triângulo volta e bola marca o destino no mapa, como no PS2. O mapa abre no CJ, com zoom, mira, alvo, legenda e menu de marcadores; opções de radar e HUD, como no PS2. Esquema de controle e modo de mira ficam em Controle; altura da câmera do carro, em Tela.",
-      "Salvar, carregar e apagar usam as telas do PS2, com 8 espaços; ao falhar uma missão, a pergunta de repetir do checkpoint aparece no mesmo menu."
+      "Salvar, carregar e apagar usam as telas do PS2, com 8 espaços; ao falhar uma missão, a pergunta de repetir do checkpoint aparece no mesmo menu.",
+      "Fotos: tire com a câmera segurando L1 (no Clássico, o próprio L1 tira) e ela vai para a Galeria, até 100, com as telas do PS2."
     ],
     "bad": [
-      "Sem fotos na galeria, sem ajuste da posição da imagem e sem Dolby: a versão de PS3 não tem isso.",
-      "Apagar um save ainda mostra a confirmação do próprio console.",
-      "Testado só no RPCS3, não em um console. Faça uma cópia dos seus saves antes."
+      "Não dá para copiar as fotos da galeria para um PC; sem ajuste da posição da imagem e sem Dolby: a versão de PS3 não tem isso.",
+      "A 1.3.0 rodou em um PS3; a galeria e as telas sem janelas do console (1.4.0) ainda não foram testadas no jogo. Faça uma cópia dos seus saves antes."
     ],
     "contribute": []
   },
@@ -63,6 +64,14 @@
     ],
     [
       "0x244F14",
+      4
+    ],
+    [
+      "0x345040",
+      4
+    ],
+    [
+      "0x34504C",
       4
     ],
     [
@@ -96,6 +105,82 @@
     [
       "0x3AD138",
       4
+    ],
+    [
+      "0x416DF0",
+      4
+    ],
+    [
+      "0x416DF8",
+      4
+    ],
+    [
+      "0x416E20",
+      4
+    ],
+    [
+      "0x41783C",
+      4
+    ],
+    [
+      "0x417B50",
+      4
+    ],
+    [
+      "0x5E7990",
+      8
+    ],
+    [
+      "0x6FCFF4",
+      4
+    ],
+    [
+      "0x6FD014",
+      4
+    ],
+    [
+      "0x6FD034",
+      4
+    ],
+    [
+      "0x6FD054",
+      4
+    ],
+    [
+      "0x6FD074",
+      4
+    ],
+    [
+      "0x6FD094",
+      4
+    ],
+    [
+      "0x6FD0B4",
+      4
+    ],
+    [
+      "0x6FD0D4",
+      4
+    ],
+    [
+      "0x6FD0F4",
+      4
+    ],
+    [
+      "0x6FD114",
+      4
+    ],
+    [
+      "0x6FD134",
+      4
+    ],
+    [
+      "0x6FDCD4",
+      44
+    ],
+    [
+      "0x7528B8",
+      4
     ]
   ],
   "needs": [
@@ -105,7 +190,9 @@
     "menutabs"
   ],
   "deps": [
-    "ps2tabs/ps2tabs.c"
+    "ps2tabs/ps2tabs.c",
+    "ps2photo/ps2photo.c",
+    "ps2photo/tables.h"
   ],
   "data": [
     "USRDIR/mods/texdb/menu/ (made from your PS3 and PS2 games)"

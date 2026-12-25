@@ -7,8 +7,8 @@ cross-fade, the bar and the loading music (event 50, volume follows the fades). 
 PS3: one mobile picture that stands still. The music is there and starts (0x2faea0), but nobody turns its volume up.
  1. State 8 of the start (0x62877c) runs our Init; ps2loadsc.c is the PS2's class.
  2. The places where the loading code drew the stock screen (0x3a51ec, 0x3a5298, 0x3a5794) call ours while it is up, and
-    the shutdowns in between (0x3a49b8) do nothing. The title is a texture in texdb/menu (step "loadscreens"), the others
-    are the PS3 version's own mobilesc0..6 (1280x960, there already), whole or cut as the stock screen does it (0x3a4e70).
+    the shutdowns in between (0x3a49b8) do nothing. The pictures are the PS2's own 15 in texdb/menu (step
+    "loadscreens"), unchanged, 4:3 in the middle of the screen with black at the sides.
  3. When the save is loaded (0x6289f0) or the new game is ready (0x6287e0): our Shutdown, then InitialisePostLoading
     0x2f9198, which stops the music (PS2 0x580730). The stock game called it before loading the save.
  4. Loading or starting a game from the pause menu, or a mission again: the PS2's line of text on black (0x2430f0).

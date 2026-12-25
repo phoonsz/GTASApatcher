@@ -5,11 +5,17 @@ over black with the pictures of FRONTEN2.TXD, the map with zoom, cursor, legend 
 PS3: the mobile game's list of rows. ps2tabs.c is the PS2's menu; notes in ghidra/PS2MENU-TABS.md.
  1. The stock menu still opens (it pauses the game): at Start (0xf489c) for the script's save (0x244f14, whose list of
     the system is not opened) and for the question after a failed mission (0xf5e64). Ours lies over it: its update (0xf48a4) and its draw (0xf3be8) go to ours while it is up.
- 2. Saves: a thread with the calls of the stock one (AutoLoad2 / AutoSave2 on the eight folders NPUB3179xx, ListDelete).
+ 2. Saves: a thread with the calls of the stock one (AutoLoad2 / AutoSave2 on the eight folders NPUB3179xx). Nothing opens
+    a window of the console: 1.0.0 .. 1.3.0 left the job "list save" (2) in 0xb79634 when the script's save opened the menu,
+    and the main loop's 0x416d98 then put the system's list over ours. That job, "list load" (3) and "list delete" (8) do
+    nothing now (0x416d98), the saves ask for no error window (their third argument; the menu has its own messages), and a
+    save is deleted with cellSaveDataFixedDelete and "no confirmation". The game does not import that one: it takes the
+    place of cellSaveDataListSave2 in the table of cellSysutil, whose numbers stay in rising order (IMPORTS).
  3. The switches of the PS2's Display page and blip menu: radar 0x3a0ed8 and 0x3ab7c8, HUD (0xf486c), blips 0x3ac4ac, 0x3ac938,
     0x3ad138, gang areas 0x3a9fe8. They are saved in the setting MOB_HUD (19), which the PS3 version never reads.
  4. "Free Aim" is free: GetFreeAimAssistance 0x34edc8 (not on the PS2) pulled the stick to the nearest target, so it felt like
     the lock-on. Its result is 0, 0, the same two words as patch_noaimassist.py (part of ps2aim), which may have run before.
+ 5. The gallery: the photos are patch_ps2photo.py's. With one waiting, the hook at 0xf486c opens the menu on it.
 State: 0xa9ea30.., behind that of ps2loadsc. The C code is PPC32 (clang)."""
 import os, shutil, struct, subprocess, sys, tempfile
 import cavelib
@@ -147,8 +153,8 @@ STUBS = [w for n, a in GAME.items() for w in stub(n, a)] + [
     *stub("map_stream", 0x804BC, [mr(4, 3)]),
     *stub("map_tile", 0x3B0D50, [ld(6, 8, 5), ld(5, 0, 5)]),
     *stub("blip_coord", 0x3AEE68, [mr(8, 7), mr(7, 6), mr(6, 5), ld(5, 8, 4), ld(4, 0, 4)]),
-    *stub("auto_load", 0x6FD16C, AUTO + [li(5, 0)], True), *stub("auto_save", 0x6FD0CC, AUTO + [li(5, 1)], True),
-    *stub("list_delete", 0x6FD4EC, [LOW(7)], True), *stub("system_param", 0x6FD00C, (), True),
+    *stub("auto_load", 0x6FD16C, AUTO + [li(5, 0)], True), *stub("auto_save", 0x6FD0CC, AUTO + [li(5, 0)], True),
+    *stub("fixed_delete", 0x6FCFEC, [LOW(7)], True), *stub("system_param", 0x6FD00C, (), True),
     # bar_chart(r3 colour, r4 colour that is added, r5 w, r6 h, f1 x, f2 y, f3 percent): 0x602070 as 0x3a4dc0 calls it
     "bar_chart:", stdu(1, -0xB0, 1), MFLR, std(0, 0xA0, 1), std(3, 0x70, 1), std(4, 0x78, 1), li(8, 0), li(9, 0), li(10, 1),
     ("bl", 0x602070), NOP, ld(0, 0xA0, 1), MTLR, addi(1, 1, 0xB0), BLR]
@@ -170,7 +176,8 @@ def glue(c):
          "open:", *ENTER, ("bl", 0xF3398), NOP, li(3, 0), ("bl", c["open_"]), *LEAVE, BLR,
          "save:", *ENTER, ("bl", 0xF3398), NOP, li(3, 1), ("bl", c["open_"]), *LEAVE, BLR,
          "retry:", *ENTER, ("bl", 0xF3398), NOP, li(3, 2), ("bl", c["open_"]), *LEAVE, BLR,
-         "idle:", *ENTER, ("bl", c["idle"]), *LEAVE, li(3, 0), ("b", 0xF4870),
+         "idle:", *ENTER, ("bl", c["idle"]), cmpwi(3, 0), ("bne", "photo"), *LEAVE, li(3, 0), ("b", 0xF4870),
+         "photo:", ld(3, SAVE + 8 * (27 - 14), 1), ("bl", 0xF3398), NOP, li(3, 3), ("bl", c["open_"]), *LEAVE, ("b", 0xF5228),
          # DisplayThisBlip(sprite): the PS2 asks its switches outdoors (CurrArea 0xa66068 = 0)
          "blip:", *ENTER, std(3, 0x70, 1), ("bl", 0x3AC31C), NOP, cmpwi(3, 0), ("beq", "seen"),
          lis(11, hi(0xA66068)), lwz(11, 0xA66068, 11), cmpwi(11, 0), ("bne", "seen"), ld(3, 0x70, 1), ("bl", c["blip_shown"]),
@@ -188,16 +195,42 @@ def glue(c):
     return g
 
 
+# cellSysutil's imports 6..16: numbers at 0x6fdcbc, slots at 0x750630, stubs from 0x6fcf2c in steps of 0x20 (their third word
+# loads the slot). cellSaveDataListSave2 goes, cellSaveDataFixedDelete comes in where it belongs; the ones between move up
+IMPORTS = [0x2DE0D663, 0x40E895D3, 0x4692AB35, 0x744C1544, 0x75BBB672, 0x7603D3DB, 0x887572D5, 0x8B7ED64B, 0x9D6AF72A,
+           0x9D98AFA0, 0xA322DB75]
+FIXED_DELETE = 0xCED17573
+
+
+def no_windows(d):
+    def word(va, old, new):
+        off = cavelib.fileoff(d, va)
+        assert struct.unpack_from(">I", d, off)[0] == old, hex(va)
+        struct.pack_into(">I", d, off, new)
+    new = IMPORTS[1:] + [FIXED_DELETE]
+    for i, nid in enumerate(IMPORTS):
+        k = 6 + i
+        word(0x6FDCBC + 4 * k, nid, new[i])
+        slot = 0x0630 + 4 * (16 if i == 0 else k - 1)
+        word(0x6FCF2C + 0x20 * k + 8, lwz(12, 0x0630 + 4 * k, 12), lwz(12, slot, 12))
+    for va, to in ((0x416DF0, 0x416E28), (0x416DF8, 0x416E7C), (0x416E20, 0x417008)):
+        word(va, 0x40810000 | to - va, 0x40810000 | 0x41705C - va)
+    for va in (0x417B50, 0x41783C):                      # settings, autosave
+        word(va, li(5, 1), li(5, 0))
+
+
 def main(src, dst):
     d = bytearray(open(src, "rb").read())
     base = cavelib.cave(d)
+    photo = {n: cavelib.lookup("ps2photo." + n, 0) for n in ("photo_pack", "photo_drop", "photo_waits", "photo_show", "photo_job")}
+    assert all(photo.values()), "patch_ps2photo.py runs first"
     desc = {"desc_stat": base, "desc_list": base + 8, "desc_job": base + 16}
-    stubs, at = asm(base + 24, STUBS)
-    blob, c = link32(compiled(), base + 24 + len(stubs), dict(at, **desc))
+    at = {w[:-1]: cavelib.lookup("ps2tabs." + w[:-1], 0) for w in STUBS if isinstance(w, str)}      # they are in ps2photo's slot
+    blob, c = link32(compiled(), base + 24, dict(at, **desc, **photo))
     blob += bytes(-len(blob) % 4)
-    code, lab = asm(base + 24 + len(stubs) + len(blob), glue(c))
+    code, lab = asm(base + 24 + len(blob), glue(c))
     table = struct.pack(">6I", lab["stat_cb"], TOC, lab["list_cb"], TOC, lab["thread"], TOC)
-    blob = table + stubs + blob + code
+    blob = table + blob + code
     cavelib.commit(d, base, blob)
 
     def put(va, old, kind, to):
@@ -221,6 +254,7 @@ def main(src, dst):
         off = cavelib.fileoff(d, va)
         assert struct.unpack_from(">I", d, off)[0] in (old, new), hex(va)
         struct.pack_into(">I", d, off, new)
+    no_windows(d)
     open(dst, "wb").write(d)
     print("ps2tabs: %d bytes at %#x" % (len(blob), base))
     if "-v" in sys.argv:

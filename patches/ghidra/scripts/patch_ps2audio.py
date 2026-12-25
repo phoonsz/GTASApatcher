@@ -28,6 +28,14 @@ What the PS3 build does (all of it comes from the mobile version) and what this 
     kept only the volume change. Made again from the radio itself (bass()).
 10. 30 channels instead of 25, all that the game's lists hold (the PS2 has 48).
 
+1.2.0, clicks and gaps heard on a real console (never in RPCS3, where every thread has a processor of its own):
+11. The output thread 0x102a0 has the highest priority (1), but it shares OpenAL's lock with the thread that loads the
+    sounds (BankLoader, 1100, below the main thread's 1001). That one held the lock while it copied a whole sound; when
+    the main and the render thread filled both hardware threads, the copy stood still and the output waited with it,
+    longer than the 21 ms it had in reserve. Now whoever hands a sound to OpenAL has priority 2 for that moment
+    (syscalls 48 and 47), and the reserve is 8 blocks of 256 frames instead of 4 (43 ms; the ring has 16).
+12. mix() gives the same values with a fraction of the waiting (see ps2audio.c; tools\\ps2sim\\check_mixer.py).
+
 The small helpers lie in 0x2d97b0..0x2d9828, CAESmoothFadeThread::InitialiseRequestSlots, which nothing calls
 (Initialise has its own inlined copy)."""
 import os, shutil, struct, subprocess, sys, tempfile
@@ -37,6 +45,7 @@ import cavelib
 NOP = 0x60000000
 D = lambda op, t, a, i: op << 26 | t << 21 | a << 16 | i & 0xFFFF
 li = lambda t, i: D(14, t, 0, i)
+addic = lambda t, a, i: D(12, t, a, i)
 lis = lambda t, i: D(15, t, 0, i)
 addi = lambda t, a, i: D(14, t, a, i)
 addis = lambda t, a, i: D(15, t, a, i)
@@ -92,7 +101,8 @@ ST = 0x4068                                          # after addis 2
 MODE, ANGLE, POS, OUT, STATE_SIZE = 4, 0x2C, 0xA4, 0x194, 0x374 + 2048 * 4
 
 FREE, FREE_END = 0x2D97B0, 0x2D9828
-NEWBUF, THREAD_LAUNCH = 0xD2F34, 0x1A90C            # OALBuffer(data, bytes, rate, channels); OS_ThreadLaunch
+NEWBUF, LOOPBUF, THREAD_LAUNCH = 0xD2F34, 0xD30D4, 0x1A90C      # OALBuffer(data, bytes, rate, channels), with a loop
+GET_ID, SC = 0x6FDA6C, 0x44000002                    # sys_ppu_thread_get_id (import stub)
 FADE_PROC, THREAD_NAME = 0x764A30, 0x71E530         # descriptor of CAESmoothFadeThread::SmoothFadeProc
 
 
@@ -179,6 +189,15 @@ def far(base):
     # a buffer of the stream: r3 = OALBuffer, r4 = data, r5 = bytes, r6 = rate, r7 = CAEStreamingChannel
     body = ENTER + args + [addis(9, 7, 2), lwz(7, 0x4038, 9), lwz(7, 0x14, 7), stw(7, 0x4060, 9), std(7, ARGS + 0x20, 1),
         addi(3, 9, ST), mr(6, 8), (c["bass"],)] + BACK + stock[:5] + LEAVE + [(NEWBUF, "b")]
+    # OALBuffer(...) at a high priority: OpenAL's lock is held during the copy and the output thread needs it
+    ID, PRIO, RET = 0x70, 0x78, 0x7C
+    raised = lambda real: ENTER + args + [li(0, 0), stw(0, PRIO, 1), addi(3, 1, ID), (GET_ID,), ld(2, 0x28, 1),
+        ld(3, ID, 1), addi(4, 1, PRIO), li(11, 48), SC, lwz(31, PRIO, 1), cmpwi(31, 2), (4, 1, "plain"),
+        ld(3, ID, 1), li(4, 2), li(11, 47), SC, "plain"] + stock + [(real,), stw(3, RET, 1), cmpwi(31, 2),
+        (4, 1, "end"), ld(3, ID, 1), mr(4, 31), li(11, 47), SC, "end", lwz(3, RET, 1)] + BACK + LEAVE + [BLR]
+    put("buffer", raised(NEWBUF))
+    put("looped", raised(LOOPBUF))
+    body[-1] = (at["buffer"], "b")
     put("first", [li(8, 1)] + body)
     put("more", [li(8, 0)] + body)
     return blob + struct.pack(">%dI" % len(code), *code), at
@@ -205,6 +224,11 @@ def build(far_at):
         0x10450: ([mulli(3, 3, 0x75)], [mulli(3, 3, 0x100)]),
         0x104E4: ([li(5, 0x76)], [li(5, 0x100)]),
         0x10518: ([0x7C633010, 0x7C671810], [NOP, sldi(3, 3, 8)]),
+        # 11 reserve of the output thread; sounds handed to OpenAL at a high priority
+        0x103D0: ([addic(3, 3, 4)], [addic(3, 3, 8)]),
+        0x105A0: ([addic(3, 3, 4)], [addic(3, 3, 8)]),
+        0x66014C: ([b(0x66014C, NEWBUF, 1)], [b(0x66014C, far_at["buffer"], 1)]),
+        0x66010C: ([b(0x66010C, LOOPBUF, 1)], [b(0x66010C, far_at["looped"], 1)]),
         # 2 fades on, except on a source of type 3 (streaming)
         0x2D98A8: ([0x98650810], [0x98850810]),                                    # stb r3 -> stb r4 (0)
         0x2D98EC: ([BLR], [b(0x2D98EC, at["start"])]),

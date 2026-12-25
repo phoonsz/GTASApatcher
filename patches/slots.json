@@ -198,5 +198,9 @@
  "patch_ps2aimpoint.py": [
   13069568,
   512
+ ],
+ "patch_ps2photo.py": [
+  13071616,
+  17408
  ]
 }

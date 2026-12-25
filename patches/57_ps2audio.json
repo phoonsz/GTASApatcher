@@ -10,9 +10,9 @@
     "patch_ps2audio.py"
   ],
   "summary": "The game's sound as on the PS2: its volume levels, stereo, sound chip filter and radio bass; clean 48 kHz, no dry cuts.",
-  "details": "The PS3 build kept the mobile sound code: mixing at 22050 Hz with the samples repeated up to 48000 Hz, fades switched off, short MP3 sounds cut under -24 dB at both ends, streams always mono. This turns each of them back to what the PS2 and PC do. The patch itself changes no game file; the sound files are made with tools/ps3audio.\n1.0.0 (2026-12-23): first version.\n1.1.0 (2026-12-23): read from the PS2 code: limit of the summed volume 4.8 and full output, pan in whole degrees with 15 degrees a frame and a tenth of each side in the other, the SPU2's interpolation, volumes that slide for 33 ms, radio bass per car, 30 channels.\nMade by diechrist.",
+  "details": "The PS3 build kept the mobile sound code: mixing at 22050 Hz with the samples repeated up to 48000 Hz, fades switched off, short MP3 sounds cut under -24 dB at both ends, streams always mono. This turns each of them back to what the PS2 and PC do. The patch itself changes no game file; the sound files are made with tools/ps3audio.\n1.0.0 (2026-12-23): first version.\n1.1.0 (2026-12-23): read from the PS2 code: limit of the summed volume 4.8 and full output, pan in whole degrees with 15 degrees a frame and a tenth of each side in the other, the SPU2's interpolation, volumes that slide for 33 ms, radio bass per car, 30 channels.\nMade by diechrist.\n1.2.0 (2026-12-25): clicks and gaps heard on a real PS3: loading a sound no longer holds up the output (it is handed over at a high priority), 43 ms of sound in reserve instead of 21, and the mixer waits far less for memory. The sound itself is the same.",
   "rank": 600,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "good": [
     "Volume levels, left/right placement and sliding volumes follow the PS2's own code.",
     "Every sound goes through the same interpolation as the PS2's sound chip.",
@@ -21,7 +21,7 @@
     "Plays stereo music, radio and cutscenes when the sound files are the PS2 ones."
   ],
   "bad": [
-    "Tested in RPCS3 only, not on a console.",
+    "1.1.0 ran on a PS3, with clicks and gaps; the fix (1.2.0) is checked by calculation, not heard on a PS3 yet.",
     "The stock sound files are mono: for stereo add the patch PS2 sound files, or for the radio too make them with tools\\ps3audio."
   ],
   "contribute": [],
@@ -36,7 +36,7 @@
       "Toca música, rádio e cutscenes em estéreo quando os arquivos de som são os do PS2."
     ],
     "bad": [
-      "Testado só no RPCS3, não em um PS3.",
+      "A 1.1.0 rodou em um PS3, com estouros e picotes; a correção (1.2.0) foi conferida por cálculo, ainda não ouvida em um PS3.",
       "Os arquivos de som originais são mono: para o estéreo ligue também o patch Arquivos de som do PS2; para o rádio também, faça os arquivos com tools\\ps3audio."
     ],
     "contribute": []
@@ -44,6 +44,30 @@
   "tab": "gameplay",
   "required": false,
   "addresses": [
+    [
+      "0x103D0",
+      4
+    ],
+    [
+      "0x1042C",
+      4
+    ],
+    [
+      "0x10450",
+      4
+    ],
+    [
+      "0x104E4",
+      4
+    ],
+    [
+      "0x10518",
+      8
+    ],
+    [
+      "0x105A0",
+      4
+    ],
     [
       "0x16EE50",
       4
@@ -155,6 +179,14 @@
     [
       "0x65FFC0",
       12
+    ],
+    [
+      "0x66010C",
+      4
+    ],
+    [
+      "0x66014C",
+      4
     ]
   ],
   "needs": [

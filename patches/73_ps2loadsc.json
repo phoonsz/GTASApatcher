@@ -10,17 +10,17 @@
     "patch_ps2loadsc.py"
   ],
   "summary": "The PS2's loading screen at the start: the title with the legal text, then changing pictures with cross-fades, the bar and the loading music.",
-  "details": "The PS2's CLoadingScreen (0x592430 to 0x5931f0) in C, called from the places where the PS3 loading code drew its own picture. The game's sound setup that stops the music (0x2f9198) now waits until the save is loaded, as on the PS2.\n1.3.0 (2026-12-25): 15 seconds, and no button cuts it short; the bar is the PS2's (0x2b0b00): black border, the empty part in half the colour.\n1.2.0 (2026-12-24): 10 seconds; 13 wide pictures in 1920x1080, made on your PC from your own games (patches/steps/loadmods.py): the ground beside the PS2's picture goes on, the PS3's own larger drawings give detail to six of them and the logo to all; loadsc13 is left out (its car is cut at both sides); the bar stays under the logo.\n1.1.0 (2026-12-23): 12 seconds with three pictures (the PS2: 38 with six); Cross starts the game as soon as it is loaded; the PS2's 15 pictures are made 1280x720 for the database \"menu\"; pictures in high resolution and not stretched; the PS2's text screen when a game is loaded, started or retried from the menu.\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
+  "details": "The PS2's CLoadingScreen (0x592430 to 0x5931f0) in C, called from the places where the PS3 loading code drew its own picture. The game's sound setup that stops the music (0x2f9198) now waits until the save is loaded, as on the PS2.\n1.4.0 (2026-12-25): the PS2's 15 pictures as they are on its disc, 512x512 and not compressed, 4:3 in the middle of the screen with black at both sides; before, they were made wide and packed, which left marks in them. loadsc13 is back. The bar is at its place on the PS2's picture. No internet or PC game needed any more.\n1.3.0 (2026-12-25): 15 seconds, and no button cuts it short; the bar is the PS2's (0x2b0b00): black border, the empty part in half the colour.\n1.2.0 (2026-12-24): 10 seconds; 13 wide pictures in 1920x1080, made on your PC from your own games (patches/steps/loadmods.py): the ground beside the PS2's picture goes on, the PS3's own larger drawings give detail to six of them and the logo to all; loadsc13 is left out (its car is cut at both sides); the bar stays under the logo.\n1.1.0 (2026-12-23): 12 seconds with three pictures (the PS2: 38 with six); Cross starts the game as soon as it is loaded; the PS2's 15 pictures are made 1280x720 for the database \"menu\"; pictures in high resolution and not stretched; the PS2's text screen when a game is loaded, started or retried from the menu.\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
   "rank": 710,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "good": [
     "After the films comes the title picture with the legal text, then three loading pictures in random order, one fading into the next, with the PS2's bar. 15 seconds in all, longer when the game needs longer; no button cuts it short.",
-    "13 of the PS2's loading pictures fill a 16:9 screen in 1920x1080, not stretched: SA_Patcher makes them on your PC from your PS2 and PS3 games. With a PC game folder the title is larger too.",
+    "The PS2's own title and 14 loading pictures, unchanged, in 4:3 with black at both sides; SA_Patcher takes them from your PS2 game.",
     "The loading music plays and follows the fades. Loading, starting a new game or retrying a mission from the menu shows the PS2's line of text on black."
   ],
   "bad": [
-    "Shorter than on the PS2, which takes 38 seconds and shows six pictures; one of its 14 is left out.",
-    "Tested in RPCS3 only, not on a console."
+    "Shorter than on the PS2, which takes 38 seconds and shows six pictures.",
+    "The pictures of 1.3.0 had marks on a PS3; the new ones (1.4.0) are not seen on a PS3 yet."
   ],
   "contribute": [],
   "pt": {
@@ -28,12 +28,12 @@
     "summary": "A tela de carregamento do PS2 no começo: o título com o texto legal, depois imagens que vão trocando, a barra e a música.",
     "good": [
       "Depois dos vídeos aparece a tela do título com o texto legal e depois três telas de carregamento em ordem sorteada, uma sumindo na outra, com a barra do PS2. São 15 segundos no total, ou mais se o jogo precisar; nenhum botão pula.",
-      "13 telas de carregamento do PS2 enchem a tela 16:9 em 1920x1080, sem esticar: o SA_Patcher faz elas no seu PC a partir dos seus jogos de PS2 e PS3. Com a pasta do jogo de PC, o título também fica maior.",
+      "O título e as 14 telas de carregamento do próprio PS2, sem mudança nenhuma, em 4:3 com faixas pretas dos dois lados; o SA_Patcher pega elas do seu jogo de PS2.",
       "A música de carregamento toca e acompanha as trocas. Carregar, começar um jogo novo ou repetir uma missão pelo menu mostra a linha de texto do PS2 em fundo preto."
     ],
     "bad": [
-      "Mais curto que no PS2, que leva 38 segundos e mostra seis imagens; uma das 14 ficou de fora.",
-      "Testado só no RPCS3, não em um console."
+      "Mais curto que no PS2, que leva 38 segundos e mostra seis imagens.",
+      "As imagens da 1.3.0 tinham defeitos em um PS3; as novas (1.4.0) ainda não foram vistas em um PS3."
     ],
     "contribute": []
   },
