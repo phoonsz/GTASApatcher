@@ -1,31 +1,31 @@
 """PS2 alpha test: blend always, the test only decides the Z write (dual pass). Input is never changed. Args: IN.ELF OUT.ELF
 Replaces patch_alphamode3.py (do not apply both). Earlier producer-side version (builds Z2..Z6): patch_alphadual.py.z6.
 
-PS2 (measured: work\\gsdump GS dump + SLUS code, SKYGFX-DISSECTION.md): every alpha-tested primitive has ABE=1 and AFAIL = FB_ONLY/RGB_ONLY, so no
-texel is discarded; texels with alpha < AREF are blended but do not write Z.
-PS3 mobile: alphamode != 0 turns on the alpha test (bit 0 of DAT_007d9938); 0x3c690 queues rqSetAlphaTest (command 0x28, func 4 = GREATER,
-ref) and the render thread sets the RSX alpha function (handler 0x53fc8, cache: func 0x77ee3c, ref float 0x77ee40).
-
-The PS3 is a producer/consumer: GL emulation calls only append commands to a render queue (ctx *0x77ef5c); the render thread runs them
-through a handler table (descriptors at 0x7527xx..). Handlers keep cached state (depth read 0x7e452a, depth write 0x7e452b, blend enable
-0x7e450c, blend func 0x7e44fc / 0x7e4504, dirty bytes 0x77ee30 / 0x77ee1c) that the flush 0x540c4 sends to the RSX inside each draw.
-
-Builds Z2..Z6 called the game's draw 0x37538 twice on the producer side; every variant with a second call was dark or red, even with the
-same alpha function (bisect: ENTER/LEAVE alone normal). The producer setup (0x37344 vertex upload, 0x37238 -> 0x3c690 shader/uniforms) is
-not repeatable. This version (2026-12-10) repeats only the final RSX draw, on the render thread, where all GPU state is already set:
-  1. Bind 0x240e8: alpha test = mode != 0, blend = mode 2 or 3 (as alphamode3; mode 1 keeps alpha as a cut-out mask in pass 1).
-  2. The handlers rqDrawIndexed 0x4e184 and rqDrawNonIndexed 0x4e35c (descriptors 0x7527f0 / 0x7527f8) go to a wrapper:
-       pass 1  the handler as the game runs it (GREATER ref: texels above the reference, Z written)
-       if the cached alpha function is GREATER (0x204) and the depth test is on:
-         ENTER   cached depth write off, blend on SRC_ALPHA / ONE_MINUS_SRC_ALPHA, dirty bytes set (old values saved at 0xc27e00)
-         AlphaFunc(ctx = *0xc255a8, LEQUAL 0x203, ref) through 0x636abc (as rqSetAlphaTest does)
-         pass 2  the same handler with its argument pointer rewound: same vertices, shader, constants and textures; its flush 0x540c4
-                 sends ENTER's values -> exactly the texels pass 1 rejected, blended, no Z write = the PS2 rule
-         LEAVE   cached values restored and marked dirty (the next draw's flush sends them), AlphaFunc(GREATER, ref) back
-Nothing is queued or run twice on the producer side.
---mode3-single (2026-12-10, grass lag): alphamode 3 (only txgrass) blends WITHOUT the alpha test, so it never gets the second
-pass. The PS2 grass has ZMSK=1 and AFAIL=RGB_ONLY: every texel is blended and none writes Z, which is exactly one plain blended
-pass, at half the GPU work of the dual pass. Other modes unchanged."""
+PS2 (SLUS_209.46 v1.03; GS dumps: tools\\gsblend\\gsstates.py):
+  0x35962c  TEST_1 |= 0x140b: test on, GEQUAL, AREF 0x40 (0x80 = 1.0), AFAIL = FB_ONLY: a texel under the reference is drawn without Z. No
+            texel is thrown away. 0x350530: the switch of the test is also the switch of the blending, (Cs-Cd)*As+Cd.
+  0x2924bc, 0x29256c  things that fade in or out with alpha a (0..255): GREATER, AREF = max(a, 32) >> 2, AFAIL = FB_ONLY.
+  Grass: AFAIL = RGB_ONLY and no Z at all (ZMSK).
+PS3: the port throws texels away in the fragment shader (KIL: alpha < 0.2, 0.5 with camnorm = leaves, 0.8 with hasbias). It also has the way
+over the RSX test, switched by the byte 0x7db493, but that byte is 0 from the start (0x4e970).
+1.0.0 repeated the draws that use the RSX test, so it never did anything but on patch_rotorblur.py's draws. Since 1.1.0:
+  1. Bind 0x240e8: alpha test and blend = the picture has an alphamode (3 = grass: with --mode3-single blend only, one pass, as on the PS2).
+  2. AssignShader 0x3c690, hook at 0x3c894 (the shader flags are final, r31): a draw with the test (bit 0) takes the RSX way: shader without
+     bit 0, so without KIL, and rqSetAlphaTest(GREATER, ref):
+       ref = 127 = GEQUAL 0x40 of 0x80 in 0..255;  with material alpha (bit 2) the PS2's rule for fading things, in 0..255.
+     Not for leaves lit by the sun (bits 0x200 and 0xe000: pot plants): their vertex program without bit 0 is not in PS3Cache.dat.
+     The byte 0x7db493 says that the RSX test is on; the next other draw (here, or 0x3c6cc for the game's own shaders) turns it off.
+     This replaces the decision at 0x3c898..0x3c8d8, patch_rotorblur.py's change there included (it may be applied or not).
+  3. The handlers rqDrawIndexed 0x4e184 and rqDrawNonIndexed 0x4e35c (descriptors 0x7527f0 / 0x7527f8) go to a wrapper on the render thread:
+       no GREATER test: the handler, once
+       pass 1  the handler: texels above the reference, blended, Z written
+       pass 2  the same with LEQUAL, Z write off: exactly the texels pass 1 left out. Same vertices, shader, constants, textures.
+       with Z read or Z write off nothing is left for the test to decide: one pass with ALWAYS
+     Blending is turned on where it was off; a draw that has its own blend function keeps it.
+The game calls and the queue: GL emulation only appends commands to a render queue (ctx *0x77ef5c); the render thread runs them through a
+handler table. Handlers keep cached state (depth read 0x7e452a, depth write 0x7e452b, blend enable 0x7e450c, blend func 0x7e44fc / 0x7e4504,
+dirty bytes 0x77ee30 / 0x77ee1c) that the flush 0x540c4 sends to the RSX inside each draw. Calling the game's draw 0x37538 twice on the
+producer side does not work (builds Z2..Z6)."""
 import os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cavelib
@@ -56,6 +56,16 @@ MTCTR_R29, BCTRL, FCTIWZ_1_1 = 0x7FA903A6, 0x4E800421, 0xFC20081E
 bc = lambda at, to, bo, bi: 0x40000000 | bo << 21 | bi << 16 | ((to - at) & 0xFFFC)
 beq = lambda at, to: bc(at, to, 12, 2)
 bne = lambda at, to: bc(at, to, 4, 2)
+bge = lambda at, to: bc(at, to, 4, 0)
+andi_ = lambda a, s, v: D(28, s, a, v)
+rlwinm = lambda a, s, sh, mb, me: 21 << 26 | s << 21 | a << 16 | sh << 11 | mb << 6 | me << 1
+srawi = lambda a, s, n: 31 << 26 | s << 21 | a << 16 | n << 11 | 824 << 1
+mulli = lambda t, a, v: D(7, t, a, v)
+andc = lambda a, s, r: 31 << 26 | s << 21 | a << 16 | r << 11 | 60 << 1
+fmuls = lambda t, a, c: 59 << 26 | t << 21 | a << 16 | c << 6 | 25 << 1
+fadds = lambda t, a, c: 59 << 26 | t << 21 | a << 16 | c << 11 | 21 << 1
+lfd = lambda r, off, a: D(50, r, a, off)
+FCFID_1_1, FRSP_1_1 = 0xFC200E9C, 0xFC200818
 
 # ---- 1. bind (as alphamode3, but mode 3 also tests): checks
 AT, BACK = 0x240E8, 0x24120
@@ -75,6 +85,16 @@ assert word(0x53C94) == lbz(5, 0x452B, 3) and word(0x53C50) == lbz(5, 0x452A, 3)
 assert word(0x53C00) == lbz(5, 0x450C, 3) and word(0x53DF0) == stw(3, -0x11D4, 4), "blend enable / depth func cache moved"
 assert word(0x53D78) == lwz(5, 0x44FC, 5) and word(0x53DA0) == stw(3, 8, 4), "blend func cache moved"
 assert word(0x53CAC) == stb(6, -0x11D0, 5) and word(0x53C20) == stb(6, -0x11E4, 5), "dirty bytes moved"
+
+# AssignShader
+HOOK, QUEUE_ON, QUEUE_OFF, SELECT, MATALPHA = 0x3C894, 0x3C918, 0x3CA4C, 0x3CB60, 0x32C8C
+assert word(0x3C890) == 0x3063B488 and word(HOOK) == stw(29, -0x66C8, 30), "AssignShader changed (r3 = 0x7db488, r29 = the flags to keep)"
+assert word(0x3C88C) == lwz(31, -0x66C8, 30) and word(0x3C858) == lis(3, 0x7E), "AssignShader: r31 is not the shader flags"
+assert word(0x3C920) == li(5, 4) and word(0x3C924) == 0xEC2100B2, "AssignShader: not rqSetAlphaTest(GREATER, f1 * f2)"
+assert word(0x3CA4C) == lis(30, 0x78) and word(0x3CA54) == li(5, 0), "AssignShader: not rqSetAlphaTest(NEVER) = off"
+assert word(0x4E970) == stb(7, 0xB, 3) and word(0x4E960) == li(7, 0), "the RSX alpha test is on from the start"
+assert word(0x3C6CC) == lbz(3, 0xB, 3), "the game's own shaders do not turn the RSX test off"
+assert word(MATALPHA + 4) == lfs(1, -0x1408, 3), "not GetAlphaModulate"
 
 SAVE = 0xC27E00
 STATE_HI = 0x7E                 # 0x7e0000 + 0x452a/b, 0x450c, 0x44fc, 0x4504
@@ -96,10 +116,12 @@ emit(lis(9, STATE_HI), lis(10, FLAGS_HI), lis(11, SAVE >> 16), ori(11, 11, SAVE 
      lwz(7, 0x44FC, 9), stw(7, 8, 11),                          # blend src
      lwz(8, 0x4504, 9), stw(8, 12, 11),                         # blend dst
      li(3, 0), stb(3, 0x452B, 9),                               # depth write off
+     cmpwi(5, 0), ("bne", "own"),                               # the draw blends already: with its own function
      li(3, 1), stb(3, 0x450C, 9),                               # blend on
      li(3, 0x302), stw(3, 0x44FC, 9),                           # SRC_ALPHA
-     li(3, 0x303), stw(3, 0x4504, 9),                           # ONE_MINUS_SRC_ALPHA
-     li(3, 1), stb(3, -0x11D0, 10), stb(3, -0x11E4, 10),        # dirty: depth, blend
+     li(3, 0x303), stw(3, 0x4504, 9))                           # ONE_MINUS_SRC_ALPHA
+mark("own")
+emit(li(3, 1), stb(3, -0x11D0, 10), stb(3, -0x11E4, 10),        # dirty: depth, blend
      BLR)
 
 # --- LEAVE
@@ -129,14 +151,23 @@ def alphafunc(func):
 mark("wbody")
 emit(0xF821FF71, MFLR0, std(0, 160, 1), std(29, 120, 1), std(30, 128, 1), std(31, 136, 1),   # stdu r1,-144(r1)
      mr(29, 12), mr(31, 3), lwz(30, 0, 31),                     # r30 = argument pointer before pass 1
+     lis(9, FLAGS_HI), lwz(0, -0x11C4, 9), cmpwi(0, 0x204), ("bne", "once"),   # alpha test on with GREATER
+     lis(9, STATE_HI), lbz(0, 0x452A, 9), cmpwi(0, 0), ("beq", "all"),         # depth test off (2D)
+     lbz(0, 0x452B, 9), cmpwi(0, 0), ("beq", "all"),            # depth write off
      MTCTR_R29, BCTRL,                                          # pass 1, as the game draws it
-     lis(9, FLAGS_HI), lwz(0, -0x11C4, 9), cmpwi(0, 0x204), ("bne", "wout"),   # alpha test on with GREATER
-     lis(9, STATE_HI), lbz(0, 0x452A, 9), cmpwi(0, 0), ("beq", "wout"),        # depth test on (not 2D / UI)
      ("bl", "enter"))
 emit(*alphafunc(0x203))                                         # LEQUAL: only what pass 1 rejected
+mark("last")
 emit(stw(30, 0, 31), mr(3, 31), MTCTR_R29, BCTRL,               # pass 2: arguments rewound, same draw
      ("bl", "leave"))
 emit(*alphafunc(0x204))                                         # back to GREATER
+emit(("b", "wout"))
+mark("all")
+emit(("bl", "enter"))
+emit(*alphafunc(0x207))                                         # ALWAYS
+emit(("b", "last"))
+mark("once")
+emit(MTCTR_R29, BCTRL)
 mark("wout")
 emit(ld(0, 160, 1), MTLR0, ld(29, 120, 1), ld(30, 128, 1), ld(31, 136, 1), addi(1, 1, 144), BLR)
 
@@ -146,30 +177,62 @@ orr = lambda a, s, r: 31 << 26 | s << 21 | a << 16 | r << 11 | 444 << 1
 cntlzw = lambda a, s: 31 << 26 | s << 21 | a << 16 | 26 << 1
 is_set = lambda a, s: 21 << 26 | s << 21 | a << 16 | 27 << 11 | 31 << 6 | 31 << 1       # rlwinm a,s,27,31,31
 xori = lambda a, s, v: D(26, s, a, v)
-emit(addi(4, 3, -3), cntlzw(4, 4), is_set(4, 4),                # r4 = mode == 3
-     addi(0, 3, -2), cntlzw(0, 0), is_set(0, 0),                # r0 = mode == 2
-     orr(0, 0, 4),                                              # blend = mode 2 or 3 (mode 1 = cut-out mask only: blending it made the
-                                                                # whole world translucent, build Z4)
-     cntlzw(31, 3), is_set(31, 31), xori(31, 31, 1),            # alpha test = mode != 0
-     *([31 << 26 | 31 << 21 | 31 << 16 | 4 << 11 | 60 << 1] if MODE3_SINGLE else []),   # andc r31,r31,r4: not for mode 3
-     ori(4, 0, 0),                                              # r4 = blend
+emit(cntlzw(31, 3), is_set(31, 31), xori(31, 31, 1),            # alpha test = the picture has an alphamode
+     ori(4, 31, 0),                                             # blend = the same (PS2 0x350530)
+     *([addi(0, 3, -3), cntlzw(0, 0), is_set(0, 0), andc(31, 31, 0)] if MODE3_SINGLE else []),   # mode 3 (grass): no test
      ("b", BACK))
+
+# --- AssignShader: r3 = 0x7db488, r29 = flags to put back, r30 = 0x7e0000, r31 = shader flags. r0, r4..r12, f0..f13 and 0x70(r1) are free
+FADE = (255.0, 0.5, 127.0, 1.0)
+mark("shader")
+emit(stw(29, -0x66C8, 30),
+     andi_(4, 31, 1), ("beq", "notest"),
+     andi_(4, 31, 0x200), ("beq", "rsx"),
+     andi_(4, 31, 0xE000), ("bne", "notest"))                   # leaves lit by the sun: KIL
+mark("rsx")
+emit(li(4, 1), stb(4, 0xB, 3),
+     rlwinm(31, 31, 0, 0, 30),                                  # the shader without the test
+     ("la", 5, "floats"), ("la2", 5, "floats"),
+     lfs(1, 8, 5), lfs(2, 12, 5),                               # 127, 1.0
+     andi_(4, 31, 4), ("beq", "queue"),
+     ("bl", MATALPHA),                                          # f1 = a / 255 (changes r3 only)
+     lfs(0, 0, 5), fmuls(1, 1, 0), lfs(0, 4, 5), fadds(1, 1, 0), FCTIWZ_1_1, stfd(1, 0x70, 1), lwz(4, 0x74, 1),
+     cmpwi(4, 32), ("bge", "ref"), li(4, 32))
+mark("ref")
+emit(srawi(4, 4, 2), mulli(4, 4, 255), srawi(4, 4, 7),          # max(a, 32) >> 2, from 0..128 to 0..255
+     std(4, 0x70, 1), lfd(1, 0x70, 1), FCFID_1_1, FRSP_1_1)
+mark("queue")
+emit(("b", QUEUE_ON))
+mark("notest")
+emit(lbz(4, 0xB, 3), cmpwi(4, 0), ("bne", "off"), ("b", SELECT))
+mark("off")
+emit(li(4, 0), stb(4, 0xB, 3), ("b", QUEUE_OFF))
+mark("floats")
+emit(*[struct.unpack(">I", struct.pack(">f", f))[0] for f in FADE])
 
 out = []
 for i, w in enumerate(code):
     if isinstance(w, int):
         out.append(w)
         continue
+    if w[0] == "la":                                            # lis, then la2 = addi
+        a = CAVE + 4 * labels[w[2]]
+        out.append(lis(w[1], (a + 0x8000) >> 16))
+        continue
+    if w[0] == "la2":
+        out.append(addi(w[1], w[1], CAVE + 4 * labels[w[2]]))
+        continue
     kind, tgt = w
     to = CAVE + 4 * labels[tgt] if isinstance(tgt, str) else tgt
     at = CAVE + 4 * i
-    out.append({"b": b, "bl": bl, "beq": beq, "bne": bne}[kind](at, to))
+    out.append({"b": b, "bl": bl, "beq": beq, "bne": bne, "bge": bge}[kind](at, to))
 blob = struct.pack(">%dI" % len(out), *out)
 cavelib.commit(d, CAVE, blob)
 A = lambda k: CAVE + 4 * labels[k]
 struct.pack_into(">I", d, cavelib.fileoff(d, AT), b(AT, A("bind")))
+struct.pack_into(">I", d, cavelib.fileoff(d, HOOK), b(HOOK, A("shader")))
 struct.pack_into(">I", d, cavelib.fileoff(d, OPD_IDX), A("w_idx"))
 struct.pack_into(">I", d, cavelib.fileoff(d, OPD_NONIDX), A("w_nonidx"))
 open(dst, "wb").write(d)
-print("draw wrappers %x / %x, enter %x, leave %x, bind %x, end %x" %
-      (A("w_idx"), A("w_nonidx"), A("enter"), A("leave"), A("bind"), CAVE + len(blob)))
+print("draw wrappers %x / %x, enter %x, leave %x, bind %x, AssignShader %x, end %x" %
+      (A("w_idx"), A("w_nonidx"), A("enter"), A("leave"), A("bind"), A("shader"), CAVE + len(blob)))

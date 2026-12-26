@@ -1,0 +1,54 @@
+{
+  "id": "ps2signs",
+  "name": "Colour and lines of sign texts",
+  "group": "Map",
+  "order": 101,
+  "default": false,
+  "status": "untested",
+  "scripts": [
+    "patch_ps2signs.py"
+  ],
+  "summary": "Texts on signs get their own colour and size, as on the PS2.",
+  "details": "1.0.0 (2026-12-25): the texts the game writes on signs (road signs, casinos, shops) hold their number of lines, letters and colour in one number, which the PS3 version reads from the wrong end (0x5c2038, 0x5c2084, 0x5c20d0). Every text was white and laid out as four lines. In the PS2 files 25 texts are red or black (Come-A-Lot, the driving school) and 396 of 523 have one to three lines, which were drawn smaller and in the wrong place.",
+  "rank": 1412,
+  "needs": [],
+  "version": "1.0.0",
+  "good": [
+    "Red and black signs have their colour again (Come-A-Lot, driving school, casinos).",
+    "Signs with one to three lines have letters as large as on the PS2."
+  ],
+  "bad": [
+    "Tested: only by calculation, against the PS2's own program.",
+    "Not tested: in the game, in RPCS3 or on a PS3."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Cor e linhas dos textos das placas",
+    "summary": "Os textos das placas voltam a ter a cor e o tamanho deles, como no PS2.",
+    "good": [
+      "Placas vermelhas e pretas têm a cor de volta (Come-A-Lot, autoescola, cassinos).",
+      "Placas de uma a três linhas têm letras do tamanho das do PS2."
+    ],
+    "bad": [
+      "Testado: só por cálculo, contra o próprio programa do PS2.",
+      "Não testado: no jogo, nem no RPCS3 nem num PS3."
+    ],
+    "contribute": []
+  },
+  "tab": "world",
+  "required": false,
+  "addresses": [
+    [
+      "0x5C2038",
+      4
+    ],
+    [
+      "0x5C2084",
+      4
+    ],
+    [
+      "0x5C20D0",
+      4
+    ]
+  ]
+}

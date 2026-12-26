@@ -4,7 +4,7 @@
   "group": "Post effects",
   "order": 70,
   "default": true,
-  "status": "tested",
+  "status": "testing",
   "scripts": [
     "patch_radiosity.py"
   ],
@@ -13,14 +13,17 @@
     "grain"
   ],
   "summary": "The PS2 glow on bright areas.",
-  "details": "The PS3 Radiosity was a broken mobile port. This redoes it: downsample twice, keep what is brighter than the limit, add it back over the scene. Always on, like the PS2.",
+  "details": "The PS3 Radiosity was a broken mobile port. This redoes it: downsample twice, keep what is brighter than the limit, add it back over the scene. Always on, like the PS2.\n1.1.0 (2026-12-25): the PS2's strength (17/128), and the glow keeps its colour in orange light.",
   "conflicts": [],
   "rank": 1310,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "good": [
     "The soft glow around bright sky, lights and walls that the PS2 had and the PS3 lost to a broken mobile port."
   ],
   "bad": [
+    "Tested: 1.0.0 (confirmed); 1.1.0 runs in RPCS3.",
+    "Not tested: this version on a real PS3.",
+    "Known problem: in strong orange light, parts that are already white get up to a tenth less glow than on the PS2.",
     "Heavy: about six full screens of extra work each frame; can lower the frame rate."
   ],
   "contribute": [
@@ -33,6 +36,9 @@
       "O brilho suave em volta do céu, luzes e paredes claras que o PS2 tinha e o PS3 perdeu num port mobile quebrado."
     ],
     "bad": [
+      "Testado: a 1.0.0 (confirmada); a 1.1.0 roda no RPCS3.",
+      "Não testado: esta versão num PS3 de verdade.",
+      "Defeito conhecido: em luz laranja forte, partes que já são brancas recebem até um décimo a menos de brilho que no PS2.",
       "Pesado: cerca de seis telas inteiras de trabalho a mais por quadro; pode baixar o FPS."
     ],
     "contribute": [
@@ -44,7 +50,7 @@
   "addresses": [
     [
       "0x5E33A8",
-      2824
+      2828
     ],
     [
       "0x5E62E0",

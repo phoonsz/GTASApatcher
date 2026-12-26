@@ -4,12 +4,12 @@
   "group": "Map",
   "order": 60,
   "default": true,
-  "status": "tested",
+  "status": "testing",
   "scripts": [
     "patch_farclip.py"
   ],
   "summary": "The world is drawn at the same distance as on the PS2.",
-  "details": "The draw distance is the timecyc.dat value, as on the PS2 (with the PS2 timecyc.dat in mods).",
+  "details": "The draw distance is the timecyc.dat value, as on the PS2 (with the PS2 timecyc.dat in mods).\n1.1.0 (2026-12-25): can be used together with the PS2 map, which already brings the PS2 distances of the objects.",
   "data": [
     "mods/data/timecyc.dat (PS2)",
     "seabed.ipl, .ide draw distances (optional)"
@@ -18,11 +18,14 @@
   "needs": [
     "modsmem"
   ],
-  "version": "1.0.0",
+  "version": "1.1.0",
   "good": [
     "The draw distance comes from timecyc.dat, as on the PS2."
   ],
   "bad": [
+    "Tested: 1.0.0 (confirmed); 1.1.0 runs in RPCS3 together with the PS2 map.",
+    "Not tested: this version on a real PS3.",
+    "Known problem: single objects can still appear a little nearer or farther than on the PS2: the PS3 counts their distance with other numbers.",
     "It only matches the PS2 with your PS2 timecyc.dat in mods."
   ],
   "contribute": [
@@ -35,6 +38,9 @@
       "A distância de visão vem do timecyc.dat, como no PS2."
     ],
     "bad": [
+      "Testado: a 1.0.0 (confirmada); a 1.1.0 roda no RPCS3 junto com o mapa do PS2.",
+      "Não testado: esta versão num PS3 de verdade.",
+      "Defeito conhecido: objetos isolados ainda podem aparecer um pouco mais perto ou mais longe que no PS2: o PS3 conta a distância deles com outros números.",
       "Só fica igual ao PS2 com o seu timecyc.dat de PS2 em mods."
     ],
     "contribute": [

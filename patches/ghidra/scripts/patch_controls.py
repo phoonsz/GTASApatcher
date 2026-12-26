@@ -74,6 +74,10 @@ their buttons in aircraft in both schemes (classic: VITAL_STATS moves to L1 on f
    1 Circle, 2 Cross, 3 Square, 4 Triangle; the player code makes 1 = attack, 4 = special attack, 3 = block, and Cross
    only counts for a stealth kill that is ready (0x464168), so CJ sprints with it and does not hit. The mobile build had
    the special attack on X, and made every attack with the aim held and no target a special one (0x52a098).
+12. Hydra missile lock-on (3.5.0, owner 2026-12-25: "should have a button to toggle"). PS2 (0x17a058..0x17a12c, buttons 0x24a4c0 /
+   0x24a540): R1 pressed starts a new search, R1 held searches and locks after 1.5 s, R1 let go drops the target. The mobile
+   CPad::GetTarget (0x34cfe0) has no button: it is always on and stays on the first target it finds. Its only real caller
+   (0x5ae288) now asks our code. Classic = the PS2. Definitive (R1 is the rudder) = Square switches the search on and off.
 """
 import os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -221,11 +225,12 @@ SCHEMES = {
             (L2, v(BMX, LOOK_LEFT)), (R2, v(BMX, LOOK_RIGHT)),
             (X, v(JET, ATTACK)), (SQ, v(JET, ATTACK)), (O, v(JET, ATTACK)),
             (DU, ANS_YES), (DD, ANS_NO),
+            (SQ, v(HYDRA, AIM)),                                   # Hydra: missile lock-on (section 12)
         ],
         split={CAR: [ATTACK, NEXT_WEAPON, PREV_WEAPON, LOOK_LEFT, LOOK_RIGHT],
                AIR: [ATTACK, NEXT_WEAPON, PREV_WEAPON],         # aircraft fire with FLIGHT_PRIMARY/SECONDARY
                BMX: [ATTACK, BRAKE, ACCEL, NEXT_WEAPON, PREV_WEAPON, LOOK_LEFT, LOOK_RIGHT],
-               JET: [ATTACK], HYDRA: [ATTACK, NEXT_WEAPON, PREV_WEAPON]},
+               JET: [ATTACK], HYDRA: [ATTACK, NEXT_WEAPON, PREV_WEAPON, AIM]},
         HACK=[(0xDF400, 0x44, 0x45), (0xDFFC4, 0x44, 0x45), (0xE08AC, 0x44, 0x45)]),
     "classic": dict(           # classic table (setting 1, already the PS2 layout) -> owner's Classic layout
         CTOR=0xE4E80, EPI=0xE5678, ICON=0xE56B0,
@@ -480,6 +485,20 @@ a(li(3, 3))
 a.L("melee_end")
 a(ld(0, 0x90, 1), MTLR0, addi(1, 1, 0x80), BLR)
 
+a.L("hydra")                                    # 0x5ae288 GetTarget(r3 pad): r30 the Hydra (+0x9ec lock time, +0x9f0 target)
+a(stdu(1, -0x80, 1), MFLR0, std(0, 0x90, 1), std(3, 0x70, 1), D(40, 4, 3, 0x110), cmpwi(4, 0), li(3, 0)); a.j("bne", "hydra_end")
+a(li(3, AIM), li(4, 0)); a.j("bl", IS_JUST_PRESSED); a(clrlwi(0, 3, 24), ld(3, 0x70, 1), lbz(4, 0x146, 3))
+a(lwz(5, 0x9EC, 30), cmpwi(5, 0)); a.j("bne", "hydra_same")
+a(li(4, 0))                                     # another Hydra than the one it was switched on in
+a.L("hydra_same")
+a(cmpwi(0, 0)); a.j("beq", "hydra_set")
+a(li(5, 0), D(36, 5, 30, 0x9EC), D(36, 5, 30, 0x9F0), D(26, 4, 4, 1))                             # new search; xori r4, r4, 1
+a.L("hydra_set")
+a(stb(4, 0x146, 3)); classic(5); a(mr(3, 4)); a.j("bne", "hydra_end")
+pressed(AIM)
+a.L("hydra_end")
+a(ld(0, 0x90, 1), MTLR0, addi(1, 1, 0x80), BLR)
+
 a.L("car")                                      # 0x34bd90 IsReleased(ENTER_CAR): not while aiming on foot (PS2 0x261a1c)
 a(stdu(1, -0x70, 1), MFLR0, std(0, 0x80, 1))
 a(lis(3, CH), lbz(3, CL, 3), cmpwi(3, FOOT)); a.j("bne", "car_go")
@@ -549,6 +568,7 @@ for va, old in ((0x34C6A4, TOUCHED), (0x34C6D0, RELEASED), (0x34CBD8, TOUCHED)):
     assert get(va - 12) == li(3, 1)              # r3 = widget ATTACK 1 = mapping ATTACK 1
 put(0x34CC64, bto(0x34CC64, IS_JUST_PRESSED, True), bto(0x34CC64, IS_PRESSED, True))   # ... aim + ALT_ATTACK
 put(0x529F14, bto(0x529F14, a.labels["melee"], True), bto(0x529F14, 0x34C938, True))
+put(0x5AE288, bto(0x5AE288, a.labels["hydra"], True), bto(0x5AE288, 0x34CFE0, True))
 put(0x52A098, cmpwi(3, 2), li(3, 0x24))          # no target: special attack only when the button says so (r3 = 2)
 put(0x52A0A0, 0x41820000 | (0x529F98 - 0x52A0A0) & 0xFFFC, li(4, 0))
 put(0x52A0A4, bto(0x52A0A4, 0x52A0B8), bto(0x52A0A4, IS_PRESSED, True))
@@ -558,7 +578,7 @@ put(0xFCB9C, li(8, ANS_NO), li(8, 0x2B))               # answer widgets
 put(0xFCBF0, li(8, ANS_YES), li(8, 0x2A))
 
 open(dst, "wb").write(d)
-print("controls 3.4.1: definitive + classic by the menu; %s; sprint taps; %d bytes at %x"
+print("controls 3.5.0: definitive + classic by the menu; %s; sprint taps; %d bytes at %x"
       % (", ".join("%s %d edits %d extra %d split" % (n, len(SCHEMES[n]["edits"]), len(SCHEMES[n]["extra"]),
                                                      sum(map(len, SCHEMES[n]["split"].values()))) for n in ORDER),
          len(blob), at))

@@ -1,0 +1,64 @@
+{
+  "id": "ps2missions",
+  "name": "PS2 mission difficulty",
+  "group": "Player",
+  "order": 53,
+  "rank": 513,
+  "default": false,
+  "status": "testing",
+  "version": "1.0.0",
+  "scripts": [],
+  "deps": [
+    "ps2script.py"
+  ],
+  "args": [],
+  "needs": [
+    "modsmem"
+  ],
+  "conflicts": [],
+  "summary": "Missions, races and side jobs with the PS2's own times, health, speeds and accuracy.",
+  "details": "The mobile version, which the PS3 follows, made many missions easier: more time, more health for you, fewer laps and rivals, extra armour. This puts back about 160 numbers read from your PS2 game and takes out 16 gifts that only the later version gives. Examples: Wrong Side of the Tracks (the gang on the train is tougher), N.O.E. (radar height 40, not 60), Freefall (rings of 3, not 10), 8-Track (12 laps, 12 cars), BMX and Kickstart times, shooting range rivals.\nChanges made in the middle of a mission are not included (Just Business, Interdiction, Blood Ring).\n1.0.0 (2026-12-25): first version.",
+  "data": [
+    "USRDIR/mods: data/script/mainPS3.scm, scriptps3.img (made from your PS2 game)"
+  ],
+  "good": [
+    "Missions are as hard as on the PS2."
+  ],
+  "bad": [
+    "Tested: the game starts and the first cutscene plays with it, in RPCS3.",
+    "Not tested: the changed missions themselves: nobody has played them yet.",
+    "Not tested: this version on a real PS3.",
+    "Known problem: not every mission is as on the PS2 yet (for example Just Business, Interdiction, Freefall, Blood Ring).",
+    "Harder than the PS3's: less time, less health, fewer gifts.",
+    "8-Track with 12 cars may cost some speed on the console.",
+    "Needs your PS2 game folder in Game folders."
+  ],
+  "contribute": [
+    "Compare a mission with the PS2 and tell us what still differs."
+  ],
+  "pt": {
+    "name": "Dificuldade das missões do PS2",
+    "summary": "Missões, corridas e atividades com os tempos, a vida, as velocidades e a pontaria do PS2.",
+    "good": [
+      "As missões ficam tão difíceis quanto no PS2."
+    ],
+    "bad": [
+      "Testado: o jogo começa e a primeira cutscene roda com ele, no RPCS3.",
+      "Não testado: as missões mudadas: ninguém jogou elas ainda.",
+      "Não testado: esta versão num PS3 de verdade.",
+      "Defeito conhecido: nem toda missão está como no PS2 ainda (por exemplo Just Business, Interdiction, Freefall, Blood Ring).",
+      "Mais difícil que no PS3: menos tempo, menos vida, menos ajudas.",
+      "A 8-Track com 12 carros pode pesar um pouco no console.",
+      "Precisa da pasta do jogo de PS2 em Pastas do jogo."
+    ],
+    "contribute": [
+      "Compare uma missão com o PS2 e conte o que ainda está diferente."
+    ]
+  },
+  "tab": "gameplay",
+  "required": false,
+  "steps": [
+    "ps2script"
+  ],
+  "addresses": []
+}

@@ -10,6 +10,7 @@ HighLightMinIntensity or 220, U/V correction 2):
      (the colour filter has already run on the PS2, so c is the filtered picture);
   3. back on the screen: the small picture stretched over the whole screen, UV 0.5/W .. (W/4+0.5)/W, colour
      255,255,255,intensity, blend SRCALPHA / ONE, render passes times; then the front buffer is updated.
+    PS2 v1.03 (0x517a90, seen in a GS dump): limit step c = clamp(2*c - limit), glow added with FIX = intensity*128/255 = 17 (17/128).
 Mobile / PS3: Radiosity 0x5e33a8 is a broken port (no copies between passes, the glow is never added), and
 m_bRadiosity (0xbd4815) comes from the save file, not only stream.ini.
 This patch (no render-target switching: the work is done in the top-left corner of the scene and the scene is put
@@ -17,7 +18,8 @@ back from the front buffer, the same copy routine (0x74f360) the other effects u
   - a second screen-sized camera-texture raster S (bss 0xc271a4, in the 16 bytes patch_grain.py added), made once;
   - copy scene -> F; pass 1 (F, opaque) in the corner, copy -> S; pass 2 (S) in the corner;
   - corner *= m/2 first (m = the colour filter multiplier the final blit will apply), X = limit/4 and two
-    doublings, glow tinted by 1/m so the final blit does not multiply it again;
+    doublings, glow tinted by 1/m so the final blit does not multiply it again (2026-12-25: also where m < 1, the blue of a
+    sunset: the tint was cut at 255 there; and the PS2's strength 17/128 instead of 35/255);
   - X step with plain blends on the W/4 x H/4 corner (X = limit/4, doubled twice): invert (white, INVDESTCOLOR/ZERO), add X (ONE/ONE, saturates),
     invert again = max(0, c - X), double (white, DESTCOLOR/ONE); copy -> S;
   - scene back (F full screen, ONE/ZERO); glow (S corner stretched, SRCALPHA/ONE, alpha = intensity) render-passes
@@ -216,12 +218,25 @@ if not NOFILTER:
     # PS2 order: ColourFilter runs before Radiosity, so the limit applies to the filtered picture. The PS3 filters only in
     # the final blit (multiplier m per channel at 0x7d68e8, last frame's). k = m*128 (corner *= m/2), q = 255/m (glow
     # colour, undoes the final blit's m on the glow); both clamped to 0..255; m <= 0 gives k 0, q 255.
-    code += " lis 30, %d\n addi 30, 30, %d\n li 11, 255\n" % (hi(FILTER_MULT), lo(FILTER_MULT)) + tofloat(11, 13)
-    code += " li 11, 128\n" + tofloat(11, 10)
+    # in the script's own code slot (the old Radiosity body is full); a leaf that works in this frame
+    glow = " lis 30, %d\n addi 30, 30, %d\n li 11, 255\n" % (hi(FILTER_MULT), lo(FILTER_MULT)) + tofloat(11, 13)
+    glow += " li 11, 128\n" + tofloat(11, 10)
     for c in range(3):
-        code += " lfs 12, %d(30)\n fmuls 1, 12, 10\n" % (4 * c) + clamp255() + " stw 3, %d(1)\n" % (KQ + 4 * c)
-        code += " fdivs 1, 13, 12\n" + clamp255()
-        code += " lwz 4, %d(30)\n cmpwi 4, 0\n bgt .+8\n li 3, 255\n stw 3, %d(1)\n" % (4 * c, KQ + 12 + 4 * c)
+        glow += " lfs 12, %d(30)\n fmuls 1, 12, 10\n" % (4 * c) + clamp255() + " stw 3, %d(1)\n" % (KQ + 4 * c)
+        glow += " fmr 1, 13\n lwz 4, %d(30)\n cmpwi 4, 0\n ble .+8\n fdivs 1, 13, 12\n stfs 1, %d(1)\n" % (4 * c, KQ + 12 + 4 * c)
+    # glow strength g = floor(intensity*128/255)/128 (the GS's FIX, 17/128 for 35) and tint q = 255/m, which is above 255 when a
+    # channel's m is below 1: alpha = the next whole number above 255*g*max(q)/255, colour = q*g*255/alpha, so alpha*colour = g*q
+    glow += " mulli 26, 26, 128\n li 0, 255\n divw 26, 26, 0\n mulli 26, 26, 255\n" + tofloat(26, 12) + " fdivs 12, 12, 10\n"
+    glow += " li 11, 1900\n" + tofloat(11, 8) + " fmr 9, 13\n"
+    for c in range(3):
+        glow += " lfs 1, %d(1)\n fsub 2, 1, 9\n fsel 9, 2, 1, 9\n" % (KQ + 12 + 4 * c)
+    glow += " fsub 2, 9, 8\n fsel 9, 2, 8, 9\n fmuls 2, 12, 9\n fdivs 2, 2, 13\n fctiwz 2, 2\n stfd 2, %d(1)\n lwz 26, %d(1)\n" % (TMP, TMP + 4)
+    glow += " addi 26, 26, 1\n" + tofloat(26, 11) + " fdivs 11, 12, 11\n"
+    for c in range(3):
+        glow += " lfs 1, %d(1)\n fmuls 1, 1, 11\n fctiw 1, 1\n stfd 1, %d(1)\n lwz 3, %d(1)\n" % (KQ + 12 + 4 * c, TMP, TMP + 4)
+        glow += " cmpwi 3, 255\n ble .+8\n li 3, 255\n stw 3, %d(1)\n" % (KQ + 12 + 4 * c)
+    glow += " blr\n"
+    code += " bl {GLOW}\n nop\n"
     code += rs(10, 9) + rs(11, 1) + quad(corner_w, corner_h, None, ("@%d" % KQ, "@%d" % (KQ + 4), "@%d" % (KQ + 8), 255))
 # limit step: invert, + X (= limit/4), invert, then x4 (two doublings) = saturate(2*m*c - limit)
 code += rs(10, 10) + rs(11, 1) + quad(corner_w, corner_h, None, (255, 255, 255, 255))
@@ -302,6 +317,10 @@ targets = dict(RASTER_CREATE=RASTER_CREATE, RS_SET=RS_SET, RS_GET=0x73DAC, DRAW_
                SELECT=SELECT, VIEWPORT=VIEWPORT)
 
 
+GLOW = cavelib.cave(d) if not NOFILTER else 0
+targets["GLOW"] = GLOW
+
+
 def assemble(text_, at):
     out, pc = [], at
     for line in text_.strip("\n").split("\n"):
@@ -331,6 +350,8 @@ def assemble(text_, at):
 END_OLD = 0x5E3EB4
 assert word(END_OLD - 4) == 0x4E800020, "old Radiosity does not end at %x" % END_OLD
 blob = assemble(code, RADIOSITY)
+if not NOFILTER:
+    cavelib.commit(d, GLOW, assemble(glow, GLOW))
 assert len(blob) <= END_OLD - RADIOSITY, "does not fit (%d bytes)" % len(blob)
 blob += struct.pack(">I", 0x7FE00008) * ((END_OLD - RADIOSITY - len(blob)) // 4)       # trap in the rest
 d[RADIOSITY - BASE:END_OLD - BASE] = blob

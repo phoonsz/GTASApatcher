@@ -4,20 +4,22 @@
   "group": "Sky, weather and water",
   "order": 90,
   "default": true,
-  "status": "tested",
+  "status": "testing",
   "scripts": [
     "patch_coronaz.py",
     "patch_sundim.py"
   ],
   "summary": "The sun glow is drawn over the whole picture, and the scene darkens while you look at the sun.",
-  "details": "PC/mobile hide the sun glow behind every car and tree. The PS2 draws it over the whole picture. One call removed.\nPS2 sun dimming (was its own patch): The PS3 wrote the sun's dimming value to one address and the lighting read another (always 1.0). Eight loads now read the right value.",
+  "details": "PC/mobile hide the sun glow behind every car and tree. The PS2 draws it over the whole picture. One call removed.\nPS2 sun dimming (was its own patch): The PS3 wrote the sun's dimming value to one address and the lighting read another (always 1.0). Eight loads now read the right value.\n1.2.0 (2026-12-25): the sun's glow has the PS2's size (the phone's formula gave it about a third of the area in most weather), its distance follows timecyc.dat, stars of light turn, lamps and car lights have their small white centre, lens flares have the PS2's size and no longer vanish behind a car, and the glitter on the sea has the sun's own colour.",
   "rank": 1200,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "good": [
     "The sun dazzles over cars and trees as on the PS2, instead of disappearing behind them.",
     "Fixes a PS3 bug: the dimming value was written to one place and read from another, so it never worked."
   ],
   "bad": [
+    "Tested: 1.1.0 (confirmed); 1.2.0 runs in RPCS3, its sizes checked by calculation against the PS2's program.",
+    "Not tested: this version on a real PS3.",
     "If you know the PC version, a glow drawn over objects may look odd.",
     "The picture gets darker when the sun is in view (as intended)."
   ],
@@ -33,6 +35,8 @@
       "Corrige um bug do PS3: o valor era gravado num lugar e lido de outro, então nunca funcionava."
     ],
     "bad": [
+      "Testado: a 1.1.0 (confirmada); a 1.2.0 roda no RPCS3, com os tamanhos conferidos por cálculo contra o programa do PS2.",
+      "Não testado: esta versão num PS3 de verdade.",
       "Quem conhece a versão de PC pode estranhar o brilho por cima dos objetos.",
       "A imagem fica mais escura com o sol na tela (é o esperado)."
     ],
@@ -45,11 +49,51 @@
   "required": false,
   "addresses": [
     [
+      "0x345A6C",
+      4
+    ],
+    [
+      "0x37C890",
+      8
+    ],
+    [
       "0x37D60C",
       4
     ],
     [
       "0x5CA520",
+      4
+    ],
+    [
+      "0x5CA6D4",
+      4
+    ],
+    [
+      "0x5CA8E4",
+      4
+    ],
+    [
+      "0x5CA928",
+      4
+    ],
+    [
+      "0x5CAA6C",
+      4
+    ],
+    [
+      "0x5CAB04",
+      4
+    ],
+    [
+      "0x5CB544",
+      60
+    ],
+    [
+      "0x5CC5F8",
+      4
+    ],
+    [
+      "0x5CC618",
       4
     ],
     [
@@ -79,5 +123,8 @@
   ],
   "replaces": [
     "sundim"
+  ],
+  "overlaps_ok": [
+    "farclip"
   ]
 }

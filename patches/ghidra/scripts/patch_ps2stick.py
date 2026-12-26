@@ -21,6 +21,11 @@
    PS2's top speed. The rest of the formula and the sprint counter are the same in both games.
 6. Radar range, which follows the speed (PS2 0x267c10, PS3 0x3ab4c0): 160 up to speed 0.3, + 190 to 350 at 0.9 (PS3 180 + 170);
    planes 320 + 30 (PS3 340 + 10); on foot 160, or 160 - zoom (PS3 180).
+7. Bicycles roll freely (2.1.0, owner 2026-12-25, "the BMX does not reach its top speed and the radar jumps with each tap").
+   CVehicle::ProcessBikeWheel, no throttle (PS2 0x169c38, PS3 0x5b0474): a bicycle is only slowed (0.5) while the wheel's speed
+   term is within -0.05..0.05; faster than that the PS2 slows it by nothing (0x169c50, 0x169c60 -> 0x169d64). The mobile code
+   falls into the next case, the engine brake of a motorbike (0.6), so the bicycle braked between two taps of Cross. It also asks
+   for the accelerate button inside that range; the PS2 does not. Both wheels of bikes: no throttle = gas < 0.01 with its sign.
 Not ported: in a car the PS2 also tilts the camera when the LEFT stick is pushed all the way up or down (0x20b008)."""
 import os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -158,6 +163,12 @@ assert get(0x52C340) == 0xD3E50014
 for va, old, new in ((0x575BC4, F(0.25), F(0.3)), (0x3AB49C, F(340.0), F(320.0)), (0x3AB4A0, F(10.0), F(30.0)),
                      (0x3AB4B0, F(180.0), F(160.0)), (0x3AB4B4, F(170.0), F(190.0)), (0x3AB67C, 0x206300B4, 0x206300A0)):
     one(va, old, new)
+# 7. bicycles without throttle: no motorbike engine brake
+BEQ1 = lambda at, to: 16 << 26 | 12 << 21 | 6 << 16 | ((to - at) & 0xFFFC)
+one(0x5B0498, BEQ1(0x5B0498, 0x5B0508), BEQ1(0x5B0498, 0x5B05A4))
+one(0x5B04B0, BEQ1(0x5B04B0, 0x5B0508), BEQ1(0x5B04B0, 0x5B05A4))
+one(0x5B04B4, lwz(3, 29, 0x460), B(0x5B04B4, 0x5B04DC))
+one(0x5B0458, fabs_(1, 1), NOP)                          # gas < 0.01 with its sign, as PS2 0x169bcc
 open(dst, "wb").write(d)
 print("ps2stick: PS2 dead zone and range, walking speed drops at once, PS2 camera formula on foot, in cars and aiming; "
-      "bicycle boost 0.3, radar 160..350")
+      "bicycle boost 0.3 and no engine brake, radar 160..350")

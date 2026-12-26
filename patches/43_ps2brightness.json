@@ -4,19 +4,22 @@
   "group": "Colour",
   "order": 43,
   "default": true,
-  "status": "tested",
+  "status": "testing",
   "scripts": [
     "patch_ps2brightness.py"
   ],
   "summary": "The menu brightness changes only the ambient light.",
-  "details": "The PS3 applied the brightness twice: to the ambient light and to the whole picture. The screen step is removed.",
+  "details": "The PS3 applied the brightness twice: to the ambient light and to the whole picture. The screen step is removed.\n1.1.0 (2026-12-24), after the PS2 v1.03 program: above the middle the bar adds as much light as on the PS2 (it added twice that), cars, peds and objects follow the bar too, and interiors have no least light any more, which only the mobile version has.",
   "rank": 910,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "good": [
-    "Fixes a PS3 mistake: brightness was applied twice and washed out the picture."
+    "Fixes a PS3 mistake: brightness was applied twice and washed out the picture.",
+    "The bar also changes cars and people, like PS2 v1.03."
   ],
   "bad": [
-    "The brightness slider now changes less than before."
+    "Tested: runs in RPCS3, in phoonsz's test game. Whether it looks as on the PS2 is not confirmed yet.",
+    "Not tested: this version on a real PS3.",
+    "The brightness slider changes less than before, as on the PS2."
   ],
   "contribute": [
     "Check night scenes on more TVs and report."
@@ -25,10 +28,13 @@
     "name": "Brilho do PS2",
     "summary": "O brilho do menu muda só a luz ambiente.",
     "good": [
-      "Corrige um erro do PS3: o brilho era aplicado duas vezes e lavava a imagem."
+      "Corrige um erro do PS3: o brilho era aplicado duas vezes e lavava a imagem.",
+      "A barra também muda carros e pessoas, como no PS2 v1.03."
     ],
     "bad": [
-      "O controle de brilho agora muda menos do que antes."
+      "Testado: roda no RPCS3, no jogo de teste do phoonsz. Se ficou como no PS2 ainda não foi confirmado.",
+      "Não testado: esta versão num PS3 de verdade.",
+      "O controle de brilho muda menos do que antes, como no PS2."
     ],
     "contribute": [
       "Conferir cenas noturnas em mais TVs e relatar."
@@ -38,7 +44,23 @@
   "required": false,
   "addresses": [
     [
+      "0x35EE48",
+      28
+    ],
+    [
+      "0x35EF8C",
+      28
+    ],
+    [
+      "0x37CF54",
+      4
+    ],
+    [
       "0x5E78F4",
+      4
+    ],
+    [
+      "0x60D17C",
       4
     ]
   ]

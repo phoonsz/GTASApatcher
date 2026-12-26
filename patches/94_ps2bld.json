@@ -4,7 +4,7 @@
   "group": "Light and shadow",
   "order": 94,
   "default": true,
-  "status": "tested",
+  "status": "testing",
   "release": true,
   "scripts": [
     "patch_ps2bld.py"
@@ -18,9 +18,9 @@
     "USRDIR/mods/PS3Cache.dat (made from your game)"
   ],
   "summary": "Buildings are lit with the PS2's formula: its prelight, ambient light, material colour and brightness.",
-  "details": "The PS3 draws buildings with the mobile shader: vertex colours x1.5, ambient times the material colour, sun light on models with normals, all clamped at 1. The PS2 adds ambient x surface ambient to the day/night vertex colour times the material colour, clamps at 255, truncates, and lets the texture reach 2x (128 = 1.0). Before each building mesh the patch puts the PS2 values in the game's own shader constant table (c36-c38, restored after the draw) and sets a shader flag; with that flag the game picks separate shaders from mods/PS3Cache.dat that use the PS2 formula (the stock shader is used if one is missing). Other draws are untouched. 1.0.0 (2026-12-17): first public version, tested in RPCS3 with the PS2 map.\n1.1.0: the pixel shaders do the GS integer maths too: colour = min(floor(texture byte x colour byte / 128), 255), truncated like the PS2 instead of rounded (59 of 62 textured programs; 3 detail-texture programs stay as 1.0.0).",
+  "details": "The PS3 draws buildings with the mobile shader: vertex colours x1.5, ambient times the material colour, sun light on models with normals, all clamped at 1. The PS2 adds ambient x surface ambient to the day/night vertex colour times the material colour, clamps at 255, truncates, and lets the texture reach 2x (128 = 1.0). Before each building mesh the patch puts the PS2 values in the game's own shader constant table (c36-c38, restored after the draw) and sets a shader flag; with that flag the game picks separate shaders from mods/PS3Cache.dat that use the PS2 formula (the stock shader is used if one is missing). Other draws are untouched. 1.0.0 (2026-12-17): first public version, tested in RPCS3 with the PS2 map.\n1.1.0: the pixel shaders do the GS integer maths too: colour = min(floor(texture byte x colour byte / 128), 255), truncated like the PS2 instead of rounded (59 of 62 textured programs; 3 detail-texture programs stay as 1.0.0).\n1.1.1 (2026-12-24): the PS2 rounding of the pixels (1.1.0) was in the shaders but marked so that it never ran; it runs now. Colours were up to 1 of 255 too bright.",
   "rank": 1000,
-  "version": "1.1.0",
+  "version": "1.1.1",
   "tab": "image",
   "required": false,
   "needs": [
@@ -37,10 +37,11 @@
     "With the PS2 map, Caligula's casino floor no longer shows two tones (needs GTASAtool 1.3.0)."
   ],
   "bad": [
-    "Replaces mods/PS3Cache.dat (made with the PS2 cars patch when both are on).",
-    "Transparent pixels can still differ by one colour step: the blending after the shader is done by the PS3 hardware, which rounds.",
-    "UV animations (water, neon, scrolling signs) need the UV animations on buildings patch.",
-    "Tested in RPCS3 only, not yet on a console."
+    "Tested: 1.1.0 in RPCS3 (confirmed); 1.1.1 runs there.",
+    "Not tested: this version on a real PS3.",
+    "Transparent pixels can still differ by one colour step: the PS3's hardware rounds when it blends.",
+    "Water, neon and scrolling signs need the patch UV animations on buildings.",
+    "Replaces mods/PS3Cache.dat: another mod that changes the shaders cannot be used with it."
   ],
   "contribute": [
     "Test on a console.",
@@ -56,10 +57,11 @@
       "Com o mapa do PS2, o chão do cassino Caligula não tem mais dois tons (precisa do GTASAtool 1.3.0)."
     ],
     "bad": [
-      "Substitui o mods/PS3Cache.dat (feito junto com o patch de carros do PS2 quando os dois estão ligados).",
-      "Pixels transparentes ainda podem diferir em um passo de cor: a mistura depois do shader é feita pelo hardware do PS3, que arredonda.",
-      "As animações UV (água, neon, letreiros que rolam) precisam do patch Animações UV em prédios.",
-      "Testado só no RPCS3, ainda não num console."
+      "Testado: a 1.1.0 no RPCS3 (confirmada); a 1.1.1 roda nele.",
+      "Não testado: esta versão num PS3 de verdade.",
+      "Pixels transparentes ainda podem diferir em um passo de cor: o hardware do PS3 arredonda ao misturar.",
+      "Água, neon e letreiros que rolam precisam do patch Animações UV em prédios.",
+      "Substitui o mods/PS3Cache.dat: outro mod que mude os shaders não pode ser usado junto."
     ],
     "contribute": [
       "Testar num console.",

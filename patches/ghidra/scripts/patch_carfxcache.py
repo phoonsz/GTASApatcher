@@ -1,6 +1,6 @@
-"""PS2 car FX in the compiled shader file PS3Cache.dat (2026-12-11, v5: env2). Input is never changed. Args: IN.dat OUT.dat
+"""PS2 car FX in the compiled shader file PS3Cache.dat (2026-12-11, v6: GS integer maths 2026-12-24). Input is never changed. Args: IN.dat OUT.dat
 (IN = the stock cache). Install as USRDIR/mods/PS3Cache.dat with an EBOOT that has patch_carfxps2.py (it sends the
-PS2 values: c28 = (UV2 switch s, scaleX, scaleY, 0.5), c29 = (envmat col1, speccolour), c23 = (envmat col0,
+PS2 values: c28 = (UV2 switch s, scaleX, scaleY, 2 NSCALE^2), c29 = (envmat col1, speccolour), c23 = (envmat col0,
 envcolour), c30 = (envXform.x, envXform.y, m, 1); every other env draw: c28 = (coefficient, 0, 0, 0), c23 = c29 =
 c30 = 0). env1: s = 0, m = 1. env2 ("x" map): uv = ((envNormal.xy - envXform.xy) * (1, envXform.y) + UV2) * -scale
 with UV2 from input v1 (ATTR1, the bone weight attribute where gtatool --uv2-in-weights stores the second UV set). Plan and formulas: ghidra\\CARFX-PS2-PLAN.md.
@@ -13,7 +13,14 @@ Vertex programs (the 15 with float2 EnvTex, normals and Spec): the stock writes 
 to temps; appended code computes the PS2 values and writes  out = stock + c30.w * (PS2 - stock), Spec = PS2 * c30.w.
 The view matrix of the mobile renderer is RenderWare's with x and z negated (baintogl.cpp), undone here.
 Fragment programs (the 13 with float2 EnvTex): lerp -> add (v2); the 7 with Spec: the PS2 disc from Spec.xy times
-Spec.z (one fp32 register added). Buildings that share these programs get c30 = 0: stock UV, no spec."""
+Spec.z. Buildings that share these programs get c30 = 0: stock UV, no spec.
+v6: each FX layer in whole numbers as the GS makes it (PS2 0x506cf0: MODULATE, then ALPHA_2 = 0x68 with FIX 0x7f):
+    layer = floor(min(floor(T * C / 128), 255) * 127 / 128)     T texel byte, C vertex colour byte
+    pixel = base + env layer + spec layer
+The vertex programs send the car's env colour NEGATIVE (Effects.x = -envcolour), which tells it from the coefficient of
+every other env draw (never negative): those keep  base + env * coefficient. Only the 7 programs with Spec ever meet
+these vertex programs (both exist only with a directional light, flag 0x2000); the 6 others stay as in v5.
+The fog of the whole pixel comes after, in float as before; without fog the pixel is the PS2's, byte for byte."""
 import os
 import random
 import struct
@@ -71,7 +78,7 @@ def additive(ins):
                             s0, s1, s2 = m.src(0), m.src(1), m.src(2)
                             if src_eq(s2, c[0], c[1], 0) and any(src_eq(s, t[0], t[1], 0) for s in (s0, s1)):
                                 i.w[0] = (i.w[0] & ~(0x3F << 24)) | (OP["MOV"] << 24)
-                                i.w[1] = i.w[1 + n]
+                                i.w[1] = (i.w[1] & ~0x3FFFF) | (i.w[1 + n] & 0x3FFFF)     # keep the condition
                                 i.w[2] = i.w[3] = 0x0001C800
                                 return k
         if i.dest == er and i.dhalf == 0 and i.op not in (OP["TEX"],) and i.mask & 7:
@@ -81,8 +88,66 @@ def additive(ins):
 
 
 
+COND_TR = 0x1C9C0000                      # word 1, condition TR.xyzw: always. 0 there = FL: the RSX never writes the result
+
+
+def fxop(op, dest, mask, srcs, const=None, sat=0, attr=0):
+    """srcs: (type, reg, swizzle[, neg]); type 0 temp, 1 input, 2 the inline constant"""
+    w = [rsxfp.enc_w0(OP[op], dest, mask, attr=attr, sat=sat)]
+    for s in srcs + [(0, 0, "xyzw")] * (3 - len(srcs)):
+        w.append(set_src(0x0001C800 & ~0x3FFFF, s[0], s[1], 0, ["xyzw".index(c) for c in s[2]], s[3] if len(s) > 3 else 0))
+    w[1] |= COND_TR
+    return Ins(w, const)
+
+
+C_EPS = 1.0 / 256                                            # the colour byte comes back through the interpolator
+
+
+def layer(t, mask, c):
+    """t.mask = texel byte, t.c = colour byte -> t.mask = floor(min(floor(T C / 128), 255) * 127 / 128)"""
+    f = "xyzw"
+    return [fxop("MUL", t, mask, [(0, t, f), (0, t, c * 4)]),
+            fxop("MUL", t, mask, [(0, t, f), (2, 0, "xxxx")], [1 / 128, 0.0, 0.0, 0.0]),
+            fxop("FLR", t, mask, [(0, t, f)]),
+            fxop("MIN", t, mask, [(0, t, f), (2, 0, "xxxx")], [255.0, 0.0, 0.0, 0.0]),
+            fxop("MUL", t, mask, [(0, t, f), (2, 0, "xxxx")], [127 / 128, 0.0, 0.0, 0.0]),
+            fxop("FLR", t, mask, [(0, t, f)])]
+
+
+def env_ps2(ins, t):
+    """After the env MAD  dst = k * T + cur :  k -> max(k, 0), then dst += env layer / 255 with C = byte of -k."""
+    texk = [k for k, i in enumerate(ins) if i.op == OP["TEX"] and i.unit == 1]
+    tr, m = {ins[texk[0]].dest}, []                                # registers that hold the texel; the MADs that read one
+    for q in range(texk[0] + 1, len(ins)):
+        i = ins[q]
+        a = [i.src(n) for n in range(3)]
+        tx = [x["type"] == 0 and not x["half"] and x["reg"] in tr and x["swz"][:3] == [0, 1, 2] for x in a]
+        if i.op == OP["MAD"] and i.mask == 7:
+            m += [(q, n) for n in range(2) if tx[n] and len(set(a[1 - n]["swz"])) == 1]
+        if not i.dhalf and i.mask & 7 and i.op not in (OP["FENCT"], OP["FENCB"], OP["KIL"]):
+            (tr.add if i.op == OP["MOV"] and i.mask & 7 == 7 and tx[0] else tr.discard)(i.dest)
+    assert len(m) == 1, "env MAD found %d times" % len(m)
+    at, n = m[0]
+    i = ins[at]
+    assert not i.sat and not i.dhalf and i.const is None and not i.w[0] & 1
+    ks, ts = i.src(1 - n), i.src(n)
+    assert not ks["neg"] and not ts["neg"] and not ks["half"] and ks["type"] in (0, 1)
+    k = (ks["type"], ks["reg"], "".join("xyzw"[c] for c in ks["swz"]))
+    pre = [fxop("MAD", t, 7, [(0, ts["reg"], "xyzw"), (2, 0, "xxxx"), (2, 0, "yyyy")], [255.0, 0.5, 0.0, 0.0]),
+           fxop("FLR", t, 7, [(0, t, "xyzw")]),                                                          # T
+           fxop("MAD", t, 8, [k, (2, 0, "xxxx"), (2, 0, "yyyy")], [-128.0, C_EPS, 0.0, 0.0], attr=i.attr),
+           fxop("FLR", t, 8, [(0, t, "wwww")]),
+           fxop("MAX", t, 8, [(0, t, "wwww"), (2, 0, "xxxx")], [0.0, 0.0, 0.0, 0.0])]                    # C, 0 when k >= 0
+    pre += layer(t, 7, "w")
+    pre += [fxop("MAX", t, 8, [k, (2, 0, "xxxx")], [0.0, 0.0, 0.0, 0.0], attr=i.attr)]                   # k of other draws
+    i.w[1 + (1 - n)] = set_src(i.w[1 + (1 - n)], 0, t, 0, [3, 3, 3, 3])
+    post = [fxop("MAD", i.dest, 7, [(0, t, "xyzw"), (2, 0, "xxxx"), (0, i.dest, "xyzw")], [1 / 255, 0.0, 0.0, 0.0])]
+    ins[at + 1:at + 1] = post
+    ins[at:at] = pre
+
+
 def spec_ps2(ins, p, attr_spec):
-    """Replace the single read of In.Spec by: cur += disc(Spec.xy) * Spec.z."""
+    """Replace the single read of In.Spec by: cur += layer(disc(Spec.xy), Spec.z) / 255."""
     reads = [k for k, i in enumerate(ins) if any(i.src(n)["type"] == 1 for n in range(3))
              and i.attr == attr_spec and i.op not in (OP["FENCT"], OP["FENCB"])]
     assert len(reads) == 1, "Spec read %d times" % len(reads)
@@ -106,17 +171,22 @@ def spec_ps2(ins, p, attr_spec):
         return Ins(w, const)
 
     new = [
-        mk(OP["ADD"], 0b0011, inp([X, Y, Z, W]), cst([X, Y, Z, W], 1), const=[DISC_U, DISC_V, 0.0, 0.0],
-           attr=attr_spec),                                                         # t.xy = Spec.xy - centre
-        mk(OP["MAD"], 0b0100, tmp([X, X, X, X]), tmp([X, X, X, X]), cst([X, X, X, X]), const=[EPS, 0, 0, 0]),
+        mk(OP["ADD"], 0b0011, inp([X, Y, Z, W]), cst([X, Y, Z, W], 1), const=[2 * DISC_U, 2 * DISC_V, 0.0, 0.0],
+           attr=attr_spec),                                                         # t.xy = 2 (uv - centre)
+        mk(OP["MAD"], 0b0100, tmp([X, X, X, X]), tmp([X, X, X, X]), cst([X, X, X, X]), const=[4 * EPS, 0, 0, 0]),
         mk(OP["MAD"], 0b0100, tmp([Y, Y, Y, Y]), tmp([Y, Y, Y, Y]), tmp([Z, Z, Z, Z])),   # t.z = |t.xy|^2 + eps
-        mk(OP["RSQ"], 0b1000, tmp([Z, Z, Z, Z])),                                    # t.w = 1/sqrt(t.z)
-        mk(OP["MUL"], 0b0100, tmp([Z, Z, Z, Z]), tmp([W, W, W, W])),                 # t.z = distance
+        mk(OP["DIVSQ"], 0b0100, tmp([Z, Z, Z, Z]), tmp([Z, Z, Z, Z])),               # t.z / sqrt(t.z) = distance
         mk(OP["MAD"], 0b0100, tmp([Z, Z, Z, Z]), cst([X, X, X, X]), cst([Y, Y, Y, Y]),
-           const=[-256.0, DISC_R * 256 + 0.5, 0.0, 0.0], sat=1),                     # t.z = disc
+           const=[-128.0, DISC_R * 256 + 0.5, 0.0, 0.0], sat=1),                     # t.z = disc
+        fxop("MAD", t, 4, [(0, t, "zzzz"), (2, 0, "xxxx"), (2, 0, "yyyy")], [255.0, 0.5, 0.0, 0.0]),
+        fxop("FLR", t, 4, [(0, t, "zzzz")]),                                         # T
+        fxop("MAD", t, 8, [(1, 0, "zzzz"), (2, 0, "xxxx"), (2, 0, "yyyy")], [128.0, C_EPS, 0.0, 0.0], attr=attr_spec),
+        fxop("FLR", t, 8, [(0, t, "wwww")]),                                         # C
+    ] + layer(t, 4, "w") + [
+        fxop("MOV", t, 8, [(2, 0, "xxxx")], [1 / 255, 0.0, 0.0, 0.0]),
     ]
-    spz = inp([Z, Z, Z, Z])
-    if i.op == OP["ADD"]:                                    # cur += Spec   ->  cur = disc * Spec.z + cur
+    spz = tmp([W, W, W, W])
+    if i.op == OP["ADD"]:                                    # cur += Spec   ->  cur = layer / 255 + cur
         ds = [n for n in range(2) if i.src(n)["type"] == 1]
         assert len(ds) == 1
         other = i.w[1 + (1 - ds[0])]
@@ -125,7 +195,7 @@ def spec_ps2(ins, p, attr_spec):
         i.w[1] = set_src(i.w[1], 0, t, 0, [Z, Z, Z, Z])
         i.w[2] = (i.w[2] & ~0x3FFFF) | spz
         i.w[3] = (i.w[3] & ~0x3FFFF) | (other & 0x3FFFF)
-    elif i.op == OP["MOV"]:                                  # Rk = Spec     ->  Rk = disc * Spec.z
+    elif i.op == OP["MOV"]:                                  # Rk = Spec     ->  Rk = layer / 255
         i.w[0] = (i.w[0] & ~(0x3F << 24)) | (OP["MUL"] << 24)
         i.w[1] = set_src(i.w[1], 0, t, 0, [Z, Z, Z, Z])
         i.w[2] = (i.w[2] & ~0x3FFFF) | spz
@@ -140,6 +210,11 @@ def disc(u, v):
     return min(max((DISC_R - d) * 256 + 0.5, 0.0), 1.0)
 
 
+def gs_layer(T, C):
+    """Python model of one PS2 FX layer (bytes in, byte out)"""
+    return ((min((T * C) >> 7, 255)) * 127) >> 7
+
+
 @rsxcheck.check
 def verify_fp(name, stock, new, has_spec, a_spec, a_eff):
     cur_tex, env_tex = [0.6, 0.5, 0.4, 0.9], [0.3, 0.7, 0.9, 1.0]
@@ -152,7 +227,7 @@ def verify_fp(name, stock, new, has_spec, a_spec, a_eff):
         d[8] = [0.25, 0.75, 0.0, 0.0]
         d[a_eff] = [k, 0.5, 1.0, 0.0]
         if has_spec:
-            d[a_spec] = list(spec) + [0.0]
+            d[a_spec] = [2 * spec[0], 2 * spec[1], spec[2], 0.0]
         return d
 
     base = rsxfp.run(stock, attrs_for(0.0, (0, 0, 0)), tex)[("R", 0)]
@@ -165,11 +240,31 @@ def verify_fp(name, stock, new, has_spec, a_spec, a_eff):
                 rr = DISC_R + rnd.uniform(-3, 3) / 256
                 sp = (DISC_U + rr * __import__("math").cos(a), DISC_V + rr * __import__("math").sin(a), sp[2])
             r = rsxfp.run(new, attrs_for(k, sp), tex)[("R", 0)]
-            s = disc(sp[0], sp[1]) * sp[2] if has_spec else 0.0
+            s = gs_layer(int(disc(sp[0], sp[1]) * 255 + 0.5), int(sp[2] * 128 + C_EPS)) / 255 if has_spec else 0.0
             for c in range(3):
                 want = base[c] + env_tex[c] * k + s
                 assert abs(r[c] - want) < 1e-4, "%s k=%s spec=%s ch%d: got %.5f want %.5f" % (name, k, sp, c, r[c], want)
             assert abs(r[3] - base[3]) < 1e-4, "%s alpha changed" % name
+    if not has_spec:
+        return
+    cut = 0
+    for trial in range(1500):                                # car draws: whole numbers, exact to the byte
+        TB = [rnd.randrange(256) for _ in range(3)]
+        env_tex[:3] = [x / 255 for x in TB]
+        CE, CS = rnd.choice([rnd.randrange(256), rnd.randrange(40)]), rnd.choice([0, rnd.randrange(256), rnd.randrange(80)])
+        jit = lambda: 1 + rnd.uniform(-2e-6, 2e-6)           # error of the interpolator
+        sp = (rnd.uniform(0, 1), rnd.uniform(0, 1), CS / 128 * jit())
+        r = rsxfp.run(new, attrs_for(-CE / 128 * jit(), sp), tex)[("R", 0)]
+        s = gs_layer(int(disc(sp[0], sp[1]) * 255 + 0.5), CS)
+        for c in range(3):
+            e = gs_layer(TB[c], CE)
+            cut += abs(e - TB[c] * CE / 128) > 0.5
+            assert abs(r[c] - base[c] - (e + s) / 255) < 1e-6, "%s car env %d x %d spec %d" % (name, TB[c], CE, CS)
+        assert abs(r[3] - base[3]) < 1e-6, "%s alpha changed" % name
+    assert cut > 500
+
+
+tr_flags = lambda flags: flags & 0x2000                      # SHADERFLAG_DIRLIGHT1
 
 
 # ---------------- fragment ----------------
@@ -188,9 +283,12 @@ for key, kind, blob, tr in cache.recs:
     regs = p.regcount()
     a_spec = semantic_attr(p, "In.Spec") if has_spec else None
     a_eff = semantic_attr(p, "In.Effects")
+    assert has_spec == bool(tr_flags(kind)), "Spec without a directional light"
     if has_spec:
-        regs = spec_ps2(new, p, a_spec)
+        env_ps2(new, regs + 1)
+        regs = max(spec_ps2(new, p, a_spec), regs + 2)
         fp_spec += 1
+    assert all(i.w[1] >> 18 & 7 for i in new if i.op not in (OP["FENCT"], OP["FENCB"])), "an instruction that never runs"
     verify_fp("%x" % key, stock, new, has_spec, a_spec, a_eff)
     p.set_ucode(rsxfp.build_ucode(new), max(regs, p.regcount()))
     fp_env += 1
@@ -228,7 +326,7 @@ def ps2_tail(nin):
         ins("MUL", TA, "xy", T(TA), C("yzyz", 1), c=28),                  # * -scale
         ins("ADD", TB, "xy", T(TA), FILL, T(TE, neg=1)),
         ins("MAD", O_ENV, "xy", T(TB), C("w"), T(TE), c=30, out=True),    # EnvTex = stock + f (ps2 - stock)
-        ins("ADD", TB, "x", C("w"), FILL, T(TF, "x", 1), c=23),
+        ins("ADD", TB, "x", C("w", 1), FILL, T(TF, "x", 1), c=23),        # -envcolour: the fragment's sign of a car
         ins("MAD", O_EFF, "x", T(TB, "x"), C("w"), T(TF, "x"), c=30, out=True),
         ins("MOV", O_EFF, "yz", T(TF), out=True),
         # spec: n = N . Obj . View(GL), L(GL) = -(c22 . View(GL))
@@ -243,12 +341,10 @@ def ps2_tail(nin):
         ins("MAD", TB, "xyz", T(TC, "x"), C(), T(TB), c=4),
         ins("MAD", TB, "xyz", T(TC, "z"), C(), T(TB), c=6),               # TB = -L (GL view)
         ins("DP3", TC, "x", T(TD), T(TB)),                                 # s = n . (-L)
-        ins("MUL", TC, "xyz", T(TD), T(TC, "x")),
-        ins("ADD", TC, "xyz", T(TC), FILL, T(TC)),                         # 2 n s
-        ins("ADD", TC, "xyz", T(TC), FILL, T(TB, neg=1)),                  # V(GL) = L - 2n(n.L)
+        ins("MUL", TC, "x", T(TC, "x"), C("w"), c=28),                     # 2 s NSCALE^2: the PS2's longer normal
+        ins("MAD", TC, "xyz", T(TD), T(TC, "x"), T(TB, neg=1)),            # V(GL) = L - 2n(n.L)
         ins("ADD", TB, "x", T(TC, "x", 1), FILL, C("w"), c=30),            # RW V.x = -V(GL).x
-        ins("ADD", TB, "y", T(TC, "y"), FILL, C("w"), c=30),
-        ins("MUL", TB, "xy", T(TB), C("w"), c=28),                         # uv = (V.xy + 1) / 2
+        ins("ADD", TB, "y", T(TC, "y"), FILL, C("w"), c=30),               # V.xy + 1 = 2 uv; the fragment program halves
         ins("SLT", TB, "z", T(TC, "z", 1), T(TC, "z")),                    # RW V.z < 0  <=>  -V(GL).z < V(GL).z
         ins("MUL", TB, "z", T(TB, "z"), C("w"), c=29),                     # speccolour
         ins("MUL", O_SPEC, "xyz", T(TB), C("w"), c=30, out=True),
@@ -284,8 +380,8 @@ def ps2_model(N, obj, view_gl, c22, c23, c28, c29, c30, uv2):
     n = vm(vm(N, [o[:3] for o in obj]), V3)
     L = vm([-x for x in c22[:3]], V3)
     d = sum(a * b for a, b in zip(n, L))
-    V = [L[k] - 2 * n[k] * d for k in range(3)]
-    return uv, c23[3], [(V[0] + 1) / 2, (V[1] + 1) / 2, c29[3] if V[2] < 0 else 0.0]
+    V = [L[k] - c28[3] * n[k] * d for k in range(3)]
+    return uv, -c23[3], [V[0] + 1, V[1] + 1, c29[3] if V[2] < 0 else 0.0]
 
 
 @rsxcheck.check
@@ -317,7 +413,7 @@ def verify_vp(name, stock, new, pd, nin):
         if flag:
             env2 = rnd.random() < 0.5
             cs[28][0] = float(rnd.random() < 0.7) if env2 else 0.0
-            cs[28][3] = 0.5
+            cs[28][3] = 2 * (1 + 1 / 255) ** 2
             xy = [rnd.uniform(0, 1), rnd.uniform(0, 1)]
             cs[30] = xy + [xy[1] if env2 else 1.0, 1.0]
         else:
@@ -356,6 +452,7 @@ for key, kind, blob, tr in cache.recs:
     pd = p.pdict()
     if "main.Spec" not in pd or "main.EnvTex" not in pd or pd["main.EnvTex"][0] != 0x416 or "input.vNormal" not in pd:
         continue
+    assert tr_flags(kind)
     sem = lambda nm: bytes(p.b[pd[nm][7]:p.b.index(b"\0", pd[nm][7])]).decode()
     assert (sem("main.EnvTex"), sem("main.Spec"), sem("main.Effects")) == ("TEXCOORD4", "TEXCOORD5", "TEXCOORD6")
     for nm, r in (("EnvMapCoefficient", 28), ("ObjMatrix[0]", 12), ("ViewMatrix[0]", 4), ("DirLightDirection", 22)):
@@ -399,5 +496,5 @@ assert fp_env == 13 and fp_spec == 7 and vp_done == 15, (fp_env, fp_spec, vp_don
 out = cache.tobytes()
 rsxcheck.finish(out)
 open(dst_path, "wb").write(out)
-print("PS2 car fx v5: %d fragment programs additive, %d with the PS2 spec disc, %d vertex programs with the PS2 env/spec; "
+print("PS2 car fx v6: %d fragment programs additive, %d with the PS2 spec disc, %d vertex programs with the PS2 env/spec; "
       "%d -> %d bytes" % (fp_env, fp_spec, vp_done, len(data), len(out)))

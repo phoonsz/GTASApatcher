@@ -147,6 +147,10 @@ def _keys(plants):
     return sorted(keys)
 
 
+# not sown by procobj.dat, but the map has 15 of them standing at fixed places
+PLACED = {"genveg_tallgrass07", "genveg_tallgrass10", "genveg_bushy"}
+
+
 def _models(tool, ps2, work, out, expected_ids):
     ide_in = os.path.join(work, "procobj.ide")
     ids = {}
@@ -159,7 +163,7 @@ def _models(tool, ps2, work, out, expected_ids):
     img = os.path.join(work, "gta3.img")
     held = set(_entries(img))
     wanted = re.compile(r"^(veg_|genveg_|sand_plant|procweegrs)")
-    free = sorted((m for m in ids if wanted.match(m) and m not in used and m + ".dff" in held),
+    free = sorted((m for m in ids if wanted.match(m) and m not in used | PLACED and m + ".dff" in held),
                   key=lambda m: ("bush" in m, m))
     keys = _keys(os.path.join(ps2, "DATA", "PLANTS.DAT"))
     files, taken = [], []

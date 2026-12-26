@@ -11,9 +11,9 @@
     "patch_ps2swim.py"
   ],
   "summary": "CJ and the camera answer to the two sticks as on the PS2, CJ swims at the PS2's speed, and tapping on the bicycle reaches its top speed.",
-  "details": "Sticks: the PS2 dead zone and scale (0x247980) in the pad poll (0x16908). Walking: the speed drops at once (0x52c318, PS2 0x4670e0). Camera: 0.007^2 * |s|s formula of the PS2 on foot (0x30e860), in cars (0x310744), aiming (0x3155c8), first person (0x316a38) and rockets (0x317e58). The menu's sensitivity at 50 is the PS2. In place, no game file changes.\n2.0.0 (2026-12-23): bicycle sprint boost 0.3 (0x575bc4, was 0.25), the PS2's radar zoom range (0x3ab49c), and PS2 swimming speed.\n1.0.0 (2026-12-23): first version.\nMade by diechrist.\nPS2 swimming speed (was its own patch): CTaskSimpleSwim::ProcessSwimmingResistance: the PS2 takes the distance of the swim animation in this frame as the speed and smooths it with pow(0.9, step); this version divided the distance by the time step (1.667 at 30 fps) and had no smoothing. The PS2 formula is back, with the game's own pow. In place, no game file changes.\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
+  "details": "2.1.0 (2026-12-25): bicycles roll freely between two taps of X, as on the PS2 (0x169c38). The phone version gave them the engine brake of a motorbike, so they did not reach their top speed and the radar's zoom jumped with each tap. 1200 random cases of the wheel function now equal the PS2's. Sticks: the PS2 dead zone and scale (0x247980) in the pad poll (0x16908). Walking: the speed drops at once (0x52c318, PS2 0x4670e0). Camera: 0.007^2 * |s|s formula of the PS2 on foot (0x30e860), in cars (0x310744), aiming (0x3155c8), first person (0x316a38) and rockets (0x317e58). The menu's sensitivity at 50 is the PS2. In place, no game file changes.\n2.0.0 (2026-12-23): bicycle sprint boost 0.3 (0x575bc4, was 0.25), the PS2's radar zoom range (0x3ab49c), and PS2 swimming speed.\n1.0.0 (2026-12-23): first version.\nMade by diechrist.\nPS2 swimming speed (was its own patch): CTaskSimpleSwim::ProcessSwimmingResistance: the PS2 takes the distance of the swim animation in this frame as the speed and smooths it with pow(0.9, step); this version divided the distance by the time step (1.667 at 30 fps) and had no smoothing. The PS2 formula is back, with the game's own pow. In place, no game file changes.\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
   "rank": 210,
-  "version": "2.0.0",
+  "version": "2.1.0",
   "good": [
     "Diagonals come in smoothly; a light push makes CJ walk slowly.",
     "The camera starts and stops gently on foot and turns by the PS2's formula in cars, aiming, with the sniper rifle and the rocket launcher.",
@@ -23,9 +23,10 @@
     "Tapping on the bicycle goes as fast as on the PS2; the radar zooms by the PS2's numbers."
   ],
   "bad": [
-    "2.0 is not tested yet.",
-    "Tested in RPCS3 only, not on a console.",
-    "The PS2's camera tilt with the left stick pushed all the way in a car is not included."
+    "Tested: 2.0.0 runs in RPCS3; the slow BMX was found there.",
+    "Not tested: the BMX correction (2.1.0) in the game; 1200 calculated cases equal the PS2's.",
+    "Not tested: this version on a real PS3.",
+    "Known problem: the PS2's camera tilt with the left stick pushed all the way in a car is not included."
   ],
   "contribute": [],
   "pt": {
@@ -40,9 +41,10 @@
       "Tocar o botão na bicicleta vai tão rápido quanto no PS2; o radar dá zoom com os números do PS2."
     ],
     "bad": [
-      "A 2.0 ainda não foi testada.",
-      "Testado só no RPCS3, não em um console.",
-      "Não inclui a inclinação da câmera do PS2 com o analógico esquerdo todo empurrado no carro."
+      "Testado: a 2.0.0 roda no RPCS3; foi nela que apareceu a BMX lenta.",
+      "Não testado: a correção da BMX (2.1.0) no jogo; 1200 casos calculados dão igual ao PS2.",
+      "Não testado: esta versão num PS3 de verdade.",
+      "Defeito conhecido: não inclui a inclinação da câmera do PS2 com o analógico esquerdo todo empurrado no carro."
     ],
     "contribute": []
   },
@@ -128,6 +130,18 @@
     [
       "0x581884",
       132
+    ],
+    [
+      "0x5B0458",
+      4
+    ],
+    [
+      "0x5B0498",
+      4
+    ],
+    [
+      "0x5B04B0",
+      8
     ]
   ],
   "replaces": [

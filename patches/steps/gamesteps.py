@@ -9,8 +9,8 @@ A new step: a function step(s) here (the Step object: files, tools, scripts), it
 in TEXTS, and "steps": ["name"] in the patch JSON. When fetching, GTASAtool and putting are enough: a recipe, no code.
 
 prelit uses the PS2 models (no PC game needed). ps2songs runs right after ps2sounds.
-Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2cars -> texclash -> parachute -> gym -> dance -> helptime -> loadscreens
--> menutabs -> grass -> ps2data -> timecyc -> drawdist -> stream -> carfxcache -> bldcache -> uvcache -> pedcache -> lightcache
+Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2cars -> texclash -> parachute -> gym -> dance -> ps2script -> helptime -> loadscreens
+-> menutabs -> grass -> ps2data -> timecyc -> drawdist -> enhmap -> stream -> carfxcache -> bldcache -> uvcache -> pedcache -> lightcache
 -> ps2sounds -> recipe -> skin -> minfo."""
 import filecmp, math, os, re, shutil, struct, subprocess, zipfile, zlib
 
@@ -27,16 +27,16 @@ TEXTS = {                # screen texts of new steps: "step_need_x": ("%s: skipp
                       "%s: não feito, este Windows não tem o codificador de MP3 (instale o Media Feature Pack dele)."),
 }
 NOWIN = grassmods.NOWIN
-ORDER = ["ps2map", "prelit", "ps2cars", "texclash", "parachute", "gym", "dance", "helptime", "loadscreens", "menutabs", "grass", "ps2data", "timecyc", "drawdist", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "ps2sounds", "ps2songs", "recipe", "skin", "minfo"]
+ORDER = ["ps2map", "prelit", "ps2cars", "ps2cutscene", "ps2player", "texclash", "parachute", "gym", "dance", "ps2script", "helptime", "loadscreens", "menutabs", "ps2sprites", "grass", "ps2data", "timecyc", "drawdist", "enhmap", "nodark", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "ps2sounds", "ps2songs", "recipe", "skin", "minfo"]
 
 # The folders / files each step needs (the _need calls below and run()): "ps2" = PS2 game folder, "pc" = PC game folder,
 # "gtatool" = GTASAtool.exe, or a folder of patches/layout.json. A patch needs the union of the needs of its steps and of its
 # own "folders" (engine.Patch.folder_needs); a recipe's are there.
 STEP_NEEDS = {
-    "ps2map": {"ps2", "gtatool"}, "prelit": {"ps2", "gtatool"}, "ps2cars": {"ps2", "gtatool"},
-    "texclash": {"ps2", "gtatool"}, "parachute": {"ps2"}, "gym": {"ps2"}, "dance": {"ps2", "gtatool"}, "helptime": set(), "loadscreens": {"ps2", "gtatool"},
+    "ps2map": {"ps2", "gtatool"}, "prelit": {"ps2", "gtatool"}, "ps2cars": {"ps2", "gtatool"}, "ps2cutscene": {"ps2", "gtatool"}, "ps2player": {"ps2", "gtatool"}, "ps2sprites": {"ps2", "gtatool"},
+    "texclash": {"ps2", "gtatool"}, "parachute": {"ps2"}, "gym": {"ps2"}, "dance": {"ps2", "gtatool"}, "ps2script": {"ps2"}, "helptime": set(), "loadscreens": {"ps2", "gtatool"},
     "menutabs": {"ps2", "gtatool"}, "grass": {"ps2", "gtatool"}, "ps2data": {"ps2", "gtatool"},
-    "timecyc": {"ps2"}, "drawdist": {"ps2"}, "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "uvcache": set(), "pedcache": set(), "lightcache": set(), "ps2sounds": {"ps2"}, "ps2songs": {"ps2"}, "recipe": set(), "skin": set(), "minfo": {"gtatool"},
+    "timecyc": {"ps2"}, "drawdist": {"ps2"}, "enhmap": {"ps2", "gtatool"}, "nodark": set(), "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "uvcache": set(), "pedcache": set(), "lightcache": set(), "ps2sounds": {"ps2"}, "ps2songs": {"ps2"}, "recipe": set(), "skin": set(), "minfo": {"gtatool"},
 }
 
 # What the steps read from those folders, for the info buttons of the window: step -> folder -> files. A folder that is here but not
@@ -45,23 +45,27 @@ _MAPS = ["MODELS/GTA3.IMG", "MODELS/GTA_INT.IMG"]
 STEP_FILES = {
     "ps2map": {"ps2": _MAPS + ["DATA/MAPS", "DATA/PATHS"]},
     "prelit": {"ps2": _MAPS + ["MODELS/GTA3_1.IMG"]},
-    "ps2cars": {"ps2": ["DATA/VEHICLES.IDE", "MODELS/GTA3.IMG"]},
+    "ps2cars": {"ps2": ["DATA/VEHICLES.IDE", "DATA/MAPS/VEH_MODS", "MODELS/GTA3.IMG"]},
+    "ps2cutscene": {"ps2": ["MODELS/CUTSCENE.IMG"]}, "ps2player": {"ps2": ["MODELS/PLAYER.IMG"]},
+    "ps2sprites": {"ps2": ["MODELS/HUD.TXD", "MODELS/PARTICLE.TXD", "MODELS/TXD"]},
     "texclash": {"ps2": _MAPS, "pc": ["models/gta3.img", "models/gta_int.img"]},
-    "parachute": {"ps2": ["MODELS/GTA3.IMG"]}, "gym": {"ps2": ["TEXT/AMERICAN.GXT"]}, "dance": {"ps2": ["DATA/SCRIPT/MAIN.SCM", "MODELS/TXD/LD_BEAT.TXD", "MODELS/TXD/LD_TATT.TXD", "TEXT/AMERICAN.GXT"]},
+    "parachute": {"ps2": ["MODELS/GTA3.IMG"]}, "ps2script": {"ps2": ["DATA/SCRIPT/MAIN.SCM", "DATA/SCRIPT/SCRIPT.IMG"]}, "gym": {"ps2": ["TEXT/AMERICAN.GXT"]}, "dance": {"ps2": ["DATA/SCRIPT/MAIN.SCM", "MODELS/TXD/LD_BEAT.TXD", "MODELS/TXD/LD_TATT.TXD", "TEXT/AMERICAN.GXT"]},
     "loadscreens": {"ps2": ["MODELS/TXD/LOADSCS.TXD"]},
     "grass": {"ps2": ["DATA/PLANTS.DAT", "MODELS/PARTICLE.TXD", "MODELS/GRASS"]},
     "timecyc": {"ps2": ["DATA/TIMECYC.DAT"]},
     "drawdist": {"ps2": ["DATA/MAPS"]},
+    "enhmap": {"ps2": _MAPS + ["DATA/MAPS"], "pc": ["models/gta3.img", "models/gta_int.img"]},
     "stream": {"ps2": ["STREAM.INI"]},
     "ps2sounds": {"ps2": ["AUDIO/CONFIG", "AUDIO/SFX", "AUDIO/STREAMS"]},
     "ps2songs": {"ps2": ["AUDIO/CONFIG", "AUDIO/STREAMS"]},
 }
 STEP_WHY = {"texclash": {"pc": ("sharper copies of the same pictures; without it they come from the PS2 game",
                                 "cópias mais nítidas das mesmas imagens; sem ela, elas vêm do jogo de PS2")}}
+STEP_WHY["enhmap"] = STEP_WHY["texclash"]
 
 # PS2 game files copied as they are (PS2 path, game path)
 PS2_DATA = [("DATA/HANDLING.CFG", "data/handling.cfg"), ("DATA/OBJECT.DAT", "data/object.dat"),
-            ("DATA/POPCYCLE.DAT", "data/popcycle.dat"), ("DATA/WEAPON.DAT", "data/weapon.dat"),
+            ("DATA/POPCYCLE.DAT", "data/popcycle.dat"), ("DATA/STATDISP.DAT", "data/statdisp.dat"), ("DATA/WEAPON.DAT", "data/weapon.dat"),
             ("DATA/DECISION/ALLOWED/R_NORM.PED", "data/Decision/Allowed/R_Norm.ped"),
             ("DATA/DECISION/ALLOWED/R_TOUGH.PED", "data/Decision/Allowed/R_Tough.ped"),
             ("MODELS/EFFECTS.FXP", "models/effects.fxp")]
@@ -173,6 +177,22 @@ class Skip(Exception):
 
 # ---- the steps ------------------------------------------------------------------------------------------------------
 
+def _no_detail(s, which):
+    """The phone version multiplies some pictures by a second, tiled one (hasdetail=N in the texture list); the PS2 has nothing like it.
+    Number 14 only darkens (x 0.71), to tame the light the phone version had made brighter. which: a pattern for N."""
+    gone = 0
+    for db in ("gta3", "gta_int"):
+        rel = "texdb/%s/%s.txt" % (db, db)
+        text = open(s.fetch(rel), "rb").read()
+        new, n = re.subn(rb" hasdetail=(?:%s)\b(?: detailtile=\d+)?" % which, b"", text)
+        if n:
+            out = os.path.join(s.work, "nodetail_" + db + ".txt")
+            open(out, "wb").write(new)
+            s.put(rel, out, move=True)
+            gone += n
+    return gone
+
+
 def ps2map(s):
     """The whole PS2 map (models, collision, textures, IDE/IPL placements and paths) from your PS2 game, made by
     GTASAtool game build with the list option whole-map (ids translated to the PS3's numbering, GTASAtool DECISIONS
@@ -196,18 +216,33 @@ def ps2map(s):
             rel = os.path.relpath(full, mods).replace(os.sep, "/")
             if f != ".gtasatool-build" and not f.lower().endswith(".csv"):
                 s.put(rel, full, move=True)
+    s.log("  the phone version's detail layers taken off %d textures" % _no_detail(s, rb"\d+"))
 
 
 def prelit(s):
     """PS2 light on buildings: the PS2 vertex colours (day and night) put into the map models of gta3.img and
-    gta_int.img, corner by corner (GTASAtool img prelit; before 1.4.1 it mixed up corners where two surfaces meet)."""
+    gta_int.img (GTASAtool img prelit, 1.4.2): the 18 the phone version added to every colour is taken off the PS3's own value, the
+    PS2 says where. prelit_brightened.txt: the models the PS2 cannot tell about (names only).
+    Then the models the PS2 draws as buildings are marked as buildings (img pipes): without the mark the game lights them like people,
+    on top of their own light. Those with moving textures only with the patch that moves them (uvanimbld, step uvcache)."""
     sources = {"gta3.img": ["MODELS/GTA3.IMG", "MODELS/GTA3_1.IMG"], "gta_int.img": ["MODELS/GTA_INT.IMG"]}
     _need(s.tool and s.ps2_file("MODELS/GTA3.IMG") and s.ps2_file("MODELS/GTA_INT.IMG"), "need_ps2")
     for name, imgs in sources.items():
         rel, out = "texdb/" + name, os.path.join(s.work, "prelit_" + name)
-        text = s.run("img", "prelit", s.fetch(rel), out, *[p for p in map(s.ps2_file, imgs) if p])
+        text = s.run("img", "prelit", s.fetch(rel), out, *[p for p in map(s.ps2_file, imgs) if p], "--brightened",
+                     os.path.join(s.scripts, "prelit_brightened.txt"))
         s.log("  %s: %s" % (name, " / ".join(l.strip() for l in text.splitlines() if l.startswith("PS2 colours"))))
-        s.put(rel, out, move=True)
+        marked = os.path.join(s.work, "pipes_" + name)
+        text = s.run("img", "pipes", out, marked, *[p for p in map(s.ps2_file, imgs) if p], *(["--animated"] if "uvcache" in s.steps else []))
+        s.log("  %s: %s" % (name, " / ".join(" ".join(l.split()) for l in text.splitlines())))
+        os.remove(out)
+        s.put(rel, marked, move=True)
+
+
+def nodark(s):
+    """The dark detail layer (number 14) taken off the wall textures: it was there for the light that the step prelit takes away. After
+    every step that needs the files of a texture database together, because it writes only the list."""
+    s.log("  dark layer taken off %d textures" % _no_detail(s, rb"14"))
 
 
 def ps2cars(s):
@@ -220,25 +255,150 @@ def ps2cars(s):
         if t.lower() in ("cars", "end", "peds", "objs"):
             sec = t.lower()
         elif t and sec == "cars":
-            f = [x.strip() for x in t.split(",")]
+            f = re.split(r"[\s,]+", t)                   # as the game reads it: emperor, wayfarer and dodo have no comma after the name
             names += [f[1].lower() + ".dff", f[2].lower() + ".txd"]
+    mods = s.ps2_file("DATA/MAPS/VEH_MODS/VEH_MODS.IDE")  # the tuning parts: on the PS2 the car pipeline draws them too
+    for line in open(mods, encoding="latin1").read().splitlines() if mods else ():
+        f = re.split(r"[\s,]+", line.split("#")[0].strip())
+        if len(f) > 3 and f[0].isdigit():
+            names.append(f[1].lower() + ".dff")
     names = sorted(set(names))
     src = os.path.join(s.work, "ps2cars")
     have = set(grassmods._entries(img))
     s.run("img", "extract", img, src, *[n for n in names if n in have])
     usr = os.path.join(s.work, "usr")
-    parts = ["texdb/gta3.img", "texdb/player.img"] + ["texdb/%s/%s.%s" % (d, d, e) for d in ("gta3", "cutscene")
-                                                      for e in ("txt", "ps3.dat", "ps3.sz", "ps3.tmb", "ps3.toc")]
+    # not player.img: it has clothes with a car's name (the jacket coach became the bus)
+    _import(s, usr, ["texdb/gta3.img"] + _database("gta3") + _database("cutscene"), src, "--uv2-in-weights")
+
+
+def _database(name):
+    return ["texdb/%s/%s.%s" % (name, name, e) for e in ("txt", "ps3.dat", "ps3.sz", "ps3.tmb", "ps3.toc")]
+
+
+def _import(s, usr, parts, src, *options):
+    """GTASAtool game import of src into copies of these game files; the changed ones go into mods."""
     for rel in parts:
         dest = os.path.join(usr, *s.game.spelling(rel).split("/"))
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         s.game.fetch(rel, dest)
-    out = s.run("game", "import", usr, src, "--uv2-in-weights")
+    out = s.run("game", "import", usr, src, *options)
     s.log("  " + " / ".join(l.strip() for l in out.splitlines() if "replaced" in l or "added" in l)[:300])
     for rel in parts:                                    # GTASAtool keeps a .bak of every file it writes
         now = os.path.join(usr, *s.game.spelling(rel).split("/"))
         if os.path.exists(now + ".bak") and not filecmp.cmp(now, now + ".bak", shallow=False):
             s.put(rel, now, move=True)
+
+
+def ps2cutscene(s):
+    """The PS2's cutscene models and textures: the phone version drew 92 of the 316 again (people with more triangles, cars, props)."""
+    src = s.ps2_file("MODELS/CUTSCENE.IMG")
+    _need(src and s.tool, "need_ps2")
+    _import(s, os.path.join(s.work, "usr_cutscene"), ["texdb/cutscene.img"] + _database("cutscene"), src, "--allow-resize", "--uv2-in-weights")
+
+
+# the PS2's sprite dictionaries. Not here: FONTS (some signs stand in other cells, the PS3's texts would show wrong ones), LD_OTB2 (the
+# PS3's betting screen is another one), INTRO1-4 and LOADSCS (step loadscreens)
+SPRITES = ["HUD"] + ["TXD/LD_" + n for n in ("BEAT BUM CARD CHAT DRV GRAV NONE OTB PLAN POKE POOL RCE1 RCE2 RCE3 RCE4 RCE5 ROUL "
+                                             "SHTR SLOT SPAC TATT").split()]
+
+
+def ps2script(s):
+    """The PS2's numbers in the missions (ps2script.py): the mobile version made many of them easier. After the steps that bring whole scripts."""
+    ps2 = s.ps2_file("DATA/SCRIPT/MAIN.SCM")
+    _need(ps2 and s.ps2_file("DATA/SCRIPT/SCRIPT.IMG"), "need_ps2")
+    scm, img = (os.path.join(s.work, "numbers." + e) for e in ("scm", "img"))
+    out = s.script("ps2script.py", s.fetch("data/script/mainPS3.scm", "numbers_in.scm"), s.fetch("data/script/scriptps3.img", "numbers_in.img"),
+                   os.path.dirname(ps2), scm, img, "--groups", "missions,side,races,gifts,first")
+    s.log("  " + out.strip())
+    s.put("data/script/mainPS3.scm", scm, move=True)
+    s.put("data/script/scriptps3.img", img, move=True)
+
+
+def ps2sprites(s):
+    """The PS2's radar icons, medals, playing cards and arcade games: the phone version drew them again. The game looks for NAME_TXD first
+    when the row NAME has hassibling=1, exact about capital letters; the script writes the dictionaries' names in capitals."""
+    # the step dance makes the tattoo pictures its own way
+    files = [s.ps2_file("MODELS/%s.TXD" % n) for n in SPRITES if not (n == "TXD/LD_TATT" and "dance" in s.steps)]
+    _need(s.tool and all(files), "need_ps2")
+    pics, base, named, extra = (os.path.join(s.work, n) for n in ("sprite_txd", "sprite_db", "sprite_png", "sprite_new"))
+    for rel in _database("txd"):
+        s.fetch(rel, os.path.join("sprites", os.path.basename(rel)))
+    lst = os.path.join(s.work, "in", "sprites", "txd.txt")
+    rows = {m.lower(): m for m in re.findall(r'^\s*"([^"]+)"', open(lst, encoding="latin1").read(), re.M)}
+    found = {}                                           # name -> picture -> the dictionaries that have it
+    for path in files:
+        s.run("txd", "export", path, pics)
+    glows, particle = os.path.join(s.work, "sprite_glow"), s.ps2_file("MODELS/PARTICLE.TXD")
+    if particle:                                         # of the particles only the glows of the sun and the lamps
+        s.run("txd", "export", particle, glows)
+        for d, _, fs in os.walk(glows):
+            for f in fs:
+                if f.lower().startswith("corona"):
+                    os.makedirs(os.path.join(pics, "PARTICLE"), exist_ok=True)
+                    shutil.copyfile(os.path.join(d, f), os.path.join(pics, "PARTICLE", f))
+    for d, _, fs in os.walk(pics):
+        for f in fs:
+            found.setdefault(os.path.splitext(f)[0].lower(), {}).setdefault(open(os.path.join(d, f), "rb").read(), []).append(os.path.basename(d).upper())
+    os.makedirs(named)
+    os.makedirs(extra)
+    marked = set()
+    for name, pictures in found.items():
+        if name not in rows:
+            continue                                     # the PS3's game never asks for it
+        # the row without a dictionary shows the picture most of them have; the others get rows of their own
+        order = sorted(pictures.items(), key=lambda q: (-len(q[1]), min(q[1])))
+        for n, (data, txds) in enumerate(order):
+            if not n:
+                open(os.path.join(named, rows[name] + ".png"), "wb").write(data)
+            for t in txds:
+                own = rows.get(name + "_" + t.lower())
+                if own:
+                    open(os.path.join(named, own + ".png"), "wb").write(data)
+                if own != rows[name] + "_" + t and (n or own):
+                    open(os.path.join(extra, rows[name] + "_" + t + ".png"), "wb").write(data)
+                    marked.add(rows[name])
+    db = lst
+    for verb, folder in (("replace", named), ("add", extra)):
+        if os.listdir(folder):
+            made = os.path.join(base, verb)
+            s.run("texdb", verb, db, made, folder, "--one-level")
+            db = os.path.join(made, "txd.txt")
+    text = open(db, "rb").read()
+    for name in marked:
+        line = re.search(rb'(?m)^\s*"%s"[^\r\n]*' % re.escape(name.encode("latin1")), text)
+        if b"hassibling=1" not in line[0]:
+            text = text[:line.end()] + b" hassibling=1" + text[line.end():]
+    open(db, "wb").write(text)
+    for rel in _database("txd"):
+        s.put(rel, os.path.join(os.path.dirname(db), os.path.basename(rel)), move=True)
+    s.log("  %d pictures replaced, %d added" % (len(os.listdir(named)), len(os.listdir(extra))))
+
+
+def ps2player(s):
+    """CJ's body and clothes of the PS2: 10 models, and all 394 textures in the PS2's size (the PS3 has them twice as large). The game puts
+    his body together from pictures of one size, so all or none. It asks for TXD_NAME here, not NAME_TXD (CClothesBuilder)."""
+    src = s.ps2_file("MODELS/PLAYER.IMG")
+    _need(src and s.tool, "need_ps2")
+    usr, pics, named, made = (os.path.join(s.work, n) for n in ("usr_player", "player_txd", "player_png", "player_db"))
+    s.run("txd", "export", src, pics)
+    for rel in _database("playerhi"):
+        s.game.fetch(rel, os.path.join(usr, *rel.split("/")))
+    lst = os.path.join(usr, "texdb", "playerhi", "playerhi.txt")
+    rows = {m.lower(): m for m in re.findall(r'^\s*"([^"]+)"', open(lst, encoding="latin1").read(), re.M)}
+    os.makedirs(named)
+    for d, _, fs in os.walk(pics):
+        for f in fs:
+            row = rows.get((os.path.basename(d) + "_" + os.path.splitext(f)[0]).lower())
+            if row:
+                shutil.copy(os.path.join(d, f), os.path.join(named, row + ".png"))
+    if len(os.listdir(named)) != len(rows):
+        raise RuntimeError("the PS2's PLAYER.IMG has %d of the %d textures of CJ" % (len(os.listdir(named)), len(rows)))
+    s.run("texdb", "replace", lst, made, named, "--one-level")
+    for rel in _database("playerhi"):
+        s.put(rel, os.path.join(made, os.path.basename(rel)), move=True)
+    models = os.path.join(s.work, "player_dff")
+    s.run("img", "extract", src, models, *[n for n in grassmods._entries(src) if n.lower().endswith(".dff")])
+    _import(s, usr, ["texdb/player.img"], models)
 
 
 def texclash(s):
@@ -254,6 +414,26 @@ def texclash(s):
         for f in files:
             path = os.path.join(root, f)
             s.put(os.path.relpath(path, out).replace("\\", "/"), path, move=True)
+
+
+def enhmap(s):
+    """Enhanced map: what the PS3 map lost from the PS2 one put back on top of it (enhmap.py: objects, their far away models, pictures,
+    larger copies), then the map cache (models/CINFO.BIN) of the map as it is now, so it runs after every step that changes the map."""
+    _need(s.tool and s.ps2_file("MODELS/GTA3.IMG") and s.ps2_file("MODELS/GTA_INT.IMG") and s.ps2_dir("DATA/MAPS"), "need_ps2")
+    out = os.path.join(s.work, "enhmap")
+    pc = [s.pc] if s.pc and all(s.pc_file("models/" + n) for n in ("gta3.img", "gta_int.img")) else []
+    text = s.script("enhmap.py", s.usrdir, out, s.ps2, *pc, "--gtatool", s.tool)
+    for line in text.splitlines():
+        if line.startswith(("objects:", "trees ", "gta3:", "gta_int:")):
+            s.log("  " + line)
+    for top in ("texdb", "data"):
+        for root, _, files in os.walk(os.path.join(out, top)):
+            for f in files:
+                path = os.path.join(root, f)
+                s.put(os.path.relpath(path, out).replace("\\", "/"), path, move=True)
+    cache = os.path.join(s.work, "CINFO.BIN")
+    s.run("game", "cinfo", s.usrdir, cache)
+    s.put("models/CINFO.BIN", cache, move=True)
 
 
 def _stock_entry(s, img, name):
@@ -565,8 +745,8 @@ RGBA = 0x1401
 
 
 def helptime(s):
-    """The PS2's time limits for the help boxes that the PS3's scripts leave on the screen for ever (help_scripts.py). After gym and
-    dance: the scripts that these take from the PS2 are right already and are left alone."""
+    """The PS2's time limits for the help boxes that the PS3's scripts leave on the screen for ever (help_scripts.py). After gym,
+    dance and ps2script: the scripts that these take from the PS2 are right already and are left alone."""
     img, scm = (os.path.join(s.work, n) for n in ("helptime.img", "helptime.scm"))
     s.log("  " + s.script("help_scripts.py", s.fetch("data/script/scriptps3.img", "helptime_in.img"), img,
                           s.fetch("data/script/mainPS3.scm", "helptime_in.scm"), scm).strip().replace("\n", " / "))
@@ -677,6 +857,9 @@ def timecyc(s):
 
 def drawdist(s):
     """PS2 draw distances in the map .ide files, and the PS2 seabed.ipl."""
+    if "ps2map" in s.steps:                              # the PS2's own .ide and .ipl files are there
+        s.log("  the PS2 map has them")
+        return
     maps = s.ps2_file("DATA/MAPS/SEABED.IDE") or s.ps2_file("DATA/MAPS/LEVELDES/SEABED.IPL")
     _need(maps, "need_ps2")
     out = os.path.join(s.work, "drawdist")

@@ -9,9 +9,14 @@ Fragment struct (5 words): instructionCount (16-byte slots incl. inline constant
     texCoordsInputMask<<16 | texCoords2D, centroid<<16 | registerCount<<8 | flags.
 Fragment instruction = 4 dwords, each stored with its 16-bit halves swapped (sw):
     w0: end 0, dest 1..6, fp16 dest 7, setcond 8, mask xyzw 9..12, attr 13..16 (1 COL0, 2 COL1, 3 FOGC,
-        4+n TEXCOORDn), tex unit 17..20, prec 22..23 (0 fp32, 1 fp16, 2 fixed), opcode 24..29, saturate 31
+        4+n TEXCOORDn), tex unit 17..20, exp_tex 21, prec 22..23 (0 fp32, 1 fp16, 2 fixed), opcode 24..29, no_dest 30,
+        saturate 31
     w1/w2/w3 = src0/src1/src2: type 0..1 (0 temp, 1 input, 2 inline constant), reg 2..7, fp16 8,
         swizzle 9..16 (2 bits per component, x lowest), neg 17.
+    w1 also: condition 18..20 (18 less, 19 equal, 20 greater; 7 = always, 0 = NEVER), condition swizzle 21..28, abs 29,
+        condition register 30, 31.  w2: abs 18, precision modifiers 19..24, scale 28..30 (1 x2, 2 x4, 3 x8, 5 /2, 6 /4,
+        7 /8), branch 31.  w3: abs 18, address 19..29, use index 30, perspective 31.
+    run() does what these say or raises NotImplementedError; it does not model the rounding of fp16 (H registers).
     An inline constant (any source of type 2) is the next 16 bytes (4 floats, halves swapped).
 Opcodes: MOV 1 MUL 2 ADD 3 MAD 4 DP3 5 DP4 6 MIN 8 MAX 9 SLT 0xA KIL 0x12 TEX 0x17 TXP 0x18 RCP 0x1A RSQ 0x1B EX2 0x1C
 LG2 0x1D LRP 0x1F TXB 0x31 FRC 0x10 FLR 0x11 FENCT 0x3D FENCB 0x3E."""
@@ -140,7 +145,20 @@ def parse_ucode(data):
     return ins
 
 
+def check_fp(ins):
+    """A program that is about to be written: every instruction can run, END on the last one only. The GS rounding of
+    the PS2 twins was never executed (condition 0) from 2026-12-18 to 2026-12-24 because nothing looked."""
+    for k, i in enumerate(ins):
+        if i.op not in (OP["FENCT"], OP["FENCB"], OP["NOP"]):
+            assert (i.w[1] >> 18) & 7, "fragment instruction %d (%s) has condition 0: it never runs" % (k, OPN.get(i.op, i.op))
+        assert (i.w[0] & 1) == (k == len(ins) - 1), "fragment instruction %d: wrong END bit" % k
+
+
 def build_ucode(ins):
+    check_fp(ins)
+    for i in ins:                                        # address field as in every stock instruction: 0x7FC with an input, else 0
+        if i.op not in (OP["FENCT"], OP["FENCB"]) and not i.w[3] >> 30:
+            i.w[3] = (i.w[3] & ~(0x7FF << 19)) | ((0x7FC << 19) if any(w & 3 == 1 for w in i.w[1:4]) else 0)
     out = b"".join(x.raw() for x in ins)
     return out
 
@@ -161,6 +179,8 @@ def run(ins, inputs, tex, nreg=64, init=None):
     run of the first instructions returned, to run the rest."""
     R = {k: list(v) for k, v in (init or {}).items()}
     zero = [0.0] * 4
+    CC = R.setdefault(("CC", 0), [0.0] * 4)                  # condition register; ("KIL", 0) = 1: the pixel was dropped
+    absbit = (1 << 29, 1 << 18, 1 << 18)
 
     def rd(kind, n):
         return list(R.get((kind, n), zero))
@@ -174,13 +194,26 @@ def run(ins, inputs, tex, nreg=64, init=None):
         else:
             v = list(const)
         v = [v[d["swz"][k]] for k in range(4)]
+        if i.w[1 + s] & absbit[s]:
+            v = [abs(x) for x in v]
         if d["neg"]:
             v = [-x for x in v]
         return v
 
     for i in ins:
         op = i.op
-        if op in (OP["FENCT"], OP["FENCB"], OP["KIL"]):
+        if op in (OP["FENCT"], OP["FENCB"]):
+            continue
+        cond, scale = (i.w[1] >> 18) & 7, (i.w[2] >> 28) & 7
+        if op != OP["NOP"] and not cond:
+            raise NotImplementedError("condition 0: this %s never runs" % OPN.get(op, op))
+        if (i.w[0] >> 21) & 1 or i.w[1] >> 30 or i.w[2] & 0x8FF80000 or i.w[3] >> 30 or scale == 4:
+            raise NotImplementedError("unknown bits in %s" % " ".join("%08x" % x for x in i.w))
+        go = [(lambda x: bool(cond & (1 if x < 0 else 2 if x == 0 else 4)))(CC[(i.w[1] >> (21 + 2 * k)) & 3])
+              for k in range(4)] if cond != 7 else [True] * 4
+        if op == OP["KIL"]:
+            if any(go[k] and i.mask >> k & 1 for k in range(4)):
+                R[("KIL", 0)] = [1.0] * 4
             continue
         a = getsrc(i, 0, i.const) if op != OP["NOP"] else zero
         if op == OP["MOV"]:
@@ -228,23 +261,31 @@ def run(ins, inputs, tex, nreg=64, init=None):
                 res = [x * y + (1 - x) * z for x, y, z in zip(a, b, c)]
             else:
                 raise NotImplementedError("op %x" % op)
+        if scale:
+            res = [x * (1, 2, 4, 8, 0, 0.5, 0.25, 0.125)[scale] for x in res]
         if i.sat:
             res = [min(max(x, 0.0), 1.0) for x in res]
         key = ("H" if i.dhalf else "R", i.dest)
-        cur = R.setdefault(key, [0.0] * 4)
+        cur = zero[:] if (i.w[0] >> 30) & 1 else R.setdefault(key, [0.0] * 4)
+        setcc = (i.w[0] >> 8) & 1
         for k in range(4):
-            if i.mask >> k & 1:
+            if i.mask >> k & 1 and go[k]:
                 cur[k] = res[k]
+                if setcc:
+                    CC[k] = res[k]
     return R
 
 
 # ---------------- vertex programs (NV40) ----------------
-# D0 (w0): mask-ish 0..9, cond 10..14, dst_tmp 15..20, abs 21..23, ..., vec_result 30.
+# D0 (w0): address swizzle 0..1, condition swizzle w 2..3, z 4..5, y 6..7, x 8..9, condition 10..12 (10 less, 11 equal,
+# 12 greater; 7 always), test on 13, update 14 and 29, dst_tmp 15..20, abs of src0..2 21..23, address register 24,
+# condition register 25, saturate 26, indexed input 27, vec_result 30.
+# vp_run() does what these say or raises NotImplementedError.
 # D1 (w1): src0h 0..7, input 8..11, const 12..21, vec op 22..26, sca op 27..31.
 # D2 (w2): src2h 0..5, src1 6..22, src0l 23..31.   D3 (w3): end 0, index_const 1, dst 2..6, sca_dst_tmp 7..12,
 # vec mask w,z,y,x 13..16, sca mask w,z,y,x 17..20, src2l 21..31.  Source: type 0..1 (1 temp, 2 input, 3 const),
 # reg 2..7, swizzle w 8..9, z 10..11, y 12..13, x 14..15, neg 16.
-VEC = dict(NOP=0, MOV=1, MUL=2, ADD=3, MAD=4, DP3=5, DPH=6, DP4=7, DST=8, MIN=9, MAX=10, SLT=11, SGE=12, FRC=14,
+VEC = dict(NOP=0, MOV=1, MUL=2, ADD=3, MAD=4, DP3=5, DPH=6, DP4=7, DST=8, MIN=9, MAX=10, SLT=11, SGE=12, ARL=13, FRC=14,
            FLR=15, SEQ=16, SGT=18, SLE=19, SNE=20)
 SCA = dict(NOP=0, MOV=1, RCP=2, RCC=3, RSQ=4, EXP=5, LOG=6, LG2=13, EX2=14)
 
@@ -283,6 +324,9 @@ def vp_set_ucode(p, words):
     assert p.profile == 0x1B5B and p.ucoff + p.ucsize == len(p.b)
     # the game loads 4 programs at 128-instruction steps (0x4ed6c): a longer one overwrites its neighbour
     assert len(words) <= 128, "vertex program of %d instructions, the game's slots hold 128" % len(words)
+    for k, w in enumerate(words):
+        assert (w[3] & 1) == (k == len(words) - 1), "vertex instruction %d: wrong END bit" % k
+        assert (w[0] >> 10) & 7 == 7 or (w[0] >> 13) & 1 and (w[0] >> 10) & 7, "vertex instruction %d: condition" % k
     del p.b[p.ucoff:]
     p.b += vp_build(words)
     struct.pack_into(">I", p.b, 8, len(p.b))
@@ -294,6 +338,7 @@ def vp_run(words, inputs, consts):
     """inputs: {index: 4 floats}, consts: {index: 4 floats}. Returns (temps, outputs)."""
     import math
     T, O = {}, {}
+    CC, ADR = [0.0] * 4, [[0] * 4, [0] * 4]
 
     def rd(w, n):
         s = vp_src(w, n)
@@ -303,11 +348,13 @@ def vp_run(words, inputs, consts):
         elif t == 2:
             v = list(inputs[(w[1] >> 8) & 0xF])
         elif t == 3:
-            v = list(consts[(w[1] >> 12) & 0x3FF])
+            v = list(consts[((w[1] >> 12) & 0x3FF) + (ADR[(w[0] >> 24) & 1][w[0] & 3] if (w[3] >> 1) & 1 else 0)])
         else:
             v = [0.0] * 4
         sw = [(s >> 14) & 3, (s >> 12) & 3, (s >> 10) & 3, (s >> 8) & 3]
         v = [v[k] for k in sw]
+        if (w[0] >> (21 + n)) & 1:
+            v = [abs(x) for x in v]
         return [-x for x in v] if (s >> 16) & 1 else v
 
     def scal(op, x):
@@ -325,8 +372,15 @@ def vp_run(words, inputs, consts):
 
     for w in words:
         vop, sop = (w[1] >> 22) & 0x1F, (w[1] >> 27) & 0x1F
+        cond, test, upd = (w[0] >> 10) & 7, (w[0] >> 13) & 1, ((w[0] >> 14) & 1, (w[0] >> 29) & 1)
+        if not cond or cond != 7 and not test or upd[0] != upd[1] or w[0] & 0x9A000000:
+            raise NotImplementedError("condition or unknown bits in %s" % " ".join("%08x" % x for x in w))
+        if (upd[0] or test or (w[0] >> 26) & 1) and sop != SCA["NOP"]:
+            raise NotImplementedError("condition / saturate together with a scalar operation")
+        go = [(lambda x: bool(cond & (1 if x < 0 else 2 if x == 0 else 4)))(CC[(w[0] >> s) & 3]) for s in (8, 6, 4, 2)] \
+            if test else [True] * 4
         a, b, c = rd(w, 0), rd(w, 1), rd(w, 2)
-        if vop == VEC["NOP"]:
+        if vop in (VEC["NOP"], VEC["ARL"]):
             vres = None
         elif vop == VEC["MOV"]:
             vres = a
@@ -364,14 +418,24 @@ def vp_run(words, inputs, consts):
             vres = [x - math.floor(x) for x in a]
         else:
             raise NotImplementedError("vec op %d" % vop)
+        if vres is not None and (w[0] >> 26) & 1:
+            vres = [min(max(x, 0.0), 1.0) for x in vres]
         sres = None if sop == SCA["NOP"] else scal(sop, c[0])
         vmask = [(w[3] >> 16) & 1, (w[3] >> 15) & 1, (w[3] >> 14) & 1, (w[3] >> 13) & 1]
         smask = [(w[3] >> 20) & 1, (w[3] >> 19) & 1, (w[3] >> 18) & 1, (w[3] >> 17) & 1]
-        if vres is not None:
+        if vop == VEC["ARL"]:
+            for k in range(4):
+                if vmask[k]:
+                    ADR[(w[0] >> 15) & 1][k] = int(math.floor(a[k]))
+        if upd[0]:
+            for k in range(4):
+                if vmask[k] and go[k]:
+                    CC[k] = vres[k]
+        if vres is not None and ((w[0] >> 30) & 1 or (w[0] >> 15) & 0x3F != 0x3F):
             tgt = O.setdefault((w[3] >> 2) & 0x1F, [0.0] * 4) if (w[0] >> 30) & 1 else \
                 T.setdefault((w[0] >> 15) & 0x3F, [0.0] * 4)
             for k in range(4):
-                if vmask[k]:
+                if vmask[k] and go[k]:
                     tgt[k] = vres[k]
         if sres is not None:                                 # sca_dst_tmp 0x3f = the scalar goes to output o[dst]
             tgt = O.setdefault((w[3] >> 2) & 0x1F, [0.0] * 4) if (w[3] >> 7) & 0x3F == 0x3F else \

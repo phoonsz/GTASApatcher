@@ -1,0 +1,62 @@
+{
+  "id": "ps2chars",
+  "name": "PS2 cutscene characters and CJ",
+  "group": "Cars and people",
+  "order": 48,
+  "rank": 1115,
+  "default": false,
+  "status": "testing",
+  "version": "1.1.0",
+  "scripts": [],
+  "args": [],
+  "needs": [
+    "modsmem",
+    "minfo"
+  ],
+  "conflicts": [],
+  "summary": "The people, cars and props of the cutscenes, and CJ's body and clothes, as in your PS2 game.",
+  "details": "The phone version, which the PS3 follows, drew 92 of the 316 cutscene models again (Big Bear, Cesar, Kendl, T-Bone and others), CJ's hands, neck, torso and vest, and made all of CJ's clothes textures twice as large. This puts the PS2's models and textures back, made from your PS2 game. The game puts CJ's body together from pictures of one size, so all 394 textures are changed together.\n1.0.0 (2026-12-24): first version.\n1.1.0 (2026-12-25): cutscene cars keep the second set of texture positions: their black and white paint reflects as on the PS2.",
+  "data": [
+    "USRDIR/mods: texdb/cutscene.img, texdb/cutscene, texdb/player.img, texdb/playerhi (made from your PS2 game)"
+  ],
+  "gtatool": "1.4.3",
+  "good": [
+    "Cutscenes show the same people as on the PS2.",
+    "CJ and his clothes look like on the PS2."
+  ],
+  "bad": [
+    "Tested: runs in RPCS3, in phoonsz's test game. Whether it looks as on the PS2 is not confirmed yet.",
+    "Not tested: this version on a real PS3.",
+    "Known problem: the police car of the first cutscene still differs a little: a dark V in the headlight and a thin bright frame around it.",
+    "Less detail than the PS3's own models and clothes: that is how the PS2 looks.",
+    "Needs your PS2 game folder and GTASAtool 1.4.3 or newer in Game folders."
+  ],
+  "contribute": [
+    "Compare cutscenes and clothes with the PS2 in an emulator."
+  ],
+  "pt": {
+    "name": "Personagens das cutscenes e CJ do PS2",
+    "summary": "As pessoas, carros e objetos das cutscenes, e o corpo e as roupas do CJ, como no seu jogo de PS2.",
+    "good": [
+      "As cutscenes mostram as mesmas pessoas do PS2.",
+      "O CJ e as roupas dele ficam como no PS2."
+    ],
+    "bad": [
+      "Testado: roda no RPCS3, no jogo de teste do phoonsz. Se ficou como no PS2 ainda não foi confirmado.",
+      "Não testado: esta versão num PS3 de verdade.",
+      "Defeito conhecido: o carro de polícia da primeira cutscene ainda está um pouco diferente: um V escuro no farol e um contorno claro fino em volta.",
+      "Menos detalhe que os modelos e roupas do PS3: é assim que o PS2 é.",
+      "Precisa da pasta do jogo de PS2 e do GTASAtool 1.4.3 ou mais novo em Pastas do jogo."
+    ],
+    "contribute": [
+      "Comparar cutscenes e roupas com o PS2 num emulador."
+    ]
+  },
+  "tab": "image",
+  "required": false,
+  "steps": [
+    "ps2cutscene",
+    "ps2player"
+  ],
+  "addresses": []
+}

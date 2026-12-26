@@ -4,24 +4,23 @@
   "group": "Map",
   "order": 44,
   "default": false,
-  "status": "tested",
+  "status": "testing",
   "scripts": [],
   "needs": [
     "modsmem",
     "minfo"
   ],
   "conflicts": [
-    "texclash",
-    "farclip"
+    "texclash"
   ],
   "summary": "The whole PS2 map, made from your own PS2 game: buildings, interiors, collision, textures and placements.",
-  "details": "The whole PS2 map from your own PS2 game: buildings, objects, interiors, collision, textures, placements and paths. GTASAtool (game build, list option whole-map) converts the PS2 models and collision, translates the PS2 model ids to the PS3's numbering and puts every PS2 picture on the row the game reads for each texture dictionary. GTASAtool also makes the map cache (models/CINFO.BIN) for the new map, so the patch Map read from its files is not needed (it crashed at the end of loading on a console, 2026-12-16). History: 1.0.0 (2026-12-15) - the build the owner tested in RPCS3 (\"loaded and looks fine\"). 1.1.0 (2026-12-16): own map cache instead of Map read from its files; works with PS2 light on buildings (the map keeps its PS2 light). 1.2.0 (2026-12-17): needs GTASAtool 1.3.0, which gives PS2 buildings without night colours the PS3's building pipeline marker (Caligula's casino floor was drawn in two tones).",
+  "details": "The whole PS2 map from your own PS2 game: buildings, objects, interiors, collision, textures, placements and paths. GTASAtool (game build, list option whole-map) converts the PS2 models and collision, translates the PS2 model ids to the PS3's numbering and puts every PS2 picture on the row the game reads for each texture dictionary. GTASAtool also makes the map cache (models/CINFO.BIN) for the new map, so the patch Map read from its files is not needed (it crashed at the end of loading on a console, 2026-12-16). History: 1.0.0 (2026-12-15) - the build the owner tested in RPCS3 (\"loaded and looks fine\"). 1.1.0 (2026-12-16): own map cache instead of Map read from its files; works with PS2 light on buildings (the map keeps its PS2 light). 1.2.0 (2026-12-17): needs GTASAtool 1.3.0, which gives PS2 buildings without night colours the PS3's building pipeline marker (Caligula's casino floor was drawn in two tones). 1.3.0 (2026-12-24): needs GTASAtool 1.4.2: textures are found under the exact name the game uses (451 were wrong), 11 models with bones keep their weights, and the 478 textures the phone version multiplies by a second picture (129 of them only to make them darker) are shown as they are, like on the PS2.\n1.3.1 (2026-12-25): can be used together with \"PS2 draw distance\".\n1.4.0 (2026-12-25): textures that have one size on the PS2 (nearly all) no longer get smaller ones for the distance: leaves, fences and wires are as thin and sharp as on the PS2.\n1.5.0 (2026-12-25): the pieces of a building are drawn in the PS2's order, see-through ones last (347 models of the map and 15 interiors had another order, so blended ground, glass and fences could hide what is behind them); models that ask for an effect the PS2 does not have are drawn without it (15 interiors). For the red and black signs take \"Colour and lines of sign texts\" too.",
   "data": [
     "USRDIR/mods: texdb/gta3, texdb/gta_int, data/maps, data/paths, models/MINFO.BIN (made from your PS2 game)"
   ],
   "rank": 1400,
   "required": false,
-  "version": "1.2.0",
+  "version": "1.5.0",
   "tab": "world",
   "steps": [
     "ps2map"
@@ -29,14 +28,18 @@
   "release": true,
   "good": [
     "The world looks like the PS2 one: its models, textures and placements, converted by GTASAtool.",
-    "Tested in RPCS3: it loads and looks right."
+    "Walls are no longer darker than on the PS2."
   ],
   "bad": [
-    "Needs your PS2 game folder and GTASAtool 1.3.0 or newer in Game folders (1.3.0 marks the PS2 buildings so the game lights them as buildings).",
-    "UV animations (water, neon, scrolling signs) move only with the UV animations on buildings patch.",
-    "Cannot be used with Textures with the same name or PS2 draw distance: they change the same files. With PS2 light on buildings on, the map keeps its own PS2 light (the light step is skipped).",
-    "The build takes several minutes.",
-    "On a console it loads with the map cache GTASAtool makes (CINFO.BIN); loading is slow (being checked)."
+    "Tested: 1.2.0 in RPCS3 (confirmed), 1.4.0 runs there. Every model compared with the PS2's files: same shapes, colours and drawing order.",
+    "Not tested: 1.5.0 in the game, and this version on a real PS3.",
+    "Known problem: red and black signs are white and the text of many signs is too small without the patch Colour and lines of sign texts.",
+    "Known problem: in the first cutscene the palms are a little more orange than on the PS2, one palm more is in view, and the traffic light's lamp is not lit.",
+    "Far surfaces shimmer a little when the camera moves, as on the PS2.",
+    "Needs your PS2 game folder and GTASAtool 1.4.3 or newer in Game folders.",
+    "Water, neon and scrolling signs move only with the patch UV animations on buildings.",
+    "Cannot be used with Textures with the same name or Enhanced map: they change the same files.",
+    "The build takes several minutes, and the game loads slowly on a console."
   ],
   "contribute": [
     "Test on a console.",
@@ -47,19 +50,24 @@
     "summary": "O mapa inteiro do PS2, feito a partir do seu jogo de PS2: prédios, interiores, colisão, texturas e posições.",
     "good": [
       "O mundo fica como o do PS2: os modelos, texturas e posições dele, convertidos pelo GTASAtool.",
-      "Testado no RPCS3: carrega e fica certo."
+      "As paredes não ficam mais escuras que no PS2."
     ],
     "bad": [
-      "Precisa da pasta do jogo de PS2 e do GTASAtool 1.3.0 ou mais novo em Pastas do jogo (o 1.3.0 marca os prédios do PS2 para o jogo iluminá-los como prédios).",
-      "As animações UV (água, neon, letreiros que rolam) só se mexem com o patch Animações UV em prédios.",
-      "Não pode ser usado com Texturas com o mesmo nome ou Distância de visão do PS2: eles mudam os mesmos arquivos. Com Luz dos prédios do PS2 ligado, o mapa mantém a própria luz do PS2 (o passo da luz é pulado).",
-      "A montagem demora vários minutos.",
-      "No console ele carrega com o cache do mapa que o GTASAtool faz (CINFO.BIN); o carregamento é lento (em análise)."
+      "Testado: a 1.2.0 no RPCS3 (confirmada), a 1.4.0 roda nele. Cada modelo comparado com os arquivos do PS2: mesmas formas, cores e ordem de desenho.",
+      "Não testado: a 1.5.0 no jogo, e esta versão num PS3 de verdade.",
+      "Defeito conhecido: placas vermelhas e pretas ficam brancas, e o texto de muitas placas fica pequeno, sem o patch Cor e linhas dos textos das placas.",
+      "Defeito conhecido: na primeira cutscene os coqueiros são um pouco mais alaranjados que no PS2, aparece um coqueiro a mais, e a lâmpada do semáforo não acende.",
+      "Superfícies distantes cintilam um pouco quando a câmera se move, como no PS2.",
+      "Precisa da pasta do jogo de PS2 e do GTASAtool 1.4.3 ou mais novo em Pastas do jogo.",
+      "Água, neon e letreiros que rolam só se mexem com o patch Animações UV em prédios.",
+      "Não pode ser usado com Texturas com o mesmo nome ou Mapa aprimorado: eles mudam os mesmos arquivos.",
+      "A montagem demora vários minutos, e o jogo carrega devagar no console."
     ],
     "contribute": [
       "Testar num console.",
       "Comparar lugares com o PS2 num emulador."
     ]
   },
-  "addresses": []
+  "addresses": [],
+  "gtatool": "1.4.3"
 }

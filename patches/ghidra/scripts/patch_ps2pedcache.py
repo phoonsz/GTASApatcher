@@ -5,9 +5,14 @@ hashes with PEDKEY). Also removes the mobile specular of skinned models (no_spec
 The PS2 skinned ped VU1 program shares the car light code byte for byte (VU code 0x5ddc3c.. = car 0x5cecbc.. + 0xEF80,
 see patch_ps2carcache.py): no x1.5 ambient, no x1.5 sun, no back light, FTOI0 truncation in the vertex and the GS
 >>7 truncation in the pixel. So the twins carry patch_ps2carcache.car_tail and fp_car; the normal is the stock
-skinned WorldNormal (copied right after the stock DP3 with DirLightDirection, since bones need ARL, which the
-interpreter does not run). Verification: the appended light code against the Python model; the stock part of the
-twin is the stock code with only the o1 writes redirected and one MOV inserted."""
+skinned one BEFORE the stock code makes it unit length (bones need ARL, which the interpreter does not run), times
+patch_ps2carcache.NSCALE: the PS2 (v1.03 0x5dd4bc pairs 0x49 and 0x60..0x62, 0x61421c, 0x61b03c the same) blends byte / 128 with the
+weighted bone matrices and never normalises, so a normal between two bones gets shorter. Verification: the appended light code against the Python model; the stock part of the
+twin is the stock code with only the o1 writes redirected and one MOV inserted.
+
+Skinned models with vertex colours (flag 0x8: basketball net, safe, tattoo kit, parachute; 2026-12-24, until 1.1.1 the
+colour was left out): the PS2 programs (v1.03 0x5dd4bc, 0x61421c, 0x61b03c) start from the vertex colour and add the
+light to it (ambient: ADD.xyz vf16, vf12, vf04), then min 255 and * d1019, alpha from the vertex as well."""
 import math
 import os
 import random
@@ -19,12 +24,13 @@ import rsxcheck
 import rsxfp
 from rsxfp import VEC
 import patch_ps2bldcache as bc
-from patch_ps2bldcache import T, I, ins, redirect, f32
+from patch_ps2bldcache import T, I, C, FILL, ins, redirect, f32
 import patch_ps2carcache as cc
-from patch_ps2carcache import C_AMB, C_MAT, C_K, LIGHTS, O_COL, CARBIT, BLDBIT, CUSTOM
+from patch_ps2carcache import C_AMB, C_MAT, C_K, LIGHTS, NSCALE, O_COL, CARBIT, BLDBIT, CUSTOM
 
 PEDKEY = 0x50533250                  # "PS2P"
 PEDBIT = 0x08000000
+IN_COL = 3                           # input.vColor (ATTR3)
 
 
 def ped_flags(flags):
@@ -42,21 +48,35 @@ def obj_flags(flags):
         and cc.car_flags(flags)
 
 
-def model(N, cs, lights):
+def add_colour(tail, TE):
+    """The vertex colour's bytes (input 3) added to the light before the clamp, its alpha instead of 255. TE: a free temp."""
+    at = [k for k, w in enumerate(tail) if (w[1] >> 22) & 0x1F == VEC["MIN"]]
+    assert len(at) == 1
+    k = at[0]
+    tc = (tail[k][0] >> 15) & 0x3F
+    assert tail[k + 1] == ins("MOV", tc, "w", C("x"), c=C_K)
+    return tail[:k] + [ins("MAD", TE, "xyzw", I(), C("x"), C("z"), c=C_K, inp=IN_COL), ins("FLR", TE, "xyzw", T(TE)),
+                       ins("ADD", tc, "xyz", T(tc), FILL, T(TE)), tail[k], ins("MOV", tc, "w", T(TE, "w"))] + tail[k + 2:]
+
+
+def model(N, cs, lights, vcol=None):
     acc = None
     for c_, d_ in lights:
         dot = max(sum(N[k] * cs[d_][k] for k in range(3)), cs[C_K][3])
         lc = [cs[c_][k] * cs[C_AMB][3] for k in range(3)]
         acc = [lc[k] * dot for k in range(3)] if acc is None else [lc[k] * dot + acc[k] for k in range(3)]
     col = [acc[k] + cs[C_AMB][k] for k in range(3)] if acc else list(cs[C_AMB][:3])
-    col = [min(x, cs[C_K][0]) for x in col] + [cs[C_K][0]]
+    if vcol:
+        vcol = [math.floor(x * 255 + 0.5) for x in vcol]
+        col = [col[k] + vcol[k] for k in range(3)]
+    col = [min(x, cs[C_K][0]) for x in col] + [vcol[3] if vcol else cs[C_K][0]]
     return [math.floor(col[k] * cs[C_MAT][k]) * cs[C_K][1] for k in range(4)]
 
 
 @rsxcheck.check
-def verify_tail(tail, TN, lights):
+def verify_tail(tail, TN, lights, coloured=False):
     rnd = random.Random(17)
-    prog = [ins("MOV", TN, "xyz", I(), inp=2)] + tail
+    prog = [ins("MOV", TN, "xyz", I(), inp=2), ins("MAD", TN, "xyz", T(TN), C("y"), T(TN), c=C_K)] + tail
     nonzero = 0
     for trial in range(300):
         cs = {r: [rnd.uniform(-1, 1) for _ in range(4)] for r in range(468)}
@@ -75,13 +95,44 @@ def verify_tail(tail, TN, lights):
         n = [rnd.uniform(-1, 1) for _ in range(3)]
         ln = math.sqrt(sum(x * x for x in n)) or 1.0
         inputs = {k: [rnd.uniform(-1, 1) for _ in range(4)] for k in range(16)}
+        ln /= rnd.choice([1.0, rnd.uniform(0.3, 1)])              # skinned normals keep the length the bones give them
         inputs[2] = [x / ln for x in n] + [0.0]
+        if coloured:
+            inputs[IN_COL] = [f32(rnd.randrange(256) / 255) for _ in range(4)]
         _, o = rsxfp.vp_run(prog, inputs, cs)
-        want = model(inputs[2], cs, lights)
+        want = model([x * NSCALE for x in inputs[2]], cs, lights, inputs[IN_COL] if coloured else None)
         for k in range(4):
             assert abs(o[O_COL][k] - want[k]) < 1e-6, ("colour", k, o[O_COL][k], want[k])
         nonzero += any(x > 0 for x in want[:3])
     assert nonzero > 100, nonzero
+
+
+def raw_normal(words, before, tn):
+    """(index of the stock MUL tn.xyz = raw.xyz * 1/|raw|, the raw temp). Checked: the factor is the RSQ of the DP3 of raw with
+    itself, and raw is not written in between."""
+    vop, sop = lambda w: (w[1] >> 22) & 0x1F, lambda w: (w[1] >> 27) & 0x1F
+    writes = lambda w, r, m: (vop(w) != VEC["NOP"] and not (w[0] >> 30) & 1 and (w[0] >> 15) & 0x3F == r and w[3] >> 13 & m) or \
+        (sop(w) != rsxfp.SCA["NOP"] and (w[3] >> 7) & 0x3F == r and w[3] >> 17 & m)            # m: x 8, y 4, z 2, w 1
+    reg, comps = lambda s: (s >> 2) & 0x3F, lambda s: [(s >> k) & 3 for k in (14, 12, 10, 8)]
+    last = lambda k, r, m: max(i for i in range(k) if writes(words[i], r, m))
+    k = last(before, tn, 0xE)
+    w = words[k]
+    assert vop(w) == VEC["MUL"] and w[3] >> 13 & 0xF == 0xE
+    s = [rsxfp.vp_src(w, n) for n in range(2)]
+    assert all(x & 3 == 1 and not (x >> 16) & 1 for x in s)
+    raw = [x for x in s if comps(x)[:3] == [0, 1, 2]]
+    fac = [x for x in s if len(set(comps(x)[:3])) == 1]
+    assert len(raw) == 1 and len(fac) == 1
+    raw, fac = reg(raw[0]), fac[0]
+    q = last(k, reg(fac), 8 >> comps(fac)[0])
+    assert sop(words[q]) == rsxfp.SCA["RSQ"] and (words[q][3] >> 7) & 0x3F == reg(fac) and words[q][3] >> 17 & 8 >> comps(fac)[0]
+    a = rsxfp.vp_src(words[q], 2)
+    assert a & 3 == 1
+    e = last(q, reg(a), 8 >> comps(a)[0])
+    d = [rsxfp.vp_src(words[e], n) for n in range(2)]
+    assert vop(words[e]) == VEC["DP3"] and d[0] == d[1] and d[0] & 3 == 1 and reg(d[0]) == raw and comps(d[0])[:3] == [0, 1, 2]
+    assert not any(writes(words[i], raw, 0xE) for i in range(e, k)), "the raw normal changes before it is used"
+    return k, raw
 
 
 def vp_twin(blob, flags):
@@ -89,6 +140,7 @@ def vp_twin(blob, flags):
     assert p.profile == 0x1B5B
     pd = p.pdict()
     used = lambda nm: nm in pd and pd[nm][1] == 0x882
+    used_in = lambda nm: nm in pd and 0x841 <= pd[nm][1] <= 0x850
     assert "main.DiffColor" in pd and "input.vBoneWeight" in pd and used("MaterialDiffuse"), hex(flags)
     lights = []
     for (c_, d_), names, namd in zip(LIGHTS, ("DirLightDiffuseColor", "DirLight2DiffuseColor", "DirLight3DiffuseColor"),
@@ -127,11 +179,15 @@ def vp_twin(blob, flags):
         assert len(tmp) == 1 and not (tmp[0] >> 16) & 1, hex(flags)
         swz = [(tmp[0] >> k) & 3 for k in (14, 12, 10)]
         assert swz == [0, 1, 2], (hex(flags), swz)
-        words.insert(at[0] + 1, ins("MOV", TN, "xyz", T((tmp[0] >> 2) & 0x3F)))
-    tail = cc.car_tail(TN, TS + 2, TS + 3, TS + 4, TS + 5, lights)
-    if lights:
-        tail = tail[6:]                              # drop the unskinned normal; TN holds the skinned one
-    verify_tail(tail, TN, lights)
+        at, raw = raw_normal(words, at[0], (tmp[0] >> 2) & 0x3F)
+        words.insert(at, ins("MAD", TN, "xyz", T(raw), C("y"), T(raw), c=C_K))
+    tail = cc.car_tail(TN, TS + 2, TS + 3, TS + 4, TS + 5, lights, own_normal=False)
+    coloured = bool(flags & 0x8)
+    assert coloured == used_in("input.vColor"), hex(flags)
+    if coloured:
+        assert pd["input.vColor"][1] == 0x841 + IN_COL
+        tail = add_colour(tail, TS + 5)
+    verify_tail(tail, TN, lights, coloured)
     words += tail
     words[-1][3] |= 1
     assert TN + 1 <= 32

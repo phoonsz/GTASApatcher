@@ -1,12 +1,95 @@
 {
 "gta3": {
+"bodykitmesh64": [
+"speeder"
+],
+"bow_loadingbaydoor": [
+"burgalrystore_sfse",
+"cunte_bar1",
+"sunst18_lawn",
+"sw_fact01a",
+"sw_ware01",
+"truckedepotlawn",
+"vgnfrates",
+"vgsewrehse",
+"vgsswarehse02",
+"vgsswarehse02c"
+],
+"cargobobrotorblack128": [
+"maverick"
+],
 "cj_door6": [
 "hubint1_sfse"
 ],
-"ws_leccyfncetop": [
-"elecfence_bar",
-"gategen"
+"coasty_bit4_sfe": [
+"coastground",
+"docks2_sfse",
+"ferrybit_sfw",
+"hrbr_sfn",
+"hrbr_sfw",
+"subpen1_sfse",
+"vgsecoast"
+],
+"comptsign8_lae": [
+"cunte_gas01",
+"eastls4_lae2",
+"lngblok_lae2",
+"vegasbuild"
+],
+"des_facmetal": [
+"sfn_office"
+],
+"des_radiomast": [
+"des_stownmain3",
+"desertmisc",
+"gravblokmast",
+"hospital_lae",
+"laradarmast",
+"wong_twx"
+],
+"des_redrockbot": [
+"des2vegas_join",
+"des_cen",
+"des_n",
+"des_ne",
+"des_nw",
+"des_se1"
+],
+"dirty01": [
+"boxybld2_sfw",
+"cuntwbtxcs_t"
+],
+"newindow13": [
+"ce_bankalley1",
+"eastls4_lae2",
+"mulhousclahills",
+"vgnretail4"
+],
+"sultan92stickers128": [
+"sandking"
+],
+"sw_olddrum1": [
+"desn2_peckers"
+],
+"tar_freewyright": [
+"cs_roads",
+"des_ne",
+"roadslahills"
+],
+"trash92decal128": [
+"utility"
+],
+"vinesign1_law": [
+"casinoshops1"
 ]
 },
-"gta_int": {}
+"gta_int": {
+"cj_sheet2holes": [
+"maint1"
+],
+"cscrackpipe01": [
+"labig2int2",
+"labig3int2"
+]
+}
 }

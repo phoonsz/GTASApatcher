@@ -4,7 +4,7 @@
   "group": "Light and shadow",
   "order": 95,
   "default": false,
-  "status": "tested",
+  "status": "testing",
   "release": true,
   "scripts": [
     "patch_ps2ped.py"
@@ -18,9 +18,9 @@
     "USRDIR/mods/PS3Cache.dat (made from your game)"
   ],
   "summary": "Peds, CJ, weapons and held items are lit with the PS2 formula: no mobile specular shine, no extra x1.5 light, the PS2 rounding.",
-  "details": "The PS2 skinned ped VU1 code shares the car light code: per vertex toByte(min(sum light * surface diffuse * max(N.L, 0) + ambient * surface ambient, 255) * material colour), no x1.5 on the ambient or the sun, no back light, FTOI0 truncation in the vertex and the GS truncation (texture * colour / 128) in the pixel. The mobile shaders added a specular shine (0.125) and lit peds 1.5x brighter.\nThrough shader copies with flag 0x08000000 (patch_ps2pedcache.py, checked in the RSX interpreter), only for lit draws that are skinned or have no vertex colours, in both ped draw paths (normal and MatFX/effects). A missing copy falls back to the stock shader.\n1.0.0 (2026-12-22): first version.\n1.1.0 (2026-12-23): weapons, held items and pickups too. On the PS2 they use the RenderWare default pipeline, whose light code is the same formula; world objects (lamps, fences, doors) use the PS2 building pipelines and are not touched.\n1.1.1 (2026-12-23): the specular shine is really gone now; 1.0.0 and 1.1.0 left it in the shaders.",
+  "details": "The PS2 skinned ped VU1 code shares the car light code: per vertex toByte(min(sum light * surface diffuse * max(N.L, 0) + ambient * surface ambient, 255) * material colour), no x1.5 on the ambient or the sun, no back light, FTOI0 truncation in the vertex and the GS truncation (texture * colour / 128) in the pixel. The mobile shaders added a specular shine (0.125) and lit peds 1.5x brighter.\nThrough shader copies with flag 0x08000000 (patch_ps2pedcache.py, checked in the RSX interpreter), only for lit draws that are skinned or have no vertex colours, in both ped draw paths (normal and MatFX/effects). A missing copy falls back to the stock shader.\n1.0.0 (2026-12-22): first version.\n1.1.0 (2026-12-23): weapons, held items and pickups too. On the PS2 they use the RenderWare default pipeline, whose light code is the same formula; world objects (lamps, fences, doors) use the PS2 building pipelines and are not touched.\n1.1.1 (2026-12-23): the specular shine is really gone now; 1.0.0 and 1.1.0 left it in the shaders.\n1.1.2 (2026-12-24): props that bend and have their own vertex colours (basketball net, safe, tattoo kit, parachute) keep them: the PS2 adds the light to the vertex colour, 1.1.1 left the colour out.\n1.2.0 (2026-12-24): people, weapons and loose objects no longer get 1.5 times the daylight. The mobile version stores the ambient and the sun x1.5; the PS2 does not, and only the car patch had taken it off, so correct cars looked dark beside people. The length of the normals counts like on the PS2, and the PS2 rounding of the pixels, which was in the shaders but never ran, runs now.",
   "rank": 1010,
-  "version": "1.1.1",
+  "version": "1.2.0",
   "tab": "image",
   "required": false,
   "needs": [
@@ -35,11 +35,14 @@
     "Peds are no longer too bright: the extra x1.5 light of the mobile version is removed.",
     "The light of peds is the PS2 formula, with the PS2 rounding.",
     "Weapons, items in the hand and pickups get the same PS2 light.",
-    "The program writes mods/PS3Cache.dat (the game's shaders) from your own game when you build."
+    "The basketball net, the safe, the tattoo kit and the parachute keep their own colours under the light, like on the PS2.",
+    "The program writes mods/PS3Cache.dat (the game's shaders) from your own game when you build.",
+    "People and cars are equally bright, like on the PS2."
   ],
   "bad": [
-    "Replaces mods/PS3Cache.dat: another mod that changes the shaders cannot be used with it.",
-    "Not tried on a real PS3 yet."
+    "Tested: 1.1.1 in RPCS3 (confirmed); 1.2.0 runs there.",
+    "Not tested: this version on a real PS3.",
+    "Replaces mods/PS3Cache.dat: another mod that changes the shaders cannot be used with it."
   ],
   "contribute": [
     "Test on a console."
@@ -80,6 +83,22 @@
     [
       "0xCEC1C",
       4
+    ],
+    [
+      "0x36E274",
+      4
+    ],
+    [
+      "0x36E608",
+      4
+    ],
+    [
+      "0x36E790",
+      4
+    ],
+    [
+      "0x36E908",
+      4
     ]
   ],
   "pt": {
@@ -90,11 +109,14 @@
       "Os pedestres não ficam claros demais: sai a luz extra de x1,5 da versão de celular.",
       "A luz dos pedestres é a fórmula do PS2, com o arredondamento do PS2.",
       "Armas, itens de mão e pickups recebem a mesma luz do PS2.",
-      "O programa grava mods/PS3Cache.dat (os shaders do jogo) a partir do seu próprio jogo ao montar."
+      "A rede de basquete, o cofre, o kit de tatuagem e o paraquedas mantêm as próprias cores sob a luz, como no PS2.",
+      "O programa grava mods/PS3Cache.dat (os shaders do jogo) a partir do seu próprio jogo ao montar.",
+      "Pessoas e carros têm o mesmo brilho, como no PS2."
     ],
     "bad": [
-      "Substitui o mods/PS3Cache.dat: outro mod que mude os shaders não pode ser usado junto.",
-      "Ainda não testado num PS3 de verdade."
+      "Testado: a 1.1.1 no RPCS3 (confirmada); a 1.2.0 roda nele.",
+      "Não testado: esta versão num PS3 de verdade.",
+      "Substitui o mods/PS3Cache.dat: outro mod que mude os shaders não pode ser usado junto."
     ],
     "contribute": [
       "Testar num console."

@@ -1,0 +1,58 @@
+{
+  "id": "ps2sprites",
+  "name": "PS2 radar icons, medals and arcade games",
+  "group": "Start, menus and HUD",
+  "order": 52,
+  "rank": 560,
+  "default": false,
+  "status": "testing",
+  "version": "1.1.0",
+  "scripts": [],
+  "args": [],
+  "needs": [
+    "modsmem"
+  ],
+  "conflicts": [],
+  "summary": "The radar icons, driving school medals, playing cards, roulette, slots and arcade games drawn as in your PS2 game.",
+  "details": "The phone version, which the PS3 follows, drew these pictures again: smooth radar icons, medals with a car or a boat, other cards, softer arcade sprites. This puts the PS2's pictures back, in the PS2's size, from your PS2 game. The letters (fonts) and the horse betting screen stay the PS3's.\n1.0.0 (2026-12-24): first version.\n1.1.0 (2026-12-25): also the PS2's glow pictures of the sun, lamps and headlights.",
+  "data": [
+    "USRDIR/mods: texdb/txd (made from your PS2 game)"
+  ],
+  "gtatool": "1.4.3",
+  "good": [
+    "The radar shows the PS2's icons.",
+    "Medals, cards and arcade games look like on the PS2."
+  ],
+  "bad": [
+    "Tested: runs in RPCS3, in phoonsz's test game. Whether it looks as on the PS2 is not confirmed yet.",
+    "Not tested: this version on a real PS3.",
+    "The icons are small pictures (16x16) and look blocky: that is how the PS2 has them.",
+    "Needs your PS2 game folder and GTASAtool 1.4.3 or newer in Game folders."
+  ],
+  "contribute": [
+    "Compare the minigames with the PS2 in an emulator."
+  ],
+  "pt": {
+    "name": "Ícones do radar, medalhas e fliperamas do PS2",
+    "summary": "Os ícones do radar, medalhas da autoescola, cartas, roleta, caça-níqueis e fliperamas desenhados como no seu jogo de PS2.",
+    "good": [
+      "O radar mostra os ícones do PS2.",
+      "Medalhas, cartas e fliperamas ficam como no PS2."
+    ],
+    "bad": [
+      "Testado: roda no RPCS3, no jogo de teste do phoonsz. Se ficou como no PS2 ainda não foi confirmado.",
+      "Não testado: esta versão num PS3 de verdade.",
+      "Os ícones são imagens pequenas (16x16) e ficam quadriculados: é assim que o PS2 tem.",
+      "Precisa da pasta do jogo de PS2 e do GTASAtool 1.4.3 ou mais novo em Pastas do jogo."
+    ],
+    "contribute": [
+      "Comparar os minijogos com o PS2 num emulador."
+    ]
+  },
+  "tab": "gameplay",
+  "required": false,
+  "steps": [
+    "ps2sprites"
+  ],
+  "addresses": []
+}

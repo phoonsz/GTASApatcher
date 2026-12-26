@@ -1,0 +1,72 @@
+{
+  "id": "enhmap",
+  "name": "Enhanced map",
+  "group": "Map",
+  "order": 47,
+  "default": false,
+  "status": "testing",
+  "scripts": [],
+  "needs": [
+    "modsmem",
+    "minfo"
+  ],
+  "conflicts": [
+    "ps2map"
+  ],
+  "summary": "The whole PS3 map as it was designed: the objects and textures it lost from the PS2 one come back, mixed up textures are put right, and textures brightened for phones get their own brightness.",
+  "details": "Keeps everything the PS3 map has and puts back on top of it what the port lost, read from your own PS2 game. Objects: 126 placements whose models are still in the PS3 game but stand nowhere (Four Dragons casino: 44 lamps, 6 pillars, 4 dragons; the crates of the army depot, the beams of the building sites and the three Visage signs in Las Venturas) and 30 far away models (LODs) with their links. Textures: places where the PS2 had a picture of its own and the PS3 shows another one (signs, a garage door, wires, glass); only on real models, because a LOD has to match its near model. Sharper copies: 22 textures of which the PC or the PS2 has the same picture larger. Whatever the PC or the PS3 redrew on purpose stays. Use Textures with the same name together with it for the other lost pictures. GTASAtool makes the map cache (models/CINFO.BIN) for the new map. Original pictures: 15 textures the PC drew again or mixed up show the PS2's picture (the gangs' names on the shutters, the views of San Andreas in Madd Dogg's house, the Base 5 boards, the whisky club's sign, Woozie's floor shadows...); the two swapped walls of the country club change back and the boat office gets its open railing. Brightness: about 280 textures that are the PC's picture made brighter or darker take the PC's copy of the same size. 1.1.0 (2026-12-24), with your PC game set: about 12,000 textures get the PC's own data, not compressed a second time as in the phone and PS3 versions; where one version differs from the other two, the two decide. 6 million texture positions, which the phone version cut off instead of rounding, are right again. The layer that made 128 textures darker is gone. A few textures that the PC made too bright or too dark for their surroundings get the PS2's brightness. Textures that the PC repainted (a sofa, a carpet, a night club, columns, a grey figure...) keep the PC's detail in the PS2's colours. 23 trees that the phone version drew again (one palm had become a leafy tree) have their original shape.",
+  "data": [
+    "USRDIR/mods: texdb/gta3.img, texdb/gta3, texdb/gta_int, data/maps/vegas/*.ipl, models/CINFO.BIN (made from your PS3 and PS2 games; a PC game is optional)"
+  ],
+  "rank": 1405,
+  "required": false,
+  "version": "1.1.0",
+  "tab": "world",
+  "steps": [
+    "enhmap"
+  ],
+  "good": [
+    "The Four Dragons casino has its lamps, pillars and dragons again, as on the PS2.",
+    "Nothing of the PS3 map is removed or moved.",
+    "Mixed up or lost signs, doors, walls and graffiti show their original picture again.",
+    "Textures brightened for phone screens have their original brightness.",
+    "With your PC game: cleaner textures, without the second compression, and no longer shifted."
+  ],
+  "bad": [
+    "Tested: runs in RPCS3. phoonsz chose the textures and approved the trees, on pictures; the last version has not been looked at in the game.",
+    "Not tested: this version on a real PS3.",
+    "Needs your PS2 game folder. A PC game is optional, but the cleaner textures and the right texture positions come from it.",
+    "Cannot be used with PS2 map: that one replaces the whole map."
+  ],
+  "contribute": [
+    "Compare the Four Dragons casino with the PS2.",
+    "Report other things the PS2 map has and the PS3 map does not."
+  ],
+  "pt": {
+    "name": "Mapa aprimorado",
+    "summary": "O mapa inteiro do PS3 como foi desenhado: os objetos e texturas que ele perdeu do PS2 voltam, texturas trocadas são acertadas e as que o celular clareou recuperam o próprio brilho.",
+    "good": [
+      "O cassino Four Dragons tem de novo os postes, pilares e dragões, como no PS2.",
+      "Nada do mapa do PS3 é removido ou mudado de lugar.",
+      "Placas, portas, paredes e grafites trocados ou perdidos mostram de novo a imagem original.",
+      "Texturas clareadas para telas de celular têm o brilho original.",
+      "Com o seu jogo de PC: texturas mais limpas, sem a segunda compressão, e não mais deslocadas."
+    ],
+    "bad": [
+      "Testado: roda no RPCS3. O phoonsz escolheu as texturas e aprovou as árvores, por imagens; a última versão ainda não foi vista no jogo.",
+      "Não testado: esta versão num PS3 de verdade.",
+      "Precisa da pasta do jogo de PS2. O jogo de PC é opcional, mas as texturas mais limpas e as posições certas vêm dele.",
+      "Não pode ser usado com o Mapa do PS2: aquele troca o mapa inteiro."
+    ],
+    "contribute": [
+      "Comparar o cassino Four Dragons com o PS2.",
+      "Avisar de outras coisas que o mapa do PS2 tem e o do PS3 não."
+    ]
+  },
+  "gtatool": "1.4.2",
+  "deps": [
+    "enhmap.py",
+    "enhmap_pictures.txt"
+  ],
+  "addresses": []
+}

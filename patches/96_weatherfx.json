@@ -1,10 +1,10 @@
 {
   "default": true,
-  "status": "tested",
+  "status": "testing",
   "args": [],
   "conflicts": [],
   "deps": [],
-  "version": "1.1.0",
+  "version": "1.2.0",
   "id": "weatherfx",
   "name": "PS2 weather effects",
   "group": "Sky, weather and water",
@@ -15,14 +15,15 @@
   ],
   "needs": [],
   "summary": "Water fog, moving fog, volumetric clouds and the reflections of lights on wet roads, like the PS2.",
-  "details": "Mobile RenderEffects dropped CWaterLevel::RenderWaterFog, CClouds::MovingFogRender and CClouds::VolumetricCloudsRender; the functions are still in the EBOOT. They are called again in the PS2 order after CWaterCannons::Render.\n1.1.0 (2026-12-23): reflections of street lamps, traffic lights and car lights on wet roads. The game still draws them with the PS2 code, but the mobile sprite function turned their depth into a value past the far plane, so the GPU dropped them all. They now get the real distance; the depth test stays off, as on the PS2.",
+  "details": "Mobile RenderEffects dropped CWaterLevel::RenderWaterFog, CClouds::MovingFogRender and CClouds::VolumetricCloudsRender; the functions are still in the EBOOT. They are called again in the PS2 order after CWaterCannons::Render.\n1.1.0 (2026-12-23): reflections of street lamps, traffic lights and car lights on wet roads. The game still draws them with the PS2 code, but the mobile sprite function turned their depth into a value past the far plane, so the GPU dropped them all. They now get the real distance; the depth test stays off, as on the PS2.\n1.2.0 (2026-12-25): moon, stars, low clouds, clouds from above and wet road reflections have the PS2's size (they were too narrow).",
   "release": true,
   "good": [
     "The PS2 fog over water, the drifting fog and the volumetric clouds come back: the code was still in the game, only the calls were removed.",
     "In the rain, street lamps, traffic lights and car lights reflect on the road again, like on the PS2."
   ],
   "bad": [
-    "Tested in RPCS3 only, not yet on a console."
+    "Tested: 1.1.0 in RPCS3 (confirmed); 1.2.0 runs there.",
+    "Not tested: this version on a real PS3."
   ],
   "contribute": [
     "Test on a console."
@@ -35,7 +36,8 @@
       "Na chuva, postes, semáforos e luzes dos carros voltam a refletir no asfalto, como no PS2."
     ],
     "bad": [
-      "Testado só no RPCS3, ainda não num console."
+      "Testado: a 1.1.0 no RPCS3 (confirmada); a 1.2.0 roda nele.",
+      "Não testado: esta versão num PS3 de verdade."
     ],
     "contribute": [
       "Testar num console."
@@ -46,6 +48,34 @@
   "addresses": [
     [
       "0x344FAC",
+      4
+    ],
+    [
+      "0x5C54D8",
+      4
+    ],
+    [
+      "0x5C5968",
+      4
+    ],
+    [
+      "0x5C5AA4",
+      4
+    ],
+    [
+      "0x5C5CE0",
+      4
+    ],
+    [
+      "0x5C5E28",
+      4
+    ],
+    [
+      "0x5C7CAC",
+      4
+    ],
+    [
+      "0x5CAF74",
       4
     ],
     [

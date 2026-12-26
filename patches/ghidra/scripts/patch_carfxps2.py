@@ -5,7 +5,7 @@ PS2 car FX pass (SkyGfx CustomPipeRenderCB_PS2 / ps2CarFxVS, see ghidra\\CARFX-P
 the env matrix (clump LTM x inverse env1Frame), the env offset/scale (envXform), 192/128 x shininess x lightmult and
 96/128 x specularity x lightmult. The PS3 sends the shader only EnvMapCoefficient. This patch:
   1. carfx\\carfx.c (compiled here, PPC32, absolute addresses) computes the values for the mesh about to be drawn
-     into a state added at the end of .bss (data segment memsz + 0x3080): 0x70 bytes of values, the env2 stamp counter
+     into a state added at the end of .bss (data segment memsz + 0x3180): 0x70 bytes of values, the env2 stamp counter
      at +0x70 and the per-atomic env2 table (512 x 24 bytes) at +0x80.
   2. car pipeline 0x12acc0, at the draw `ori r3,r28,0; bl 0xce8dc` (0x12b3f8): cave calls carfx_compute(atomic=r17,
      mesh=r28, state), draws, then clears the state flag. v3: a mesh with vertex alpha (glass, r27) and FX is drawn
@@ -48,8 +48,8 @@ phentsize = struct.unpack_from(">H", d, 0x36)[0]
 ph1 = phoff + phentsize
 va1, memsz1 = struct.unpack_from(">Q", d, ph1 + 16)[0], struct.unpack_from(">Q", d, ph1 + 40)[0]
 STATE = (va1 + memsz1 + 15) & ~15
-SIZE = 0x80 + 512 * 24 + 0x80
-CL = STATE + 0x80 + 512 * 24  # carlight_begin / carlight_end state (0x80 bytes)
+SIZE = 0x80 + 512 * 24 + 0x100
+CL = STATE + 0x80 + 512 * 24  # carlight_begin / carlight_end state (0x100 bytes)
 assert (STATE + SIZE) >> 16 == (va1 + memsz1 - 1) >> 16, "state would cross into an unmapped page"
 struct.pack_into(">Q", d, ph1 + 40, STATE + SIZE - va1)
 SAN = STATE + 64          # (stock coefficient, 0, 0, 0)
@@ -128,7 +128,7 @@ def car_glue(at, c_addr, cl_begin, cl_end):
     w += [lis(11, ha(STATE)), addi(11, 11, lo(STATE)), li(0, 0)] + [stw(0, 4 * k, 11) for k in range(16)]
     w += [li(0, 1), stw(0, FLAG - STATE, 11)]
     L("fxkept")
-    w += [lwz(3, 0x30, 28), lwz(4, F + 0x74, 1), lis(5, ha(CL)), addi(5, 5, lo(CL))]
+    w += [lwz(3, 0x30, 28), lwz(4, F + 0x74, 1), lis(5, ha(CL)), addi(5, 5, lo(CL)), ori(6, 17, 0)]
     calladdr(cl_begin)                                               # PS2 car light values, flag 0x20000000
     w += [ld(r, 0x30 + 8 * (r - 14), 1) for r in range(14, 32)]
     w += [cmpwi(27, 0)]; br("beq", "single")
@@ -148,7 +148,7 @@ def car_glue(at, c_addr, cl_begin, cl_end):
     L("nofog1")
     w += [lwz(15, 0x30, 28), lwz(16, 4, 15), andi_(0, 16, 0xFF), stw(0, 4, 15), ori(3, 15, 0), ld(4, F + 0x70, 1)]
     calladdr(MATPROPS)
-    w += [lwz(3, 0x30, 28), lwz(4, F + 0x74, 1), lis(5, ha(CL)), addi(5, 5, lo(CL))]
+    w += [lwz(3, 0x30, 28), lwz(4, F + 0x74, 1), lis(5, ha(CL)), addi(5, 5, lo(CL)), ori(6, 17, 0)]
     calladdr(cl_begin)                                               # light values for material colour 0
     w.append(ori(3, 28, 0)); calladdr(DRAW); w.append(NOP)           # pass 2: FX only
     w += [stw(16, 4, 15), ori(3, 15, 0), ld(4, F + 0x70, 1)]; calladdr(MATPROPS)
@@ -299,7 +299,7 @@ env = dict(os.environ, PATH=TOOLS + os.pathsep + os.environ["PATH"])
 obj = os.path.join(tmp, "carfx.o")
 run = lambda exe, *a: subprocess.run((os.path.join(TOOLS, exe + ".exe"),) + a, check=True, env=env, capture_output=True, text=True)
 run("clang", "--target=powerpc-unknown-none-elf", "-mcpu=970", "-O2", "-ffreestanding", "-fno-builtin", "-fno-pic",
-    "-fno-jump-tables", "-I", os.path.join(HERE, "carfx"), "-c", os.path.join(HERE, "carfx", "carfx.c"), "-o", obj)
+    "-fno-jump-tables", "-fno-math-errno", "-I", os.path.join(HERE, "carfx"), "-c", os.path.join(HERE, "carfx", "carfx.c"), "-o", obj)
 
 
 def link32(path, base):
@@ -368,6 +368,24 @@ for a in HASH26:
 struct.pack_into(">I", d, cavelib.fileoff(d, HASH30), bl(HASH30, HC30))
 for a in LOOKUPS:
     struct.pack_into(">I", d, cavelib.fileoff(d, a), bl(a, LC))
+# Cutscene cars: CCutsceneObject::SetModelIndex (0x3e33f0) gives six models the car pipeline by name (0x7c1b78). The PS2 draws two of them,
+# cscopcarsf and csvoodoo, with its default pipeline, without reflections (2026-12-25). Their names become the first one's.
+_name = lambda k: struct.unpack_from(">Q", d, ph1 + 8)[0] + 0x7C1B78 + 4 * k - struct.unpack_from(">Q", d, ph1 + 16)[0]
+for _k, _text in ((0, b"cscopcarla92"), (1, b"cscopcarsf"), (5, b"CsVoodoo")):
+    _at = struct.unpack_from(">I", d, _name(_k))[0]
+    _file = _at - 0x10000                                 # the names lie in the first segment
+    assert d[_file:_file + len(_text) + 1] == _text + b"\0", "the list of cutscene cars moved"
+for _k in (1, 5):
+    d[_name(_k):_name(_k) + 4] = d[_name(0):_name(0) + 4]
+# Reflections at every distance (2026-12-25). The phone version fades them: carLodLerp (0x7c83dc) = (distance - 10) / 20 or (distance - 20) / 30
+# metres, set by CVehicle::Render (0x5997a8) and to 1 by the shadow camera (0x5e9114); from 1 on 0x12b0f8 leaves them out. The PS2 has
+# nothing like it. Cutscene cars never set it, so they had the value of the last ordinary car: the prologue's police car had no reflection.
+# Without the four writes it stays at its start value -1. Shadows leave reflections out by another test (m_updatingShadows).
+for _at, _old in ((0x5998F8, 0xD02383DC), (0x59991C, 0xD02383DC), (0x599940, 0xD02383DC), (0x5E9114, 0x908383DC)):
+    assert word(_at) == _old, "%x: %08x, not a write of carLodLerp" % (_at, word(_at))
+    struct.pack_into(">I", d, cavelib.fileoff(d, _at), 0x60000000)
+_start = struct.unpack_from(">Q", d, ph1 + 8)[0] + 0x7C83DC - struct.unpack_from(">Q", d, ph1 + 16)[0]
+assert bytes(d[_start:_start + 4]) == struct.pack(">f", -1.0), "carLodLerp does not start at -1"
 open(dst, "wb").write(d)
 print("carfx ps2: car glue %x, select glue %x, twin hash %x/%x lookup %x, C %x (%d bytes), carlight %x/%x, state %x, code %d bytes" % (
     A, SEL, HC26, HC30, LC, C_ADDR, len(cbin), entry["carlight_begin"], entry["carlight_end"], STATE, C_ADDR - A + len(cbin)))

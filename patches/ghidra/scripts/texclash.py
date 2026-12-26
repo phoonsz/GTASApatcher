@@ -7,14 +7,19 @@ The PC game is optional. Without it the names the PC only remastered come from t
 --write-list; names only, nothing of the game), and every new picture is the PS2's own.
 
 For gta3 and gta_int (PS3 database + PS3 IMG from the .obb archives, model -> TXD from the PS3 IDE files):
-  - GTASAtool texdb compare of the PS2 TXDs against the database (limit 20, alpha counted);
-  - a name clashes when one PS2 TXD matches the database picture and another does not, and that other TXD's PC
+  - every texture a model asks for is looked up as the game does it (EBOOT 0x81ef0): NAME, and NAME_<txd> when a row on the way
+    has hassibling=1; case counts, and <txd> is spelled as the first IDE line that names it;
+  - the picture of that row is compared with the PS2 one of the model's TXD, at any size (GTASAtool texdb compare --rows,
+    limit 20, alpha counted; GTASAtool 1.4.2);
+  - a row NAME_<txd> of the game itself that is never read, because it spells the TXD another way, is given to its models when it
+    is nearer to the PS2 picture than what they show;
+  - a name clashes when one PS2 TXD matches the picture its models get and another does not, and that other TXD's PC
     texture does not match it either (otherwise the PC only remastered the picture: not a clash; the PS3 follows the PC);
   - every losing TXD gets the name NAME_cN (one N per distinct PS2 picture); the picture is the PC texture of that TXD
     when it is the same picture as the PS2 one (PS2 vs PC difference under 20: the HD one), else the PS2 texture;
-  - the models the PS3 IDE files give that TXD are renamed (GTASAtool dff rename) where they use the name.
+  - each model of that TXD is renamed (GTASAtool dff rename) where it uses the name.
 Writes OUTDIR/texdb/<db>.img and OUTDIR/texdb/<db>/<db>.* (only the changed files) and OUTDIR/texclash.csv."""
-import collections, concurrent.futures, csv, hashlib, json, os, re, shutil, struct, subprocess, sys, zipfile, zlib
+import collections, concurrent.futures, csv, hashlib, json, mmap, os, re, shutil, struct, subprocess, sys, zipfile, zlib
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 tool = None
@@ -167,9 +172,13 @@ for d, _, fs in os.walk(os.path.join(usrdir, "mods")):
         if f.lower().endswith(".ide"):
             rel = os.path.relpath(os.path.join(d, f), os.path.join(usrdir, "mods")).replace("\\", "/").lower()
             ides[rel] = open(os.path.join(d, f), encoding="latin1").read()
+lists = from_obb({"data/default.dat", "data/gta.dat"})        # the order the game reads the IDE files in
+order = [t[1].replace("\\", "/").lower() for dat in ("data/default.dat", "data/gta.dat") if dat in lists
+         for t in (l.split("#")[0].split() for l in open(lists[dat], encoding="latin1")) if len(t) > 1 and t[0].upper() == "IDE"]
 models_of = collections.defaultdict(set)
-for text in ides.values():
-    sec = None
+spelled = {}                                                  # TXD in lower case -> as its first IDE line writes it
+for rel in [r for r in order if r in ides] + sorted(set(ides) - set(order)):
+    text, sec = ides[rel], None
     for line in text.splitlines():
         t = line.split("#")[0].strip()
         if not t:
@@ -177,12 +186,63 @@ for text in ides.values():
         if t.lower() in ("objs", "tobj", "anim", "weap", "hier", "cars", "peds", "path", "2dfx", "txdp", "end"):
             sec = t.lower()
             continue
-        if sec in ("objs", "tobj", "anim", "cars", "peds"):
+        if sec == "txdp":
+            for x in t.split(",")[:2]:
+                spelled.setdefault(x.strip().lower(), x.strip())
+        if sec in ("objs", "tobj", "anim", "weap", "hier", "cars", "peds"):
             f = [x.strip() for x in t.split(",")]
             if len(f) > 2:
+                spelled.setdefault(f[2].lower(), f[2])
                 models_of[f[2].lower()].add(f[1].lower())
 
+TEXTURE = re.compile(rb"\x06\0\0\0.{8}\x01\0\0\0\x04\0\0\0.{8}\x02\0\0\0(.{4}).{4}", re.S)       # a texture chunk up to its name
+
+
+def asked(img):
+    """{model in lower case: the texture names it asks for, as it spells them} for every DFF of an IMG"""
+    names = {}
+    with open(img, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as d:
+        for i in range(struct.unpack_from("<I", d, 4)[0]):
+            at, size, _, name = struct.unpack_from("<IHH24s", d, 8 + 32 * i)
+            name = name.split(b"\0")[0].decode("latin1").lower()
+            if name.endswith(".dff"):
+                body = d[at * 2048:(at + size) * 2048]
+                names[name[:-4]] = {body[m.end():m.end() + struct.unpack("<I", m[1])[0]].split(b"\0")[0].decode("latin1")
+                                    for m in TEXTURE.finditer(body)} - {""}
+    return names
+
+
+class Rows:
+    """The rows of a database, looked up as the game does (EBOOT 0x7ecc8, 0x81ef0): case counts, the first row of a name wins."""
+    def __init__(self, txt):
+        self.rows, self.lower = {}, collections.defaultdict(list)
+        for m in re.finditer(r'^\s*"([^"]+)"(.*)', open(txt, encoding="latin1").read(), re.M):
+            a = re.search(r'"?affiliate=([^"\s]+)', m[2])
+            if m[1] not in self.rows:
+                self.rows[m[1]] = (a and a[1], "hassibling=1" in m[2])
+                self.lower[m[1].lower()].append(m[1])
+
+    def entry(self, name):
+        """(the row that holds the picture or None, was a row marked hassibling passed)"""
+        marked = False
+        for _ in range(12):
+            if name not in self.rows:
+                break
+            link, mark = self.rows[name]
+            marked |= mark
+            if not link:
+                return name, marked
+            name = link
+        return None, marked
+
+    def read(self, name, txd):
+        got, marked = self.entry(name)
+        return marked and self.entry(name + "_" + txd)[0] or got
+
+
 DBS = (("gta3", "MODELS/GTA3.IMG", "models/gta3.img"), ("gta_int", "MODELS/GTA_INT.IMG", "models/gta_int.img"))
+if "--rows" not in gt(ok=(0, 1, 2)).stdout:
+    raise SystemExit("this needs GTASAtool 1.4.2 or later")
 EXT = ("txt", "ps3.dat", "ps3.sz", "ps3.tmb", "ps3.toc")
 report = []
 skipped = {db: collections.defaultdict(list) for db, _, _ in DBS}
@@ -192,39 +252,52 @@ for db, ps2_rel, pc_rel in DBS:
     ps2_img, pc_img = find(ps2_root, ps2_rel), pc_root and find(pc_root, pc_rel)
     assert ps2_img and (pc_img or not pc_root), (ps2_rel, pc_rel)
     print("%s: comparing" % db)
-    a, b = os.path.join(work, db + "_ps2.csv"), os.path.join(work, db + "_pc.csv")
-    gt("texdb", "compare", txt, ps2_img, a)
-    if pc_root:
-        gt("texdb", "compare", txt, pc_img, b)
-    rd = lambda p: list(csv.DictReader(open(p, encoding="utf-8", errors="replace")))
-    ps2 = rd(a)
-    pc = {(r["txd"].lower(), r["texture"].lower()): r for r in rd(b)} if pc_root else {}
-    good = ("similar", "database is larger")
-    by_name = collections.defaultdict(list)
-    for r in ps2:
-        by_name[r["texture"].lower()].append(r)
-    in_img = {l.split()[0].lower() for l in gt("img", "list", img).stdout.splitlines() if l.strip()}
-    losers = []  # (name, database spelling, txd)
-    for name, rs in by_name.items():
-        if not any(r["status"] in good for r in rs):
+    asks, rows = asked(img), Rows(txt)
+    users = collections.defaultdict(set)                      # (TXD, texture as the model spells it) -> its models
+    for t, models in models_of.items():
+        for m in models:
+            for x in asks.get(m, ()):
+                users[(t, x)].add(m)
+    shown, own = {}, {}                                       # -> the row the game reads / the game's own row it does not find
+    for t, x in users:
+        shown[(t, x)] = rows.read(x, spelled[t])
+        if rows.entry(x + "_" + spelled[t])[0] in (None, shown[(t, x)]) and x + "_" + spelled[t] in rows.rows:
+            continue                                          # the game does find the TXD's own row
+        for r in rows.lower.get(("%s_%s" % (x, t)).lower(), ()):
+            root = rows.entry(r)[0]
+            if root and root != shown[(t, x)]:
+                own[(t, x)] = (r, root)
+    def compare(name, src, pairs):
+        """{(TXD, texture, row): difference} for the pairs both sides have a picture for"""
+        lst, res = os.path.join(work, "%s_%s.txt" % (db, name)), os.path.join(work, "%s_%s.csv" % (db, name))
+        with open(lst, "w", encoding="utf-8", newline="\n") as f:
+            f.writelines("%s\t%s\t%s\n" % k for k in sorted(pairs))
+        gt("texdb", "compare", txt, src, res, "--rows", lst)
+        return {(r["txd"].lower(), r["texture"], r["database_name"]): float(r["difference"])
+                for r in csv.DictReader(open(res, encoding="utf-8", errors="replace")) if r["difference"]}
+    want = {k + (r,) for k, r in shown.items() if r} | {k + (r,) for k, (_, r) in own.items()}
+    ps2 = compare("ps2", ps2_img, want)
+    pc = compare("pc", pc_img, want) if pc_root else {}
+    good = {x.lower() for t, x in users if ps2.get((t, x, shown[(t, x)]), LIMIT) < LIMIT}
+    in_img = {m + ".dff" for m in asks}
+    losers, unread = [], []   # (name, TXD) / (name, TXD, the game's own row, the row with its picture)
+    for (t, x), row in sorted(shown.items()):
+        d = ps2.get((t, x, row))
+        if (t, x) in own and ps2.get((t, x, own[(t, x)][1]), 999) < (999 if d is None else d):
+            unread.append((x, t) + own[(t, x)])
             continue
-        for r in rs:
-            if r["status"] != "different":
-                continue
-            t = r["txd"].lower()
-            p = pc.get((t, name))
-            if p and p["status"] in good:
-                skipped[db][name].append(t)
-                continue  # the PC remastered it, the PS3 follows the PC: not a clash
-            if t in remastered.get(db, {}).get(name, ()):
-                continue
-            if any(m + ".dff" in in_img for m in models_of[t]):
-                losers.append((name, r["database_name"], r["txd"].lower()))
-    if not losers:
+        if d is None or d < LIMIT or x.lower() not in good:
+            continue
+        if pc.get((t, x, row), 999) < LIMIT:
+            skipped[db][x.lower()].append(t)
+            continue          # the PC remastered it, the PS3 follows the PC: not a clash
+        if t not in remastered.get(db, {}).get(x.lower(), ()):
+            losers.append((x, t))
+    if not losers and not unread:
         print("%s: no clashes" % db)
         continue
     # pictures of the losing TXDs
-    txds = sorted({t for _, _, t in losers})
+    txds = sorted({t for _, t in losers})
     pics = {}
     for side, src in (("ps2", ps2_img), ("pc", pc_img)):
         if not src:
@@ -247,25 +320,46 @@ for db, ps2_rel, pc_rel in DBS:
         n = w * h
         return max(col / (3 * n), alp / n)
 
-    taken = {n.lower() for n in re.findall(r'^"([^"]*)"', open(txt, encoding="latin1").read(), re.M)}
+    taken = set(rows.lower)
     new_of = {}       # (name, ps2 picture hash) -> new name
     pngs = os.path.join(work, "png", db)
     os.makedirs(pngs)
     renames = collections.defaultdict(dict)  # model -> {old: new}
-    for name, dbname, t in sorted(losers):
-        src2 = pics.get(("ps2", t, name))
+    def free_name(name):
+        k = 1
+        while True:
+            cand = "%s_c%d" % (name[:LONGEST - 2 - len(str(k))], k)
+            if cand not in taken:
+                taken.add(cand)
+                return cand
+            k += 1
+    def give(name, t, cand, why):
+        for m in users[(t, name)]:
+            renames[m][name] = cand
+        report.append(dict(db=db, texture=name, txd=t, new_name=cand, picture=why))
+    # the game's own rows: asked for by their name, or a copy of the picture when that is too long for a model
+    copies = sorted({root for _, _, r, root in unread if len(r) > LONGEST})
+    if copies:
+        dest = os.path.join(work, "own", db)
+        gt("texdb", "export", txt, dest, *copies)
+        files = {os.path.splitext(f)[0].lower(): os.path.join(d, f) for d, _, fs in os.walk(dest) for f in fs}
+    copy_of = {}
+    for name, t, r, root in unread:
+        if len(r) > LONGEST:
+            if root not in copy_of:
+                copy_of[root] = free_name(name.lower())
+                shutil.copy(files[root.lower()], os.path.join(pngs, copy_of[root] + ".png"))
+            give(name, t, copy_of[root], "the PS3's own (copied from %s)" % r)
+        else:
+            give(name, t, r, "the PS3's own")
+    for name, t in losers:
+        src2 = pics.get(("ps2", t, name.lower()))
         if not src2:
             continue
-        key = (name, hashlib.sha1(png(src2)[2]).hexdigest())
+        key = (name.lower(), hashlib.sha1(png(src2)[2]).hexdigest())
         if key not in new_of:
-            k = 1
-            while True:
-                cand = "%s_c%d" % (name[:LONGEST - 2 - len(str(k))], k)
-                if cand not in taken:
-                    break
-                k += 1
-            taken.add(cand)
-            srcpc = pics.get(("pc", t, name))
+            cand = free_name(name.lower())
+            srcpc = pics.get(("pc", t, name.lower()))
             use, why = src2, "PS2"
             if srcpc:
                 d = diff(src2, srcpc)
@@ -274,10 +368,7 @@ for db, ps2_rel, pc_rel in DBS:
             shutil.copy(use, os.path.join(pngs, cand + ".png"))
             new_of[key] = (cand, why)
         cand, why = new_of[key]
-        for m in models_of[t]:
-            if m + ".dff" in in_img:
-                renames[m][name] = cand
-        report.append(dict(db=db, texture=dbname, txd=t, new_name=cand, picture=why))
+        give(name, t, cand, why)
     # models
     dffs = os.path.join(work, "dff", db)
     names = sorted(m + ".dff" for m in renames)
@@ -293,24 +384,26 @@ for db, ps2_rel, pc_rel in DBS:
     for (m, _), (code, text) in zip(todo, rename([a for _, a in todo], os.path.join(work, db + "_renames.txt"))):
         if code == 0:
             changed += 1
-        elif "not" not in text.lower():
-            print("  %s: %s" % (m, text.strip()[-200:]))
+        else:
+            print("  %s.dff keeps its names: %s" % (m, text.strip()[-200:]))
     # database
     dbout = os.path.join(work, "db", db)
     add = [os.path.join(pngs, f) for f in sorted(os.listdir(pngs))]
-    gt("texdb", "add", txt, dbout, *add)
-    data = open(os.path.join(dbout, db + ".txt"), "rb").read()
-    if b"\r\n" not in open(txt, "rb").read()[:400]:
-        open(os.path.join(dbout, db + ".txt"), "wb").write(data.replace(b"\r\n", b"\n"))
-    for e in EXT:
-        src = os.path.join(dbout, "%s.%s" % (db, e))
-        if os.path.isfile(src):
-            dest = os.path.join(out, "texdb", db, "%s.%s" % (db, e))
-            os.makedirs(os.path.dirname(dest), exist_ok=True)
-            shutil.copy(src, dest)
+    if add:
+        gt("texdb", "add", txt, dbout, *add)
+        data = open(os.path.join(dbout, db + ".txt"), "rb").read()
+        if b"\r\n" not in open(txt, "rb").read()[:400]:
+            open(os.path.join(dbout, db + ".txt"), "wb").write(data.replace(b"\r\n", b"\n"))
+        for e in EXT:
+            src = os.path.join(dbout, "%s.%s" % (db, e))
+            if os.path.isfile(src):
+                dest = os.path.join(out, "texdb", db, "%s.%s" % (db, e))
+                os.makedirs(os.path.dirname(dest), exist_ok=True)
+                shutil.copy(src, dest)
+    os.makedirs(os.path.join(out, "texdb"), exist_ok=True)
     gt("img", "replace", img, os.path.join(out, "texdb", db + ".img"), done)
-    print("%s: %d clash(es) in %d TXD(s): %d new texture(s), %d model(s) renamed" % (
-        db, len(losers), len(txds), len(add), changed))
+    print("%s: %d clash(es) in %d TXD(s), %d of the game's own rows it did not find: %d new texture(s), %d model(s) renamed" % (
+        db, len(losers), len(txds), len(unread), len(add), changed))
 
 with open(os.path.join(out, "texclash.csv"), "w", newline="", encoding="utf-8") as f:
     w = csv.DictWriter(f, fieldnames=["db", "texture", "txd", "new_name", "picture"])

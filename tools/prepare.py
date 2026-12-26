@@ -444,6 +444,9 @@ def addresses():
                     on.discard(c) if c > p.id else None
         return on
     for p in pats:
+        pub = subprocess.run(["git", "show", "HEAD:patches/" + os.path.basename(p.path)], cwd=REPO_DIR, capture_output=True).stdout
+        if pub and json.loads(pub.decode("utf-8"))["version"] == p.version:      # published as it is: its author made the list
+            continue
         with_p = engine.closure(pats, {p.id})
         without = {i for i in with_p if i != p.id}
         a = engine.build(pats, without, log=quiet) if without else base

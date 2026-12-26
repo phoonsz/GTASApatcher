@@ -4,7 +4,7 @@
   "group": "Light and shadow",
   "order": 97,
   "default": false,
-  "status": "tested",
+  "status": "testing",
   "release": true,
   "scripts": [
     "patch_ps2lights.py"
@@ -21,9 +21,9 @@
     "USRDIR/mods/PS3Cache.dat (made from your game)"
   ],
   "summary": "Street lamps, headlights and fires light peds and cars with the PS2 strength and number of lights.",
-  "details": "Each light near a ped or a car becomes an extra directional light. PS2 falloff: full strength up to half the range, then a straight line to zero; the mobile version uses (1 - distance/range)^2, much weaker. The PS2 allows 4 of these lights outside and 6 in interiors; mobile allows 2 and 3, because its shaders have room for the sun and 2 more.\nThe falloff and the limits are the PS2's again. Lights 3 to 6 go through registers c400..c407 to the ped and car shader copies of the PS2 ped light and PS2 cars patches (patch_ps2lightcache.py, every program checked in the RSX interpreter; the EBOOT code checked in a simulator against the PS2 rule).\n1.0.0 (2026-12-23): first version.",
+  "details": "Each light near a ped or a car becomes an extra directional light. PS2 falloff: full strength up to half the range, then a straight line to zero; the mobile version uses (1 - distance/range)^2, much weaker. The PS2 allows 4 of these lights outside and 6 in interiors; mobile allows 2 and 3, because its shaders have room for the sun and 2 more.\nThe falloff and the limits are the PS2's again. Lights 3 to 6 go through registers c400..c407 to the ped and car shader copies of the PS2 ped light and PS2 cars patches (patch_ps2lightcache.py, every program checked in the RSX interpreter; the EBOOT code checked in a simulator against the PS2 rule).\n1.0.0 (2026-12-23): first version.\n1.0.1 (2026-12-24): the shader copies follow PS2 ped light 1.2.0 and PS2 cars 2.2.0.",
   "rank": 1020,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "tab": "image",
   "required": false,
   "needs": [
@@ -39,8 +39,9 @@
     "Up to 4 nearby lights at once outside and 6 inside, instead of 2 and 3."
   ],
   "bad": [
-    "Replaces mods/PS3Cache.dat: another mod that changes the shaders cannot be used with it.",
-    "Not tried on a real PS3 yet."
+    "Tested: 1.0.0 in RPCS3 (confirmed); 1.0.1 runs there.",
+    "Not tested: this version on a real PS3.",
+    "Replaces mods/PS3Cache.dat: another mod that changes the shaders cannot be used with it."
   ],
   "contribute": [
     "Test on a console."
@@ -87,8 +88,9 @@
       "Até 4 luzes próximas ao mesmo tempo na rua e 6 em interiores, em vez de 2 e 3."
     ],
     "bad": [
-      "Substitui o mods/PS3Cache.dat: outro mod que mude os shaders não pode ser usado junto.",
-      "Ainda não testado num PS3 de verdade."
+      "Testado: a 1.0.0 no RPCS3 (confirmada); a 1.0.1 roda nele.",
+      "Não testado: esta versão num PS3 de verdade.",
+      "Substitui o mods/PS3Cache.dat: outro mod que mude os shaders não pode ser usado junto."
     ],
     "contribute": [
       "Testar num console."

@@ -9,39 +9,43 @@
   "needs": [
     "modsmem"
   ],
-  "summary": "Models get their own texture back where the PS3 kept only one picture for a name that the PS2 uses for different pictures (about 210 textures: steel, mesh, signs...).",
-  "details": "Where the PS2 has different pictures under one texture name in different TXDs, the PS3 kept only one. The TXDs that lost theirs get it back under a name of their own (the PS2's picture, or the PC's HD copy of the same picture when you choose a PC game), and their models (map objects, vehicles, peds) ask for that name.",
+  "summary": "Models get their own texture back where the PS3 kept only one picture for a name that the PS2 uses for different pictures (about 190 cases: steel, mesh, signs...).",
+  "details": "Where the PS2 has different pictures under one texture name in different TXDs, the PS3 kept only one. The TXDs that lost theirs get it back under a name of their own (the PS2's picture, or the PC's HD copy of the same picture when you choose a PC game), and their models (map objects, vehicles, peds) ask for that name. Textures are looked up as the game does it, capital letters included: about 50 pictures were in the PS3 game all along under a spelling it never finds, and their models now get them. Not needed with the PS2 map, which gives every TXD its own picture.",
   "data": [
     "USRDIR/mods/texdb/gta3.img, gta_int.img and the gta3 / gta_int texture databases (made from your PS3 and PS2 games; a PC game is optional)"
   ],
   "rank": 1430,
   "required": false,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "tab": "world",
   "good": [
     "Each model shows its own picture again, as on the PS2: for example the flatbed's grille is no longer see-through and plain steel is no longer a wire fence.",
     "Needs only your PS2 game. If you also choose a PC game, its sharper copy is used where it is the same picture."
   ],
   "bad": [
-    "Adds about 90 textures to the game's texture files."
+    "Tested: runs in RPCS3, in phoonsz's test game. Whether it looks as on the PS2 is not confirmed yet.",
+    "Not tested: this version on a real PS3.",
+    "Adds about 50 textures to the game's texture files."
   ],
   "contribute": [
     "Look for textures that still differ from the PS2 in RPCS3 and on a console."
   ],
   "pt": {
     "name": "Texturas com o mesmo nome",
-    "summary": "Os modelos recebem de volta a própria textura onde o PS3 guardou só uma imagem para um nome que o PS2 usa para imagens diferentes (umas 210 texturas: aço, grades, placas...).",
+    "summary": "Os modelos recebem de volta a própria textura onde o PS3 guardou só uma imagem para um nome que o PS2 usa para imagens diferentes (uns 190 casos: aço, grades, placas...).",
     "good": [
       "Cada modelo mostra de novo a própria imagem, como no PS2: por exemplo a grade do flatbed não fica mais vazada e o aço liso não vira mais uma cerca de arame.",
       "Precisa só do seu jogo de PS2. Se você também escolher um jogo de PC, a cópia mais nítida dele é usada onde é a mesma imagem."
     ],
     "bad": [
-      "Acrescenta umas 90 texturas aos arquivos de textura do jogo."
+      "Testado: roda no RPCS3, no jogo de teste do phoonsz. Se ficou como no PS2 ainda não foi confirmado.",
+      "Não testado: esta versão num PS3 de verdade.",
+      "Acrescenta umas 50 texturas aos arquivos de textura do jogo."
     ],
     "contribute": [
       "Procurar texturas que ainda diferem do PS2 no RPCS3 e num console."
     ],
-    "details": "Onde o PS2 tem imagens diferentes com o mesmo nome de textura em TXDs diferentes, o PS3 guardou só uma. Os TXDs que perderam a sua recebem ela de volta com um nome próprio (a imagem do PS2, ou a cópia HD do PC da mesma imagem quando você escolhe um jogo de PC), e os modelos deles (objetos do mapa, veículos, pedestres) pedem esse nome."
+    "details": "Onde o PS2 tem imagens diferentes com o mesmo nome de textura em TXDs diferentes, o PS3 guardou só uma. Os TXDs que perderam a sua recebem ela de volta com um nome próprio (a imagem do PS2, ou a cópia HD do PC da mesma imagem quando você escolhe um jogo de PC), e os modelos deles (objetos do mapa, veículos, pedestres) pedem esse nome. As texturas são procuradas como o jogo procura, com maiúsculas e minúsculas: umas 50 imagens já estavam no jogo de PS3 com uma grafia que ele nunca acha, e os modelos delas agora as recebem. Não é preciso com o mapa do PS2, que dá a cada TXD a própria imagem."
   },
   "steps": [
     "texclash"
@@ -51,5 +55,6 @@
     "texclash.py",
     "texclash_pc.json"
   ],
-  "addresses": []
+  "addresses": [],
+  "gtatool": "1.4.2"
 }

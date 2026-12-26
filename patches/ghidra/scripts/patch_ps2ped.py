@@ -13,6 +13,13 @@ Needs C:\\msys64\\ucrt64\\bin (clang). Pairs with the cache patch patch_ps2pedca
   3. Unskinned meshes without vertex colours (2026-12-23: weapons, items in the hand, pickups): on the PS2 they use
      the RenderWare default pipeline (table 0x604990 in v1.03), whose light code is the car's formula. World objects
      (lamps, fences, doors) use the PS2 BUILDING pipelines and have vertex colours (flag 0x8): not touched here.
+  4. (2026-12-24) The mobile code also stores the ambient of peds / cars / objects and the sun x1.5
+     (LIGHTS_FRAME_BRIGHTNESS_MULT, 0x60c3e8, in SetLightsWithTimeOfDayColour 0x60c400); the PS2 v1.03 (0x111330) does
+     not: a savestate holds the frame colour 0x6794a0 = the time cycle's 0x7067cc. The shader twins only remove the
+     shaders' own x1.5, so peds stayed 1.5x too bright. As patch_carlight.py does for cars, the light multiplier given to
+     SetLightColoursForPedsCarsAndObjects 0x60d0e0 is divided by 1.5 for CObject 0x36e608, CCutsceneObject 0x36e790 and
+     CPed 0x36e908 (`fmr f1,f31` -> bl to f1 = f31 / 1.5; lr is free there, the next instruction is a bl), and the 0.5 of
+     CEntity (0x36e274, one reader) becomes 0.5 / 1.5. Point lights (not x1.5) and the factor of the reflections stay.
 State: 0x80 bytes added at the end of .bss."""
 import os, struct, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -58,6 +65,12 @@ assert word(0xCEBEC) == bl(0xCEBEC, 0x379C0) and word(0xCEC00) == bl(0xCEC00, 0x
 assert word(MBEGIN) == lwz(3, 0x30, 26) and word(MEND) == ori(3, 27, 0), "MatFX hook instructions moved"
 assert word(0x40C64) == ori(28, 6, 0) and word(0x40F10) == bl(0x40F10, DRAW), "MatFX r28 / draw"
 assert word(0xCEC14) == bl(0xCEC14, 0x37758)
+FMR_F1_F31 = 63 << 26 | 1 << 21 | 31 << 11 | 72 << 1
+SETCOL, MULTS, HALF = 0x60D0E0, (0x36E608, 0x36E790, 0x36E908), 0x36E274
+for a in MULTS:
+    assert word(a) == FMR_F1_F31 and word(a + 4) == bl(a + 4, SETCOL), "light multiplier hook at %x" % a
+assert word(HALF) == 0x3F000000 and word(0x36E2D4) == 48 << 26 | 2 << 21 | 3 << 16 and word(0x36E2DC) == bl(0x36E2DC, SETCOL)
+assert word(0x60C3E8) == 0x3FC00000, "the frame light factor is not 1.5"
 fn = [word(a) for a in range(0xCE998, BEGIN, 4)]
 assert ori(28, 6, 0) in fn and any(w & 0xFC1FFFFF == lwz(0, 0x30, 26) for w in fn), "r28 / material"
 def bl_target(a):
@@ -248,7 +261,15 @@ for nm, items in (("gb", GB), ("ge", GE), ("mb", MB), ("me", ME), ("hash26", has
 blob = b"".join(struct.pack(">I", w) for w in code)
 assert A + len(blob) <= C_ADDR
 blob += b"\0" * (C_ADDR - A - len(blob)) + cbin
+blob += b"\0" * (-len(blob) % 4)
+MULT = A + len(blob)                                  # f1 = f31 / 1.5
+lit = MULT + 16
+blob += struct.pack(">4If", lis(12, ha(lit)), 48 << 26 | 1 << 21 | 12 << 16 | lo(lit),
+                    59 << 26 | 1 << 21 | 31 << 16 | 1 << 6 | 25 << 1, BLR, 1 / 1.5)
 cavelib.commit(d, A, blob)
+for a in MULTS:
+    struct.pack_into(">I", d, cavelib.fileoff(d, a), bl(a, MULT))
+struct.pack_into(">f", d, cavelib.fileoff(d, HALF), 0.5 / 1.5)
 struct.pack_into(">I", d, cavelib.fileoff(d, BEGIN), b(BEGIN, names["gb"]))
 struct.pack_into(">I", d, cavelib.fileoff(d, END), b(END, names["ge"]))
 struct.pack_into(">I", d, cavelib.fileoff(d, MBEGIN), b(MBEGIN, names["mb"]))

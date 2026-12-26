@@ -4,27 +4,29 @@
   "group": "Map",
   "order": 45,
   "default": true,
-  "status": "tested",
+  "status": "testing",
   "scripts": [],
   "needs": [
     "modsmem"
   ],
   "summary": "Buildings get the PS2 vertex light (day and night) from your PS2 game, instead of the PS3's colours that are 18 steps brighter.",
-  "details": "Buildings get the PS2 vertex light (day and night colours), matched corner by corner from your PS2 game's models.\n1.2.0 (2026-12-24): no more hard dark or bright areas where two surfaces meet (sidewalks, roads, walls): each corner takes the PS2 light of the same triangle. Needs GTASAtool 1.4.1.",
+  "details": "The phone version, which the PS3 follows, added 18 to every vertex colour (day and night) of nearly every model. This takes it off again on the PS3's own models: only the light changes, their shape and texture placement stay.\n1.3.0 (2026-12-24): the 18 is taken off the PS3's own value instead of looking for the nearest PS2 colour, so it is exact; the PS2 says which models were brightened and is used where it really has another light. Also for models of several parts and models the PS2 does not have. About 540 models that the PS2 draws as buildings (slot machines, shop counters, post boxes, porches) had lost the mark that says so, and the game lit them like people on top of their own light: they have it again. The dark layer that the phone version put on 129 wall textures to tame its brighter light is gone too. Needs GTASAtool 1.4.2.\nBuildings get the PS2 vertex light (day and night colours), matched corner by corner from your PS2 game's models.\n1.2.0 (2026-12-24): no more hard dark or bright areas where two surfaces meet (sidewalks, roads, walls): each corner takes the PS2 light of the same triangle. Needs GTASAtool 1.4.1.",
   "data": [
     "USRDIR/mods/texdb/gta3.img, gta_int.img (made from your PS3 and PS2 games)"
   ],
   "rank": 1420,
   "required": false,
-  "version": "1.2.0",
+  "version": "1.3.0",
   "tab": "world",
   "good": [
     "The world is not washed out any more: the buildings are lit with the PS2's own colours.",
+    "Slot machines, counters and other props are no longer far too bright.",
     "Only your PS2 game is needed."
   ],
   "bad": [
-    "About 1% of the corners have no matching PS2 triangle and take the nearest PS2 colour.",
-    "Needs GTASAtool 1.4.1 or newer in Game folders."
+    "Tested: 1.2.0 in RPCS3 (confirmed). 1.3.0 runs there, but the slot machines it corrects have not been looked at again.",
+    "Not tested: this version on a real PS3.",
+    "Needs your PS2 game folder and GTASAtool 1.4.2 or newer in Game folders."
   ],
   "contribute": [
     "Compare with the PS2 in RPCS3 and on a console."
@@ -34,11 +36,13 @@
     "summary": "Os prédios recebem a luz de vértice do PS2 (dia e noite) do seu jogo de PS2, em vez das cores do PS3, 18 tons mais claras.",
     "good": [
       "O mundo não fica mais lavado: os prédios são iluminados com as cores do próprio PS2.",
+      "Caça-níqueis, balcões e outros objetos não ficam mais claros demais.",
       "Só precisa do seu jogo de PS2."
     ],
     "bad": [
-      "Cerca de 1% dos cantos não têm o mesmo triângulo no PS2 e pegam a cor mais próxima.",
-      "Precisa do GTASAtool 1.4.1 ou mais novo em Pastas do jogo."
+      "Testado: a 1.2.0 no RPCS3 (confirmada). A 1.3.0 roda nele, mas os caça-níqueis que ela corrige não foram vistos de novo.",
+      "Não testado: esta versão num PS3 de verdade.",
+      "Precisa da pasta do jogo de PS2 e do GTASAtool 1.4.2 ou mais novo em Pastas do jogo."
     ],
     "contribute": [
       "Comparar com o PS2 no RPCS3 e num console."
@@ -46,10 +50,13 @@
     "details": "Os prédios recebem a luz de vértice do PS2 (cores de dia e de noite), casada canto a canto a partir dos modelos do seu jogo de PS2.\n1.2.0 (2026-12-24): acabaram as áreas escuras ou claras com borda dura onde duas superfícies se encontram (calçadas, ruas, muros): cada canto pega a luz do PS2 do mesmo triângulo. Precisa do GTASAtool 1.4.1."
   },
   "steps": [
-    "prelit"
+    "prelit",
+    "nodark"
   ],
   "release": true,
-  "gtatool": "1.4.1",
-  "deps": [],
+  "gtatool": "1.4.2",
+  "deps": [
+    "prelit_brightened.txt"
+  ],
   "addresses": []
 }

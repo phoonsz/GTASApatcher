@@ -5,8 +5,8 @@
   "order": 92,
   "rank": 1100,
   "default": true,
-  "status": "tested",
-  "version": "2.1.0",
+  "status": "testing",
+  "version": "2.5.0",
   "release": true,
   "scripts": [
     "patch_carrefl.py",
@@ -30,7 +30,7 @@
     "rsxfp.py"
   ],
   "summary": "The full PS2 car look: each car reflects its own reflection picture, with the PS2 car light, sun glint on trims and the PS2 shine and glass formulas.",
-  "details": "The PS3 used the mobile phone's highest reflection setting: cars mirrored a live render of the city around you (an extra scene render every frame), coloured parts without a reflection got a faint chrome, light/dark paints were boosted and the 'x' reflection maps were cut to 1/8.\nNow every car uses the reflection texture and strength from its own model (DFF), like the PS2: no city mirror, no fake chrome, no colour boost.\nStill different from the PS2: the reflection is blended instead of added and the PS2's small specular dot is not drawn.\n1.0.0: first version.\nThe mobile code multiplies the light of cars by 1.5; the PS2 does not (measured in a PS2 GS dump). Only the paint light call of CVehicle::SetupLighting is scaled by 1/1.5.\nThe PS3 skipped the FX path for materials with specular and no reflection; the PS2 draws the spec dot on them.\nC code (carfx.c) computes the PS2 env matrix, Env1/Env2 offsets, colours and spec per material and sends them to the shaders (needs mods/PS3Cache.dat v5 and PS2 vehicles imported with --uv2-in-weights). Glass: two passes like the PS2.\n2.0.0 (2026-12-16): carrefl, carlight, carspeconly and carfxps2 merged into one patch.\n2.1.0 (2026-12-18): the PS2 car base light (VU1 code 0xce54): per vertex toByte(min(sum light * surface diffuse * max(N.L, 0) + ambient * surface ambient, 255) * material colour), no mobile x1.5 on the ambient, the material colour once (the mobile put it twice into the ambient), no back light; the GS truncation in the pixel (texture * colour / 128). Through shader copies with flag 0x20000000 (patch_ps2carcache.py, checked in the RSX interpreter); peds and objects keep their shaders.\nWrecks: the PS3 puts the burnt material (colour / 8, surface light 0) back before the draw and draws the body a second time with the normal lights; the patch keeps every part with the wreck flag (0x4000) dark through the draw and sends no FX for it, like the PS2 (noFx).",
+  "details": "The PS3 used the mobile phone's highest reflection setting: cars mirrored a live render of the city around you (an extra scene render every frame), coloured parts without a reflection got a faint chrome, light/dark paints were boosted and the 'x' reflection maps were cut to 1/8.\nNow every car uses the reflection texture and strength from its own model (DFF), like the PS2: no city mirror, no fake chrome, no colour boost.\nThe reflection and the small sun glint are added on top, each rounded like the PS2.\n1.0.0: first version.\nThe mobile code multiplies the light of cars by 1.5; the PS2 does not (measured in a PS2 GS dump). Only the paint light call of CVehicle::SetupLighting is scaled by 1/1.5.\nThe PS3 skipped the FX path for materials with specular and no reflection; the PS2 draws the spec dot on them.\nC code (carfx.c) computes the PS2 env matrix, Env1/Env2 offsets, colours and spec per material and sends them to the shaders (needs mods/PS3Cache.dat v6 and PS2 vehicles imported with --uv2-in-weights). Glass: two passes like the PS2.\n2.0.0 (2026-12-16): carrefl, carlight, carspeconly and carfxps2 merged into one patch.\n2.1.0 (2026-12-18): the PS2 car base light (VU1 code 0xce54): per vertex toByte(min(sum light * surface diffuse * max(N.L, 0) + ambient * surface ambient, 255) * material colour), no mobile x1.5 on the ambient, the material colour once (the mobile put it twice into the ambient), no back light; the GS truncation in the pixel (texture * colour / 128). Through shader copies with flag 0x20000000 (patch_ps2carcache.py, checked in the RSX interpreter); peds and objects keep their shaders.\nWrecks: the PS3 puts the burnt material (colour / 8, surface light 0) back before the draw and draws the body a second time with the normal lights; the patch keeps every part with the wreck flag (0x4000) dark through the draw and sends no FX for it, like the PS2 (noFx).\n2.2.0 (2026-12-24): compared with the PS2 program itself, not with SkyGfx. The reflection had the wrong angle (50 instead of 66 degrees) and slid the wrong way when the car moved; both follow the PS2 code now, and wheels get their sun glint. The PS2 rounding of the colours was in the shaders but never ran; now it does. The step no longer replaces CJ's jacket coach by the bus of the same name.\n2.3.0 (2026-12-25): scaled and tuned wheels get the PS2's light (the PS2 divides it by the square of the scale); glint and reflection use the PS2's normal length.\n2.3.1 (2026-12-25): in cutscenes the San Fierro police car and the Voodoo have no reflections, as on the PS2.\n2.4.0 (2026-12-25): the tuning parts are the PS2's too, with the reflection that slides over the body; Emperor, Wayfarer and Dodo, which were left out by mistake, are the PS2's now.\n2.5.0 (2026-12-25): reflections at every distance, as on the PS2 (the phone version fades them out 30 to 50 metres away), and in cutscenes, where they were left out by chance.",
   "data": [
     "USRDIR/mods/PS3Cache.dat (made from your game)"
   ],
@@ -44,9 +44,11 @@
     "The program writes mods/PS3Cache.dat (the game's shaders) from your own game when you build."
   ],
   "bad": [
-    "Replaces mods/PS3Cache.dat: another mod that changes the shaders cannot be used with it.",
-    "The reflection is blended instead of added, and the PS2's small specular dot is not drawn on the paint.",
-    "Not tried on a real PS3 yet."
+    "Tested: 2.1.0 in RPCS3 (confirmed). 2.5.0 runs there; in the first cutscene the paint of the police car now has the PS2's colour.",
+    "Not tested: the light of scaled wheels and the tuning parts in the game; and this version on a real PS3.",
+    "Known problem: the police car of the first cutscene still differs a little: a dark V in the headlight and a thin bright frame around it.",
+    "In fog, reflections can differ from the PS2 by a tiny amount.",
+    "Replaces mods/PS3Cache.dat: another mod that changes the shaders cannot be used with it."
   ],
   "contribute": [
     "Test on a console."
@@ -64,9 +66,11 @@
       "O programa grava mods/PS3Cache.dat (os shaders do jogo) a partir do seu próprio jogo ao montar."
     ],
     "bad": [
-      "Substitui o mods/PS3Cache.dat: outro mod que mude os shaders não pode ser usado junto.",
-      "O reflexo é misturado em vez de somado, e o pequeno ponto especular do PS2 não é desenhado na pintura.",
-      "Ainda não testado num PS3 de verdade."
+      "Testado: a 2.1.0 no RPCS3 (confirmada). A 2.5.0 roda nele; na primeira cutscene a pintura do carro de polícia agora tem a cor do PS2.",
+      "Não testado: a luz das rodas de outro tamanho e as peças de tuning no jogo; e esta versão num PS3 de verdade.",
+      "Defeito conhecido: o carro de polícia da primeira cutscene ainda está um pouco diferente: um V escuro no farol e um contorno claro fino em volta.",
+      "Na neblina, o reflexo pode ter uma diferença mínima em relação ao PS2.",
+      "Substitui o mods/PS3Cache.dat: outro mod que mude os shaders não pode ser usado junto."
     ],
     "contribute": [
       "Testar num console."
@@ -126,6 +130,26 @@
     [
       "0x36E450",
       4
+    ],
+    [
+      "0x5998F8",
+      4
+    ],
+    [
+      "0x59991C",
+      4
+    ],
+    [
+      "0x599940",
+      4
+    ],
+    [
+      "0x5E9114",
+      4
+    ],
+    [
+      "0x7C1B7C",
+      20
     ]
   ]
 }

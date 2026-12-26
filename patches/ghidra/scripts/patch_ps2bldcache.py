@@ -117,6 +117,7 @@ def used_regs(ins):
 def mk(op, dest, mask, srcs, const=None, attr=0, end=0):
     w = [rsxfp.enc_w0(op, dest, mask, attr=attr, end=end)] + [rsxfp.enc_src(*x) for x in srcs]
     w += [rsxfp.enc_src(0, 0, 0, [0, 1, 2, 3])] * (4 - len(w))
+    w[1] |= 0x1C9C0000          # condition TR (bits 18..20 = 7), read as xyzw: 0 there means the instruction never runs
     return rsxfp.Ins(w, const)
 
 
