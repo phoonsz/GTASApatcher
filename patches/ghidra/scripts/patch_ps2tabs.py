@@ -173,6 +173,8 @@ RADAR = stdu(1, -0x170, 1)
 def glue(c):
     g = ["update:", *flag(ACTIVE), ("bne", "ours"), ("b", 0x1B288), "ours:", *ENTER, ("bl", c["update"]), *LEAVE, ("b", 0xF5228),
          "draw:", *flag(ACTIVE), ("bne", "draws"), stdu(1, -0x100, 1), ("b", 0xF3BEC), "draws:", *ENTER, ("bl", c["draw"]), *LEAVE, BLR,
+         # the PS button (system menu, 0x62981c sets 0xc24cec): as Start, but not over a menu that came first
+         "pause:", lwz(11, 0x24, 3), cmpwi(11, 0), ("bne", "back"), lwz(11, 0x2C, 3), cmpwi(11, 0), ("bne", "back"),
          "open:", *ENTER, ("bl", 0xF3398), NOP, li(3, 0), ("bl", c["open_"]), *LEAVE, BLR,
          "save:", *ENTER, ("bl", 0xF3398), NOP, li(3, 1), ("bl", c["open_"]), *LEAVE, BLR,
          "retry:", *ENTER, ("bl", 0xF3398), NOP, li(3, 2), ("bl", c["open_"]), *LEAVE, BLR,
@@ -241,6 +243,7 @@ def main(src, dst):
     put(0xF48A4, call(0xF48A4, 0x1B288), "bl", lab["update"])
     put(0xF3BE8, stdu(1, -0x100, 1), "b", lab["draw"])
     put(0xF489C, call(0xF489C, 0xF3398), "bl", lab["open"])
+    put(0x3457B8, call(0x3457B8, 0xF3398), "bl", lab["pause"])
     put(0x244F14, call(0x244F14, 0xF36B4), "bl", lab["save"])
     put(0xF5E64, call(0xF5E64, 0xF3AE8), "bl", lab["retry"])
     put(0xF486C, li(3, 0), "b", lab["idle"])
