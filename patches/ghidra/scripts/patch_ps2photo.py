@@ -9,7 +9,10 @@ PS3: Android's "Gallery\\gallery%d.jpg" is left in a function that nothing calls
  2. The white flash (0x5e7990) reads our byte: in the frame that is copied it waits for the next one, as on the PS2, where
     the flash comes after the copy.
  3. ps2photo.c has the JPEG writer and reader (tables of JPEG.NM), the texture and the files: PHOTO000.JPG.. in the saved
-    data folder NPUB31790GALLERY, through AutoSave2 / AutoLoad2, which open no window of the console.
+    data folder of the settings (%sSETTINGS, one for all saves, as the PS2's one folder with GALLERY.DAT), through AutoSave2 /
+    AutoLoad2, which open no window of the console. Photos of 1.4.1 (folder NPUB31790GALLERY) are moved there.
+ 4. The threads that write (0x417a58) and read (0x417bdc) the settings had room for 3 files, and the reader's callback
+    (0x417ef0) refuses a folder with more: they get room for 110.
 State: 0xa9ea80.., behind that of ps2tabs. The C code is PPC32 (clang)."""
 import os, shutil, struct, subprocess, sys, tempfile
 import cavelib
@@ -17,7 +20,7 @@ import patch_ps2tabs as tabs
 from patch_ps2tabs import TOC, NOP, BLR, MFLR, MTLR, BR, AUTO, ENTER, LEAVE, addi, asm, hi, lbz, ld, li, link32, lis, lwz, std, stdu, stub
 
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ps2photo")
-PSTATE, FLASH = 0xA9EA80, 15
+PSTATE, FLASH, FILES = 0xA9EA80, 15, 110
 GAME = {"malloc_": 0x653B68, "free_": 0x653B3C, "pad_get": 0x3489E0, "needs_target": 0x34238, "set_target": 0x35318,
         "sprintf_": 0x64B5D0, "mutex_lock": 0x1AEE4, "mutex_unlock": 0x1AF10, "queue_run": 0x56EEC, "queue_wrap": 0x57A70,
         "wait_a_bit": 0x1A6F4, "gcm_label": 0x6368AC, "gcm_flush": 0x634A44, "raster_new": 0x64F70, "texture_new": 0x66438,
@@ -49,7 +52,7 @@ def compiled():
 def glue(c):
     g = ["start:", *ENTER, ("bl", 0x36BFDC), NOP, ("bl", c["frame_start"]), *LEAVE, BLR]
     for lab, fn in (("end", "frame_end"), ("read", "read_pixels"), ("stat_cb", "stat"), ("put_cb", "put_file"),
-                    ("get_cb", "get_file"), ("names_cb", "names")):
+                    ("get_cb", "get_file"), ("names_cb", "names"), ("old_cb", "old_folder")):
         g += [lab + ":", *ENTER, ("bl", c[fn]), *LEAVE, BLR]
     return g
 
@@ -57,12 +60,12 @@ def glue(c):
 def main(src, dst):
     d = bytearray(open(src, "rb").read())
     base = cavelib.cave(d)
-    desc = {n: base + 8 * i for i, n in enumerate(("desc_stat", "desc_put", "desc_get", "desc_names"))}
-    stubs, at = asm(base + 32, STUBS)
-    blob, c = link32(compiled(), base + 32 + len(stubs), dict(at, **desc))
+    desc = {n: base + 8 * i for i, n in enumerate(("desc_stat", "desc_put", "desc_get", "desc_names", "desc_old"))}
+    stubs, at = asm(base + 40, STUBS)
+    blob, c = link32(compiled(), base + 40 + len(stubs), dict(at, **desc))
     blob += bytes(-len(blob) % 4)
-    code, lab = asm(base + 32 + len(stubs) + len(blob), glue(c))
-    table = struct.pack(">8I", lab["stat_cb"], TOC, lab["put_cb"], TOC, lab["get_cb"], TOC, lab["names_cb"], TOC)
+    code, lab = asm(base + 40 + len(stubs) + len(blob), glue(c))
+    table = struct.pack(">10I", lab["stat_cb"], TOC, lab["put_cb"], TOC, lab["get_cb"], TOC, lab["names_cb"], TOC, lab["old_cb"], TOC)
     blob = table + stubs + blob + code
     cavelib.commit(d, base, blob)
     call = lambda va, to: BR["bl"] | (to - va) & 0x3FFFFFC
@@ -70,7 +73,9 @@ def main(src, dst):
     for va, old, new in ((0x345040, call(0x345040, 0x36BFDC), call(0x345040, lab["start"])),
                          (0x34504C, NOP, call(0x34504C, lab["end"])),
                          (0x5E7990, lis(3, 0xC1), lis(3, hi(flash))), (0x5E7994, lbz(3, 0x26E9, 3), lbz(3, flash, 3)),
-                         (0x7528B8, 0x4E9E4, lab["read"])):
+                         (0x7528B8, 0x4E9E4, lab["read"]),
+                         *((va + k, li(r, old), li(r, new)) for va in (0x417AD0, 0x417C54)
+                           for k, r, old, new in ((0, 5, 3, FILES), (4, 3, 0xA8, FILES * 0x38), (8, 6, 0xA8, FILES * 0x38)))):
         off = cavelib.fileoff(d, va)
         assert struct.unpack_from(">I", d, off)[0] == old, hex(va)
         struct.pack_into(">I", d, off, new)

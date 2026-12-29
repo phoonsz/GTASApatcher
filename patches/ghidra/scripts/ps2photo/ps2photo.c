@@ -23,11 +23,15 @@ extern void free_(u32), set_target(void), mutex_lock(s32), mutex_unlock(s32), qu
 extern s32 needs_target(void), sprintf_(char *, const char *, ...);
 extern void gcm_label(u32, u32, u32), gcm_flush(u32), gcm_room(u32, u32), gcm_offset(u32, u32 *);
 extern s32 save_auto(const char *, u32 *, u32 stat, u32 file), save_load(const char *, u32 *, u32 stat, u32 file);
+extern s32 auto_save(const char *, u32 *, u32 stat, u32 file, s32 type), fixed_delete(u32 *, u32 *, u32 fixed, u32 done, u32 container, u32 type);
+extern s32 strcmp_(const char *, const char *);
+extern void save_settings(void);
 extern u32 raster_new(s32, s32, s32, s32), texture_new(u32), image_new(s32, s32, s32, s32, const char *);
 extern void image_wrap(u32, s32, s32), image_level(u32, s32, u32), image_filter(u32, s32);
-extern const u32 desc_stat[], desc_put[], desc_get[], desc_names[];
+extern const u32 desc_stat[], desc_put[], desc_get[], desc_names[], desc_old[];
 
 #define TAKEN (*(u8 *)0xc126e9)         /* CWeapon::ms_bTakePhoto */
+#define SETTINGS_DATA (*(u32 *)0x7c2004)  /* the settings as they go into USR-DATA */
 #define SCRIPT (*(u8 *)0xbd4823)        /* TAKE_PHOTO's parameter: into the gallery */
 
 /* ---- the picture of the screen ---- */
@@ -221,6 +225,7 @@ static s32 encode(Jpeg *j, const u8 *yuv, u8 *out, s32 cap, s32 coarse) {
 s32 photo_pack(void) {
     Jpeg *j = (Jpeg *)malloc_(sizeof(Jpeg));
     s32 n;
+    if (!SETTINGS_DATA) save_settings();                /* never saved yet: the folder comes first */
     P->size = 0;
     P->jpg = malloc_(CAP);
     if (j && P->jpg) {
@@ -353,9 +358,12 @@ s32 photo_show(u32 *texture, const u8 *file, s32 len) {
     return ok;
 }
 
-/* ---- the files: one folder of the console's saved data, one JPEG for each place of the PS2's GALLERY.DAT ---- */
-#define FOLDER "NPUB31790GALLERY"
-static void text(char *to, const char *from) { while ((*to++ = *from++)) ; }
+/* ---- the files: one JPEG for each place of the PS2's GALLERY.DAT. The PS2 has one folder on the memory card for its eight
+   saves, the settings and the gallery; the PS3 has one for each save and one for the settings, which all saves share: the
+   photos are in that one (the name is made for the disc at 0x4168b8). Until 1.4.1 they had a folder of their own ---- */
+#define FOLDER ((const char *)0x7c546c)
+#define OLD "NPUB31790GALLERY"
+enum { NEEDS_FOLDER = 9 };
 
 void names(s32 *result, const u8 *get, u32 *set) {      /* which places are taken */
     const u8 *f = *(const u8 **)(get + 0x664);
@@ -363,6 +371,7 @@ void names(s32 *result, const u8 *get, u32 *set) {      /* which places are take
     result[0] = 1; result[1] = 0;
     set[0] = 0; set[1] = 1;
     if (*(const s32 *)(get + 4)) return;
+    P->step = 1;                                        /* the folder is there */
     for (i = 0; i < n; i++, f += 0x38) {
         const u8 *s = f + 0x28;
         s32 k;
@@ -382,18 +391,16 @@ void stat(s32 *result, u8 *get, u32 *set) {
         return;
     }
     set[0] = (u32)(get + 0x40);
-    set[1] = *(u32 *)(get + 0x650) ? 0x10003 : 0;       /* as 0x418920 */
+    set[1] = 0;                                         /* never made anew from here: the settings are in it */
     if (P->op != P_SAVE) { if (fresh) result[0] = -4; return; }
-    room = *(s32 *)get - (CAP >> 10) - (fresh ? *(s32 *)(get + 0x658) : 0);
+    if (fresh || *(u32 *)(get + 0x650)) {               /* missing, or of another console: the game makes it first */
+        P->step = NEEDS_FOLDER;
+        result[0] = -4;
+        return;
+    }
+    room = *(s32 *)get - (CAP >> 10);
     __asm__("" : "+r"(room));                           /* the PS3 compares 64 bits: the subtraction must not set the flags */
-    if (room < 0) { result[2] = room; result[0] = -1; return; }
-    if (!fresh && !*(u32 *)(get + 0x650)) return;
-    text((char *)get + 0x40, "GTASA");
-    text((char *)get + 0xc0, "Gallery");
-    text((char *)get + 0x140, "Photos taken with the camera");
-    *(u32 *)(get + 0x540) = 0;
-    *(u32 *)(get + 0x544) = 0;
-    *(u32 *)(get + 0x548) = 0;
+    if (room < 0) { result[2] = room; result[0] = -1; }
 }
 
 static void ask(u32 *set, s32 op, s32 slot, u32 buf, s32 size) {
@@ -427,32 +434,104 @@ void get_file(s32 *result, u32 *get, u32 *set) {
     result[0] = 2;
 }
 
-/* runs in the menu's thread; buf: 0x14000 bytes, only for P_READ; list: size of the file in each place, 0 none */
-s32 photo_job(s32 op, s32 slot, u32 buf, u32 *list) {
-    u32 set[10];
-    s32 r, i;
+/* the folder of 1.4.1, for cellSaveDataFixedDelete */
+void old_folder(s32 *result, const u32 *get, u32 *set) {
+    u32 i;
+    result[0] = -4;
+    set[0] = 0; set[1] = 0; set[2] = 1;                 /* folder, no icon, no question */
+    for (i = 0; i < get[1]; i++) {
+        const char *name = (const char *)get[2] + 0x30 * i;
+        if (strcmp_(name, OLD)) continue;
+        set[0] = (u32)name;
+        result[0] = 0;
+    }
+}
+
+static s32 buffers(u32 *set, u32 folders) {
+    s32 i;
     for (i = 0; i < 10; i++) { set[i] = 0; __asm__("" : : : "memory"); }
-    P->op = op; P->slot = slot; P->buf = buf; P->list = (u32)list; P->len = 0;
-    if (op == P_READ && (!buf || !list[slot] || list[slot] > CAP) || op == P_SAVE && !P->size) return -1;
-    set[1] = LIST + 10;
+    set[0] = folders;
+    set[1] = folders ? 0 : LIST + 10;                   /* a deletion must ask for no files (parameter error 9) */
     set[8] = 0x4000;
     set[9] = malloc_(0x4000 + 32);                      /* the system's part, then the file's name */
-    if (!set[9]) return -1;
     P->name = set[9] + 0x4000;
+    return set[9] != 0;
+}
+
+static void clear(u32 *list) {
+    s32 i;
+    for (i = 0; i < LIST; i++) { list[i] = 0; __asm__("" : : : "memory"); }
+}
+
+static s32 files(const char *folder, s32 op, s32 slot, u32 buf, u32 *list) {
+    u32 set[10];
+    s32 r;
+    P->op = op; P->slot = slot; P->buf = buf; P->list = (u32)list; P->len = 0; P->step = 0;
+    if (op == P_READ && (!buf || !list[slot] || list[slot] > CAP) || op == P_SAVE && !P->size) return -1;
+    if (!buffers(set, 0)) return -1;
     if (op == P_LIST) {
-        for (i = 0; i < LIST; i++) { list[i] = 0; __asm__("" : : : "memory"); }
-        r = save_load(FOLDER, set, (u32)desc_names, (u32)desc_get);
+        clear(list);
+        r = save_load(folder, set, (u32)desc_names, (u32)desc_get);
     } else if (op == P_READ) {
-        r = save_load(FOLDER, set, (u32)desc_stat, (u32)desc_get);
+        r = save_load(folder, set, (u32)desc_stat, (u32)desc_get);
         if (r >= 0) r = P->len;
     } else {
-        r = save_auto(FOLDER, set, (u32)desc_stat, (u32)desc_put);
+        r = save_auto(folder, set, (u32)desc_stat, (u32)desc_put);
         if (r >= 0) {
             if (op == P_SAVE) list[slot] = P->size;
             if (op == P_DELETE) list[slot] = 0;
-            if (op == P_DELETE_ALL) for (i = 0; i < LIST; i++) { list[i] = 0; __asm__("" : : : "memory"); }
+            if (op == P_DELETE_ALL) clear(list);
         }
     }
     free_(set[9]);
+    return r;
+}
+
+static s32 keep(s32 slot, u32 *list) {
+    u32 set[10];
+    s32 r = files(FOLDER, P_SAVE, slot, 0, list);
+    if (r >= 0 || P->step != NEEDS_FOLDER || !SETTINGS_DATA || !buffers(set, 0)) return r;
+    *(s32 *)0x7c201c = 6;                               /* the settings' folder, as the game's thread 0x417a58 writes it */
+    r = auto_save(FOLDER, set, 0x76ad60, 0x76ad68, 6);
+    free_(set[9]);
+    if (r < 0) return r;
+    clear(list);
+    return files(FOLDER, P_SAVE, slot, 0, list);
+}
+
+/* the photos of 1.4.1 come over one by one; their folder goes when nothing is left in it */
+static void move_old(u32 *list) {
+    u32 set[10], pick[4], buf = malloc_(CAP), jpg = P->jpg;
+    u32 *old = (u32 *)malloc_(LIST * 4);
+    s32 i, k = 0, n, size = P->size, left = 0;
+    if (buf && old && files(OLD, P_LIST, 0, 0, old) >= 0 && P->step) {
+        for (i = 0; i < LIST && !left; i++) {
+            if (!old[i]) continue;
+            while (k < LIST && list[k]) k++;
+            n = k < LIST ? files(OLD, P_READ, i, buf, old) : 0;
+            left = 1;
+            if (n <= 0) break;
+            P->jpg = buf; P->size = n;
+            n = keep(k, list);
+            P->jpg = jpg; P->size = size;
+            if (n >= 0 && files(OLD, P_DELETE, i, 0, old) >= 0) left = 0;
+        }
+        if (!left && buffers(set, 10)) {
+            pick[0] = pick[1] = pick[3] = 0;
+            pick[2] = (u32)OLD;
+            fixed_delete(pick, set, (u32)desc_old, 0x76ad78, 0xffffffff, 8);
+            free_(set[9]);
+        }
+    }
+    if (old) free_((u32)old);
+    if (buf) free_(buf);
+}
+
+/* runs in the menu's thread; buf: 0x14000 bytes, only for P_READ; list: size of the file in each place, 0 none */
+s32 photo_job(s32 op, s32 slot, u32 buf, u32 *list) {
+    s32 r;
+    if (op == P_SAVE) return keep(slot, list);
+    r = files(FOLDER, op, slot, buf, list);
+    if (op == P_LIST && r >= 0) move_old(list);
     return r;
 }
