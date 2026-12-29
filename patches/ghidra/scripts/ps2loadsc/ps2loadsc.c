@@ -1,27 +1,32 @@
 /* ps2loadsc: the PS2's CLoadingScreen (SLUS_209.46 0x592430..0x5931f0) for the PS3 game. PPC32 code without globals;
    the game's functions are reached through the stubs that patch_ps2loadsc.py links in. The PS2 runs this in a thread of
-   its own at every vsync; here the loading code calls it (the places where the stock screen was drawn) and, once the
-   loading is over, a loop. Everything in the PS2's order, but in 15 s (asked for by diechrist, 2026-12-25) where the PS2
-   has 38: title 4 s (6), three pictures (six), full bar at 14 s (36), fades of 1 s (2). No button ends it, as on the PS2. */
+   its own at every vsync and always takes 38 s. Here the loading code itself calls it, at uneven moments (on a console up to
+   seconds apart): the screen takes as long as the PS3's loading (diechrist, 2026-12-29), the bar is the stock game's own
+   count of steps and the pictures change by it. They fade as on the PS2, in its times, but one drawing never moves a fade by
+   more than a twelfth: when the loading holds us up a fade waits, it does not jump. The stock game hands a
+   picture over at every one of these moments, and each waits for the display: that is part of its time, so it is done too
+   (1.5.0 left most of them out and was over in 1.5 s on a fast PC). */
 #define PICS 3
-#define LEGAL 4.f
-#define FULL 14.f
-#define FADE 1.f
+#define TITLE (100.f / 6.f)             /* the title's part of the whole in percent: 6 of 36 s */
+#define FADE 2.f                        /* one picture into the next, at most; the title out and the first picture in: * 0.3 */
+#define PART (.4f * 5.f / 6.f / PICS)   /* .. and on a short loading 2 s of a picture's 5, as on the PS2: this part of the whole */
+#define LEFT .6f                        /* the next picture only comes when at least this many seconds are left for it */
+#define MOST (1.f / 12.f)
 typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; typedef int s32; typedef float f32;
 
 typedef struct {
-    double t0, drawn, tuned;            /* Init; last frame; last step of the volume */
-    f32 fade_start, bar_seen, bar_timer, percent;
+    double drawn, begun, tuned;         /* last look at the clock for the fade; Init; last step of the volume */
+    f32 length, alpha, bar_from, percent;   /* length, alpha: the fade in seconds, and 0 to 1. bar_from: where the count stood when the bar came */
     s32 curr;
-    u8 active, legal, fading, fade_in, fade_out, alpha, unused, ready;
+    u8 active, fading, fade_in, fade_out, steps, total, unused[2];    /* steps of the loading: done, expected */
     u32 sprite[7];
-    u8 once, starting, signal, still;   /* signal: the loading is over; still: update() and tune() rest. starting: the message is that of a new game */
+    u8 once, starting, unused4[2];      /* starting: the message is that of a new game */
 } State;
 #define S ((State *)STATE)
+_Static_assert(__builtin_offsetof(State, active) == 0x2C && __builtin_offsetof(State, once) == 0x50, "read by patch_ps2loadsc.py");
 
 /* the game */
 extern double seconds(void);
-extern void sleep_us(s32);
 extern s32 rand_(void);
 extern void set_dir(const char *);
 extern s32 txd_add(const char *, const char *, s32), txd_find(const char *);
@@ -39,24 +44,14 @@ extern s32 font_lines(f32, f32, const u16 *);
 extern const u16 *text_get(u32, const char *);
 extern void audio_hardware(u32), start_tune(u32), service_tune(f32, u32);
 extern void stock_shutdown(s32);
-extern void pads(void);
 #define CAMERA (*(u32 *)0xb892bc)
 #define SCREEN_W (*(s32 *)0xb89280)
 #define SCREEN_H (*(s32 *)0xb89284)
 #define STOCK_ACTIVE (*(u8 *)0xa9e9a8)
-
-static f32 now(void) { return (f32)(seconds() - S->t0); }
-
-static void start_fading(void) { S->fading = 1; S->alpha = 0; S->fade_start = now(); }     /* 0x5931c0 */
-
-static void next_splash(void) {         /* 0x592d10 */
-    if (S->curr == PICS || S->fading) return;
-    start_fading();
-    if (S->legal) S->fade_out = 1; else S->curr++;
-}
+#define TO_LOAD (*(u8 *)0x7e52c5)
 
 static void load_splashes(void) {        /* 0x592b20. The textures are in the database "menu": the PS2's
-    loadsc0..14 as they are on its disc, 512x512 (step "loadscreens") */
+    loadsc0..14, made 1280x960 as the PS3's own (step "loadscreens") */
     u8 left[16];
     char name[12];
     s32 i, k, n = 14, slot;
@@ -91,38 +86,42 @@ static void load_splashes(void) {        /* 0x592b20. The textures are in the da
     set_dir((const char *)0x7252a4);
 }
 
-static void update(void) {              /* 0x592de0 */
-    f32 t = now();
-    if (S->bar_seen > 0.f) {
-        S->percent = 100.f * (t - S->bar_seen) / (FULL - S->bar_seen);  /* the PS2 also takes off the start: 0 here */
-        if (S->percent > 100.f) S->percent = 100.f;
-    }
-    if (!S->ready) {
-        if (S->legal) { if (t > LEGAL) next_splash(); }
-        else if (S->percent > 100.f / PICS * (f32)S->curr) next_splash();
-        if (S->signal && !S->fading && S->percent >= 100.f) { S->ready = 1; S->fade_out = 1; start_fading(); }
-    }
+/* The stock count (0x3a5298): percent = steps * 100 / 140, or / 170 with a save to load (0x3a5794, 0x3a53b8). The title, then
+   the bar from 0 to 100 with a new picture at each third (0x592de0). S->curr: 0 the title, 1.. */
+static void start_fading(f32 whole) {   /* 0x5931c0. whole: the seconds the loading will take, as it looks now */
+    S->length = whole * PART < FADE ? whole * PART : FADE;
+    if (!S->curr || S->fade_in) S->length *= .3f;
+    S->fading = 1;
+    S->alpha = 0;
+}
+static void update(void) {
+    f32 all = 100.f * (f32)S->steps / (f32)S->total, d, whole;
+    double t = seconds();
+    whole = all > 0.f ? (f32)(t - S->begun) * 100.f / all : 0.f;
     if (S->fading) {
-        f32 passed = t - S->fade_start, time = FADE;
-        if (S->curr >= 0 && (S->legal || S->fade_in)) time = .6f;       /* as the PS2 */
-        if (passed > time) {
-            S->alpha = 255; S->fading = 0;
-            if (S->legal && S->fade_out) {
-                S->fade_out = 0; S->fade_in = 1; S->legal = 0;
-                next_splash();
-            } else S->fade_in = S->fade_out = 0;
-        } else {
-            if (passed < 0.f) passed = 0.f;
-            S->alpha = (u8)(s32)(passed / time * 255.f);
+        d = (f32)(t - S->drawn);
+        S->alpha += d > MOST * S->length ? MOST : d / S->length;
+        if (S->alpha >= 1.f) {
+            S->alpha = 1.f;
+            S->fading = 0;
+            if (S->fade_out) { S->fade_out = 0; S->fade_in = 1; S->curr = 1; start_fading(whole); } /* the title is gone */
+            else if (S->fade_in) { S->fade_in = 0; S->bar_from = all; }
         }
-    } else S->alpha = 255;
+    }
+    S->drawn = t;
+    if (S->curr && !S->fade_in && S->bar_from < 100.f) S->percent = 100.f * (all - S->bar_from) / (100.f - S->bar_from);
+    if (S->fading) return;
+    if (!S->curr) { if (all >= TITLE) { S->fade_out = 1; start_fading(whole); } }
+    else if (S->curr < PICS && S->percent > 100.f / PICS * (f32)S->curr && whole * (100.f - all) >= LEFT * 100.f) {
+        S->curr++;
+        start_fading(whole);
+    }
 }
 
-/* The PS2 draws the pictures over its frame of before, 60 times a second: new picture with alpha a, then the old one
-   (or black) with 1 - a. That settles at a*a / (1 - a + a*a) of the new one and the rest of the other. The PS3 calls
-   come at any pace, so the settled mix is drawn at once. */
-static u8 mix(u32 alpha) {
-    f32 a = (f32)alpha / 255.f, q = a * a;
+/* The PS2 draws the pictures over its frame of before, 60 times a second: new picture with alpha a, then the old one (or
+   black) with 1 - a. That settles at a*a / (1 - a + a*a) of the new one: this mix is drawn at once */
+static u8 mix(f32 a) {
+    f32 q = a * a;
     return (u8)(s32)(255.f * q / (1.f - a + q) + .5f);
 }
 
@@ -157,7 +156,7 @@ static void bar(f32 percent) {
     part(r - 2.f, t, r, b, 0);
 }
 
-static void render(void) {              /* 0x5927a0, 0x592940 */
+static void render(u32 light) {         /* 0x5927a0, 0x592940. light: 0 = black */
     f32 rect[4];
     u8 c[4];
     rect[0] = 0; rect[1] = (f32)SCREEN_H; rect[2] = (f32)SCREEN_W; rect[3] = 0;
@@ -166,73 +165,60 @@ static void render(void) {              /* 0x5927a0, 0x592940 */
     gamma(0);
     c[0] = c[1] = c[2] = 0; c[3] = 255;
     draw_rect(rect, c);
+    if (!light) return;
     c[0] = c[1] = c[2] = 255;
-    if (!S->fading && !S->ready) picture(S->curr, c);
+    if (!S->fading) picture(S->curr, c);
     else {
-        if (S->fading && !S->fade_in && !S->fade_out && S->curr > 0) picture(S->curr - 1, c);
-        if (S->fading) {
-            render_state(0xc, 1);
-            c[3] = mix(S->fade_out ? 255 - S->alpha : S->alpha);
-            picture(S->curr, c);
-        }
+        if (!S->fade_in && !S->fade_out) picture(S->curr - 1, c);
+        render_state(0xc, 1);
+        c[3] = mix(S->fade_out ? 1.f - S->alpha : S->alpha);
+        picture(S->curr, c);
     }
-    if (S->legal || S->ready) return;
-    if (S->fade_in) { S->bar_timer = -1.f; return; }
-    if (S->bar_timer == -1.f) S->bar_timer = now();
-    if (S->bar_timer < 0.f || S->bar_timer > 0.f) {
-        if (now() - S->bar_timer > .3f) S->bar_timer = 0.f;
-        return;
-    }
-    bar(S->percent);
-    if (S->bar_seen == 0.f) S->bar_seen = now();
+    if (S->curr && !S->fade_in) bar(S->percent);
 }
 
-static void tune(void) {                /* end of 0x592de0: ServiceLoadingTune, once per vsync */
+/* ServiceLoadingTune, on the PS2 once per vsync: the volume goes up by 0.005. Steps that were missed while the loading held
+   us up are not made up for: 200 at once were a jump in the volume, and work for the sound just when it is short of time */
+static void tune(f32 volume) {
     double t = seconds();
     s32 n = (s32)((t - S->tuned) * 59.94);
-    f32 v = S->fade_in ? (f32)S->alpha / 255.f : S->fade_out ? (f32)(255 - S->alpha) / 255.f : 1.f;
+    if (n <= 0) return;
+    S->tuned = t;
+    if (n > 3) n = 3;
     audio_hardware(0xa4f570);
     start_tune(0xa5b7b8);
-    if (n <= 0) return;
-    S->tuned = n > 200 ? t : S->tuned + (double)n / 59.94;
-    if (n > 200) n = 200;
-    while (n--) service_tune(S->legal ? 0.f : v, 0xa5b7b8);
+    while (n--) service_tune(volume, 0xa5b7b8);
 }
 
-#define GAP (2 / 59.94)                 /* a picture every 2 refreshes, the pace of the game (ps2pace) */
-static s32 frame(double gap) {
-    double t = seconds();
-    if (t - S->drawn < gap) return 0;
-    S->drawn = t;
-    if (!S->still) { update(); tune(); }
+static void frame(u32 light) {
     if (begin(CAMERA)) {
         default_state();
         render_state(0xc, 1);
         drop_target();
-        render();
+        render(light);
         end(CAMERA);
         show(CAMERA);
     }
-    return 1;
 }
 
-void tick(void) { frame(GAP); }
+/* The loading code comes by, step: at one of the places the stock bar counts. Always drawn, as the stock game does */
+void tick(s32 step) {
+    if (step && S->steps < S->total) S->steps++;
+    update();
+    tune(!S->curr ? 0.f : S->fade_in ? S->alpha : 1.f);                 /* no music with the title, as on the PS2 */
+    frame(1);
+}
 
 void init(void) {                       /* 0x592430 with legal = 1 */
     u32 i;
     for (i = 0; i < sizeof(State); i += 4) *(u32 *)(STATE + i) = 0;
-    S->t0 = S->tuned = seconds();
     load_splashes();
-    S->t0 = seconds();                  /* the PS2 reads the clock behind the loading */
-    S->bar_timer = -1.f;
-    S->curr = -1;
-    next_splash();
-    S->fade_in = 1;
-    S->legal = 1;
+    S->total = TO_LOAD ? 170 : 140;
     S->once = 1;
     STOCK_ACTIVE = 1;
     S->active = 1;
-    while (S->fading) { frame(GAP); sleep_us(1000); }               /* its fade in, before the loading begins */
+    S->tuned = S->drawn = S->begun = seconds();
+    frame(1);
 }
 
 static void unload(void) {
@@ -242,17 +228,10 @@ static void unload(void) {
     stock_shutdown(0);                  /* the texture dictionary */
 }
 
-void finish(void) {                     /* 0x5925d0 with 0: until the bar is full and the last picture gone */
-    S->signal = 1;
-    while (!S->ready || S->fading) {
-        if (frame(GAP)) pads();
-        sleep_us(1000);
-    }
-    S->ready = 1;
-    S->fading = 0;
-    S->still = 1;                       /* black, and nothing changes any more */
+void finish(void) {                     /* 0x5925d0: the loading is over. No fade: the game goes on as soon as the stock one does */
+    audio_hardware(0xa4f570);
+    service_tune(0.f, 0xa5b7b8);        /* silent before it stops, for no click; the sound hears of it during the black frame */
     frame(0);
-    S->still = 0;
     unload();
 }
 
@@ -263,10 +242,8 @@ void restart(s32 starting) {
     const u16 *s;
     u8 c[4];
     s32 n;
-    double t = seconds();
     if (starting >= 0) { S->starting = starting; STOCK_ACTIVE = !starting; }    /* 0x3a5794: a new game's is over at once */
-    else if (!STOCK_ACTIVE || t - S->drawn < GAP) return;
-    S->drawn = t;
+    else if (!STOCK_ACTIVE) return;
     if (!begin(CAMERA)) return;
     default_state();
     render_state(0xc, 1);

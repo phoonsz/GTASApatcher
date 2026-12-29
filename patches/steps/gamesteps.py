@@ -15,6 +15,7 @@ Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2ca
 import filecmp, hashlib, json, math, os, re, shutil, struct, subprocess, zipfile, zlib
 
 import grassmods
+import loadmods
 import soundmods
 
 STEP_API = 1             # raise only when this file uses something an older program does not have (steploader.API)
@@ -52,7 +53,7 @@ STEP_FILES = {
     "ps2sprites": {"ps2": ["MODELS/HUD.TXD", "MODELS/PARTICLE.TXD", "MODELS/TXD"]},
     "texclash": {"ps2": _MAPS, "pc": ["models/gta3.img", "models/gta_int.img"]},
     "parachute": {"ps2": ["MODELS/GTA3.IMG"]}, "ps2script": {"ps2": ["DATA/SCRIPT/MAIN.SCM", "DATA/SCRIPT/SCRIPT.IMG"]}, "gym": {"ps2": ["TEXT/AMERICAN.GXT"]}, "dance": {"ps2": ["DATA/SCRIPT/MAIN.SCM", "MODELS/TXD/LD_BEAT.TXD", "MODELS/TXD/LD_TATT.TXD", "TEXT/AMERICAN.GXT"]},
-    "loadscreens": {"ps2": ["MODELS/TXD/LOADSCS.TXD"]},
+    "loadscreens": {"ps2": ["MODELS/TXD/LOADSCS.TXD"], "pc": ["models/txd/LOADSCS.txd"]},
     "grass": {"ps2": ["DATA/PLANTS.DAT", "MODELS/PARTICLE.TXD", "MODELS/GRASS"]},
     "timecyc": {"ps2": ["DATA/TIMECYC.DAT"]},
     "drawdist": {"ps2": ["DATA/MAPS"]},
@@ -66,6 +67,7 @@ STEP_FILES["lcssprint"] = {"lcs": [LCS_DTZ]}
 STEP_WHY = {"texclash": {"pc": ("sharper copies of the same pictures; without it they come from the PS2 game",
                                 "cópias mais nítidas das mesmas imagens; sem ela, elas vêm do jogo de PS2")}}
 STEP_WHY["enhmap"] = STEP_WHY["texclash"]
+STEP_WHY["loadscreens"] = {"pc": ("more detail in the title picture", "mais detalhe na imagem do título")}
 STEP_FILES["ps2coop"] = {"ps2": ["TEXT/AMERICAN.GXT"]}
 STEP_WHY["ps2coop"] = {"ps2": ("the PS2's own help text", "o texto de ajuda do próprio PS2")}
 
@@ -721,9 +723,9 @@ def _menu_pictures(s, pictures, clear=(), exact=False):
         s.put("texdb/menu/" + f, os.path.join(os.path.dirname(txt), f))
 
 
-def _raw_pictures(s, pictures):
-    """Store pictures {name: PNG} of the database "menu" as they are, RGBA with 8 bits a channel: "texdb" packs pictures as
-    DXT1, which leaves 4x4 blocks in them. The game has such records of its own (kami in txd, CJ_DISCO in gta_int).
+def _bits16(s, pictures, w, h):
+    """The pictures {name: file with 16 bits a pixel} in the database "menu" in the place of the ones "texdb" packed as DXT1, which
+    leaves 4x4 fields in them. The game has such records of its own (0x8363 in gta3).
     A record: hash, encoding, width, 2 x height, size of the rest, 0 (not packed), the pixels."""
     files = ["menu." + e for e in ("txt", "ps3.dat", "ps3.toc", "ps3.sz")]
     path = {f: s.fetch("texdb/menu/" + f, os.path.join("raw", f)) for f in files}
@@ -737,17 +739,14 @@ def _raw_pictures(s, pictures):
         name, at = row[1:].split(b'"')[0].decode("latin1").lower(), toc[i]
         toc[i], more = len(new), old[at:at + 12 + struct.unpack_from(">I", old, at + 8)[0]]
         if name in pictures:
-            w, h, px = _png(pictures[name])
-            more = old[at:at + 2] + struct.pack(">3H2I", RGBA, w, 2 * h, len(px) + 4, 0) + px
+            px = open(pictures[name], "rb").read()
+            more = old[at:at + 2] + struct.pack(">3H2I", 0x8363, w, 2 * h, len(px) + 4, 0) + px
         new += more
         sz[i] = len(more) - 12
     toc[0] = sz[0] = len(new)
     for f, data in (("menu.ps3.dat", new), ("menu.ps3.toc", struct.pack(">%dI" % len(toc), *toc)),
                     ("menu.ps3.sz", struct.pack(">%dI" % len(sz), *sz))):
         s.put("texdb/menu/" + f, data=bytes(data))
-
-
-RGBA = 0x1401
 
 
 def helptime(s):
@@ -761,18 +760,28 @@ def helptime(s):
 
 
 def loadscreens(s):
-    """The PS2's title and its 14 loading pictures, unchanged, as "loadsc0" (the title) .. "loadsc14" in the database "menu",
-    for patch_ps2loadsc.py."""
+    """The PS2's title and its 14 loading pictures in 1280x960 (loadmods.py), as "loadsc0" (the title) .. "loadsc14" in the
+    database "menu", for patch_ps2loadsc.py. 16 bits a pixel, not packed."""
     txd = s.ps2_file("MODELS/TXD/LOADSCS.TXD")
     _need(txd and s.tool, "need_ps2")
+    _need(loadmods.compiler(), "step_need_net")
     found = _exported(s, txd)
-    names = ["loadsc%d" % n for n in range(15)]
-    for name in names:
-        if name not in found:
-            raise RuntimeError("LOADSCS.TXD of your PS2 game has no " + name)
-    pictures = {n: found[n] for n in names}
+    for n in loadmods.NUMBERS:
+        if "loadsc%d" % n not in found:
+            raise RuntimeError("LOADSCS.TXD of your PS2 game has no loadsc%d" % n)
+    menu = [s.fetch("texdb/menu/menu." + e, os.path.join("menu", "menu." + e)) for e in ("txt", "ps3.dat", "ps3.sz", "ps3.tmb", "ps3.toc")][0]
+    size = _picture_sizes(menu)
+    if all(size.get("loadsc%d" % n) == (1280, 960) for n in loadmods.NUMBERS):
+        s.log("  the pictures are already there")
+        return
+    larger = os.path.join(s.work, "mobilesc")
+    shutil.rmtree(larger, ignore_errors=True)
+    s.run("texdb", "export", menu, larger, *loadmods.LARGER)
+    pc = s.pc_file("models/txd/LOADSCS.txd")
+    pictures = loadmods.make(s.work, found, {n: os.path.join(larger, n + ".png") for n in loadmods.LARGER},
+                             _exported(s, pc).get("title_pc_us") if pc else None)
     _menu_pictures(s, pictures, exact=True)
-    _raw_pictures(s, pictures)
+    _bits16(s, {n: os.path.splitext(p)[0] + ".565" for n, p in pictures.items()}, 1280, 960)
 
 
 # the PS2 menu's pictures in the order of ps2tabs.c: file of MODELS, names, transparent

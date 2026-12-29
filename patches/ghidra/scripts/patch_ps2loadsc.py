@@ -2,13 +2,15 @@
 
 PS2 (SLUS-20946) CLoadingScreen, 0x592430..0x5931f0, a thread that draws at every vsync: the title picture with the legal
 text (loadsc0) for 6 s, then six other pictures in random order, one after another over 36 s, with 2 s of
-cross-fade, the bar and the loading music (event 50, volume follows the fades). Always 36 s, then 2 s to black; here
-15 s in all, with three pictures (diechrist, 2026-12-25), and longer when the loading takes longer. No button ends it, as on the PS2.
+cross-fade, the bar and the loading music (event 50, volume follows the fades). Always 36 s, then 2 s to black. Here it
+takes exactly as long as the PS3's loading (diechrist, 2026-12-29): the 15 s of fades that the loading code itself had to
+draw stuttered on a real PS3. One to three pictures, by the stock count of steps (0x3a5298) and the time
+there is; they fade as on the PS2, but no drawing moves a fade by more than a twelfth.
 PS3: one mobile picture that stands still. The music is there and starts (0x2faea0), but nobody turns its volume up.
  1. State 8 of the start (0x62877c) runs our Init; ps2loadsc.c is the PS2's class.
  2. The places where the loading code drew the stock screen (0x3a51ec, 0x3a5298, 0x3a5794) call ours while it is up, and
     the shutdowns in between (0x3a49b8) do nothing. The pictures are the PS2's own 15 in texdb/menu (step
-    "loadscreens"), unchanged, 4:3 in the middle of the screen with black at the sides.
+    "loadscreens") made 1280x960, 4:3 in the middle of the screen with black at the sides.
  3. When the save is loaded (0x6289f0) or the new game is ready (0x6287e0): our Shutdown, then InitialisePostLoading
     0x2f9198, which stops the music (PS2 0x580730). The stock game called it before loading the save.
  4. Loading or starting a game from the pause menu, or a mission again: the PS2's line of text on black (0x2430f0).
@@ -35,7 +37,7 @@ cmpwi = lambda a, v: D(11, 0, a, v)
 hi = lambda v: v + 0x8000 >> 16
 BR = {"b": 0x48000000, "bl": 0x48000001, "beq": 0x41820000, "bne": 0x40820000}
 
-GAME = {"seconds": 0x1B288, "sleep_us": 0x1A6F4, "pads": 0x349BB8, "rand_": 0x645DFC, "set_dir": 0x33CFD0, "txd_add": 0x60F984,
+GAME = {"seconds": 0x1B288, "rand_": 0x645DFC, "set_dir": 0x33CFD0, "txd_add": 0x60F984,
         "txd_load": 0x6100EC, "txd_ref": 0x610470, "txd_push": 0x610350, "txd_current": 0x610240, "txd_pop": 0x610394,
         "db_get": 0x81B20, "db_register": 0x81D2C, "db_unregister": 0x81E44, "set_texture": 0x600C8C,
         "delete_sprite": 0x60081C, "begin": 0x5D0B0, "default_state": 0x60AE98, "render_state": 0x73D2C,
@@ -150,9 +152,9 @@ STOP = stdu(1, -0x90, 1)
 
 
 def glue(c):
-    g = ["tick:", *ENTER, ("bl", c["tick"]), *LEAVE, BLR]
+    g = ["count:", li(3, 1), ("b", "tock"), "tick:", li(3, 0), "tock:", *ENTER, ("bl", c["tick"]), *LEAVE, BLR]
     for va, first in DRAWN.items():     # 0x3a5794(r3: 0 a game is loaded, 1 a new one) begins, the others go on
-        g += ["at_%x:" % va, *flag(ACTIVE), ("bne", "tick"), *flag(ONCE), ("bne", "again" if va == 0x3A5794 else "on"),
+        g += ["at_%x:" % va, *flag(ACTIVE), ("bne", "count" if va == 0x3A5298 else "tick"), *flag(ONCE), ("bne", "again" if va == 0x3A5794 else "on"),
               first, ("b", va + 4)]
     g += ["on:", li(3, -1), "again:", *ENTER, ("bl", c["restart"]), *LEAVE, BLR]
     g += ["shutdown:", *flag(ACTIVE), ("bne", "back"), "stock_stop:", STOP, ("b", 0x3A49BC), "back:", BLR,
