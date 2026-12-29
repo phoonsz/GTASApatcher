@@ -1,0 +1,60 @@
+{
+  "id": "ps2scenes",
+  "name": "PS2 scenes back in the missions",
+  "group": "Player",
+  "order": 82,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [],
+  "deps": [
+    "beta_script.py",
+    "scmtext.py",
+    "ps2scenes.py"
+  ],
+  "args": [],
+  "summary": "Parts of missions the PS3 lost against the PS2, and scenes the makers had switched off.",
+  "details": "Puts back in the mission script what the PS2 has and the PS3 lacks: mourners' car and Grove Street men at the cemetery, the fire engine at the burning house, the far chase camera on the train and robbery missions, four men on the helicopter's ropes instead of two, the third pupil in the gym of Las Venturas and 36 numbers. Also three scenes that are in the game but were jumped over.\nThe difficulty (times, health, speeds) is another patch, PS2 mission difficulty; both work together.\n1.0.0 (2026-12-29): first version, tested in RPCS3, not yet on a real PS3.\nMade by diechrist.",
+  "data": [
+    "USRDIR/mods: data/script/mainPS3.scm, scriptps3.img",
+    "USRDIR/mods: Text/PS3/american.gxt"
+  ],
+  "rank": 523,
+  "version": "1.0.0",
+  "good": [
+    "Lost helpers, cars, cameras and scenes are back.",
+    "All trophies can still be won."
+  ],
+  "bad": [
+    "Not tested: on a real PS3.",
+    "Not every changed mission was played to its end.",
+    "The three scenes the makers switched off are not in the PS2's game either.",
+    "Life's a Beach asks for 4000 points, as on the PS2: harder than the PS3's 2500."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Cenas do PS2 de volta nas missões",
+    "summary": "Partes de missões que o PS3 perdeu em relação ao PS2, e cenas que os criadores tinham desligado.",
+    "good": [
+      "Ajudantes, carros, câmeras e cenas perdidas voltam.",
+      "Todos os troféus continuam possíveis."
+    ],
+    "bad": [
+      "Não testado: num PS3 de verdade.",
+      "Nem toda missão mudada foi jogada até o fim.",
+      "As três cenas que os criadores desligaram também não aparecem no jogo do PS2.",
+      "Life's a Beach pede 4000 pontos, como no PS2: mais difícil que os 2500 do PS3."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [],
+  "needs": [
+    "modsmem"
+  ],
+  "conflicts": [],
+  "steps": [
+    "ps2scenes"
+  ]
+}

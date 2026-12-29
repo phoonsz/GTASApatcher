@@ -1,0 +1,70 @@
+{
+  "id": "cutlines",
+  "name": "Cut lines: missions, dates, telephone",
+  "group": "Player",
+  "order": 84,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [],
+  "deps": [
+    "beta_script.py",
+    "scmtext.py",
+    "ps2scenes.py",
+    "cutlines/beta_lines.py",
+    "cutlines/dates.py",
+    "cutlines/extra.py",
+    "cutlines/smoke2.py",
+    "cutlines/phone_calls.py"
+  ],
+  "args": [],
+  "summary": "Recorded speech that is in the game but that no mission plays, back in 28 missions, the dates and three telephone calls. Not as on the PS2.",
+  "details": "The voices and subtitles are the game's own; only the mission script changes. 160 mission lines (Running Dog has its ride home with Big Smoke again), ten kinds of lines on dates and three whole calls of Sweet about the pushers in Ganton. Where the game says one line of a group, it now draws one of all of them. The rule for when Sweet calls, and for a few talks, is ours: the original one is gone.\nThe three calls need the patch PS2 shop menus: without it they are left out and the rest works.\n1.0.0 (2026-12-29): first version, tested in RPCS3, not yet on a real PS3.\nMade by diechrist; Running Dog's ride home and five more lines by phoonsz.",
+  "data": [
+    "USRDIR/mods: data/script/mainPS3.scm, scriptps3.img"
+  ],
+  "rank": 525,
+  "version": "1.0.0",
+  "good": [
+    "About 190 recordings that no player could hear.",
+    "All trophies can still be won."
+  ],
+  "bad": [
+    "The PS2 game does not play these lines either.",
+    "Not tested: on a real PS3.",
+    "Not every line was heard in the game yet.",
+    "English voices and texts.",
+    "The three telephone calls need the patch PS2 shop menus."
+  ],
+  "contribute": [
+    "Tell us when a line comes at a wrong moment."
+  ],
+  "pt": {
+    "name": "Falas cortadas: missões, encontros, telefone",
+    "summary": "Falas gravadas que estão no jogo mas nenhuma missão toca, de volta em 28 missões, nos encontros e em três telefonemas. Não é igual ao PS2.",
+    "good": [
+      "Cerca de 190 gravações que nenhum jogador ouvia.",
+      "Todos os troféus continuam possíveis."
+    ],
+    "bad": [
+      "O jogo do PS2 também não toca estas falas.",
+      "Não testado: num PS3 de verdade.",
+      "Nem toda fala foi ouvida no jogo ainda.",
+      "Vozes e textos em inglês.",
+      "Os três telefonemas precisam do patch dos menus de loja do PS2."
+    ],
+    "contribute": [
+      "Conte se alguma fala vier na hora errada."
+    ]
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [],
+  "needs": [
+    "modsmem"
+  ],
+  "conflicts": [],
+  "steps": [
+    "cutlines"
+  ]
+}

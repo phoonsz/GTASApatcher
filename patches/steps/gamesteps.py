@@ -11,8 +11,8 @@ in TEXTS, and "steps": ["name"] in the patch JSON. When fetching, GTASAtool and 
 prelit uses the PS2 models (no PC game needed). ps2songs runs right after ps2sounds.
 Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2cars -> texclash -> parachute -> gym -> dance -> ps2script -> helptime -> loadscreens
 -> menutabs -> grass -> ps2data -> timecyc -> drawdist -> enhmap -> stream -> carfxcache -> bldcache -> uvcache -> pedcache -> lightcache
--> ps2sounds -> recipe -> skin -> lcssprint -> minfo."""
-import filecmp, math, os, re, shutil, struct, subprocess, zipfile, zlib
+-> ps2sounds -> recipe -> skin -> lcssprint -> ps2scenes, cutlines, ps2coop (one script, always the last to write the mission script) -> minfo."""
+import filecmp, hashlib, json, math, os, re, shutil, struct, subprocess, zipfile, zlib
 
 import grassmods
 import soundmods
@@ -29,7 +29,7 @@ TEXTS = {                # screen texts of new steps: "step_need_x": ("%s: skipp
                       "%s: não feito, este Windows não tem o codificador de MP3 (instale o Media Feature Pack dele)."),
 }
 NOWIN = grassmods.NOWIN
-ORDER = ["ps2map", "prelit", "ps2cars", "ps2cutscene", "ps2player", "texclash", "parachute", "gym", "dance", "ps2script", "helptime", "loadscreens", "menutabs", "ps2sprites", "grass", "ps2data", "timecyc", "drawdist", "enhmap", "nodark", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "ps2sounds", "ps2songs", "recipe", "skin", "lcssprint", "minfo"]
+ORDER = ["ps2map", "prelit", "ps2cars", "ps2cutscene", "ps2player", "texclash", "parachute", "gym", "dance", "ps2script", "helptime", "loadscreens", "menutabs", "ps2sprites", "grass", "ps2data", "timecyc", "drawdist", "enhmap", "nodark", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "ps2sounds", "ps2songs", "recipe", "skin", "lcssprint", "ps2scenes", "cutlines", "ps2coop", "minfo"]
 
 # The folders / files each step needs (the _need calls below and run()): "ps2" = PS2 game folder, "pc" = PC game folder,
 # "gtatool" = GTASAtool.exe, or a folder of patches/layout.json. A patch needs the union of the needs of its steps and of its
@@ -38,7 +38,7 @@ STEP_NEEDS = {
     "ps2map": {"ps2", "gtatool"}, "prelit": {"ps2", "gtatool"}, "ps2cars": {"ps2", "gtatool"}, "ps2cutscene": {"ps2", "gtatool"}, "ps2player": {"ps2", "gtatool"}, "ps2sprites": {"ps2", "gtatool"},
     "texclash": {"ps2", "gtatool"}, "parachute": {"ps2"}, "gym": {"ps2"}, "dance": {"ps2", "gtatool"}, "ps2script": {"ps2"}, "helptime": set(), "loadscreens": {"ps2", "gtatool"},
     "menutabs": {"ps2", "gtatool"}, "grass": {"ps2", "gtatool"}, "ps2data": {"ps2", "gtatool"},
-    "timecyc": {"ps2"}, "drawdist": {"ps2"}, "enhmap": {"ps2", "gtatool"}, "nodark": set(), "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "uvcache": set(), "pedcache": set(), "lightcache": set(), "ps2sounds": {"ps2"}, "ps2songs": {"ps2"}, "recipe": set(), "skin": set(), "lcssprint": {"lcs"}, "minfo": {"gtatool"},
+    "timecyc": {"ps2"}, "drawdist": {"ps2"}, "enhmap": {"ps2", "gtatool"}, "nodark": set(), "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "uvcache": set(), "pedcache": set(), "lightcache": set(), "ps2sounds": {"ps2"}, "ps2songs": {"ps2"}, "recipe": set(), "skin": set(), "lcssprint": {"lcs"}, "ps2scenes": set(), "cutlines": set(), "ps2coop": set(), "minfo": {"gtatool"},
 }
 
 # What the steps read from those folders, for the info buttons of the window: step -> folder -> files. A folder that is here but not
@@ -66,6 +66,8 @@ STEP_FILES["lcssprint"] = {"lcs": [LCS_DTZ]}
 STEP_WHY = {"texclash": {"pc": ("sharper copies of the same pictures; without it they come from the PS2 game",
                                 "cópias mais nítidas das mesmas imagens; sem ela, elas vêm do jogo de PS2")}}
 STEP_WHY["enhmap"] = STEP_WHY["texclash"]
+STEP_FILES["ps2coop"] = {"ps2": ["TEXT/AMERICAN.GXT"]}
+STEP_WHY["ps2coop"] = {"ps2": ("the PS2's own help text", "o texto de ajuda do próprio PS2")}
 
 # PS2 game files copied as they are (PS2 path, game path)
 PS2_DATA = [("DATA/HANDLING.CFG", "data/handling.cfg"), ("DATA/OBJECT.DAT", "data/object.dat"),
@@ -1105,6 +1107,89 @@ def lcssprint(s):
         s.put(rel, out, move=True)
 
 
+# ---- the steps of beta_script.py: always the last to write the mission script. What was there before them is kept, so that every build, with
+# these patches or without them, starts from it: a mission they made longer could not be read by the other steps.
+SCRIPT_FILES = ["data/script/mainPS3.scm", "data/script/scriptps3.img", "Text/PS3/american.gxt"]
+SCRIPT_BEFORE = "data/script/before_cut_content.bak"
+SCRIPT_PARTS = {"ps2scenes": "scenes", "cutlines": "lines", "ps2coop": "coop"}
+
+
+def _sha(data):
+    return hashlib.sha1(data).hexdigest()
+
+
+def script_before(game, log):
+    """The mission script as it was before the last run of these steps. A file somebody has changed since then stays; the
+    script and its archive belong together."""
+    kept = game.modded(SCRIPT_BEFORE)
+    if not os.path.isfile(kept):
+        return
+    with zipfile.ZipFile(kept) as z:
+        ours = json.loads(z.read("made.json"))
+        same = {}
+        for rel in SCRIPT_FILES:
+            p = game.modded(rel)
+            now = open(p, "rb").read() if os.path.isfile(p) else None
+            same[rel] = rel in ours and (_sha(now) == ours[rel] if now is not None else False) or now == (z.read(rel) if rel in z.namelist() else None)
+        same[SCRIPT_FILES[0]] = same[SCRIPT_FILES[1]] = same[SCRIPT_FILES[0]] and same[SCRIPT_FILES[1]]
+        for rel in SCRIPT_FILES:
+            if same[rel] and rel in z.namelist():
+                open(game.modded(rel), "wb").write(z.read(rel))
+            elif same[rel] and os.path.isfile(game.modded(rel)):
+                os.remove(game.modded(rel))             # there was none: the archive's
+    os.remove(kept)
+    if any(same.values()):
+        log("the mission script as it was before the cut content")
+
+
+def _cut_content(s, me):
+    parts = [k for k in SCRIPT_PARTS if k in s.steps]
+    if me != parts[0]:
+        s.log("  made with " + parts[0])
+        return
+    before = {rel: open(p, "rb").read() for rel in SCRIPT_FILES for p in [s.game.modded(rel)] if os.path.isfile(p)}
+    out = {rel: os.path.join(s.work, "cut." + rel[-3:]) for rel in SCRIPT_FILES}
+    scm, img, gxt = SCRIPT_FILES
+    stock = os.path.join(s.work, "stock.scm")
+    z, n = s.game.names[scm.lower()]
+    open(stock, "wb").write(z.read(n))
+    names = ",".join(SCRIPT_PARTS[k] for k in parts)
+    said = s.script("beta_script.py", s.fetch(scm), out[scm], s.fetch(img), out[img], stock, names)
+    if "ps2scenes" in parts or "ps2coop" in parts:
+        words = s.ps2_file("TEXT/AMERICAN.GXT")
+        said += s.script("beta_script.py", s.fetch(gxt), out[gxt], "--text", names, *([words] if words else []))
+    s.log("  " + said.strip().replace("\n", "\n  "))
+    done = {}
+    for rel, p in out.items():
+        if os.path.isfile(p):
+            done[rel] = _sha(open(p, "rb").read())
+    kept = s.game.modded(SCRIPT_BEFORE)
+    os.makedirs(os.path.dirname(kept), exist_ok=True)
+    with zipfile.ZipFile(kept + ".tmp", "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("made.json", json.dumps(done))
+        for rel, data in before.items():
+            if rel in done:
+                z.writestr(rel, data)
+    os.replace(kept + ".tmp", kept)                     # first this: a build that stops here can still go back
+    for rel in done:
+        s.put(rel, out[rel], move=True)
+
+
+def ps2scenes(s):
+    """Parts of the PS2's mission script the PS3 lost, and scenes the makers switched off (ps2scenes.py)."""
+    _cut_content(s, "ps2scenes")
+
+
+def cutlines(s):
+    """Recorded lines no script plays: missions, dates, three telephone calls (cutlines/)."""
+    _cut_content(s, "cutlines")
+
+
+def ps2coop(s):
+    """The two players' missions, for patch_ps2coop.py (ps2coop.py)."""
+    _cut_content(s, "ps2coop")
+
+
 def minfo(s):
     _need(s.tool, "need_gtatool")
     out = s.run("game", "minfo", s.usrdir, "--always")
@@ -1124,6 +1209,12 @@ def run(steps, usrdir, ps2, pc, gtatool, scripts, work, log, run_script, skin_na
     """Run the asked steps in ORDER. grass = a function(usrdir, log) for the grass step. Returns (key, args) notes."""
     notes = []
     shutil.rmtree(work, ignore_errors=True)
+    if steps:
+        game = grassmods.Game(usrdir)
+        try:
+            script_before(game, log)
+        finally:
+            game.close()
     for key in [k for k in ORDER if k in steps]:
         sub = os.path.join(work, key)
         os.makedirs(os.path.join(sub, "in"), exist_ok=True)

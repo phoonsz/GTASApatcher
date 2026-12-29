@@ -1,0 +1,76 @@
+{
+  "id": "ps2coop",
+  "name": "Two players: choose the character, rampages alone",
+  "group": "Player",
+  "order": 83,
+  "default": false,
+  "status": "testing",
+  "release": true,
+  "scripts": [
+    "patch_ps2coop.py"
+  ],
+  "summary": "The second player can choose a character again, as on the PS2. The five rampages can also be played alone (not as on the PS2).",
+  "details": "The PS3 gives the script nothing from the second pad, so the second player could not change the character. Now it can, and d-pad Right on a rampage's icon starts it alone; alone the best times of two players are not written.\n1.0.0 (2026-12-29): first version. Checked by calculation only.\nMade by diechrist.",
+  "rank": 524,
+  "version": "1.0.0",
+  "good": [
+    "The second player changes the character with the stick or the d-pad.",
+    "A rampage starts alone with d-pad Right on its icon."
+  ],
+  "bad": [
+    "Not tested in the game yet.",
+    "The PS2 has no rampage for one player.",
+    "The EBOOT.BIN and the mods folder belong together: copy both to the console."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Dois jogadores: escolher a skin, Rampage sozinho",
+    "summary": "O segundo jogador volta a escolher o personagem, como no PS2. Os cinco Rampages também podem ser jogados sozinho (não é igual ao PS2).",
+    "good": [
+      "O segundo jogador troca de personagem com o analógico ou as setas.",
+      "O Rampage começa sozinho com a seta para a direita em cima do ícone."
+    ],
+    "bad": [
+      "Ainda não testado no jogo.",
+      "O PS2 não tem Rampage para um jogador.",
+      "O EBOOT.BIN e a pasta mods andam juntos: copie os dois para o console."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [
+    [
+      "0x208E84",
+      196
+    ],
+    [
+      "0x249EFC",
+      24
+    ],
+    [
+      "0x24A0B8",
+      4
+    ]
+  ],
+  "needs": [
+    "modsmem",
+    "ps2chute"
+  ],
+  "deps": [
+    "beta_script.py",
+    "scmtext.py",
+    "ps2scenes.py",
+    "ps2coop.py",
+    "ps2missions.py"
+  ],
+  "steps": [
+    "ps2coop"
+  ],
+  "conflicts": [],
+  "args": [],
+  "data": [
+    "USRDIR/mods: data/script/mainPS3.scm, scriptps3.img",
+    "USRDIR/mods: Text/PS3/american.gxt"
+  ]
+}
