@@ -1,0 +1,69 @@
+{
+  "id": "lcssprint",
+  "name": "Sprint with two-handed weapons (Liberty City Stories)",
+  "group": "Player",
+  "order": 81,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_lcssprint.py"
+  ],
+  "summary": "CJ can sprint with a shotgun, assault rifle or rifle in his hands, with the animation of GTA Liberty City Stories. Not as on the PS2.",
+  "details": "Choose the folder of your own GTA Liberty City Stories (PS2) disc in Game folders: the animation is taken from its CHK/PS2/GAME.DTZ and put in mods/anim/ped.ifp and mods/texdb/gta3.img. Tried with the American disc (SLUS_214.23) only. The new EBOOT.BIN and these two files belong together: without them the game stops. Minigun, flame thrower and rocket launchers stay as they are, as in Liberty City Stories.\n1.0.0 (2026-12-29): first version, tested in RPCS3, not yet on a real PS3.\nMade by diechrist.",
+  "rank": 522,
+  "version": "1.0.0",
+  "good": [
+    "CJ no longer slows down with a rifle or shotgun in his hands."
+  ],
+  "bad": [
+    "San Andreas on the PS2 does not do this.",
+    "Needs your own Liberty City Stories (PS2) game folder.",
+    "Copy EBOOT.BIN, mods/anim/ped.ifp and mods/texdb/gta3.img to the console together: with the EBOOT.BIN alone the game stops."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Correr com arma de duas mãos (Liberty City Stories)",
+    "summary": "O CJ pode correr rápido com escopeta, fuzil ou rifle na mão, com a animação do GTA Liberty City Stories. Não é igual ao PS2.",
+    "good": [
+      "O CJ não fica mais lento com um fuzil ou uma escopeta na mão."
+    ],
+    "bad": [
+      "O San Andreas do PS2 não faz isso.",
+      "Precisa da pasta do seu próprio Liberty City Stories (PS2).",
+      "Copie juntos para o console o EBOOT.BIN, mods/anim/ped.ifp e mods/texdb/gta3.img: só com o EBOOT.BIN o jogo trava."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [
+    [
+      "0x798974",
+      4
+    ],
+    [
+      "0x79898C",
+      4
+    ],
+    [
+      "0x7989A4",
+      4
+    ]
+  ],
+  "needs": [
+    "modsmem"
+  ],
+  "deps": [
+    "lcs_sprint.py"
+  ],
+  "folders": [
+    "lcs"
+  ],
+  "steps": [
+    "lcssprint"
+  ],
+  "args": [
+    "@USER:lcs/CHK/PS2/GAME.DTZ"
+  ]
+}

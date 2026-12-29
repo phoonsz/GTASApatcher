@@ -291,6 +291,7 @@ Generated from the built EBOOT (addresses in the game's own code and data).
 | skinweights | `0x481D0` (132 B), `0x48EC4` (188 B), `0x3D29D4` (148 B) |
 | ps2aimpoint | `0x3141AC` (4 B), `0x314AF8` (4 B), `0x314B24` (4 B), `0x31EB24` (4 B), `0x31EB44` (4 B) |
 | drownpose | `0x61AC38` (4 B) |
+| lcssprint | `0x798974` (4 B), `0x79898C` (4 B), `0x7989A4` (4 B) |
 | farclip | `0x37C894` (4 B) |
 | radiosity | `0x5E33A8` (2824 B), `0x5E62E0` (4 B), `0x5E65E4` (4 B) |
 | ps2blur | `0x5E6248` (4 B), `0x5E6284` (4 B) |
