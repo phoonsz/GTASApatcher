@@ -1,0 +1,37 @@
+{
+  "id": "ps2planes",
+  "name": "PS2 planes in the sky",
+  "group": "Vehicles",
+  "order": 89,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_ps2planes.py"
+  ],
+  "summary": "The planes that fly over CJ no longer vanish in full view: they stay until they are as far away as on the PS2.",
+  "details": "The game makes a big plane 340 m away and a small one 140 m away. The PS2 lets them go at 360 m and 150 m. The mobile version changed the way this distance is worked out and forgot the planes: a big one could only be 315 m away, 297 m with the widescreen camera, so it began to fade as soon as it was made. Now the PS2's formula and numbers count for these planes (0x1c1078, PS2 0x1c5d80). Cars, helicopters and boats keep their distances.\n1.0.0 (2026-12-30): first version. Tested in RPCS3.\nMade by diechrist.",
+  "rank": 212,
+  "version": "1.0.0",
+  "good": [
+    "Planes in the sky cross it and fade only far away, as on the PS2."
+  ],
+  "bad": [
+    "Tested in RPCS3 only, not on a console."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Aviões do PS2 no céu",
+    "summary": "Os aviões que passam por cima do CJ não somem mais na sua frente: ficam até estarem tão longe quanto no PS2.",
+    "good": [
+      "Os aviões cruzam o céu e só somem bem longe, como no PS2."
+    ],
+    "bad": [
+      "Testado só no RPCS3, não em um console."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [["0x1C12C8", 4], ["0x3297D0", 4], ["0xA5FBEC", 4]]
+}

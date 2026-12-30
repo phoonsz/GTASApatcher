@@ -2,7 +2,7 @@
  "format": 1,
  "min_app": "3.12.0",
  "step_api": 1,
- "updated": "2026-12-30 02:38",
+ "updated": "2026-12-30 03:32",
  "patches": {
   "controls": "3.5.0",
   "vehcam": "1.9.0",
@@ -72,7 +72,8 @@
   "vcsgrab": "1.0.0",
   "vceffects": "1.5.0",
   "vcglow": "1.0.1",
-  "noautoclimb": "1.1.0"
+  "noautoclimb": "1.1.0",
+  "ps2planes": "1.0.0"
  },
  "files": {
   "02_noupdate.json": "56627dbb091b16bdd0af467f103729832bf229bf",
@@ -133,6 +134,7 @@
   "86_vceffects.json": "716a3b49b410b4e74e824617413052045f1260dc",
   "87_vcglow.json": "48bba3e03c28b4401a8dde9813471e7ac0b1ddef",
   "88_noautoclimb.json": "864825f8ddb422b754cd6c47b9954f22f167f560",
+  "89_ps2planes.json": "a68f286348dc2028e175f02c669b83b8581f6c18",
   "90_coronaz.json": "e88bb6405b72135773c6eda8b120b6c0e103b181",
   "92_ps2cars.json": "45022d0ef34c1ac20fae182869f9917a48e31db6",
   "93_moon.json": "e4f19ac9846848ac5b8dabc117a2704dee9f3372",
@@ -224,6 +226,7 @@
   "ghidra/scripts/patch_ps2ped.py": "e3c27a62f6db7db55daf4a27f883f8e7dcc74f04",
   "ghidra/scripts/patch_ps2pedcache.py": "290b5569b1cdfae88e7980dd0a2aa15900955ac0",
   "ghidra/scripts/patch_ps2photo.py": "59e4f5404eaabbbdf296b44dff7aca1d2146da47",
+  "ghidra/scripts/patch_ps2planes.py": "7c212e7359bcd60308f4d0018ed9a2d788a8b61d",
   "ghidra/scripts/patch_ps2shadow.py": "04864054e619eae3e8ea4f4d22029c8a662b2421",
   "ghidra/scripts/patch_ps2signs.py": "cfd19d38aaf2f6d13876216ee14c0eef630f3cdc",
   "ghidra/scripts/patch_ps2songs.py": "8c0ecf08b7417b38199751daee074e54082b3a4e",
@@ -281,7 +284,7 @@
   "ghidra/scripts/vcs_grab.py": "2720a410264a8f5e957bcc8a46fe724acc475316",
   "ghidra/scripts/vcsgrab/vcsgrab.c": "ba1ff24fc306c159c6e4558ec540599f2f0ed2e2",
   "layout.json": "3b79b389d01428dcebfc4974a4d59e5f63c10aaa",
-  "slots.json": "4b9b89e7cf24d0fa325a38937035e4d2b9981f0f",
+  "slots.json": "6d5c21fb63df26db76a8e4243841c437a30e7267",
   "steps/gamesteps.py": "6a2a4ae14fd943de488135917fd75b006ba27814",
   "steps/grassmods.py": "c9bc68a69662980184eb7544aac89b0b09187907",
   "steps/loadmods.py": "5495341ef59d7e03112d380a6aac315d97f648e0",
