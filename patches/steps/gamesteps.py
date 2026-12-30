@@ -331,25 +331,25 @@ def ps2script(s):
 
 
 def ps2sprites(s):
-    """The PS2's medals, playing cards and arcade games: the phone version drew them again. The radar's icons are ps2radar's."""
+    """The PS2's medals, playing cards and arcade games: the phone version drew them again. The radar's icons and ring are ps2radar's."""
     # the step dance makes the tattoo pictures its own way
     files = [s.ps2_file("MODELS/%s.TXD" % n) for n in SPRITES if not (n == "TXD/LD_TATT" and "dance" in s.steps)]
     _need(s.tool and all(files), "need_ps2")
     _sprites(s, files, lambda name: not name.startswith(RADAR), s.ps2_file("MODELS/PARTICLE.TXD"))
 
 
-RADAR = "radar_"                                         # the icons' names in HUD.TXD; the ring is "radardisc"
+RADAR = "radar"                                          # in HUD.TXD: the icons radar_*, the ring radardisc and, in aircraft, radarRingPlane
 
 
 def ps2radar(s):
-    """The PS2's icons on the radar and the map."""
+    """The PS2's icons on the radar and the map, and the radar's ring."""
     hud = s.ps2_file("MODELS/HUD.TXD")
     _need(s.tool and hud, "need_ps2")
     _sprites(s, [hud], lambda name: name.startswith(RADAR))
 
 
 def radar_before(s):
-    """The game's own radar icons back where mods has the PS2's: ps2radar was on in an earlier build, or ps2sprites before 1.2.0.
+    """The game's own radar icons and ring back where mods has the PS2's: ps2radar was on in an earlier build, or ps2sprites before 1.3.0.
     Other icons (somebody's own) stay."""
     hud = s.ps2_file("MODELS/HUD.TXD")
     if not (s.tool and hud and os.path.isfile(s.game.modded("texdb/txd/txd.txt"))):
@@ -379,7 +379,7 @@ def radar_before(s):
     if ours:
         for rel, data in zip(_database("txd"), _records_from(mods, stock, "txd", set(ours))):
             s.put(rel, data=data)
-        s.log("the game's own radar icons are back (%d)" % len(ours))
+        s.log("the game's own radar pictures are back (%d)" % len(ours))
 
 
 def _records_from(mods, stock, name, wanted):
