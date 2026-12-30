@@ -1,0 +1,58 @@
+{
+  "id": "vcglow",
+  "name": "Glowing pickups (Vice City)",
+  "group": "Light and shadow",
+  "order": 87,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_vcglow.py"
+  ],
+  "summary": "Weapons, armour, money and icons on the ground shine as in GTA Vice City. Not as on the PS2's San Andreas.",
+  "details": "Written after Vice City's own code (0x314340, 0x313d80) and compared with it: 400 items, no difference. No file of Vice City is needed.\n1.0.0 (2026-12-30): first version. Tested in RPCS3, not yet on a real PS3.\nMade by diechrist.",
+  "rank": 528,
+  "version": "1.0.0",
+  "good": [
+    "Weapons and armour get two round rings of light in the colour of their kind, icons a pink star, money a green ring."
+  ],
+  "bad": [
+    "San Andreas on the PS2 does not do this.",
+    "The short streak behind the star when the camera turns is missing.",
+    "Many weapons in one place use up the 64 light halos the game can show."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Itens que brilham (Vice City)",
+    "summary": "Armas, colete, dinheiro e ícones no chão brilham como no GTA Vice City. Não é igual ao San Andreas do PS2.",
+    "good": [
+      "Armas e colete ganham dois anéis redondos de luz na cor do seu tipo; os ícones, uma estrela rosa; o dinheiro, um anel verde."
+    ],
+    "bad": [
+      "O San Andreas do PS2 não faz isso.",
+      "Falta o rastro curto da estrela quando a câmera gira.",
+      "Muitas armas juntas gastam os 64 halos de luz que o jogo consegue mostrar."
+    ],
+    "contribute": []
+  },
+  "tab": "image",
+  "required": false,
+  "addresses": [
+    [
+      "0x336170",
+      4
+    ],
+    [
+      "0x336720",
+      4
+    ],
+    [
+      "0x7C8FBA",
+      12
+    ]
+  ],
+  "needs": [],
+  "deps": [
+    "vcglow/vcglow.c"
+  ]
+}

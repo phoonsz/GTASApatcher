@@ -5,7 +5,8 @@ text (loadsc0) for 6 s, then six other pictures in random order, one after anoth
 cross-fade, the bar and the loading music (event 50, volume follows the fades). Always 36 s, then 2 s to black. Here it
 takes exactly as long as the PS3's loading (diechrist, 2026-12-29): the 15 s of fades that the loading code itself had to
 draw stuttered on a real PS3. One to three pictures, by the stock count of steps (0x3a5298) and the time
-there is; they fade as on the PS2, but no drawing moves a fade by more than a twelfth.
+there is; they fade as on the PS2, but no drawing moves a fade by more than a twelfth. The title comes out
+of black (0.6 s) and the last picture goes to black at the end; both buffers of the display are left black.
 PS3: one mobile picture that stands still. The music is there and starts (0x2faea0), but nobody turns its volume up.
  1. State 8 of the start (0x62877c) runs our Init; ps2loadsc.c is the PS2's class.
  2. The places where the loading code drew the stock screen (0x3a51ec, 0x3a5298, 0x3a5794) call ours while it is up, and

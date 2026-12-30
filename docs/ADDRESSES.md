@@ -295,6 +295,7 @@ Generated from the built EBOOT (addresses in the game's own code and data).
 | ps2coop | `0x208E84` (196 B), `0x249EFC` (24 B), `0x24A0B8` (4 B) |
 | vcsgrab | `0x529F1C` (4 B) |
 | vceffects | `0x5C5C78` (4 B), `0x5C5D44` (4 B), `0x616A68` (4 B), `0x616AE0` (4 B), `0x7C8FD4` (52 B) |
+| vcglow | `0x336170` (4 B), `0x336720` (4 B), `0x7C8FBA` (12 B) |
 | farclip | `0x37C894` (4 B) |
 | radiosity | `0x5E33A8` (2824 B), `0x5E62E0` (4 B), `0x5E65E4` (4 B) |
 | ps2blur | `0x5E6248` (4 B), `0x5E6284` (4 B) |
