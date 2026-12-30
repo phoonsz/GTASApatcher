@@ -2,7 +2,7 @@
  "format": 1,
  "min_app": "3.12.0",
  "step_api": 1,
- "updated": "2026-12-30 16:08",
+ "updated": "2026-12-30 17:03",
  "patches": {
   "controls": "3.5.0",
   "vehcam": "1.9.0",
@@ -294,7 +294,7 @@
   "ghidra/scripts/vcglow/vcglow.c": "07f029954fcac789ad6f2a667dcc99ad917b7f01",
   "ghidra/scripts/vcs_grab.py": "2720a410264a8f5e957bcc8a46fe724acc475316",
   "ghidra/scripts/vcsgrab/vcsgrab.c": "ba1ff24fc306c159c6e4558ec540599f2f0ed2e2",
-  "layout.json": "c4276ddcc24906e1e242a56aec35f044bfb7f5ca",
+  "layout.json": "79dfd82bfb80d98287b307c8db6bdd8e2bc7fb06",
   "slots.json": "e2bb614ab07b0f62a8502708e67bbedb72f10455",
   "steps/gamesteps.py": "6a2a4ae14fd943de488135917fd75b006ba27814",
   "steps/grassmods.py": "c9bc68a69662980184eb7544aac89b0b09187907",
