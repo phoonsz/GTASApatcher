@@ -2,7 +2,7 @@
  "format": 1,
  "min_app": "3.12.0",
  "step_api": 1,
- "updated": "2026-12-30 13:20",
+ "updated": "2026-12-30 13:24",
  "patches": {
   "controls": "3.5.0",
   "vehcam": "1.9.0",
@@ -119,7 +119,7 @@
   "71_ps2blur.json": "ffddbbd5f90f7c03e21555b9ab5fd15dd0384b7a",
   "72_ps2intro.json": "da80c35e9e5431982d1dcf93bef93e4cd36981fb",
   "73_ps2loadsc.json": "dd5387dbca68471ab1e128a944920b10c363d814",
-  "74_ps2tabs.json": "727243e8dce3db165b0c04d6709c8af736820575",
+  "74_ps2tabs.json": "a91102046daee818250e78fa9a7ed96cc49fdc08",
   "75_ps2hud.json": "1d8082f4f5cd180aa4bb64af1ffd0b32e723a50a",
   "76_ps2health.json": "6076c1d139e9d6e35c02a6a08ef81db532367947",
   "77_ps2menus.json": "a50e1b6b3ff43fd6fc0b0e1747cec3cec80884c5",

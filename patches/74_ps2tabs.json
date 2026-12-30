@@ -1,6 +1,7 @@
 {
   "overlaps_ok": [
-    "ps2aim"
+    "ps2aim",
+    "ps2loadsc"
   ],
   "id": "ps2tabs",
   "name": "PS2 pause menu",
