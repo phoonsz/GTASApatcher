@@ -210,5 +210,9 @@
  "patch_vcsgrab.py": [
   13089024,
   18176
+ ],
+ "patch_vceffects.py": [
+  13107200,
+  8192
  ]
 }

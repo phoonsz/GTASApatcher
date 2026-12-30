@@ -44,6 +44,10 @@
   {"id": "vcs", "kind": "folder", "en": "Your Vice City Stories (PS2) folder", "pt": "Sua pasta do Vice City Stories (PS2)",
    "label_en": "your Vice City Stories (PS2) folder", "label_pt": "sua pasta do Vice City Stories (PS2)",
    "none_en": "Not chosen. Only for the patches made from Vice City Stories.", "none_pt": "Não escolhida. Só para os patches feitos a partir do Vice City Stories.",
-   "files": ["PS2/GAME.DTZ"]}
+   "files": ["PS2/GAME.DTZ"]},
+  {"id": "vc", "kind": "folder", "en": "Your Vice City (PS2) folder", "pt": "Sua pasta do Vice City (PS2)",
+   "label_en": "your Vice City (PS2) folder", "label_pt": "sua pasta do Vice City (PS2)",
+   "none_en": "Not chosen. Only for the patches made from Vice City.", "none_pt": "Não escolhida. Só para os patches feitos a partir do Vice City.",
+   "files": ["MODELS/PARTICLE.TXD"]}
  ]
 }

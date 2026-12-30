@@ -11,7 +11,7 @@ in TEXTS, and "steps": ["name"] in the patch JSON. When fetching, GTASAtool and 
 prelit uses the PS2 models (no PC game needed). ps2songs runs right after ps2sounds.
 Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2cars -> texclash -> parachute -> gym -> dance -> ps2script -> helptime -> loadscreens
 -> menutabs -> grass -> ps2data -> timecyc -> drawdist -> enhmap -> stream -> carfxcache -> bldcache -> uvcache -> pedcache -> lightcache
--> ps2sounds -> recipe -> skin -> lcssprint -> vcsgrab -> ps2scenes, cutlines, ps2coop (one script, always the last to write the mission script) -> minfo."""
+-> ps2sounds -> recipe -> skin -> lcssprint -> vcsgrab -> vceffects -> ps2scenes, cutlines, ps2coop (one script, always the last to write the mission script) -> minfo."""
 import filecmp, hashlib, json, math, os, re, shutil, struct, subprocess, zipfile, zlib
 
 import grassmods
@@ -28,11 +28,13 @@ TEXTS = {                # screen texts of new steps: "step_need_x": ("%s: skipp
                       "%s: não feito, escolha a pasta do Liberty City Stories (PS2) em Pastas do jogo. Não use este EBOOT.BIN sem ela."),
     "step_need_vcs": ("%s: skipped, choose your Vice City Stories (PS2) folder in Game folders. Do not use this EBOOT.BIN without it.",
                       "%s: não feito, escolha a pasta do Vice City Stories (PS2) em Pastas do jogo. Não use este EBOOT.BIN sem ela."),
+    "step_need_vc": ("%s: skipped, choose your Vice City (PS2) folder in Game folders. The clouds miss their reddish light without it.",
+                     "%s: não feito, escolha a pasta do Vice City (PS2) em Pastas do jogo. Sem ela, as nuvens ficam sem a luz avermelhada."),
     "step_need_mp3": ("%s: skipped, this Windows has no MP3 encoder (install its Media Feature Pack).",
                       "%s: não feito, este Windows não tem o codificador de MP3 (instale o Media Feature Pack dele)."),
 }
 NOWIN = grassmods.NOWIN
-ORDER = ["ps2map", "prelit", "ps2cars", "ps2cutscene", "ps2player", "texclash", "parachute", "gym", "dance", "ps2script", "helptime", "loadscreens", "menutabs", "ps2sprites", "grass", "ps2data", "timecyc", "drawdist", "enhmap", "nodark", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "ps2sounds", "ps2songs", "recipe", "skin", "lcssprint", "vcsgrab", "ps2scenes", "cutlines", "ps2coop", "minfo"]
+ORDER = ["ps2map", "prelit", "ps2cars", "ps2cutscene", "ps2player", "texclash", "parachute", "gym", "dance", "ps2script", "helptime", "loadscreens", "menutabs", "ps2sprites", "grass", "ps2data", "timecyc", "drawdist", "enhmap", "nodark", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "ps2sounds", "ps2songs", "recipe", "skin", "lcssprint", "vcsgrab", "vceffects", "ps2scenes", "cutlines", "ps2coop", "minfo"]
 
 # The folders / files each step needs (the _need calls below and run()): "ps2" = PS2 game folder, "pc" = PC game folder,
 # "gtatool" = GTASAtool.exe, or a folder of patches/layout.json. A patch needs the union of the needs of its steps and of its
@@ -41,7 +43,7 @@ STEP_NEEDS = {
     "ps2map": {"ps2", "gtatool"}, "prelit": {"ps2", "gtatool"}, "ps2cars": {"ps2", "gtatool"}, "ps2cutscene": {"ps2", "gtatool"}, "ps2player": {"ps2", "gtatool"}, "ps2sprites": {"ps2", "gtatool"},
     "texclash": {"ps2", "gtatool"}, "parachute": {"ps2"}, "gym": {"ps2"}, "dance": {"ps2", "gtatool"}, "ps2script": {"ps2"}, "helptime": set(), "loadscreens": {"ps2", "gtatool"},
     "menutabs": {"ps2", "gtatool"}, "grass": {"ps2", "gtatool"}, "ps2data": {"ps2", "gtatool"},
-    "timecyc": {"ps2"}, "drawdist": {"ps2"}, "enhmap": {"ps2", "gtatool"}, "nodark": set(), "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "uvcache": set(), "pedcache": set(), "lightcache": set(), "ps2sounds": {"ps2"}, "ps2songs": {"ps2"}, "recipe": set(), "skin": set(), "lcssprint": {"lcs"}, "vcsgrab": {"vcs"}, "ps2scenes": set(), "cutlines": set(), "ps2coop": set(), "minfo": {"gtatool"},
+    "timecyc": {"ps2"}, "drawdist": {"ps2"}, "enhmap": {"ps2", "gtatool"}, "nodark": set(), "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "uvcache": set(), "pedcache": set(), "lightcache": set(), "ps2sounds": {"ps2"}, "ps2songs": {"ps2"}, "recipe": set(), "skin": set(), "lcssprint": {"lcs"}, "vcsgrab": {"vcs"}, "vceffects": {"vc", "gtatool"}, "ps2scenes": set(), "cutlines": set(), "ps2coop": set(), "minfo": {"gtatool"},
 }
 
 # What the steps read from those folders, for the info buttons of the window: step -> folder -> files. A folder that is here but not
@@ -68,6 +70,8 @@ LCS_DTZ = "CHK/PS2/GAME.DTZ"            # Liberty City Stories (PS2): its animat
 STEP_FILES["lcssprint"] = {"lcs": [LCS_DTZ]}
 VCS_DTZ = "PS2/GAME.DTZ"                # Vice City Stories (PS2): its animations
 STEP_FILES["vcsgrab"] = {"vcs": [VCS_DTZ]}
+VC_PARTICLE = "MODELS/PARTICLE.TXD"      # Vice City (PS2): the reddish light on its clouds
+STEP_FILES["vceffects"] = {"vc": [VC_PARTICLE]}
 STEP_WHY = {"texclash": {"pc": ("sharper copies of the same pictures; without it they come from the PS2 game",
                                 "cópias mais nítidas das mesmas imagens; sem ela, elas vêm do jogo de PS2")}}
 STEP_WHY["enhmap"] = STEP_WHY["texclash"]
@@ -1127,6 +1131,32 @@ def vcsgrab(s):
     out = os.path.join(s.work, "vcs_ped.ifp")
     s.log("  " + s.script("vcs_grab.py", s.fetch("anim/ped.ifp"), out, dtz).strip().replace("\n", " / "))
     s.put("anim/ped.ifp", out, move=True)
+
+
+def vceffects(s):
+    """The reddish light on the clouds, "cloudhilit" of the player's own Vice City, in the database "txd" for patch_vceffects.py. Its row gets
+    no alphamode: the light is added to the picture, a cut at alpha 0.2 would only harm it."""
+    path = s._file(s.ctx.paths.get("vc"), VC_PARTICLE)
+    _need(path and s.tool, "need_vc")
+    txt = s.fetch("texdb/txd/txd.txt", os.path.join("vc_txd", "txd.txt"))
+    if b'"cloudhilit"' in open(txt, "rb").read().lower():
+        s.log("  the picture is already there")
+        return
+    for rel in grassmods.TXD[1:]:
+        s.fetch(rel, os.path.join("vc_txd", rel.rsplit("/", 1)[1]))
+    picture = _exported(s, path).get("cloudhilit")
+    if not picture:
+        raise RuntimeError("MODELS/PARTICLE.TXD of your Vice City folder has no cloudhilit: it must be the PS2 game's folder")
+    done = os.path.join(s.work, "vc_txd_new")
+    s.run("texdb", "add", txt, done, picture)
+    new = os.path.join(done, "txd.txt")
+    _alphamode(new, ["cloudhilit"], txt)
+    data = open(new, "rb").read()
+    open(new, "wb").write(re.sub(rb'(?m)^(\s*"cloudhilit"[^\r\n]*?) alphamode=\d+', rb"\1", data))
+    for rel in grassmods.TXD:
+        name = rel.rsplit("/", 1)[1]
+        if os.path.exists(os.path.join(done, name)):
+            s.put(rel, os.path.join(done, name))
 
 
 # ---- the steps of beta_script.py: always the last to write the mission script. What was there before them is kept, so that every build, with
