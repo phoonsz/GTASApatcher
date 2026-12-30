@@ -4,7 +4,7 @@
   "group": "Controls and aiming",
   "order": 62,
   "default": false,
-  "status": "testing",
+  "status": "tested",
   "release": true,
   "scripts": [
     "patch_ps2stick.py",
@@ -23,8 +23,7 @@
     "Tapping on the bicycle goes as fast as on the PS2; the radar zooms by the PS2's numbers."
   ],
   "bad": [
-    "Tested: 2.0.0 runs in RPCS3; the slow BMX was found there.",
-    "Not tested: the BMX correction (2.1.0) in the game; 1200 calculated cases equal the PS2's.",
+    "Tested: in RPCS3, with the BMX correction.",
     "Not tested: this version on a real PS3.",
     "Known problem: the PS2's camera tilt with the left stick pushed all the way in a car is not included."
   ],
@@ -41,8 +40,7 @@
       "Tocar o botão na bicicleta vai tão rápido quanto no PS2; o radar dá zoom com os números do PS2."
     ],
     "bad": [
-      "Testado: a 2.0.0 roda no RPCS3; foi nela que apareceu a BMX lenta.",
-      "Não testado: a correção da BMX (2.1.0) no jogo; 1200 casos calculados dão igual ao PS2.",
+      "Testado: no RPCS3, com a correção da BMX.",
       "Não testado: esta versão num PS3 de verdade.",
       "Defeito conhecido: não inclui a inclinação da câmera do PS2 com o analógico esquerdo todo empurrado no carro."
     ],

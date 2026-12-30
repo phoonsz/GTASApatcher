@@ -2,7 +2,7 @@
  "format": 1,
  "min_app": "3.12.0",
  "step_api": 1,
- "updated": "2026-12-30 03:40",
+ "updated": "2026-12-30 03:46",
  "patches": {
   "controls": "3.5.0",
   "vehcam": "1.9.0",
@@ -77,7 +77,7 @@
  },
  "files": {
   "02_noupdate.json": "56627dbb091b16bdd0af467f103729832bf229bf",
-  "06_controls.json": "4a44f3f23a3aa48df480ccfd1762ae0c8a949b8e",
+  "06_controls.json": "e9673cd6d17aae0e2d40adad347cf2fa1318817f",
   "08_vehcam.json": "76892077a1480665199feba253b666825538ff35",
   "09_noicons.json": "367a41102aed08af476605c55a27d1ba8606492f",
   "101_ps2signs.json": "b46698fc450c154da3e9a6c1cda031b598acd219",
@@ -110,7 +110,7 @@
   "60_farclip.json": "43f2bf4862951c98211b01061a38c600796c9a30",
   "60_ps2aim.json": "dc97023d22fb637e6ab73987ad18d583cb05dff6",
   "61_ps2water.json": "b3658dc4cc62b7cb7169d213d495e3bb71b2a1d5",
-  "62_ps2stick.json": "74da869bec1770abda2cc28f1f1abfcd2463b3ad",
+  "62_ps2stick.json": "c90bad6428445d187a63ef3873a073c003f81c25",
   "63_ps2pace.json": "48a7f1530916186fb10d60a4341d7b9a47ec10b6",
   "65_ps2gear.json": "ec77418c81ffcec7ec53d785f66a8968a1edd502",
   "67_ps2chute.json": "be1f30a6515d15c74fee8726b891ffad47b0fa13",

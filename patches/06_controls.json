@@ -4,7 +4,7 @@
   "group": "Controls and aiming",
   "order": 6,
   "default": true,
-  "status": "testing",
+  "status": "tested",
   "scripts": [
     "patch_controls.py",
     "patch_ps2jetpack.py"
@@ -27,8 +27,7 @@
     "Next to a vehicle CJ can drive, Triangle also drops it, as on the PS2."
   ],
   "bad": [
-    "Tested: 3.4.1 in RPCS3 (aiming, lock-on, buttons).",
-    "Not tested: the Hydra's new lock-on button (3.5.0) in the game; only checked by calculation.",
+    "Tested: in RPCS3 (aiming, lock-on, buttons, the Hydra's missile lock-on).",
     "Not tested: this version on a real PS3.",
     "Known problem: Definitive differs from the Definitive Edition in three places: changing the target and the sniper zoom are on L1/R1 (there: the sticks), the helicopter's searchlight on L3 (there: d-pad Up).",
     "Known problem: Classic: the magnet is on d-pad Left/Right; the dance minigame quits with Select.",
@@ -52,8 +51,7 @@
       "Perto de um veículo que o CJ pode dirigir, o triângulo também larga, como no PS2."
     ],
     "bad": [
-      "Testado: a 3.4.1 no RPCS3 (mira, trava no alvo, botões).",
-      "Não testado: o novo botão da mira do Hydra (3.5.0) no jogo; só conferido por cálculo.",
+      "Testado: no RPCS3 (mira, trava no alvo, botões, mira dos mísseis do Hydra).",
       "Não testado: esta versão num PS3 de verdade.",
       "Defeito conhecido: o Definitive difere da Definitive Edition em três pontos: trocar de alvo e o zoom da sniper ficam em L1/R1 (lá: nos analógicos), o holofote do helicóptero em L3 (lá: direcional para cima).",
       "Defeito conhecido: Classic: o ímã fica no direcional Esquerda/Direita; o minigame de dança sai com Select.",
