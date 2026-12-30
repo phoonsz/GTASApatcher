@@ -1,0 +1,135 @@
+# where fuel is sold: x y z, how near
+stations
+1944.66 -1771.24 13.4 2.0
+652.03 -571.34 16.34 2.0
+-90.04 -1167.26 2.44 2.0
+-1606.43 -2717.1 48.54 2.0
+-2244.19 -2561.24 31.93 2.0
+-1675.54 413.5 7.18 2.0
+-2405.53 975.64 45.3 2.0
+-1471.48 1864.31 32.64 2.0
+-1329.55 2672.02 50.07 2.0
+604.79 1704.39 7.0 2.0
+1596.5 2199.1 10.83 2.0
+2202.49 2475.08 10.83 2.0
+2145.9 2748.16 10.83 2.0
+2642.11 1106.53 10.83 2.0
+2117.42 920.42 10.83 2.0
+1381.68 456.26 19.91 2.0
+1988.03 -2321.34 13.55 4.0
+1287.82 1418.37 10.96 4.0
+-1262.37 67.92 14.32 4.0
+
+# moves of CJ that run with the speed of Super CJ
+moves
+SWIM_CRAWL
+RUN_CSAW
+RUN_ROCKET
+RUN_ARMED
+FIGHTA_1
+FIGHTA_2
+FIGHTA_3
+FIGHTA_G
+RUN_PLAYER
+WALK_PLAYER
+MUSCLERUN
+MUSCLEWALK
+MUSCLERUN_ARMED
+MUSCLEWALK_ARMED
+MSCLE_RUN_CSAW
+MUSCLEWALK_CSAW
+MSCLE_RCKT_RUN
+MUSCLEWALK_ROCKET
+PLAYER_SNEAK
+JUMP_LAUNCH
+JUMP_GLIDE
+JUMP_LAND
+JUMP_LAUNCH_R
+GETUP_FRONT
+GETUP
+CAR_CRAWLOUTRHS
+FALL_GLIDE
+FALL_FRONT
+FALL_BACK
+FALL_LAND
+FALL_FALL
+FALL_COLLAPSE
+CAR_ROLLDOORLO
+CAR_DOORLOCKED_RHS
+CAR_DOORLOCKED_LHS
+CAR_FALLOUT_LHS
+CAR_ROLLOUT_RHS
+CAR_ROLLDOOR
+CAR_CLOSE_RHS
+CAR_CLOSE_LHS
+CAR_GETOUT_RHS
+CAR_GETOUT_LHS
+CAR_SHUFFLE_RHS
+CAR_PULLOUT_RHS
+CAR_PULLOUT_LHS
+CAR_GETIN_RHS
+CAR_GETIN_LHS
+CAR_JUMPIN_RHS
+CAR_JUMPIN_LHS
+FLOOR_HIT
+HIT_R
+HIT_L
+HIT_BACK
+HIT_FRONT
+CAR_OPEN_LHS
+CLIMB_JUMP2FALL
+CLIMB_JUMP_B
+CLIMB_STAND_FINISH
+CLIMB_STAND
+CLIMB_PULL
+CLIMB_IDLE
+CLIMB_JUMP
+WALK_START
+FIGHTIDLE
+
+# weapon pictures of the game: weapon number, name
+weapons
+0 fist
+1 BRASSKNUCKLEicon
+2 golfclubicon
+3 nitestickicon
+4 knifecuricon
+5 baticon
+6 shovelicon
+7 poolcueicon
+8 katanaicon
+9 chnsawicon
+10 gun_dildo1icon
+11 gun_dildo2icon
+12 gun_vibe1icon
+13 gun_vibe2icon
+14 floweraicon
+15 gun_caneicon
+16 grenadeicon
+17 teargasicon
+18 molotovicon
+22 colt45icon
+23 silencedicon
+24 desert_eagleicon
+25 chromegunicon
+26 sawnofficon
+27 shotgspaicon
+28 micro_uziicon
+29 mp5lngicon
+30 ak47icon
+31 M4icon
+32 tec9icon
+33 cuntgunicon
+34 SNIPERicon
+35 rocketlaicon
+36 heatseekicon
+37 flameicon
+38 minigunicon
+39 satchelicon
+40 bombicon
+41 SPRAYCANicon
+42 fire_exicon
+43 cameraicon
+44 nvgogglesicon
+45 nvgogglesicon
+46 gun_paraicon

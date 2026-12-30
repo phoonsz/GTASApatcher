@@ -1,0 +1,2080 @@
+# Pages of the trainer. page NAME LABEL
+# row  LABEL : action      (row = place in the list, 0 to 11; "text" is ours, #NAME is a text of the game)
+
+page trainer "Trainer"
+ 0  "Player" : > player
+ 1  "Weapons" : > weapons
+ 2  "Vehicles" : run VEHICLES
+ 3  "Game" : > game
+ 4  "Girlfriends" : > girlfriends
+ 5  "Teleport" : > teleport
+ 6  "Music" : > music
+ 7  "Cutscenes" : > cutscenes
+ 8  "Missions" : run MISSIONS
+ 9  "Help and credits" : > helpandcredits
+10  "Close" : run CLOSE
+
+page helpandcredits "Help and credits"
+ 0  "Help" : run HELP
+ 1  "Credits" : run CREDITS
+10  "Back" : > trainer
+
+page player "Player"
+ 0  "Full health" : run HEALTH
+ 1  "Full armor" : run ARMOR
+ 2  "Invincible" : run GOD
+ 3  "Abilities" : > abilities
+ 4  "Skills" : > skills
+ 5  "Drunk" : run DRUNK
+ 6  "Kill yourself" : run SUICIDE
+ 7  "Appearance" : > appearance
+ 8  "Back" : > trainer
+
+page appearance "Appearance"
+ 0  "Change character" : > characters1of7
+ 1  "Clothes" : > clothes
+ 2  "Haircuts" : > haircuts1of4
+ 3  "Tattoos" : > tattoos
+10  "Back" : > player
+
+page clothes "Clothes"
+ 0  "Tops" : > tops
+ 1  "Legs" : > legs
+ 2  "Shoes" : > shoes
+ 3  #CHAINS : > chains
+ 4  "Watches" : > watches
+ 5  "Hats" : > hats
+ 6  "Glasses" : > glasses
+ 7  "Special outfits" : > specialoutfits
+ 8  "Take clothes off" : > takeclothesoff
+10  "Back" : > appearance
+
+page tops "Tops"
+ 0  "Binco" : > binco
+ 1  "ProLaps" : > prolaps
+ 2  "SubUrban" : > suburban
+ 3  "Zip" : > zip
+ 4  "Victim" : > victim
+ 5  "Didier Sachs" : > didiersachs
+10  "Back" : > clothes
+
+page binco "Binco"
+ 0  #ERISTS2 : wear TSHIRTERISORN TSHIRT 0
+ 1  #TRAKER1 : wear TRACKYTOP2ERIS TRACKYTOP1 0
+ 2  #VESTA : wear VESTBLACK VEST 0
+ 3  #VESTWH : wear VEST VEST 0
+ 4  #TSRTHS1 : wear TSHIRT2HORIZ TSHIRT2 0
+ 5  #TSHIRTC : wear TSHIRTWHITE TSHIRT 0
+ 6  #LOVETS1 : wear TSHIRTILOVELS TSHIRT 0
+ 7  #TSHIRTA : wear TSHIRTBLUNTS TSHIRT 0
+ 8  #SHIRTBB : wear SHIRTBPLAID SHIRTB 0
+ 9  "Next" : > binco2
+10  "Back" : > tops
+
+page binco2 "Binco"
+ 0  #CHEKSH1 : wear SHIRTBCHECK SHIRTB 0
+ 1  #FIELDA : wear FIELD FIELD 0
+ 2  #ERSTSH1 : wear TSHIRTERISYELL TSHIRT 0
+ 9  "Previous" : > binco
+10  "Back" : > tops
+
+page prolaps "ProLaps"
+ 0  #BASJCT2 : wear BBJACKRIM BBJACK 0
+ 1  #BASJCT3 : wear BBALLJACKRSTAR BBJACK 0
+ 2  #BASKA : wear BASKBALLDRIB BASKBALL 0
+ 3  #BASKC : wear BASKBALLRIM BASKBALL 0
+ 4  #TSHRT69 : wear SIXTYNINERS TSHIRT 0
+ 5  #BANDITS : wear BANDITS BASEBALL 0
+ 6  #PROSHRD : wear TSHIRTPRORED TSHIRT 0
+ 7  #PROTSH1 : wear TSHIRTPROBLK TSHIRT 0
+ 8  #TRAKPR1 : wear TRACKYTOP1PRO TRACKYTOP1 0
+ 9  "Next" : > prolaps2
+10  "Back" : > tops
+
+page prolaps2 "ProLaps"
+ 0  #HCKYTOP : wear HOCKEYTOP SWEAT 0
+ 1  #BBJERY1 : wear BBJERSEY SLEEVT 0
+ 2  #SHELSUT : wear SHELLSUIT TRACKYTOP1 0
+ 9  "Previous" : > prolaps
+10  "Back" : > tops
+
+page suburban "SubUrban"
+ 0  #HEATSH1 : wear TSHIRTHEATWHT TSHIRT 0
+ 1  #TSHRBO1 : wear TSHIRTBOBOMONK TSHIRT 0
+ 2  #TSHRBO2 : wear TSHIRTBOBORED TSHIRT 0
+ 3  #TSRTBA1 : wear TSHIRTBASE5 TSHIRT 0
+ 4  #TSRTSB1 : wear TSHIRTSUBURB TSHIRT 0
+ 5  #HODMRC1 : wear HOODYAMERC HOODYA 0
+ 6  #HODBSE1 : wear HOODYABASE5 HOODYA 0
+ 7  #HODRST1 : wear HOODYAROCKSTAR HOODYA 0
+ 8  #WCOATA : wear WCOATBLUE WCOAT 0
+ 9  "Next" : > suburban2
+10  "Back" : > tops
+
+page suburban2 "SubUrban"
+ 0  #COACHA : wear COACH COACH 0
+ 1  #COACHB : wear COACHSEMI COACH 0
+ 2  #RSTRSWE : wear SWEATRSTAR SWEAT 0
+ 9  "Previous" : > suburban
+10  "Back" : > tops
+
+page zip "Zip"
+ 0  #HOODB : wear HOODYABLUE HOODYA 0
+ 1  #HOODBL : wear HOODYABLACK HOODYA 0
+ 2  #HOODG : wear HOODYAGREEN HOODYA 0
+ 3  #SLEVB1 : wear SLEEVTBROWN SLEEVT 0
+ 4  #BSHIRT : wear SHIRTABLUE SHIRTA 0
+ 5  #YSHIRT : wear SHIRTAYELLOW SHIRTA 0
+ 6  #GSHIRT : wear SHIRTAGREY SHIRTA 0
+ 7  #SHTBG1 : wear SHIRTBGANG SHIRTB 0
+ 8  #TSHZIP1 : wear TSHIRTZIPCRM TSHIRT 0
+ 9  "Next" : > zip2
+10  "Back" : > tops
+
+page zip2 "Zip"
+ 0  #TSHZIP2 : wear TSHIRTZIPGRY TSHIRT 0
+ 1  #DENJCK1 : wear DENIMFADE DENIM 0
+ 2  #BOWLSH1 : wear BOWLING HAWAII 0
+ 9  "Previous" : > zip
+10  "Back" : > tops
+
+page victim "Victim"
+ 0  #HODJCK1 : wear HOODJACKBEIGE HOODJACK 0
+ 1  #BASKB : wear BASKBALLLOC BASKBALL 0
+ 2  #TSHIRTB : wear TSHIRTLOCGREY TSHIRT 0
+ 3  #TSHRTMG : wear TSHIRTMADDGREY TSHIRT 0
+ 4  #TSRTMGN : wear TSHIRTMADDGRN TSHIRT 0
+ 5  #SUT1GRY : wear SUIT1GREY SUIT1 0
+ 6  #SUT1BLK : wear SUIT1BLK SUIT1 0
+ 7  #BIKERJ : wear LEATHER LEATHER 0
+ 8  #PAINT1 : wear PAINTER PAINTER 0
+ 9  "Next" : > victim2
+10  "Back" : > tops
+
+page victim2 "Victim"
+ 0  #HAWAI1 : wear HAWAIIWHT HAWAII 0
+ 1  #HAWAI2 : wear HAWAIIRED HAWAII 0
+ 2  #SPRJCT : wear SPORTJACK TRACKYTOP1 0
+ 9  "Previous" : > victim
+10  "Back" : > tops
+
+page didiersachs "Didier Sachs"
+ 0  #SUIT1 : wear SUIT1RED SUIT1 0
+ 1  #SUIT2 : wear SUIT1BLUE SUIT1 0
+ 2  #SUIT3 : wear SUIT1YELLOW SUIT1 0
+ 3  #SUT2GRN : wear SUIT2GRN SUIT2 0
+ 4  #TUXEDO : wear TUXEDO SUIT2 0
+ 5  #SUITGNG : wear SUIT1GANG SUIT1 0
+ 6  #LETTER : wear LETTER SLEEVT 0
+10  "Back" : > tops
+
+page specialoutfits "Special outfits"
+ 0  #GIMP : wear GIMPLEG GIMPLEG 17
+ 1  #VALETU : wear VALET VALET 17
+ 2  #COUNTRY : wear COUNTRYTR COUNTRYTR 17
+ 3  #CROUP : wear CROUPIER VALET 17
+ 4  #POLICE : wear POLICETR POLICETR 17
+ 5  #BALACLA : wear BALACLAVA BALACLAVA 17
+ 6  #PIMPSUT : wear PIMPTR PIMPTR 17
+ 7  #RDRIVER : wear GARAGELEG GARAGETR 17
+ 8  #PAMEDIC : wear MEDICTR MEDICTR 17
+10  "Back" : > clothes
+
+page legs "Legs"
+ 0  "Binco" : > binco3
+ 1  "ProLaps" : > prolaps3
+ 2  "SubUrban" : > suburban3
+ 3  "Zip" : > zip3
+ 4  "Victim" : > victim3
+ 5  "Didier Sachs" : > didiersachs2
+10  "Back" : > clothes
+
+page binco3 "Binco"
+ 0  #WORKA : wear WORKTRCAMOGRN WORKTR 2
+ 1  #WORKB : wear WORKTRCAMOGRY WORKTR 2
+ 2  #WORKC : wear WORKTRGREY WORKTR 2
+ 3  #WORKD : wear WORKTRKHAKI WORKTR 2
+ 4  #TRABOTA : wear TRACKTR TRACKTR 2
+ 5  #TRAKERI : wear TRACKTRERIS TRACKTR 2
+ 6  #JEANSBL : wear JEANSDENIM JEANS 2
+ 7  #BOXBLK : wear LEGSBLACK LEGS 2
+ 8  #BOXHRT : wear LEGSHEART LEGS 2
+ 9  #BEITROS : wear BIEGETR CHINOSB 2
+10  "Back" : > legs
+
+page prolaps3 "ProLaps"
+ 0  #TRACKT1 : wear TRACKTRPRO TRACKTR 2
+ 1  #TRACKT2 : wear TRACKTRWHSTR TRACKTR 2
+ 2  #TRACKT3 : wear TRACKTRBLUE TRACKTR 2
+ 3  #TRACKT4 : wear TRACKTRGANG TRACKTR 2
+ 4  #BOXSRT1 : wear BBSHORTWHT BOXINGSHORT 2
+ 5  #BOXSRT2 : wear BOXSHORT BOXINGSHORT 2
+ 6  #BOXSRT3 : wear BBSHORTRED BOXINGSHORT 2
+ 7  #SHELBOT : wear SHELLSUITTR TRACKTR 2
+10  "Back" : > legs
+
+page suburban3 "SubUrban"
+ 0  #SHORT1 : wear SHORTSGREY SHORTS 2
+ 1  #SHORT2 : wear SHORTSKHAKI SHORTS 2
+ 2  #CHONG1 : wear CHONGERGREY CHONGER 2
+ 3  #CHONG2 : wear CHONGERGANG CHONGER 2
+ 4  #CHONG3 : wear CHONGERRED CHONGER 2
+ 5  #CHONG4 : wear CHONGERBLUE CHONGER 2
+ 6  #SHORT3 : wear SHORTSGANG SHORTS 2
+ 7  #DENIM1 : wear DENIMSGANG JEANS 2
+ 8  #DENIM2 : wear DENIMSRED JEANS 2
+10  "Back" : > legs
+
+page zip3 "Zip"
+ 0  #CHINBIE : wear CHINOSBIEGE CHINOSB 2
+ 1  #CHINOK : wear CHINOSKHAKI CHINOSB 2
+ 2  #CUTCHI : wear CUTOFFCHINOS SHORTS 2
+ 3  #CHINO3 : wear CHINOSBLACK CHINOSB 2
+ 4  #CHINO4 : wear CHINOSBLUE CHINOSB 2
+10  "Back" : > legs
+
+page victim3 "Victim"
+ 0  #LEATHA : wear LEATHERTR LEATHERTR 2
+ 1  #LEATHB : wear LEATHERTRCHAPS LEATHERTR 2
+ 2  #SUTR1GR : wear SUIT1TRGREY SUIT1TR 2
+ 3  #SUTR1BL : wear SUIT1TRBLK SUIT1TR 2
+ 4  #CUTDENM : wear CUTOFFDENIMS SHORTS 2
+10  "Back" : > legs
+
+page didiersachs2 "Didier Sachs"
+ 0  #SUITTR1 : wear SUIT1TRRED SUIT1TR 2
+ 1  #SUITTR2 : wear SUIT1TRBLUE SUIT1TR 2
+ 2  #SUITTR3 : wear SUIT1TRYELLOW SUIT1TR 2
+ 3  #SUTR1GN : wear SUIT1TRGREEN SUIT1TR 2
+ 4  #SUTR2BL : wear SUIT1TRBLK2 SUIT1TR 2
+ 5  #SUTRGNG : wear SUIT1TRGANG SUIT1TR 2
+10  "Back" : > legs
+
+page shoes "Shoes"
+ 0  "Binco" : > binco4
+ 1  "ProLaps" : > prolaps4
+ 2  "SubUrban" : > suburban4
+ 3  "Zip" : > zip4
+ 4  "Victim" : > victim4
+ 5  "Didier Sachs" : > didiersachs3
+10  "Back" : > clothes
+
+page binco4 "Binco"
+ 0  #COWBOT2 : wear COWBOYBOOT2 BIKER 3
+ 1  #BASKBO1 : wear BASK2SEMI BASK1 3
+ 2  #BASKBO2 : wear BASK1ERIS BASK1 3
+ 3  #SNKBGAN : wear SNEAKERBINCGANG SNEAKER 3
+ 4  #SNKBBLU : wear SNEAKERBINCBLU SNEAKER 3
+ 5  #SNKBBLK : wear SNEAKERBINCBLK SNEAKER 3
+ 6  #SANDIL1 : wear SANDAL FLIPFLOP 3
+ 7  #SANDIL2 : wear SANDALSOCK FLIPFLOP 3
+ 8  #SANDIL3 : wear FLIPFLOP FLIPFLOP 3
+10  "Back" : > shoes
+
+page prolaps4 "ProLaps"
+ 0  #HITOP : wear HITOP BASK1 3
+ 1  #CHUBLK : wear CONVPROBLK CONV 3
+ 2  #CONBLUE : wear CONVPROBLU CONV 3
+ 3  #CONGREN : wear CONVPROGRN CONV 3
+ 4  #PROTRA1 : wear SNEAKERPRORED SNEAKER 3
+ 5  #PROTRA2 : wear SNEAKERPROBLU SNEAKER 3
+ 6  #PROTRA3 : wear SNEAKERPROWHT SNEAKER 3
+ 7  #PROWHT1 : wear BASK1PROWHT BASK1 3
+ 8  #PROBLK1 : wear BASK1PROBLK BASK1 3
+ 9  #BOXSHO1 : wear BOXINGSHOE BIKER 3
+10  "Back" : > shoes
+
+page suburban4 "SubUrban"
+ 0  #COHEAT1 : wear CONVHEATBLK CONV 3
+ 1  #COHEAT2 : wear CONVHEATRED CONV 3
+ 2  #COHEAT3 : wear CONVHEATORN CONV 3
+ 3  #SNHEAT1 : wear SNEAKERHEATWHT SNEAKER 3
+ 4  #SNHEAT2 : wear SNEAKERHEATGRY SNEAKER 3
+ 5  #SNHEAT3 : wear SNEAKERHEATBLK SNEAKER 3
+ 6  #BSHEAT1 : wear BASK2HEATWHT BASK1 3
+ 7  #BSHEAT2 : wear BASK2HEATBAND BASK1 3
+10  "Back" : > shoes
+
+page zip4 "Zip"
+ 0  #TIMBER1 : wear TIMBERGREY BASK1 3
+ 1  #TIMBER2 : wear TIMBERRED BASK1 3
+ 2  #TIMBER3 : wear TIMBERFAWN BASK1 3
+ 3  #TIMBER4 : wear TIMBERHIKE BASK1 3
+10  "Back" : > shoes
+
+page victim4 "Victim"
+ 0  #COWBOY : wear COWBOYBOOT BIKER 3
+ 1  #BIKEBOT : wear BIKER BIKER 3
+ 2  #SNAKESN : wear SNAKESKIN BIKER 3
+10  "Back" : > shoes
+
+page didiersachs3 "Didier Sachs"
+ 0  #SHOEDR1 : wear SHOEDRESSBLK SHOE 3
+ 1  #SHOEDR2 : wear SHOEDRESSBRN SHOE 3
+ 2  #SHOEDR3 : wear SHOESPATZ SHOE 3
+10  "Back" : > shoes
+
+page chains #CHAINS
+ 0  #DOGTAG : wear DOGTAG NECK 13
+ 1  #NECKAFR : wear NECKAFRICA NECK 13
+ 2  #STOPWAT : wear STOPWATCH NECK 13
+ 3  #NECKSNT : wear NECKSAINTS NECK 13
+ 4  #NECKHA : wear NECKHASH NECK 13
+ 5  #NECKCU1 : wear NECKSILVER NECK2 13
+ 6  #NECKCU2 : wear NECKGOLD NECK2 13
+ 7  #NECKRP1 : wear NECKROPES NECK2 13
+ 8  #NECKRP2 : wear NECKROPEG NECK2 13
+ 9  "Next" : > chains2
+10  "Back" : > clothes
+
+page chains2 #CHAINS
+ 0  #NECKLS : wear NECKLS NECK 13
+ 1  #NECKDL : wear NECKDOLLAR NECK 13
+ 2  #NECKCR : wear NECKCROSS NECK 13
+ 9  "Previous" : > chains
+10  "Back" : > clothes
+
+page watches "Watches"
+ 0  #WATCH7 : wear WATCHPINK WATCH 14
+ 1  #WATCH8 : wear WATCHYELLOW WATCH 14
+ 2  #WATCH3 : wear WATCHPRO WATCH 14
+ 3  #WATCH4 : wear WATCHPRO2 WATCH 14
+ 4  #WATCH9 : wear WATCHSUB1 WATCH 14
+ 5  #WATCH10 : wear WATCHSUB2 WATCH 14
+ 6  #WATCH11 : wear WATCHZIP1 WATCH 14
+ 7  #WATCH12 : wear WATCHZIP2 WATCH 14
+ 8  #WATCH2 : wear WATCHGNO WATCH 14
+ 9  "Next" : > watches2
+10  "Back" : > clothes
+
+page watches2 "Watches"
+ 0  #WATCH5 : wear WATCHGNO2 WATCH 14
+ 1  #WATCH1 : wear WATCHCRO WATCH 14
+ 2  #WATCH6 : wear WATCHCRO2 WATCH 14
+ 9  "Previous" : > watches
+10  "Back" : > clothes
+
+page glasses "Glasses"
+ 0  #GROUCH1 : wear GROUCHO GROUCHOS 15
+ 1  #ZORRO : wear ZORRO ZORROMASK 15
+ 2  #EYEPCH : wear EYEPATCH EYEPATCH 15
+ 3  #GLASS1 : wear GLASSES01 GLASSES01 15
+ 4  #GLASS4 : wear GLASSES04 GLASSES04 15
+ 5  #BANDA15 : wear BANDRED3 BANDMASK 15
+ 6  #BANDA16 : wear BANDBLUE3 BANDMASK 15
+ 7  #BANDA17 : wear BANDGANG3 BANDMASK 15
+ 8  #BANDA18 : wear BANDBLACK3 BANDMASK 15
+ 9  "Next" : > glasses2
+10  "Back" : > clothes
+
+page glasses2 "Glasses"
+ 0  #GLASS5 : wear GLASSES01DARK GLASSES01 15
+ 1  #GLASS6 : wear GLASSES04DARK GLASSES04 15
+ 2  #GLASS3 : wear GLASSES03 GLASSES03 15
+ 3  #GLASS8 : wear GLASSES03RED GLASSES03 15
+ 4  #GLASS9 : wear GLASSES03BLUE GLASSES03 15
+ 5  #GLASS7 : wear GLASSES03DARK GLASSES03 15
+ 6  #GLASS10 : wear GLASSES05DARK GLASSES03 15
+ 7  #GLASS11 : wear GLASSES05 GLASSES03 15
+ 9  "Previous" : > glasses
+10  "Back" : > clothes
+
+page hats "Hats"
+ 0  "Binco" : > binco5
+ 1  "ProLaps" : > prolaps5
+ 2  "SubUrban" : > suburban5
+ 3  "Zip" : > zip5
+ 4  "Victim" : > victim5
+ 5  "Didier Sachs" : > didiersachs4
+10  "Back" : > clothes
+
+page binco5 "Binco"
+ 0  #BANDAN7 : wear BANDRED BANDANA 16
+ 1  #BANDAN8 : wear BANDBLUE BANDANA 16
+ 2  #BANDAN9 : wear BANDGANG BANDANA 16
+ 3  #BANDA10 : wear BANDBLACK BANDANA 16
+ 4  #BANDA11 : wear BANDRED2 BANDKNOTS 16
+ 5  #BANDA12 : wear BANDBLUE2 BANDKNOTS 16
+ 6  #BANDA13 : wear BANDBLACK2 BANDKNOTS 16
+ 7  #BANDA14 : wear BANDGANG2 BANDKNOTS 16
+ 8  #CAP25 : wear CAPKNITGRN CAPKNIT 16
+ 9  "Next" : > binco6
+10  "Back" : > hats
+
+page binco6 "Binco"
+ 0  #CAP26 : wear CAPTRUCK CAPTRUCK 16
+ 1  #CAP28 : wear COWBOY COWBOY 16
+ 2  #CAP29 : wear HATTIGER COWBOY 16
+ 9  "Previous" : > binco5
+10  "Back" : > hats
+
+page prolaps5 "ProLaps"
+ 0  #CAP27 : wear HELMET HELMET 16
+ 1  #CAP30 : wear MOTO MOTO 16
+ 2  #CAP15 : wear BOXINGCAP BOXINGCAP 16
+ 3  #CAP16 : wear HOCKEY HOCKEYMASK 16
+ 4  #CAP31 : wear CAPGANG CAP 16
+ 5  #CAP32 : wear CAPGANGBACK CAPBACK 16
+ 6  #CAP33 : wear CAPGANGSIDE CAPSIDE 16
+ 7  #CAP34 : wear CAPGANGOVER CAPOVEREYE 16
+ 8  #CAP35 : wear CAPGANGUP CAPRIMUP 16
+ 9  #CAP56 : wear BIKERHELMET BIKERHELMET 16
+10  "Back" : > hats
+
+page suburban5 "SubUrban"
+ 0  #CAP36 : wear CAPRED CAP 16
+ 1  #CAP37 : wear CAPREDBACK CAPBACK 16
+ 2  #CAP38 : wear CAPREDSIDE CAPSIDE 16
+ 3  #CAP39 : wear CAPREDOVER CAPOVEREYE 16
+ 4  #CAP40 : wear CAPREDUP CAPRIMUP 16
+ 5  #CAP41 : wear CAPBLUE CAP 16
+ 6  #CAP42 : wear CAPBLUEBACK CAPBACK 16
+ 7  #CAP43 : wear CAPBLUESIDE CAPSIDE 16
+ 8  #CAP44 : wear CAPBLUEOVER CAPOVEREYE 16
+ 9  "Next" : > suburban6
+10  "Back" : > hats
+
+page suburban6 "SubUrban"
+ 0  #CAP45 : wear CAPBLUEUP CAPRIMUP 16
+ 1  #CAP57 : wear SKULLYBLK SKULLYCAP 16
+ 2  #CAP58 : wear SKULLYGRN SKULLYCAP 16
+ 9  "Previous" : > suburban5
+10  "Back" : > hats
+
+page zip5 "Zip"
+ 0  #MANCBLK : wear HATMANCBLK HATMANC 16
+ 1  #MANCPLD : wear HATMANCPLAID HATMANC 16
+ 2  #CAP46 : wear CAPZIP CAP 16
+ 3  #CAP47 : wear CAPZIPBACK CAPBACK 16
+ 4  #CAP48 : wear CAPZIPSIDE CAPSIDE 16
+ 5  #CAP49 : wear CAPZIPOVER CAPOVEREYE 16
+ 6  #CAP50 : wear CAPZIPUP CAPRIMUP 16
+10  "Back" : > hats
+
+page victim5 "Victim"
+ 0  #CAP17 : wear BERETRED BERET 16
+ 1  #CAP18 : wear BERETBLK BERET 16
+ 2  #CAP51 : wear CAPBLK CAP 16
+ 3  #CAP52 : wear CAPBLKBACK CAPBACK 16
+ 4  #CAP53 : wear CAPBLKSIDE CAPSIDE 16
+ 5  #CAP54 : wear CAPBLKOVER CAPOVEREYE 16
+ 6  #CAP55 : wear CAPBLKUP CAPRIMUP 16
+10  "Back" : > hats
+
+page didiersachs4 "Didier Sachs"
+ 0  #TRIBY1 : wear TRILBYDRK TRILBY 16
+ 1  #TRIBY2 : wear TRILBYLGHT TRILBY 16
+ 2  #BOWLER1 : wear BOWLER BOWLER 16
+ 3  #BOWLER2 : wear BOWLERRED BOWLER 16
+ 4  #BOWLER3 : wear BOWLERBLUE BOWLER 16
+ 5  #BOWLER4 : wear BOWLERYELLOW BOWLER 16
+ 6  #BOATHA1 : wear BOATER BOATER 16
+ 7  #BOWLER5 : wear BOWLERGANG BOWLER 16
+ 8  #BOATHA2 : wear BOATERBLK BOATER 16
+10  "Back" : > hats
+
+page haircuts1of4 "Haircuts 1 of 4"
+ 0  #HEAD : wear PLAYER_FACE HEAD 1
+ 1  #BLHAIR : wear HAIRBLOND HEAD 1
+ 2  #REDHAIR : wear HAIRRED HEAD 1
+ 3  #BLUHAIR : wear HAIRBLUE HEAD 1
+ 4  #GRNHAIR : wear HAIRGREEN HEAD 1
+ 5  #PNKHAIR : wear HAIRPINK HEAD 1
+ 6  #BALD : wear BALD HEAD 1
+ 7  #BLADBEA : wear BALDBEARD HEAD 1
+ 8  #BALDTSH : wear BALDTASH HEAD 1
+ 9  "Next" : > haircuts2of4
+10  "Back" : > appearance
+
+page haircuts2of4 "Haircuts 2 of 4"
+ 0  #BALDGOT : wear BALDGOATEE HEAD 1
+ 1  #HIGHFAD : wear HIGHFADE HEAD 1
+ 2  #AFROHI : wear HIGHAFRO HIGHAFRO 1
+ 3  #WEDGE : wear WEDGE WEDGE 1
+ 4  #SLOPE : wear SLOPE SLOPE 1
+ 5  #JHERI : wear JHERICURL JHERI 1
+ 6  #CORNROW : wear CORNROWS CORNROWS 1
+ 7  #CORNRO2 : wear CORNROWSB CORNROWS 1
+ 8  "Previous" : > haircuts1of4
+ 9  "Next" : > haircuts3of4
+10  "Back" : > appearance
+
+page haircuts3of4 "Haircuts 3 of 4"
+ 0  #TRAMLIN : wear TRAMLINE TRAMLINE 1
+ 1  #GROOVE : wear GROOVECUT GROOVECUT 1
+ 2  #MOHAWK : wear MOHAWK MOHAWK 1
+ 3  #MOHAWKB : wear MOHAWKBLOND MOHAWK 1
+ 4  #MOHAWKP : wear MOHAWKPINK MOHAWK 1
+ 5  #MOHAKBE : wear MOHAWKBEARD MOHAWK 1
+ 6  #AFRO : wear AFRO AFRO 1
+ 7  #AFROT : wear AFROTASH AFRO 1
+ 8  "Previous" : > haircuts2of4
+ 9  "Next" : > haircuts4of4
+10  "Back" : > appearance
+
+page haircuts4of4 "Haircuts 4 of 4"
+ 0  #AFROB : wear AFROBEARD AFRO 1
+ 1  #AFROBL : wear AFROBLOND AFRO 1
+ 2  #AFROFL : wear FLATTOP FLATTOP 1
+ 3  #ELVISHA : wear ELVISHAIR ELVISHAIR 1
+ 4  #BEARD : wear BEARD HEAD 1
+ 5  #TASH : wear TASH HEAD 1
+ 6  #GOATEE : wear GOATEE HEAD 1
+ 7  #AFROGOT : wear AFROGOATEE AFRO 1
+ 9  "Previous" : > haircuts3of4
+10  "Back" : > appearance
+
+page tattoos "Tattoos"
+ 0  #LARMTP : > larmtp
+ 1  #LARMLW : > larmlw
+ 2  #RARMTP : > rarmtp
+ 3  #RARMLW : > rarmlw
+ 4  #BACK : > back
+ 5  #LCHEST : > lchest
+ 6  #RCHEST : > rchest
+ 7  #BELLY : > belly
+ 8  #LBACK : > lback
+ 9  "Remove tattoos" : > removetattoos
+10  "Back" : > appearance
+
+page larmtp #LARMTP
+ 0  #4WEED : wear 4WEED 4WEED 4
+ 1  #4RIP : wear 4RIP 4RIP 4
+ 2  #4SPIDER : wear 4SPIDER 4SPIDER 4
+10  "Back" : > tattoos
+
+page larmlw #LARMLW
+ 0  #5GUN : wear 5GUN 5GUN 5
+ 1  #5CROSS : wear 5CROSS 5CROSS 5
+ 2  #5CROSS2 : wear 5CROSS2 5CROSS2 5
+ 3  #5CROSS3 : wear 5CROSS3 5CROSS3 5
+10  "Back" : > tattoos
+
+page rarmtp #RARMTP
+ 0  #6AZTEC : wear 6AZTEC 6AZTEC 6
+ 1  #6CROWN : wear 6CROWN 6CROWN 6
+ 2  #6CLOWN : wear 6CLOWN 6CLOWN 6
+ 3  #6AFRICA : wear 6AFRICA 6AFRICA 6
+10  "Back" : > tattoos
+
+page rarmlw #RARMLW
+ 0  #7CROSS : wear 7CROSS 7CROSS 7
+ 1  #7CROSS2 : wear 7CROSS2 7CROSS2 7
+ 2  #7CROSS3 : wear 7CROSS3 7CROSS3 7
+ 3  #7MARY : wear 7MARY 7MARY 7
+10  "Back" : > tattoos
+
+page back #BACK
+ 0  #8SA : wear 8SA 8SA 8
+ 1  #8SA2 : wear 8SA2 8SA2 8
+ 2  #8SA3 : wear 8SA3 8SA3 8
+ 3  #8WESTSD : wear 8WESTSIDE 8WESTSD 8
+ 4  #8SANTOS : wear 8SANTOS 8SANTOS 8
+ 5  #8POKER : wear 8POKER 8POKER 8
+ 6  #8GUN : wear 8GUN 8GUN 8
+10  "Back" : > tattoos
+
+page lchest #LCHEST
+ 0  #9CROWN : wear 9CROWN 9CROWN 9
+ 1  #9GUN : wear 9GUN 9GUN 9
+ 2  #9GUN2 : wear 9GUN2 9GUN2 9
+ 3  #9HOMBY : wear 9HOMEBOY 9HOMBY 9
+ 4  #9BULLT : wear 9BULLET 9BULLT 9
+ 5  #9RASTA : wear 9RASTA 9RASTA 9
+10  "Back" : > tattoos
+
+page rchest #RCHEST
+ 0  #10LS : wear 10LS 10LS 10
+ 1  #10LS2 : wear 10LS2 10LS2 10
+ 2  #10LS3 : wear 10LS3 10LS3 10
+ 3  #10LS4 : wear 10LS4 10LS4 10
+ 4  #10LS5 : wear 10LS5 10LS5 10
+ 5  #10OG : wear 10OG 10OG 10
+ 6  #10WEED : wear 10WEED 10WEED 10
+10  "Back" : > tattoos
+
+page belly #BELLY
+ 0  #11GROVE : wear 11GROVE 11GROVE 11
+ 1  #11GROV2 : wear 11GROVE2 11GROV2 11
+ 2  #11GROV3 : wear 11GROVE3 11GROV3 11
+ 3  #11DICE : wear 11DICE 11DICE 11
+ 4  #11DICE2 : wear 11DICE2 11DICE2 11
+ 5  #11JAIL : wear 11JAIL 11JAIL 11
+ 6  #11GGIFT : wear 11GODSGIFT 11GGIFT 11
+10  "Back" : > tattoos
+
+page lback #LBACK
+ 0  #12ANGEL : wear 12ANGELS 12ANGEL 12
+ 1  #12MAYBR : wear 12MAYABIRD 12MAYBR 12
+ 2  #12DAGER : wear 12DAGGER 12DAGER 12
+ 3  #12BNDIT : wear 12BANDIT 12BNDIT 12
+ 4  #12CROSS : wear 12CROSS7 12CROSS 12
+ 5  #12MYFAC : wear 12MAYAFACE 12MYFAC 12
+10  "Back" : > tattoos
+
+page characters1of7 "Characters 1 of 7"
+ 0  "CJ" : run SKINCJ
+ 1  "Big Smoke" : person SMOKE 1
+ 2  "Sweet" : person SWEET 2
+ 3  "Tenpenny" : person TENPEN 3
+ 4  "Claude" : person CLAUDE 4
+ 5  "Ryder (cap)" : person RYDER2 5
+ 6  "Cesar" : person CESAR 6
+ 7  "OG Loc" : person OGLOC 7
+ 8  "Jizzy" : person JIZZY 8
+ 9  "Next" : > characters2of7
+10  "Back" : > appearance
+
+page characters2of7 "Characters 2 of 7"
+ 0  "Madd Dogg" : person MADDOGG 9
+ 1  "Catalina" : person CAT 10
+ 2  "Woozie" : person WUZIMU 1
+ 3  "T-Bone Mendez" : person TBONE 2
+ 4  "Toreno" : person TORINO 3
+ 5  "Zero" : person ZERO 4
+ 6  "The Truth" : person TRUTH 5
+ 7  "Paul" : person PAUL 6
+ 8  "Previous" : > characters1of7
+ 9  "Next" : > characters3of7
+10  "Back" : > appearance
+
+page characters3of7 "Characters 3 of 7"
+ 0  "Ken Rosenberg" : person ROSE 7
+ 1  "Pulaski" : person PULASKI 8
+ 2  "Hernandez" : person HERN 9
+ 3  "Big Bear (thin)" : person BBTHIN 10
+ 4  "Balla 3" : ped 104
+ 5  "Maccer" : person MACCER 1
+ 6  "Grove Street 1" : ped 105
+ 7  "Grove Street 2" : ped 106
+ 8  "Previous" : > characters2of7
+ 9  "Next" : > characters4of7
+10  "Back" : > appearance
+
+page characters4of7 "Characters 4 of 7"
+ 0  "Grove Street 3" : ped 107
+ 1  "Balla 1" : ped 102
+ 2  "Balla 2" : ped 103
+ 3  "Johnny Sindacco" : person SINDACO 1
+ 4  "Janitor" : person JANITOR 2
+ 5  "Jethro" : person JETHRO 3
+ 6  "Dwayne" : person DWAYNE 4
+ 7  "Denise (date)" : person GANGRL2 5
+ 8  "Previous" : > characters3of7
+ 9  "Next" : > characters5of7
+10  "Back" : > appearance
+
+page characters5of7 "Characters 5 of 7"
+ 0  "Millie (date)" : person CROGRL2 10
+ 1  "Triad" : ped 118
+ 3  "Michelle (date)" : person MECGRL2 6
+ 4  "Helena (date)" : person GUNGRL2 7
+ 5  "Barbara (date)" : person COPGRL2 8
+ 6  "Katie (date)" : person NURGRL2 9
+ 8  "Previous" : > characters4of7
+ 9  "Next" : > characters6of7
+10  "Back" : > appearance
+
+page characters6of7 "Characters 6 of 7"
+ 4  "Ryder (beanie)" : person RYDER3 1
+ 5  "Forelli" : person FORELLI 2
+ 6  "Emmet" : person EMMET 3
+ 7  "Big Smoke (vest)" : person SMOKEV 4
+ 8  "Previous" : > characters5of7
+ 9  "Next" : > characters7of7
+10  "Back" : > appearance
+
+page characters7of7 "Characters 7 of 7"
+ 0  "Barbara" : ped 190
+ 1  "Helena" : ped 191
+ 2  "Michelle" : ped 192
+ 3  "Katie" : ped 193
+ 4  "Millie" : ped 194
+ 5  "Denise" : ped 195
+ 9  "Previous" : > characters6of7
+10  "Back" : > appearance
+
+page removetattoos "Remove tattoos"
+ 0  #LARMTP : bare 4
+ 1  #LARMLW : bare 5
+ 2  #RARMTP : bare 6
+ 3  #RARMLW : bare 7
+ 4  #BACK : bare 8
+ 5  #LCHEST : bare 9
+ 6  #RCHEST : bare 10
+ 7  #BELLY : bare 11
+ 8  #LBACK : bare 12
+ 9  "All tattoos" : bare 4 5 6 7 8 9 10 11 12
+10  "Back" : > tattoos
+
+page extras "Extras"
+ 0  "Speedometer" : run SPEEDO
+ 1  "Fuel" : run FUEL
+ 2  "Fill the tank" : run FILLUP
+ 4  "New HUD" : run HUD_
+ 5  "Super CJ" : run SUPER_
+ 6  "Passenger rides" : run RIDES
+10  "Back" : > game
+
+page colors "Colors"
+ 0  #CARCOL1 : > carcol1
+ 1  #CARCOL2 : > carcol2
+10  "Back" : > thisvehicle
+
+page carcol1 #CARCOL1
+ 0  "Red" : paint 1 70
+ 1  "Dark red" : paint 1 43
+ 2  "White" : paint 1 1
+ 3  "Black" : paint 1 0
+ 4  "Blue" : paint 1 7
+ 5  "Dark blue" : paint 1 79
+ 6  "Green" : paint 1 16
+ 7  "Dark green" : paint 1 44
+ 8  "Bottle green" : paint 1 86
+ 9  "Next" : > carcol12
+10  "Back" : > colors
+
+page carcol2 #CARCOL2
+ 0  "Red" : paint 2 70
+ 1  "Dark red" : paint 2 43
+ 2  "White" : paint 2 1
+ 3  "Black" : paint 2 0
+ 4  "Blue" : paint 2 7
+ 5  "Dark blue" : paint 2 79
+ 6  "Green" : paint 2 16
+ 7  "Dark green" : paint 2 44
+ 8  "Bottle green" : paint 2 86
+ 9  "Next" : > carcol22
+10  "Back" : > colors
+
+page carcol12 #CARCOL1
+ 0  "Orange" : paint 1 6
+ 1  "Violet" : paint 1 5
+ 2  "Grey" : paint 1 33
+ 3  "Dark grey" : paint 1 13
+ 4  "Brown 1" : paint 1 55
+ 5  "Brown 2" : paint 1 61
+ 6  "Pink" : paint 1 126
+ 7  "Turquoise" : paint 1 93
+ 8  "Blood red" : paint 1 45
+ 9  "Previous" : > carcol1
+10  "Back" : > colors
+
+page carcol22 #CARCOL2
+ 0  "Orange" : paint 2 6
+ 1  "Violet" : paint 2 5
+ 2  "Grey" : paint 2 33
+ 3  "Dark grey" : paint 2 13
+ 4  "Brown 1" : paint 2 55
+ 5  "Brown 2" : paint 2 61
+ 6  "Pink" : paint 2 126
+ 7  "Turquoise" : paint 2 93
+ 8  "Blood red" : paint 2 45
+ 9  "Previous" : > carcol2
+10  "Back" : > colors
+
+page takeclothesoff "Take clothes off"
+ 0  #TORSO : bare 0
+ 1  #LEGS : bare 2
+ 2  #FEET : bare 3
+ 3  #CHAINS : bare 13
+ 4  "Watches" : bare 14
+ 5  "Glasses" : bare 16
+ 6  "Hats" : bare 15
+ 7  "Special outfits" : bare 17
+ 8  "Everything" : bare 0 2 3 13 14 16 15 17
+10  "Back" : > clothes
+
+page music "Music"
+ 0  "Stop the music" : run MUSICOFF
+ 1  "Bounce FM" : station BOUNCE
+ 2  "K-DST" : station KDST
+ 3  "K Rose" : station KROSE
+ 4  "Playback FM" : station PBACK
+ 5  "Radio Los Santos" : station SANTOS
+ 6  "Radio X" : station RADIOX
+ 7  "CSR 103.9" : station CSR
+ 8  "SF-UR" : station SFUR
+ 9  "Next" : > music2
+10  "Back" : > trainer
+
+page music2 "Music"
+ 0  "K-JAH West" : station KJAH
+ 1  "WCTR" : station WCTR
+ 2  "Master Sounds 98.3" : station MASTER
+ 3  "Dance track 9" : track 9
+ 4  "Dance track 1" : track 1
+ 5  "Dance track 2" : track 2
+ 9  "Previous" : > music
+10  "Back" : > trainer
+
+page cutscenes "Cutscenes"
+ 0  "Play all" : film PROLOG1
+ 1  "Choose one" : > chooseone
+10  "Back" : > trainer
+
+page chooseone "Choose one"
+ 0  #ITBEG : film PROLOG1
+ 1  #INTRO_1 : film INTRO1A
+ 2  #FUNERAL : film INTRO1B
+ 3  #INTRO_2 : film INTRO2A
+ 4  #SWEET_1 : film SWEET1A
+ 5  #SWEET1B : film SWEET1B
+ 6  #SWEET_3 : film SWEET2A
+ 7  #SWEET_2 : film SWEET3A
+ 8  #SWEET_4 : film SWEET4A
+ 9  "Next" : > chooseone2
+10  "Back" : > cutscenes
+
+page chooseone2 "Choose one"
+ 0  #SWEET_5 : film SWEET5A
+ 1  #SWEET_6 : film SWEET6A
+ 2  #SWEET_7 : film SWEET7A
+ 3  #CRASH_1 : film CRASH1A
+ 4  #CRASH_3 : film CRASH3A
+ 5  #RYDER_1 : film RYDER1A
+ 6  #RYDER_3 : film RYDER3A
+ 7  #RYDER_2 : film RYDER2A
+ 8  "Previous" : > chooseone
+ 9  "Next" : > chooseone3
+10  "Back" : > cutscenes
+
+page chooseone3 "Choose one"
+ 0  #SMOKE_1 : film SMOKE1A
+ 1  #SMOKE_2 : film SMOKE2A
+ 2  #SMOKE_3 : film SMOKE3A
+ 3  #SMOKE_4 : film SMOKE4A
+ 4  #STRAP_1 : film STRAP1A
+ 5  #STRAP_2 : film STRAP2A
+ 6  #STRAP_3 : film STRAP3A
+ 7  #STRAP_4 : film STRAP4A
+ 8  "Previous" : > chooseone2
+ 9  "Next" : > chooseone4
+10  "Back" : > cutscenes
+
+page chooseone4 "Choose one"
+ 0  #CESAR_1 : film CESAR1A
+ 1  #LA1FIN1 : film FINAL1A
+ 2  #LA1FIN2 : film FINAL2A
+ 3  #CATCUT1 : film CAT_1
+ 4  #CATCUT2 : film CAT_2
+ 5  #CATCUT3 : film CAT_3
+ 6  #CATCUT4 : film CAT_4
+ 7  #TRAILER : film BCESAR2
+ 8  "Previous" : > chooseone3
+ 9  "Next" : > chooseone5
+10  "Back" : > cutscenes
+
+page chooseone5 "Choose one"
+ 0  #TRUTH_1 : film TRUTH_1
+ 1  #TRUTH_2 : film TRUTH_2
+ 2  #BCESAR4 : film BCESAR4
+ 3  #BCES4_2 : film BCESAR5
+ 4  #GAR_1 : film GARAG1B
+ 5  #GAR_2 : film GARAG3A
+ 6  #SCRA_1 : film SCRASH1
+ 7  #SCRA_2 : film SCRASH2
+ 8  "Previous" : > chooseone4
+ 9  "Next" : > chooseone6
+10  "Back" : > cutscenes
+
+page chooseone6 "Choose one"
+ 0  #ZERO_1 : film ZERO_1
+ 1  #ZERO_2 : film ZERO_2
+ 2  #ZERO_4 : film ZERO_4
+ 3  #WUZI_1 : film WOOZI1A
+ 4  #FAR_4 : film FARL_4A
+ 5  #FAR_5 : film FARL_5A
+ 6  #WUZI_2 : film W2_ALT
+ 7  #WUZI_4 : film WOOZIE4
+ 8  "Previous" : > chooseone5
+ 9  "Next" : > chooseone7
+10  "Back" : > cutscenes
+
+page chooseone7 "Choose one"
+ 0  #SYND_2 : film SYND_2A
+ 1  #FAR_2 : film FARL_2A
+ 2  #FAR_3 : film FARL_3A
+ 3  #SYND_3 : film SYND_3A
+ 4  #SYND_4 : film SYND_4A
+ 5  #SYND_7 : film SYND_7
+ 6  #STEAL_1 : film STEAL_1
+ 7  #STEAL_2 : film STEAL_2
+ 8  "Previous" : > chooseone6
+ 9  "Next" : > chooseone8
+10  "Back" : > cutscenes
+
+page chooseone8 "Choose one"
+ 0  #STEAL_4 : film STEAL_4
+ 1  #STEAL_5 : film STEAL_5
+ 2  #DESERT1 : film DESERT1
+ 3  #DESERT2 : film DESERT2
+ 4  #DESERT3 : film DESERT3
+ 5  #DESERT4 : film DESERT4
+ 6  #DESERT6 : film DESERT6
+ 7  #DESERT9 : film DESERT9
+ 8  "Previous" : > chooseone7
+ 9  "Next" : > chooseone9
+10  "Back" : > cutscenes
+
+page chooseone9 "Choose one"
+ 0  #DESERT8 : film DESERT8
+ 1  #DESER10 : film DES_10A
+ 2  #CASINO1 : film CAS_1A
+ 3  #CASEEN2 : film CAS_2
+ 4  #CASINO3 : film CAS_3
+ 5  #CASINO7 : film CAS_7B
+ 6  #CASINO4 : film CAS_4A
+ 7  #CASINO5 : film CAS_5A
+ 8  "Previous" : > chooseone8
+ 9  "Next" : > chooseone10
+10  "Back" : > cutscenes
+
+page chooseone10 "Choose one"
+ 0  #CASINO6 : film CAS_6A
+ 1  #CASINO9 : film CAS_9A1
+ 2  #CASIN10 : film CAS_11A
+ 3  #VCRASH1 : film CRASHV1
+ 4  #VCRASH2 : film CRASV2A
+ 5  #DOC_2 : film DOC_2
+ 6  #HEIST_1 : film HEIST1A
+ 7  #HEIST_3 : film HEIST2A
+ 8  "Previous" : > chooseone9
+ 9  "Next" : > chooseone11
+10  "Back" : > cutscenes
+
+page chooseone11 "Choose one"
+ 0  #HEIST_2 : film HEIST4A
+ 1  #HEIST_4 : film HEIST5A
+ 2  #HEIST_5 : film HEIST6A
+ 3  #HEIST_9 : film HEIST8A
+ 4  #MAN_1 : film BHILL1
+ 5  #MAN_2 : film BHILL2
+ 6  #MAN_3 : film BHILL3A
+ 7  #MAN_5 : film BHILL5A
+ 8  "Previous" : > chooseone10
+ 9  "Next" : > chooseone12
+10  "Back" : > cutscenes
+
+page chooseone12 "Choose one"
+ 0  #GROVE_1 : film GROVE1A
+ 1  #GROVE_2 : film GROVE2
+ 2  #RIOT_1 : film RIOT_1A
+ 3  #RIOT_2 : film RIOT_2
+ 4  #RIOT_4 : film RIOT_4A
+ 9  "Previous" : > chooseone11
+10  "Back" : > cutscenes
+
+page missions "Missions"
+ 0  "Story" : > story
+ 1  "Two players" : > twoplayers
+ 2  "Schools" : > schools
+ 3  "Minigames" : > minigames
+ 4  "Vehicle jobs" : > vehiclejobs
+10  "Back" : > trainer
+
+page twoplayers "Two players"
+ 0  #TPLAY1 : mission2p 135
+ 1  #TPLAY2 : mission2p 136
+ 2  #TPLAY3 : mission2p 137
+ 3  #TPLAY4 : mission2p 138
+ 4  #TPLAY5 : mission2p 139
+ 5  #TPLAY6 : mission2p 140
+ 6  #TPLAY7 : mission2p 141
+ 7  #TPLAY8 : mission2p 142
+ 8  #TPLAY9 : mission2p 143
+ 9  "Next" : > twoplayers2
+10  "Back" : > missions
+
+page twoplayers2 "Two players"
+ 0  #TPLAY10 : mission2p 144
+ 1  "Rampage 1" : mission2p 145
+ 2  "Rampage 2" : mission2p 146
+ 3  "Rampage 3" : mission2p 147
+ 4  "Rampage 4" : mission2p 148
+ 5  "Rampage 5" : mission2p 149
+ 6  "Rampage 6" : mission2p 150
+ 9  "Previous" : > twoplayers
+10  "Back" : > missions
+
+page story1of12 "Story 1 of 12"
+ 0  #INTRO_1 : mission 11
+ 1  #INTRO_2 : mission 12
+ 2  #SWEET_1 : mission 13
+ 3  #SWEET1B : mission 14
+ 4  #SWEET_3 : mission 15
+ 5  #SWEET_2 : mission 16
+ 6  #SWEET_4 : mission 17
+ 7  #SWEET_5 : mission 18
+ 8  #SWEET_6 : mission 19
+ 9  "Next" : > story2of12
+10  "Back" : > story
+
+page story2of12 "Story 2 of 12"
+ 0  #SWEET_7 : mission 20
+ 1  #CRASH_2 : mission 21
+ 2  #CRASH_1 : mission 22
+ 3  #CRASH_3 : mission 23
+ 4  #RYDER_1 : mission 24
+ 5  #RYDER_3 : mission 25
+ 6  #RYDER_2 : mission 26
+ 7  #SMOKE_1 : mission 27
+ 8  "Previous" : > story1of12
+ 9  "Next" : > story3of12
+10  "Back" : > story
+
+page story3of12 "Story 3 of 12"
+ 0  #SMOKE_2 : mission 28
+ 1  #SMOKE_3 : mission 29
+ 2  #SMOKE_4 : mission 30
+ 3  #STRAP_1 : mission 31
+ 4  #STRAP_2 : mission 32
+ 5  #STRAP_3 : mission 33
+ 6  #STRAP_4 : missionrespect 34
+ 7  #CESAR_1 : mission 35
+ 8  "Previous" : > story2of12
+ 9  "Next" : > story4of12
+10  "Back" : > story
+
+page story4of12 "Story 4 of 12"
+ 0  #LA1FIN1 : mission 37
+ 1  #LA1FIN2 : mission 38
+ 2  #BCRASH1 : mission 39 at -2039.47 -2529.85 30.63 0.0
+ 3  #CATCUT1 : mission 41
+ 4  #CATCUT2 : mission 42
+ 5  #CATCUT3 : mission 43
+ 6  #CATCUT4 : mission 44
+ 7  #TRAILER : mission 45
+ 8  "Previous" : > story3of12
+ 9  "Next" : > story5of12
+10  "Back" : > story
+
+page story5of12 "Story 5 of 12"
+ 0  #TRUTH_1 : mission 46
+ 1  #TRUTH_2 : mission 47
+ 2  #GAR_1 : mission 49
+ 3  #GAR_2 : mission 50
+ 4  #SCRA_1 : mission 51 at -2024.67 139.01 29.0 90.0
+ 5  #SCRA_2 : mission 52
+ 6  #WUZI_1 : mission 53
+ 7  #FAR_4 : mission 54
+ 8  "Previous" : > story4of12
+ 9  "Next" : > story6of12
+10  "Back" : > story
+
+page story6of12 "Story 6 of 12"
+ 0  #FAR_5 : mission 55
+ 1  #WUZI_2 : mission 56
+ 2  #WUZI_4 : mission 57
+ 3  #SYND_1 : mission 58
+ 4  #SYND_2 : missionrespect 59
+ 5  #SYND_3 : mission 60
+ 6  #SYND_4 : missionrespect 61
+ 7  #SYND_6 : mission 62
+ 8  "Previous" : > story5of12
+ 9  "Next" : > story7of12
+10  "Back" : > story
+
+page story7of12 "Story 7 of 12"
+ 0  #SYND_7 : mission 63
+ 1  #SYND_5 : mission 64
+ 2  #FAR_2 : mission 65
+ 3  #FAR_3 : mission 66 at -2625.0 1410.41 7.1 0.0
+ 4  #STEAL_1 : mission 67
+ 5  #STEAL_2 : mission 68
+ 6  #STEAL_4 : mission 69
+ 7  #STEAL_5 : mission 70
+ 8  "Previous" : > story6of12
+ 9  "Next" : > story8of12
+10  "Back" : > story
+
+page story8of12 "Story 8 of 12"
+ 0  #ZERO_1 : mission 72
+ 1  #ZERO_2 : mission 73
+ 2  #ZERO_4 : mission 74
+ 3  #DESERT1 : mission 75
+ 4  #DESERT2 : mission 76
+ 5  #DESERT3 : mission 77
+ 6  #DESERT4 : missionrespect 78
+ 7  #DESERT6 : mission 79
+ 8  "Previous" : > story7of12
+ 9  "Next" : > story9of12
+10  "Back" : > story
+
+page story9of12 "Story 9 of 12"
+ 0  #DESERT9 : mission 80
+ 1  #DESERT8 : missionrespect 81
+ 2  #DESER10 : mission 82
+ 3  #CASINO1 : mission 84
+ 4  #CASEEN2 : mission 85
+ 5  #CASINO3 : mission 86
+ 6  #CASINO7 : mission 87
+ 7  #CASINO4 : mission 88 at 2040.14 1007.2 11.0 180.0
+ 8  "Previous" : > story8of12
+ 9  "Next" : > story10of12
+10  "Back" : > story
+
+page story10of12 "Story 10 of 12"
+ 0  #CASINO5 : mission 89
+ 1  #CASINO6 : mission 90
+ 2  #CASINO9 : mission 91
+ 3  #CASIN10 : mission 92
+ 4  #VCRASH1 : mission 93
+ 5  #VCRASH2 : mission 94
+ 6  #DOC_2 : mission 95
+ 7  #HEIST_1 : mission 96
+ 8  "Previous" : > story9of12
+ 9  "Next" : > story11of12
+10  "Back" : > story
+
+page story11of12 "Story 11 of 12"
+ 0  #HEIST_3 : mission 97
+ 1  #HEIST_2 : mission 98
+ 2  #HEIST_4 : mission 99
+ 3  #HEIST_5 : mission 100
+ 4  #HEIST_9 : mission 101
+ 5  #MAN_1 : mission 102
+ 6  #MAN_2 : mission 103
+ 7  #MAN_3 : mission 104
+ 8  "Previous" : > story10of12
+ 9  "Next" : > story12of12
+10  "Back" : > story
+
+page story12of12 "Story 12 of 12"
+ 0  #MAN_5 : mission 105
+ 1  #GROVE_1 : mission 106
+ 2  #GROVE_2 : missionrespect 107
+ 3  #RIOT_1 : mission 108
+ 4  #RIOT_2 : mission 109
+ 5  #RIOT_4 : mission 110
+ 9  "Previous" : > story11of12
+10  "Back" : > story
+
+page minigames "Minigames"
+ 0  "They Crawled From Uranus" : mission 3
+ 1  "Duality" : mission 4
+ 2  "Go Go Space Monkey" : mission 5
+ 3  "Let's Get Ready to Bumble" : mission 6
+ 4  "Inside Track Betting" : mission 7
+ 5  "Beat the Cock!" : mission 130
+ 6  "Courier" : > courier
+ 7  "Quarry" : mission 118
+ 8  "Beefy Baron" : mission 10
+ 9  "Next" : > minigames2
+10  "Back" : > missions
+
+page courier "Courier"
+ 0  "Los Santos (BMX)" : mission 131 in 481 at 1360.29 -1754.95 13.35 0.0
+ 1  "Las Venturas (Faggio)" : mission 131 in 462 at 1893.77 2087.88 10.81 180.0 180.0
+ 2  "San Fierro (Freeway)" : mission 131 in 463 at -2592.06 67.16 4.34 0.0
+10  "Back" : > minigames
+
+page minigames2 "Minigames"
+ 0  "Blood Bowl" : mission 128
+ 1  "Kickstart" : mission 129
+ 2  "BMX challenge" : mission 133 in 481 at 1863.41 -1385.71 13.48 270.0 270.0
+ 3  "Chiliad Challenge" : mission 132 in 510 at -2315.01 -1641.31 483.7 270.0
+ 4  "Lowrider challenge" : mission 9 in 567 at 1812.46 -1891.32 13.4 90.0 90.0
+ 9  "Previous" : > minigames
+10  "Back" : > missions
+
+page schools "Schools"
+ 0  "Driving School" : mission 71
+ 1  "Pilot School" : mission 83
+ 2  "Boat School" : mission 119
+ 3  "Bike School" : mission 120
+10  "Back" : > missions
+
+page vehiclejobs "Vehicle jobs"
+ 0  #TAXI : > taxi
+ 1  #AMBULAN : mission 122 in 416
+ 2  #FIRELA : mission 123 in 407
+ 3  "Vigilante" : > vigilante
+ 4  "Trucking" : mission 117
+ 5  "Burglary" : run BURGLARY
+ 6  "Pimping" : mission 127 in 575
+10  "Back" : > missions
+
+page taxi #TAXI
+ 0  #TAXI : mission 121 in 420
+ 1  #CABBIE : mission 121 in 438
+10  "Back" : > vehiclejobs
+
+page vigilante "Vigilante"
+ 0  "Police car (LS)" : mission 124 in 596
+ 1  "Police car (SF)" : mission 124 in 597
+ 2  "Police car (LV)" : mission 124 in 598
+ 3  #RANGER : mission 124 in 599
+ 4  #FBIRANC : mission 124 in 490
+ 5  #RHINO : mission 124 in 432
+ 6  #HPV1000 : mission 124 in 523
+ 7  #BARRCKS : mission 124 in 433
+ 8  #FBITRUK : mission 124 in 528
+ 9  "Next" : > vigilante2
+10  "Back" : > vehiclejobs
+
+page recruitagang "Recruit a gang"
+ 0  "Grove Street 1" : recruit 105
+ 1  "Grove Street 2" : recruit 106
+ 2  "Grove Street 3" : recruit 107
+ 3  "Someone random" : recruit 0
+10  "Back" : > game
+
+page actions "Actions"
+ 0  "Pee" : run PEE
+ 1  "Tai chi" : run TAICHI
+ 2  "Lie down" : run LIEDOWN
+ 3  "Throw up" : run VOMIT
+ 4  "Smoke" : run SMOKE
+10  "Back" : > game
+
+page vigilante2 "Vigilante"
+ 0  #ENFORCR : mission 124 in 427
+ 1  #SWATVAN : mission 124 in 601
+ 2  #HUNTER : mission 124 in 425
+ 9  "Previous" : > vigilante
+10  "Back" : > vehiclejobs
+
+page story "Story"
+ 0  "In story order" : > story1of12
+ 1  "By contact" : > bycontact
+10  "Back" : > missions
+
+page bycontact "By contact"
+ 0  "The beginning" : > thebeginning
+ 1  "Sweet" : > sweet
+ 2  "Ryder" : > ryder
+ 3  "Big Smoke" : > bigsmoke
+ 4  "OG Loc" : > ogloc
+ 5  "C.R.A.S.H." : > crash
+ 6  "Los Santos finale" : > lossantosfinal
+ 7  "Badlands" : > badlands
+ 8  "Garage" : > garage
+ 9  "Next" : > bycontact2
+10  "Back" : > story
+
+page bycontact2 "By contact"
+ 0  "Loco Syndicate" : > locosyndicate
+ 1  "Zero" : > zero
+ 2  "Woozie" : > woozie
+ 3  "Toreno" : > toreno
+ 4  "Airstrip" : > airstrip
+ 5  "Wang Cars" : > wangcars
+ 6  "Casinos" : > casinos
+ 7  "Heist" : > heist
+ 8  "Previous" : > bycontact
+ 9  "Next" : > bycontact3
+10  "Back" : > story
+
+page bycontact3 "By contact"
+ 0  "Mansion" : > mansion
+ 1  "Return to Grove Street" : > returntogroves
+ 2  "Riots" : > riots
+ 9  "Previous" : > bycontact2
+10  "Back" : > story
+
+page thebeginning "The beginning"
+ 0  #INTRO_1 : mission 11
+ 1  #INTRO_2 : mission 12
+10  "Back" : > bycontact
+
+page sweet "Sweet"
+ 0  #SWEET_1 : mission 13
+ 1  #SWEET1B : mission 14
+ 2  #SWEET_3 : mission 15
+ 3  #SWEET_2 : mission 16
+ 4  #SWEET_4 : mission 17
+ 5  #SWEET_5 : mission 18
+ 6  #SWEET_6 : mission 19
+ 7  #CESAR_1 : mission 35
+ 8  #CRASH_2 : mission 21
+ 9  #SWEET_7 : mission 20
+10  "Back" : > bycontact
+
+page ryder "Ryder"
+ 0  #RYDER_1 : mission 24
+ 1  #RYDER_3 : mission 25
+ 2  #RYDER_2 : mission 26
+10  "Back" : > bycontact
+
+page bigsmoke "Big Smoke"
+ 0  #SMOKE_1 : mission 27
+ 1  #SMOKE_2 : mission 28
+ 2  #SMOKE_3 : mission 29
+ 3  #SMOKE_4 : mission 30
+10  "Back" : > bycontact
+
+page ogloc "OG Loc"
+ 0  #STRAP_1 : mission 31
+ 1  #STRAP_2 : mission 32
+ 2  #STRAP_3 : mission 33
+ 3  #STRAP_4 : missionrespect 34
+10  "Back" : > bycontact
+
+page crash "C.R.A.S.H."
+ 0  #CRASH_1 : mission 22
+ 1  #CRASH_3 : mission 23
+10  "Back" : > bycontact
+
+page lossantosfinal "Los Santos finale"
+ 0  #LA1FIN1 : mission 37
+ 1  #LA1FIN2 : mission 38
+10  "Back" : > bycontact
+
+page badlands "Badlands"
+ 0  #BCRASH1 : mission 39 at -2039.47 -2529.85 30.63 0.0
+ 1  #CATCUT1 : mission 41
+ 2  #TRUTH_1 : mission 46
+ 3  #TRAILER : mission 45
+ 4  #CATCUT2 : mission 42
+ 5  #CATCUT3 : mission 43
+ 6  #CATCUT4 : mission 44
+ 7  #TRUTH_2 : mission 47
+10  "Back" : > bycontact
+
+page garage "Garage"
+ 0  #GAR_1 : mission 49
+ 1  #SCRA_1 : mission 51 at -2024.67 139.01 29.0 90.0
+ 2  #GAR_2 : mission 50
+10  "Back" : > bycontact
+
+page locosyndicate "Loco Syndicate"
+ 0  #SYND_1 : mission 58
+ 1  #SYND_2 : missionrespect 59
+ 2  #FAR_2 : mission 65
+ 3  #FAR_3 : mission 66 at -2625.0 1410.41 7.1 0.0
+ 4  #SYND_3 : mission 60
+ 5  #SCRA_2 : mission 52
+ 6  #SYND_4 : missionrespect 61
+ 7  #SYND_5 : mission 64
+ 8  #SYND_6 : mission 62
+ 9  #SYND_7 : mission 63
+10  "Back" : > bycontact2
+
+page zero "Zero"
+ 0  #ZERO_1 : mission 72
+ 1  #ZERO_2 : mission 73
+ 2  #ZERO_4 : mission 74
+10  "Back" : > bycontact2
+
+page woozie "Woozie"
+ 0  #WUZI_1 : mission 53
+ 1  #FAR_4 : mission 54
+ 2  #FAR_5 : mission 55
+ 3  #WUZI_2 : mission 56
+ 4  #WUZI_4 : mission 57
+10  "Back" : > bycontact2
+
+page toreno "Toreno"
+ 0  #DESERT1 : mission 75
+ 1  #DESERT2 : mission 76
+ 2  #DESERT3 : mission 77
+ 3  #DESERT4 : missionrespect 78
+10  "Back" : > bycontact2
+
+page airstrip "Airstrip"
+ 0  #DESERT5 : mission 83
+ 1  #DESERT6 : mission 79
+ 2  #DESERT9 : mission 80
+ 3  #DESERT8 : missionrespect 81
+ 4  #DESER10 : mission 82
+10  "Back" : > bycontact2
+
+page wangcars "Wang Cars"
+ 0  #STEAL_1 : mission 67
+ 1  #STEAL_2 : mission 68
+ 2  #STEAL_4 : mission 69
+ 3  #STEAL_5 : mission 70
+10  "Back" : > bycontact2
+
+page casinos "Casinos"
+ 0  #CASINO1 : mission 84
+ 1  #CASEEN2 : mission 85
+ 2  #CASINO3 : mission 86
+ 3  #CASINO4 : mission 88 at 2040.14 1007.2 11.0 180.0
+ 4  #CASINO5 : mission 89
+ 5  #VCRASH1 : mission 93
+ 6  #CASINO6 : mission 90
+ 7  #CASINO7 : mission 87
+ 8  #DOC_2 : mission 95
+ 9  "Next" : > casinos2
+10  "Back" : > bycontact2
+
+page casinos2 "Casinos"
+ 0  #CASINO9 : mission 91
+ 1  #VCRASH2 : mission 94
+ 2  #CASIN10 : mission 92
+ 9  "Previous" : > casinos
+10  "Back" : > bycontact2
+
+page heist "Heist"
+ 0  #HEIST_1 : mission 96
+ 1  #HEIST_3 : mission 97
+ 2  #HEIST_2 : mission 98
+ 3  #HEIST_4 : mission 99
+ 4  #HEIST_5 : mission 100
+ 5  #HEIST_9 : mission 101
+10  "Back" : > bycontact2
+
+page mansion "Mansion"
+ 0  #MAN_1 : mission 102
+ 1  #MAN_2 : mission 103
+ 2  #MAN_3 : mission 104
+ 3  #MAN_5 : mission 105
+10  "Back" : > bycontact3
+
+page returntogroves "Return to Grove Street"
+ 0  #GROVE_1 : mission 106
+ 1  #GROVE_2 : missionrespect 107
+10  "Back" : > bycontact3
+
+page riots "Riots"
+ 0  #RIOT_1 : mission 108
+ 1  #RIOT_2 : mission 109
+ 2  #RIOT_4 : mission 110
+10  "Back" : > bycontact3
+
+page teleport "Teleport"
+ 0  "Point on the map" : > pointonthemap
+ 1  "My places" : > myplaces
+ 2  "Known places" : > knownplaces
+10  "Back" : > trainer
+
+page myplaces "My places"
+ 0  "Place 1" : goplace 1
+ 1  "Place 2" : goplace 2
+ 2  "Place 3" : goplace 3
+ 3  "Place 4" : goplace 4
+ 4  "Place 5" : goplace 5
+ 5  "Place 6" : goplace 6
+ 6  "Place 7" : goplace 7
+ 7  "Place 8" : goplace 8
+ 8  "Place 9" : goplace 9
+ 9  "Save this place" : > savethisplace
+10  "Back" : > teleport
+
+page savethisplace "Save this place"
+ 0  "Place 1" : saveplace 1
+ 1  "Place 2" : saveplace 2
+ 2  "Place 3" : saveplace 3
+ 3  "Place 4" : saveplace 4
+ 4  "Place 5" : saveplace 5
+ 5  "Place 6" : saveplace 6
+ 6  "Place 7" : saveplace 7
+ 7  "Place 8" : saveplace 8
+ 8  "Place 9" : saveplace 9
+ 9  "Show coordinates" : run WHERE
+10  "Back" : > myplaces
+
+page weatherandtime "Weather and time"
+ 0  "Weather" : > weather
+ 1  "Freeze the weather" : > freezetheweath
+ 2  "Time" : > time
+10  "Back" : > game
+
+page gameoptions "Game options"
+ 0  "Fixed camera" : run FIXEDCAM
+ 1  "Empty streets" : run EMPTY
+ 2  "Never fall off bikes" : run BIKE
+ 3  "Gang wars" : run GANGWARS
+ 4  "Cinema bars" : run CINEMA
+ 9  "Previous" : > game
+10  "Back" : > trainer
+
+page pointonthemap "Point on the map"
+ 0  "Map" : map 0
+ 1  "Oysters" : map 1
+ 2  "Stunt jumps" : map 2
+ 3  "Two-player games" : map 3
+10  "Back" : > teleport
+
+page abilities "Abilities"
+ 0  "Stamina" : stat 22 1000
+ 1  "Respect" : stat 64 1000
+ 2  "Lung capacity" : stat 225 1000
+ 3  #STAT023 : > stat023
+ 4  #STAT021 : > stat021
+ 5  #STAT025 : stat 80 2000
+ 6  "Never get tired" : run TIRELESS
+10  "Back" : > player
+
+page stat023 #STAT023
+ 0  "0%" : statbody 23 0
+ 1  "50%" : statbody 23 500
+ 2  "100%" : statbody 23 1000
+10  "Back" : > abilities
+
+page stat021 #STAT021
+ 0  "0%" : statbody 21 0
+ 1  "50%" : statbody 21 500
+ 2  "100%" : statbody 21 1000
+10  "Back" : > abilities
+
+page skills "Skills"
+ 0  "Vehicles" : stat 160 1000 223 1000 229 1000 230 1000
+ 1  "Weapons" : stat 69 1000 70 1000 71 1000 72 1000 73 1000 74 1000 75 1000 76 1000 77 1000 78 1000 79 1000
+ 2  "Gambling" : stat 81 1000
+ 3  "Back" : > player
+
+page vehicles "Vehicles"
+ 0  "Options" : > options
+ 1  "Place them" : run WHERETO
+ 2  "Last vehicle again" : run AGAIN
+ 4  "SUVs and wagons" : > suvsandwagons
+ 5  "Compacts and 2 doors" : > compactsand2do
+ 6  "4 doors and luxury" : > 4doorsandluxur
+ 7  "Muscle cars" : > musclecars
+ 8  "Street racers" : > streetracers
+ 9  "Sports cars" : > sportscars
+10  "Next" : > vehicles2
+11  "Back" : > trainer
+
+page vehicles2 "Vehicles"
+ 0  "Place them" : run WHERETO
+ 2  "Heavy trucks" : > heavytrucks
+ 3  "Vans" : > vans
+ 4  "Lowriders" : > lowriders
+ 5  "Recreational" : > recreational
+ 6  "Bikes" : > bikes
+ 7  "Public service" : > publicservice
+ 8  "Government" : > government
+ 9  "Aircraft" : > aircraft
+10  "Previous" : > vehicles
+11  "Back" : > trainer
+
+page lowriders "Lowriders"
+ 0  #BLADE : car 536 -5.0
+ 1  #BROADWY : car 575 -5.0
+ 2  #REMING : car 534 -5.0
+ 3  #SAVANNA : car 567 -5.0
+ 4  #SLAMVAN : car 535 -5.0
+ 5  #TAHOMA : car 566 -5.0
+ 6  #TORNADO : car 576 -5.0
+ 7  #VOODOO : car 412 -5.0
+ 8  "Back" : > vehicles
+
+page suvsandwagons "SUVs and wagons"
+ 0  #HUNTLEY : car 579 -5.0
+ 1  #LANDSTK : car 400 -5.0
+ 2  #PEREN : car 404 -5.0
+ 3  #RANCHER : car 489 -5.0
+ 4  #REGINA : car 479 -5.0
+ 5  #ROMERO : car 442 -5.0
+ 6  #SOLAIR : car 458 -5.0
+ 7  "Back" : > vehicles
+
+page compactsand2do "Compacts and 2 doors"
+ 0  #ALPHA : car 602 -5.0
+ 1  #BLISTAC : car 496 -5.0
+ 2  #BRAVURA : car 401 -5.0
+ 3  #BUCCANE : car 518 -5.0
+ 4  #CADRONA : car 527 -5.0
+ 5  #CLUB : car 582 -5.0
+ 6  #ESPERAN : car 419 -5.0
+ 7  #FELTZER : car 533 -5.0
+ 8  #FORTUNE : car 526 -5.0
+ 9  #HERMES : car 474 -5.0
+10  "Next" : > compactsand2do2
+11  "Back" : > vehicles
+
+page compactsand2do2 "Compacts and 2 doors"
+ 0  #HUSTLER : car 545 -5.0
+ 1  #MAJESTC : car 517 -5.0
+ 2  #MANANA : car 410 -5.0
+ 3  #PICADOR : car 600 -5.0
+ 4  #PREVION : car 436 -5.0
+ 5  #STAFFRD : car 580 -5.0
+ 6  #STALION : car 439 -5.0
+ 7  #TAMPA : car 549 -5.0
+ 8  #VIRGO : car 491 -5.0
+ 9  "Previous" : > compactsand2do
+10  "Back" : > vehicles
+
+page 4doorsandluxur "4 doors and luxury"
+ 0  #ADMIRAL : car 445 -5.0
+ 1  #ELEGANT : car 507 -5.0
+ 2  #EMPEROR : car 585 -5.0
+ 3  #EUROS : car 587 -5.0
+ 4  #GLENDAL : car 466 -5.0
+ 5  #GREENWO : car 492 -5.0
+ 6  #INTRUDR : car 546 -5.0
+ 7  #MERIT : car 551 -5.0
+ 8  #NEBULA : car 516 -5.0
+ 9  "Next" : > 4doorsandluxur2
+10  "Back" : > vehicles
+
+page 4doorsandluxur2 "4 doors and luxury"
+ 0  #OCEANIC : car 467 -5.0
+ 1  #PREMIER : car 426 -5.0
+ 2  #PRIMO : car 547 -5.0
+ 3  #SENTINL : car 405 -5.0
+ 4  #STRETCH : car 409 -5.0
+ 5  #SUNRISE : car 550 -5.0
+ 6  #VINCENT : car 540 -5.0
+ 7  #WASHING : car 421 -5.0
+ 8  #WILLARD : car 529 -5.0
+ 9  "Previous" : > 4doorsandluxur
+10  "Back" : > vehicles
+
+page musclecars "Muscle cars"
+ 0  #BUFFALO : car 402 -5.0
+ 1  #CLOVER : car 542 -5.0
+ 2  #PHOENIX : car 603 -5.0
+ 3  #SABRE : car 475 -5.0
+ 4  "Back" : > vehicles
+
+page streetracers "Street racers"
+ 0  #ELEGY : car 562 -5.0
+ 1  #FLASH : car 565 -5.0
+ 2  #JESTER : car 559 -5.0
+ 3  #STRATUM : car 561 -5.0
+ 4  #SULTAN : car 560 -5.0
+ 5  #URANUS : car 558 -5.0
+ 6  "Back" : > vehicles
+
+page sportscars "Sports cars"
+ 0  #BANSHEE : car 429 -5.0
+ 1  #BULLET : car 541 -5.0
+ 2  #CHEETAH : car 415 -5.0
+ 3  #COMET : car 480 -5.0
+ 4  #HOTKNIF : car 434 -5.0
+ 5  #HOTRING : car 494 -5.0
+ 6  #INFERNU : car 411 -5.0
+ 7  #SUPERGT : car 506 -5.0
+ 8  #TURISMO : car 451 -5.0
+ 9  #WINDSOR : car 555 -5.0
+10  #ZR350 : car 477 -5.0
+11  "Back" : > vehicles
+
+page heavytrucks "Heavy trucks"
+ 0  #BENSON : car 499 -5.0
+ 1  #BOXVILL : car 498 -5.0
+ 2  #CEMENT : car 524 -9.0
+ 3  #COMBINE : car 532 -10.0
+ 4  #DFT30 : car 578 -10.0
+ 5  #DOZER : car 486 -5.0
+ 6  #DUMPER : car 406 -5.0
+ 7  #DUNE : car 573 -5.0
+ 8  #FLATBED : car 455 -7.0
+ 9  "Next" : > heavytrucks2
+10  "Back" : > vehicles
+
+page heavytrucks2 "Heavy trucks"
+ 0  #HOTDOG : car 588 -7.0
+ 1  #LINERUN : car 403 -9.0
+ 2  #WHOOPEE : car 423 -5.0
+ 3  #MULE : car 414 -5.0
+ 4  #PACKER : car 443 -10.0
+ 5  #RDTRAIN : car 515 -10.0
+ 6  #PETROL : car 514 -8.0
+ 7  #TRACTOR : car 531 -5.0
+ 8  #YANKEE : car 456 -7.0
+ 9  "Previous" : > heavytrucks
+10  "Back" : > vehicles
+
+page vans "Vans"
+ 0  #TOPFUN : car 459 -5.0
+ 1  #BOBCAT : car 422 -5.0
+ 2  #BURRITO : car 482 -5.0
+ 3  #FORKLFT : car 530 -5.0
+ 4  #MOONBM : car 418 -5.0
+ 5  #MOWER : car 572 -5.0
+ 6  #NEWSVAN : car 582 -5.0
+ 7  "Next" : > vans2
+ 8  "Back" : > vehicles
+
+page vans2 "Vans"
+ 0  #PONY : car 413 -5.0
+ 1  #RUMPO : car 440 -5.0
+ 2  #SADLER : car 543 -5.0
+ 3  #TUG : car 583 -5.0
+ 4  #WALTON : car 478 -5.0
+ 5  #YOSEMIT : car 554 -5.0
+ 6  "Previous" : > vans
+ 7  "Back" : > vehicles
+
+page recreational "Recreational"
+ 0  #BANDITO : car 568 -5.0
+ 1  #BFINJC : car 424 -5.0
+ 2  #BLOODRA : car 504 -5.0
+ 3  #CADDY : car 457 -5.0
+ 4  #CAMPER : car 483 -5.0
+ 5  "Jetpack" : run JETPACK
+ 6  #JOURNEY : car 508 -6.5
+ 7  "Next" : > recreational2
+ 8  "Back" : > vehicles
+
+page recreational2 "Recreational"
+ 0  #KART : car 571 -5.0
+ 1  #MESAA : car 500 -5.0
+ 2  #MONSTA : car 556 -6.0
+ 3  #MONSTB : car 557 -6.0
+ 4  #QUAD : car 471 -5.0
+ 5  #SANDKIN : car 495 -6.0
+ 6  #VORTEX : car 539 -5.0
+ 7  "Previous" : > recreational
+ 8  "Back" : > vehicles
+
+page bikes "Bikes"
+ 0  "BMX challenge" : car 481 -5.0
+ 1  #BIKE : car 509 -5.0
+ 2  #MTBIKE : car 510 -5.0
+ 3  #BF400 : car 581 -5.0
+ 4  #FAGGIO : car 462 -5.0
+ 5  #FCR900 : car 521 -5.0
+ 6  "Next" : > bikes2
+ 7  "Back" : > vehicles
+
+page bikes2 "Bikes"
+ 0  #FREEWAY : car 463 -5.0
+ 1  #NRG500 : car 522 -5.0
+ 2  #PCJ600 : car 461 -5.0
+ 3  #PIZZABO : car 448 -5.0
+ 4  #SANCHEZ : car 468 -5.0
+ 5  #WAYFARE : car 586 -5.0
+ 6  "Previous" : > bikes
+ 7  "Back" : > vehicles
+
+page publicservice "Public service"
+ 0  #BAGGAGE : car 485 -5.0
+ 1  #BUS : car 431 -11.0
+ 2  #CABBIE : car 438 -5.0
+ 3  #COACH : car 437 -11.0
+ 4  #SWEEPER : car 574 -5.0
+ 5  #TAXI : car 420 -5.0
+ 6  #TOWTRUK : car 525 -5.0
+ 7  #TRASHM : car 408 -9.0
+ 8  #UTILITY : car 552 -5.0
+ 9  "Back" : > vehicles
+
+page government "Government"
+ 0  #AMBULAN : car 416 -5.0
+ 1  #BARRCKS : car 433 -6.5
+ 2  #ENFORCR : car 427 -6.0
+ 3  #FBIRANC : car 490 -5.0
+ 4  #FBITRUK : car 528 -5.0
+ 5  #FIRETRK : car 407 -7.0
+ 6  #HPV1000 : car 523 -5.0
+ 7  #HUNTER : car 425 -5.0
+ 8  #PATRIOT : car 470 -5.0
+ 9  "Next" : > government2
+10  "Back" : > vehicles
+
+page government2 "Government"
+ 0  "Police car (LS)" : car 596 -5.0
+ 1  "Police car (SF)" : car 597 -5.0
+ 2  "Police car (LV)" : car 598 -5.0
+ 3  #POLMAV : car 497 -5.0
+ 4  #HYDRA : car 520 -10.0
+ 5  #RANGER : car 599 -5.0
+ 6  #RHINO : car 432 -6.0
+ 7  #SECURI : car 428 -5.0
+ 8  #SWATVAN : car 601 -5.0
+ 9  "Previous" : > government
+10  "Back" : > vehicles
+
+page aircraft "Aircraft"
+ 0  #ANDROM : car 592 -24.0
+ 1  #AT400 : car 577 -24.0
+ 2  #BEAGLE : car 511 -9.0
+ 3  #CARGOBB : car 548 -10.0
+ 4  #CROPDST : car 512 -5.0
+ 5  #DODO : car 593 -5.0
+ 6  #HYDRA : car 520 -10.0
+ 7  #LEVIATH : car 417 -10.0
+ 8  #MAVERIC : car 487 -5.0
+ 9  #NEVADA : car 553 -14.0
+10  "Next" : > aircraft2
+11  "Back" : > vehicles
+
+page aircraft2 "Aircraft"
+ 0  #SANMAV : car 488 -5.0
+ 1  #RAINDNC : car 563 -10.0
+ 2  #RUSTLER : car 476 -5.0
+ 3  #SEASPAR : car 447 -5.0
+ 4  #SHAMAL : car 519 -10.0
+ 5  #SPARROW : car 469 -5.0
+ 6  #STUNT : car 513 -5.0
+ 7  "Previous" : > aircraft
+ 8  "Back" : > vehicles
+
+page boats "Vehicles"
+ 0  #COASTG : car 472 -5.0
+ 1  #DINGHY : car 473 -5.0
+ 2  #JETMAX : car 493 -8.0
+ 3  #LAUNCH : car 595 -10.0
+ 4  #MARQUIS : car 484 -13.0
+ 5  #PREDATR : car 430 -9.0
+ 6  "Next" : > boats2
+ 7  "Back" : > trainer
+
+page boats2 "Vehicles"
+ 0  #REEFER : car 453 -9.0
+ 1  #SEASPAR : car 447 -5.0
+ 2  #SKIMMER : car 460 -5.0
+ 3  #SPEEDER : car 452 -7.0
+ 4  #SQUALO : car 446 -8.0
+ 5  #TROPIC : car 454 -12.0
+ 6  "Previous" : > boats
+ 7  "Back" : > trainer
+
+page options "Options"
+ 0  "Boost (L1)" : run BOOST
+ 1  "Turn back over" : run FLIP
+ 2  "Locked doors" : run DOORS
+ 3  "Never break" : run TOUGH
+ 5  "Boost strength" : run STRENGTH
+ 7  "Back" : run VEHICLES
+
+page thisvehicle "Vehicles"
+ 0  "Repair" : run REPAIR
+ 1  "Make this one unbreakable" : run UNBREAK
+ 3  "Boost (L1)" : run BOOST
+ 4  "Turn back over" : run FLIP
+ 5  "Locked doors" : run DOORS
+ 6  "Never break" : run TOUGH
+ 7  "Colors" : > colors
+ 8  "Boost strength" : run STRENGTH
+10  "Back" : > trainer
+
+page weapons "Weapons"
+ 0  "Melee" : > melee
+ 1  "Gifts" : > gifts
+ 2  "Explosives" : > explosives
+ 3  "Pistols" : > pistols
+ 4  "Shotguns" : > shotguns
+ 5  "Submachine guns" : > submachineguns
+ 6  "Assault rifles" : > assaultrifles
+ 7  "Rifles" : > rifles
+ 8  "Heavy weapons" : > heavyweapons
+ 9  "Other" : > other
+10  "Back" : > trainer
+
+page melee "Melee"
+ 0  "Brass knuckles" : gun 331 1 1
+ 1  "Golf club" : gun 333 2 1
+ 2  "Nightstick" : gun 334 3 1
+ 3  "Knife" : gun 335 4 1
+ 4  "Baseball bat" : gun 336 5 1
+ 5  "Shovel" : gun 337 6 1
+ 6  "Pool cue" : gun 338 7 1
+ 7  "Katana" : gun 339 8 1
+ 8  "Chainsaw" : gun 341 9 1
+ 9  "Flowers" : gun 325 14 1
+10  "Cane" : gun 326 15 1
+11  "Back" : > weapons
+
+page gifts "Gifts"
+ 0  "Toy 1" : gun 321 10 1
+ 1  "Toy 2" : gun 322 11 1
+ 2  "Toy 3" : gun 323 12 1
+ 3  "Toy 4" : gun 324 13 1
+ 4  "Back" : > weapons
+
+page explosives "Explosives"
+ 0  "Molotov cocktails" : gun 344 18 99999
+ 1  "Satchel charges" : run SATCHEL
+ 2  "Grenades" : gun 342 16 99999
+ 3  "Tear gas" : gun 343 17 99999
+ 4  "Back" : > weapons
+
+page pistols "Pistols"
+ 0  "Pistol" : gun 346 22 99999
+ 1  "Desert Eagle" : gun 348 24 99999
+ 2  "Silenced pistol" : gun 347 23 99999
+ 3  "Back" : > weapons
+
+page shotguns "Shotguns"
+ 0  "Shotgun" : gun 349 25 99999
+ 1  "Sawn-off shotgun" : gun 350 26 99999
+ 2  "Combat shotgun" : gun 351 27 99999
+ 3  "Back" : > weapons
+
+page submachineguns "Submachine guns"
+ 0  "Micro SMG" : gun 352 28 99999
+ 1  "SMG" : gun 353 29 99999
+ 2  "Tec-9" : gun 372 32 99999
+ 3  "Back" : > weapons
+
+page assaultrifles "Assault rifles"
+ 0  "AK-47" : gun 355 30 99999
+ 1  "M4" : gun 356 31 99999
+ 2  "Back" : > weapons
+
+page rifles "Rifles"
+ 0  "Rifle" : gun 357 33 99999
+ 1  "Sniper rifle" : gun 358 34 99999
+ 2  "Back" : > weapons
+
+page heavyweapons "Heavy weapons"
+ 0  "Flamethrower" : gun 361 37 99999
+ 1  "Rocket launcher" : gun 359 35 99999
+ 2  "Heat-seeking launcher" : gun 360 36 99999
+ 3  "Minigun" : gun 362 38 99999
+ 4  "Back" : > weapons
+
+page other "Other"
+ 0  "Camera" : gun 367 43 99999
+ 1  "Spray can" : gun 365 41 99999
+ 2  "Fire extinguisher" : gun 366 42 1
+ 3  "Night vision goggles" : gun 368 44 1
+ 4  "Thermal goggles" : gun 369 45 99999
+ 5  "Parachute" : gun 371 46 99999
+ 6  "Back" : > weapons
+
+page game "Game"
+ 0  "Weather and time" : > weatherandtime
+ 1  "Money" : > money
+ 2  "Save the game" : run SAVE
+ 3  "Wanted level" : > wantedlevel
+ 4  "Recruit a gang" : > recruitagang
+ 5  "Actions" : run ACTIONS
+ 6  "Extras" : > extras
+ 9  "Next" : > gameoptions
+10  "Back" : > trainer
+
+page weather "Weather"
+ 0  "Extra sunny" : weather 0
+ 1  "Sunny" : weather 1
+ 2  "Cloudy" : weather 4
+ 3  "Foggy" : weather 9
+ 4  "Overcast" : weather 7
+ 5  "Rain" : weather 8
+10  "Back" : > weatherandtime
+
+page freezetheweath "Freeze the weather"
+ 0  "Extra sunny" : fixweather 0
+ 1  "Sunny" : fixweather 1
+ 2  "Cloudy" : fixweather 4
+ 3  "Foggy" : fixweather 9
+ 4  "Overcast" : fixweather 7
+ 5  "Rain" : fixweather 8
+ 6  "Off" : run WEATHEROFF
+10  "Back" : > weatherandtime
+
+page time "Time"
+ 0  "Midnight" : clock 0 0
+ 1  "3:00" : clock 3 0
+ 2  "6:00" : clock 6 0
+ 3  "9:00" : clock 9 0
+ 4  "Noon" : clock 12 0
+ 5  "15:00" : clock 15 0
+ 6  "18:00" : clock 18 0
+ 7  "21:00" : clock 21 0
+ 8  "Stop the clock" : run CLOCK
+10  "Back" : > weatherandtime
+
+page money "Money"
+ 0  "$1,000" : money 1000
+ 1  "$10,000" : money 10000
+ 2  "$100,000" : money 100000
+ 3  "$1,000,000" : money 1000000
+ 4  "$10,000,000" : money 10000000
+ 5  "Back" : > game
+
+page wantedlevel "Wanted level"
+ 0  "No stars" : run NOSTARS
+ 1  "2 stars" : wanted 2
+ 2  "3 stars" : wanted 3
+ 3  "4 stars" : wanted 4
+ 4  "5 stars" : wanted 5
+ 5  "6 stars" : wanted 6
+ 6  "Never wanted" : run NEVERWANTED
+ 7  "Back" : > game
+
+page girlfriends "Girlfriends"
+ 0  "Girlfriends" : > relationship
+ 1  "Go to her house" : > gotoherhouse
+ 2  "Meet her" : run MEETPAGE
+ 3  "Back" : > trainer
+
+page relationship "Relationship"
+ 0  "Denise 100%" : love 252
+ 1  "Helena 100%" : love 254
+ 2  "Michelle 100%" : love 253
+ 3  "Katie 100%" : love 256
+ 4  "Barbara 100%" : love 255
+ 5  "Millie 100%" : love 257
+ 6  "All six 100%" : run LOVEALL
+ 7  "Back" : > girlfriends
+
+page gotoherhouse "Go to her house"
+ 0  "Denise" : visit 252 2401.82 -1723.11 14.0 0.0 16 1
+ 1  "Helena" : visit 254 -376.36 -1438.75 26.0 90.0 8 1
+ 2  "Michelle" : visit 253 -1799.61 1195.4 25.0 0.0 0 1
+ 3  "Katie" : visit 256 -2576.76 1144.81 56.0 0.0 12 1
+ 4  "Barbara" : visit 255 -1398.29 2636.96 56.0 270.0 16 1
+ 5  "Millie" : visit 257 2035.27 2733.0 11.0 180.0 14 1
+ 6  "Back" : > girlfriends
+
+page meether "Meet her"
+ 0  "Helena" : meet 254 0 258.11 -160.33 5.5 0.0 200 150
+ 1  "Michelle" : meet 253 3 -2027.29 -114.97 1035.17 0.0 400 200
+ 2  "Katie" : meet 256 0 -2288.41 -232.48 42.71 90.0 200 800
+ 3  "Barbara" : meet 255 0 -1412.88 2648.27 55.8 270.0 650 200
+ 4  "Back" : > girlfriends
+
+page knownplaces "Known places"
+ 0  "Mod shops" : > modshops
+ 1  "Los Santos" : > lossantos
+ 2  "San Fierro" : > sanfierro
+ 3  "Las Venturas" : > lasventuras
+ 4  "Countryside" : > countryside
+ 5  "Desert" : > desert
+ 6  "Stunt map" : tp 560.0 -2800.0 38.78 270.0
+10  "Back" : > teleport
+
+page modshops "Mod shops"
+ 0  "Loco Low Co. (LS)" : tp 2644.97 -2032.73 13.5 180.0
+ 1  "TransFender (LS)" : tp 1041.93 -1034.98 32.0 0.0
+ 2  "TransFender (SF)" : tp -1938.52 226.91 34.0 0.0
+ 3  "Wheel Arch Angels (SF)" : tp -2708.48 217.31 4.5 90.0
+ 4  "TransFender (LV)" : tp 2387.07 1034.66 11.5 0.0
+ 5  "Back" : > knownplaces
+
+page lossantos "Los Santos"
+ 0  "Grove Street" : tp 2494.51 -1673.26 13.5 180.0
+ 1  "Street races" : tp 1766.26 -1700.0 14.0 180.0
+ 2  "Stadium (8-Track)" : tpfoot 2694.77 -1701.61 11.5 180.0 else 2681.75 -1673.59 9.5 180.0
+ 3  #MADDOGS : tpfoot 1256.2 -785.32 92.5 270.0 else 1243.31 -804.25 84.5 180.0
+ 4  #LAIR : tpfly 1682.93 -2244.71 14.0 0.0 else 2061.58 -2493.34 15.0 0.0
+ 5  "Skyscraper roof" : tp 1544.2 -1353.25 329.75 0.0
+ 6  "Back" : > knownplaces
+
+page sanfierro "San Fierro"
+ 0  "Garage" : tp -2024.67 139.01 29.0 90.0
+ 1  "Street races" : tp -1979.3 287.16 35.0 270.0
+ 2  "Stadium (Blood Bowl)" : tp -2140.87 -445.39 35.5 270.0
+ 3  #DRIVES : tp -2029.34 -89.74 34.0 90.0
+ 4  "Docks" : tp -1618.34 74.97 3.5 315.0
+ 5  #SFAIR : tpfly -1425.31 -291.43 14.5 315.0 else -1582.65 -90.06 14.0 315.0
+ 6  "Back" : > knownplaces
+
+page lasventuras "Las Venturas"
+ 0  "Street races" : tp 1645.46 913.32 11.0 90.0
+ 1  "Air races" : tp 1706.41 1650.16 11.0 180.0
+ 2  "Stadium" : tp 1098.27 1637.25 12.0 180.0
+ 3  #DRAG : tp 2040.14 1007.2 11.0 180.0
+ 4  #MAFCAS : tp 2173.25 1674.88 11.0 0.0
+ 5  #VAIR : tpfly 1681.67 1412.42 10.5 0.0 else 1475.47 1237.97 11.0 0.0
+ 6  "Back" : > knownplaces
+
+page countryside "Countryside"
+ 0  #DILLI : tp 667.36 -546.03 16.5 270.0
+ 1  #BLUEB : tp 216.0 -140.84 9.5 0.0
+ 2  "Catalina's cabin" : tp 869.84 -32.74 63.5 315.0
+ 3  #MONT : tp 1291.32 219.34 19.5 90.0
+ 4  #PALO : tp 2232.97 154.97 26.5 180.0
+ 5  #WHET : tp -1441.23 -1527.64 102.0 180.0
+ 6  #ANGPI : tp -2083.58 -2324.23 30.5 45.0
+ 7  #MTCHI : tp -2315.01 -1641.31 483.7 270.0
+ 8  "Back" : > knownplaces
+
+page desert "Desert"
+ 0  #BOATS : tp -2209.83 2391.27 5.0 315.0
+ 1  #ELQUE : tp -1510.67 2636.94 56.0 270.0
+ 2  #BARRA : tp -775.86 1558.11 27.0 0.0
+ 3  #PAYAS : tp -271.46 2674.59 62.5 270.0
+ 4  #CARSO : tp -356.93 1163.98 20.0 135.0
+ 5  #MEAD : tp 362.7 2505.81 17.0 90.0
+ 6  "Back" : > knownplaces

@@ -8,10 +8,10 @@ steploader.STDLIB and other files of this folder.
 A new step: a function step(s) here (the Step object: files, tools, scripts), its name in ORDER and STEP_NEEDS, its texts
 in TEXTS, and "steps": ["name"] in the patch JSON. When fetching, GTASAtool and putting are enough: a recipe, no code.
 
-prelit uses the PS2 models (no PC game needed). ps2songs runs right after ps2sounds.
-Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2cars -> texclash -> parachute -> gym -> dance -> ps2script -> helptime -> loadscreens
+prelit uses the PS2 models (no PC game needed). ps2songs runs right after ps2sounds, ps2radio after it.
+Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2cars -> texclash -> parachute -> gym -> dance -> ps2script -> helptime -> ps2lines -> loadscreens
 -> menutabs -> grass -> ps2data -> timecyc -> drawdist -> enhmap -> stream -> carfxcache -> bldcache -> uvcache -> pedcache -> lightcache
--> ps2sounds -> recipe -> skin -> lcssprint -> vcsgrab -> vceffects -> ps2scenes, cutlines, ps2coop (one script, always the last to write the mission script) -> minfo."""
+-> ps2sounds -> recipe -> skin -> lcssprint -> vcsgrab -> vceffects -> trainer (an empty script of its own) -> ps2scenes, cutlines, ps2coop (one script, always the last to write the mission script) -> minfo."""
 import filecmp, hashlib, json, math, os, re, shutil, struct, subprocess, zipfile, zlib
 
 import grassmods
@@ -22,6 +22,7 @@ STEP_API = 1             # raise only when this file uses something an older pro
 MIN_APP = "3.12.0"       # oldest program for the patch set. 3.11.0 uses its own copy of the steps: 3.12.0 here when an
                          # EXISTING step changes in a way the patches need (anything new does it by itself: engine.min_app)
 TEXTS = {                # screen texts of new steps: "step_need_x": ("%s: skipped, ...", "%s: não feito, ...")
+    "step_need_newtool": ("%s: skipped, it needs GTASAtool 1.5.0 or later.", "%s: não feito, precisa do GTASAtool 1.5.0 ou mais novo."),
     "step_need_space": ("%s: skipped, it needs 4 GB of free disk space.", "%s: não feito, precisa de 4 GB livres no disco."),
     "step_need_net": ("%s: skipped, Windows' .NET Framework 4 is missing.", "%s: não feito, falta o .NET Framework 4 do Windows."),
     "step_need_lcs": ("%s: skipped, choose your Liberty City Stories (PS2) folder in Game folders. Do not use this EBOOT.BIN without it.",
@@ -34,16 +35,16 @@ TEXTS = {                # screen texts of new steps: "step_need_x": ("%s: skipp
                       "%s: não feito, este Windows não tem o codificador de MP3 (instale o Media Feature Pack dele)."),
 }
 NOWIN = grassmods.NOWIN
-ORDER = ["ps2map", "prelit", "ps2cars", "ps2cutscene", "ps2player", "texclash", "parachute", "gym", "dance", "ps2script", "helptime", "loadscreens", "menutabs", "ps2sprites", "ps2radar", "grass", "ps2data", "timecyc", "drawdist", "enhmap", "nodark", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "ps2sounds", "ps2songs", "recipe", "skin", "lcssprint", "vcsgrab", "vceffects", "ps2scenes", "cutlines", "ps2coop", "minfo"]
+ORDER = ["ps2map", "prelit", "ps2cars", "ps2cutscene", "ps2player", "texclash", "parachute", "gym", "dance", "ps2script", "helptime", "ps2lines", "loadscreens", "menutabs", "ps2sprites", "ps2radar", "grass", "ps2data", "timecyc", "drawdist", "enhmap", "nodark", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "ps2sounds", "ps2songs", "ps2radio", "recipe", "skin", "lcssprint", "vcsgrab", "vceffects", "trainer", "ps2scenes", "cutlines", "ps2coop", "minfo"]
 
 # The folders / files each step needs (the _need calls below and run()): "ps2" = PS2 game folder, "pc" = PC game folder,
 # "gtatool" = GTASAtool.exe, or a folder of patches/layout.json. A patch needs the union of the needs of its steps and of its
 # own "folders" (engine.Patch.folder_needs); a recipe's are there.
 STEP_NEEDS = {
     "ps2map": {"ps2", "gtatool"}, "prelit": {"ps2", "gtatool"}, "ps2cars": {"ps2", "gtatool"}, "ps2cutscene": {"ps2", "gtatool"}, "ps2player": {"ps2", "gtatool"}, "ps2sprites": {"ps2", "gtatool"}, "ps2radar": {"ps2", "gtatool"},
-    "texclash": {"ps2", "gtatool"}, "parachute": {"ps2"}, "gym": {"ps2"}, "dance": {"ps2", "gtatool"}, "ps2script": {"ps2"}, "helptime": set(), "loadscreens": {"ps2", "gtatool"},
+    "texclash": {"ps2", "gtatool"}, "parachute": {"ps2"}, "gym": {"ps2"}, "dance": {"ps2", "gtatool"}, "ps2script": {"ps2"}, "helptime": set(), "ps2lines": set(), "ps2radio": {"ps2", "gtatool"}, "loadscreens": {"ps2", "gtatool"},
     "menutabs": {"ps2", "gtatool"}, "grass": {"ps2", "gtatool"}, "ps2data": {"ps2", "gtatool"},
-    "timecyc": {"ps2"}, "drawdist": {"ps2"}, "enhmap": {"ps2", "gtatool"}, "nodark": set(), "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "uvcache": set(), "pedcache": set(), "lightcache": set(), "ps2sounds": {"ps2"}, "ps2songs": {"ps2"}, "recipe": set(), "skin": set(), "lcssprint": {"lcs"}, "vcsgrab": {"vcs"}, "vceffects": {"vc", "gtatool"}, "ps2scenes": set(), "cutlines": set(), "ps2coop": set(), "minfo": {"gtatool"},
+    "timecyc": {"ps2"}, "drawdist": {"ps2"}, "enhmap": {"ps2", "gtatool"}, "nodark": set(), "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "uvcache": set(), "pedcache": set(), "lightcache": set(), "ps2sounds": {"ps2"}, "ps2songs": {"ps2"}, "recipe": set(), "skin": set(), "lcssprint": {"lcs"}, "vcsgrab": {"vcs"}, "vceffects": {"vc", "gtatool"}, "trainer": {"gtatool"}, "ps2scenes": set(), "cutlines": set(), "ps2coop": set(), "minfo": {"gtatool"},
 }
 
 # What the steps read from those folders, for the info buttons of the window: step -> folder -> files. A folder that is here but not
@@ -64,7 +65,7 @@ STEP_FILES = {
     "enhmap": {"ps2": _MAPS + ["DATA/MAPS"], "pc": ["models/gta3.img", "models/gta_int.img"]},
     "stream": {"ps2": ["STREAM.INI"]},
     "ps2sounds": {"ps2": ["AUDIO/CONFIG", "AUDIO/SFX", "AUDIO/STREAMS"]},
-    "ps2songs": {"ps2": ["AUDIO/CONFIG", "AUDIO/STREAMS"]},
+    "ps2songs": {"ps2": ["AUDIO/CONFIG", "AUDIO/STREAMS"]}, "ps2radio": {"ps2": ["AUDIO/CONFIG", "AUDIO/STREAMS"]},
 }
 LCS_DTZ = "CHK/PS2/GAME.DTZ"            # Liberty City Stories (PS2): its animations
 STEP_FILES["lcssprint"] = {"lcs": [LCS_DTZ]}
@@ -1115,6 +1116,49 @@ def ps2songs(s):
     _need(not lack, lack)
 
 
+RADIO = ("AA", "ADVERTS", "CH", "CO", "CR", "DS", "HC", "MH", "MR", "NJ", "RE", "RG", "TK")     # the packs ps2sounds leaves alone
+RADIO_NOTE = "audio/ps2radio.txt"
+
+
+def ps2radio(s):
+    """All of the radio from the PS2 disc in stereo (GTASAtool audio convert): songs, hosts, adverts, police radio. A note in mods says
+    what was made, so the next build does not make 1.9 GB again."""
+    lookup = s.ps2_file("AUDIO/CONFIG/TRAKLKUP.DAT")
+    packs = [s.ps2_file("AUDIO/STREAMS/%s.PAK" % n) for n in RADIO]
+    _need(s.tool and lookup and s.ps2_file("AUDIO/CONFIG/STRMPAKS.DAT") and all(packs), "need_ps2")
+    _need(s.can("audio convert"), "need_newtool")
+    target = {n: s.game.modded("audio/STREAMS/%s.osw" % n) for n in RADIO}
+    note = s.game.modded(RADIO_NOTE)
+    line = lambda n: "%s %d %d" % (n, os.path.getsize(s.ps2_file("AUDIO/STREAMS/%s.PAK" % n)), os.path.getsize(target[n]))
+    made = open(note, encoding="utf-8").read().splitlines() if os.path.isfile(note) else []
+    todo = [n for n in RADIO if not (os.path.isfile(target[n]) and os.path.isfile(target[n] + ".idx") and line(n) in made)]
+    if not todo:
+        s.log("  the PS2 radio is already there")
+        return
+    folder = os.path.dirname(target["AA"])
+    os.makedirs(folder, exist_ok=True)
+    _need(min(shutil.disk_usage(d).free for d in (folder, s.work)) > 3 << 30, "need_space")
+    out = os.path.join(s.work, "radio")
+    r = subprocess.run([s.tool, "audio", "convert", s.ps2, out] + todo, capture_output=True, text=True, errors="replace", creationflags=NOWIN)
+    _need("no MP3 encoder" not in r.stderr, "need_mp3")
+    if r.returncode:
+        raise RuntimeError("GTASAtool audio convert failed (code %d):\n%s" % (r.returncode, (r.stdout + r.stderr)[-2000:]))
+    for n in todo:
+        for end in (".osw", ".osw.idx"):
+            s.put("audio/STREAMS/" + n + end, os.path.join(out, "audio", "STREAMS", n + end), move=True)
+    with open(note, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(line(n) for n in RADIO if os.path.isfile(target[n]) and (n in todo or line(n) in made)) + "\n")
+    s.log("  %d radio stations in stereo from the PS2" % len(todo))
+
+
+def ps2lines(s):
+    """Speech the PS3's mission scripts leave out although its sound is there (ps2lines.py)."""
+    scm = os.path.join(s.work, "lines.scm")
+    out = s.script("ps2lines.py", s.fetch("data/script/mainPS3.scm", "lines_in.scm"), scm)
+    s.log("  " + out.strip())
+    s.put("data/script/mainPS3.scm", scm, move=True)
+
+
 RECIPE_TOOL = {
     "img rebuild": 1, "img extract": 1, "img replace": 1, "img add": 1, "img remove": 1, "img create": 0,
     "dff convert": 1, "dff batch": 1, "dff rename": 1, "txd export": 1,
@@ -1339,6 +1383,238 @@ def ps2coop(s):
     _cut_content(s, "ps2coop")
 
 
+# ---- the trainer: trainer.py makes the script and the texts, here are its pictures
+TRAINER_NOTE = "data/script/trainer.txt"
+TRAINER_LANGUAGES = ("american", "french", "german", "italian", "spanish", "russian", "japanese")
+_DIGITS = "75557 26227 71747 71717 55711 74717 74757 71111 75757 75717".split()
+
+
+def _dial():
+    """Speedometer face, 256 x 256: N km/h stand at 51 + N * 3.6 / 2.67 degrees from the bottom, clockwise (the two factors of the script)"""
+    px, turn = bytearray(256 * 256 * 4), 3.6 / 2.67
+    for y in range(256):
+        for x in range(256):
+            dx, dy = x - 127.5, y - 127.5
+            r = math.hypot(dx, dy)
+            if r > 127:
+                continue
+            n = (math.degrees(math.atan2(-dx, dy)) % 360 - 51) / turn
+            c, a = (14, 14, 18), 205 * min(1, 127 - r)
+            if r > 122:
+                c = (190, 190, 200)
+            for step, inner, half in ((20, 98, 2.2), (10, 108, 1.2), (5, 114, .8)):
+                k = round(n / step) * step
+                if 0 <= k <= 200 and inner < r < 121 and abs(n - k) * turn * math.pi / 180 * r < half:
+                    c, a = (235, 40, 35) if k >= 160 else (240, 240, 240), 255
+                    break
+            px[(y * 256 + x) * 4:(y * 256 + x) * 4 + 4] = bytes((*c, int(a)))
+    for n in range(0, 201, 20):
+        t, word = math.radians(51 + n * turn), str(n)
+        cx, cy = 127.5 - math.sin(t) * 80 - 4 * len(word), 127.5 + math.cos(t) * 80 - 6
+        for i, ch in enumerate(word):                       # digits of 3 x 5 dots, two pixels each
+            for row, bits in enumerate(_DIGITS[int(ch)]):
+                for col in range(3):
+                    if int(bits) >> 2 - col & 1:
+                        for w in range(4):
+                            q = ((int(cy) + row * 2 + w // 2) * 256 + int(cx) + i * 8 + col * 2 + w % 2) * 4
+                            px[q:q + 4] = bytes((235, 40, 35, 255) if n >= 160 else (240, 240, 240, 255))
+    return px
+
+
+def _hand():
+    """its hand; points up here, down in the game at 0 degrees"""
+    px = bytearray(256 * 256 * 4)
+    for y in range(256):
+        for x in range(256):
+            dx, up = x - 127.5, 127.5 - y
+            wide = 4.5 - 3 * max(up, 0) / 112
+            if math.hypot(dx, up) < 13:
+                c = (45, 45, 50, 255)
+            elif -24 < up < 112 and abs(dx) < wide + 1:
+                c = (230, 30, 25, int(255 * min(1, wide + 1 - abs(dx))))
+            else:
+                continue
+            px[(y * 256 + x) * 4:(y * 256 + x) * 4 + 4] = bytes(c)
+    return px
+
+
+def _mark():
+    px = bytearray(64 * 64 * 4)
+    for y in range(64):
+        for x in range(64):
+            dx, dy = abs(x - 31.5), abs(y - 31.5)
+            r = math.hypot(dx, dy)
+            on = 20 < r < 27 or min(dx, dy) < 2.5 and 8 < max(dx, dy) < 31
+            edge = 17 < r < 30 or min(dx, dy) < 5 and 5 < max(dx, dy) < 32
+            if on or edge:
+                px[(y * 64 + x) * 4:(y * 64 + x) * 4 + 4] = bytes((255, 40, 40, 255) if on else (0, 0, 0, 255))
+    return px
+
+
+def _whole_map(tiles):
+    """512 x 512 picture of the 12 x 12 tiles of the radar (of any one size), each point the mean of four places in its square"""
+    out, pics = bytearray(b"\xff") * (512 * 512 * 4), {}
+    n = _png(tiles[0])[0]
+    first, second = ([int((x + k) * 12 * n / 512) for x in range(512)] for k in (.25, .75))
+    for y in range(512):
+        rows = []
+        for yy in (first[y], second[y]):
+            band, q = divmod(yy, n)
+            if band not in pics:
+                pics.clear()
+                pics[band] = [_png(t) for t in tiles[band * 12:band * 12 + 12]]
+                if any(p[0] != n or p[1] != n for p in pics[band]):
+                    raise RuntimeError("the map's pictures have different sizes")
+            rows.append([b"".join(bytes(p[2][q * n * 4 + c:(q + 1) * n * 4:4]) for p in pics[band]) for c in range(3)])
+        for c in range(3):
+            a, b = rows[0][c], rows[1][c]
+            out[y * 2048 + c:y * 2048 + 2048:4] = bytes((a[i] + a[j] + b[i] + b[j] + 2) >> 2 for i, j in zip(first, second))
+    return out
+
+
+def _dots(px, spots, colour):
+    new = bytearray(px)
+    for x, y in spots:
+        cx, cy = (x + 3000) * 512 / 6000, (3000 - y) * 512 / 6000
+        for j in range(int(cy) - 5, int(cy) + 7):
+            for i in range(int(cx) - 5, int(cx) + 7):
+                r = math.hypot(i + .5 - cx, j + .5 - cy)
+                if r < 5 and 0 <= i < 512 and 0 <= j < 512:
+                    new[(j * 512 + i) * 4:(j * 512 + i) * 4 + 3] = bytes(colour if r < 3.6 else (0, 0, 0))
+    return new
+
+
+def _half(path, out):
+    w, h, px = _png(path)
+    new = bytearray(w * h)
+    for c in range(4):
+        rows = [px[y * w * 4 + c:(y + 1) * w * 4:4] for y in range(h)]
+        new[c::4] = b"".join(bytes((a + b + d + e + 2) >> 2 for a, b, d, e in zip(rows[y][::2], rows[y][1::2], rows[y + 1][::2], rows[y + 1][1::2]))
+                             for y in range(0, h, 2))
+    _write_png(out, w // 2, h // 2, new)
+
+
+def _trainer_pictures(s, scm, stock):
+    sys_path = os.path.join(s.scripts, "trainer", "places.txt")
+    weapons = [l.split() for l in open(sys_path, encoding="utf-8").read().split("weapons\n")[1].split("\n") if l.strip()]
+    for rel in _database("txd"):
+        s.fetch(rel, os.path.join("txd", os.path.basename(rel)))
+    txt = os.path.join(s.work, "in", "txd", "txd.txt")
+    if b'"trn_mark"' in open(txt, "rb").read():
+        s.log("  the pictures are already there")
+        return
+    for rel in _database("gta3"):
+        s.fetch(rel, os.path.join("gta3", os.path.basename(rel)))
+    big, seen = os.path.join(s.work, "in", "gta3", "gta3.txt"), os.path.join(s.work, "seen")
+    tiles = ["radar%02d" % i for i in range(144)]
+    rows = {m.lower(): m for m in re.findall(r'^\s*"([^"]+)"', open(big, encoding="latin1").read(), re.M)}
+    want = tiles + sorted({n for _, n in weapons if n != "fist"})
+    s.run("texdb", "export", big, os.path.join(seen, "gta3"), *[rows[n.lower()] for n in want])
+    s.run("texdb", "export", txt, os.path.join(seen, "txd"), "fist")
+    png = {os.path.splitext(f)[0].lower(): os.path.join(d, f) for d, _, fs in os.walk(seen) for f in fs}
+    new = os.path.join(s.work, "new")
+    os.makedirs(new)
+    at = lambda n: os.path.join(new, "trn_%s.png" % n)
+    for n, name in weapons:
+        path = png[name.lower()]
+        _half(path, at("w" + n)) if _png(path)[0] > 128 else shutil.copyfile(path, at("w" + n))
+    _write_png(at("dial"), 256, 256, _dial())
+    _write_png(at("hand"), 256, 256, _hand())
+    _write_png(at("mark"), 64, 64, _mark())
+    land = _whole_map([png[n] for n in tiles])
+    oysters, jumps, games = [], [], []
+    d = open(stock, "rb").read()
+    f = lambda i: struct.unpack_from("<f", d, i + 1)[0]
+    for op, k, to in ((0x95A, 3, oysters), (0x814, 15, jumps)):
+        for m in re.finditer(re.escape(struct.pack("<H", op)) + b"\x06", d):
+            spot = f(m.start() + 2), f(m.start() + 7)
+            if all(d[m.start() + 2 + 5 * i] == 6 for i in range(k)) and all(abs(v) <= 3000 for v in spot):
+                to.append(spot)
+    for m in re.finditer(rb"\x13\x02\x04[\xd5\xd4]\x04\x15\x06", d):   # CREATE_PICKUP -43 / -44 (two-player signs), kind 21
+        games.append((f(m.end() - 1), f(m.end() + 4)))
+    for n, px in enumerate((land, _dots(land, oysters, (255, 190, 220)), _dots(land, jumps, (90, 235, 90)), _dots(land, games, (255, 220, 40)))):
+        _write_png(at("map%d" % n), 512, 512, px)
+    s.log("  map: %d oysters, %d stunt jumps, %d two-player games" % (len(oysters), len(jumps), len(games)))
+    made = os.path.join(s.work, "made")
+    s.run("texdb", "add", txt, made, new, "--one-level")
+    for rel in _database("txd"):
+        s.put(rel, os.path.join(made, os.path.basename(rel)), move=True)
+
+
+def _stock(s, rel, name):
+    z, n = s.game.names[rel.lower()]
+    path = os.path.join(s.work, name)
+    open(path, "wb").write(z.read(n))
+    return path
+
+
+def _stunt_map(s):
+    """The objects the PS2 trainer's disc adds to two map files, from the player's own copy (folder "ptmg"); without it the menu has no stunt map."""
+    ptmg = (getattr(s.ctx, "paths", None) or {}).get("ptmg")
+    if not ptmg or not s.ps2:
+        return False
+    rows = lambda path: [l.strip() for l in re.split(r"(?mi)^end", re.split(r"(?mi)^inst\s*$", open(path, encoding="latin1").read(), maxsplit=1)[1], maxsplit=1)[0].split("\n") if l.count(",") >= 10]
+    spot = lambda l: tuple(round(float(x), 1) for x in l.split(",")[3:6]) + (l.split(",")[0].strip(),)
+    ids = {}
+    for rel in s.game.names:
+        if rel.endswith(".ide"):
+            for m in re.finditer(r"(?m)^\s*(\d+)\s*,\s*([^,\s]+)\s*,", open(s.fetch(rel, os.path.join("ide", os.path.basename(rel))), encoding="latin1").read()):
+                ids[m[1]] = m[2].lower()
+    done = 0
+    for name in ("countrys", "countryw"):
+        own, theirs = s.ps2_file("DATA/MAPS/COUNTRY/%s.IPL" % name), s._file(ptmg, "DATA/MAPS/COUNTRY/%s.IPL" % name)
+        if not own or not theirs:
+            return False
+        had = {spot(l) for l in rows(own)}
+        new = [l for l in rows(theirs) if spot(l) not in had and ids.get(l.split(",")[0].strip()) == l.split(",")[1].strip().lower()]
+        rel = "data/maps/country/%s.ipl" % name
+        text = open(s.fetch(rel), encoding="latin1").read().replace("\r\n", "\n")
+        there = {spot(l) for l in rows(s.fetch(rel))}
+        new = [l for l in new if spot(l) not in there]
+        done += len(new)
+        head, rest = re.split(r"(?mi)^inst\s*$", text, maxsplit=1)
+        end = re.search(r"(?mi)^end", rest).start()
+        s.put(rel, data=(head + "inst" + rest[:end] + "".join(l + "\n" for l in new) + rest[end:]).replace("\n", "\r\n").encode("latin1"))
+    s.log("  stunt map: %d objects" % done)
+    return True
+
+
+def trainer(s):
+    """A menu in the game (trainer.py) in the script AAA, which the game ships empty"""
+    _need(s.tool, "need_gtatool")
+    scm, img = SCRIPT_FILES[:2]
+    out = [os.path.join(s.work, "trainer." + e) for e in ("scm", "img")]
+    stock = _stock(s, scm, "stock.scm"), _stock(s, img, "stock.img")
+    stunts = _stunt_map(s)
+    said = s.script("trainer.py", s.fetch(scm), out[0], s.fetch(img), out[1], *stock, *(["--stuntmap"] if stunts else []))
+    s.log("  " + said.strip())
+    for name in TRAINER_LANGUAGES:
+        rel, path = "Text/PS3/%s.gxt" % name, os.path.join(s.work, name + ".gxt")
+        if rel.lower() in s.game.names or os.path.isfile(s.game.modded(rel)):
+            s.script("trainer.py", s.fetch(rel), path, "--text")
+            s.put(rel, path, move=True)
+    zones = os.path.join(s.work, "zones.ipl")
+    s.script("trainer.py", s.fetch("data/maps/audiozon.ipl"), zones, "--zone")
+    s.put("data/maps/audiozon.ipl", zones, move=True)
+    _trainer_pictures(s, out[0], stock[0])
+    s.put(scm, out[0], move=True)
+    s.put(img, out[1], move=True)
+    s.put(TRAINER_NOTE, data=b"The patch trainer is in mainPS3.scm and scriptps3.img here. SA_Patcher takes it out by this note.\n")
+
+
+def _trainer_out(s):
+    """Takes the trainer out of the mission script an earlier build put it in; its texts and pictures stay, nothing asks for them."""
+    note = s.game.modded(TRAINER_NOTE)
+    if os.path.isfile(note):
+        scm, img = SCRIPT_FILES[:2]
+        out = [os.path.join(s.work, "off." + e) for e in ("scm", "img")]
+        s.script("trainer.py", s.fetch(scm), out[0], s.fetch(img), out[1], _stock(s, scm, "stock.scm"), _stock(s, img, "stock.img"), "--off")
+        s.put(scm, out[0], move=True)
+        s.put(img, out[1], move=True)
+        os.remove(note)
+        s.log("the trainer is out of the mission script")
+
+
 def minfo(s):
     _need(s.tool, "need_gtatool")
     out = s.run("game", "minfo", s.usrdir, "--always")
@@ -1358,12 +1634,6 @@ def run(steps, usrdir, ps2, pc, gtatool, scripts, work, log, run_script, skin_na
     """Run the asked steps in ORDER. grass = a function(usrdir, log) for the grass step. Returns (key, args) notes."""
     notes = []
     shutil.rmtree(work, ignore_errors=True)
-    if steps:
-        game = grassmods.Game(usrdir)
-        try:
-            script_before(game, log)
-        finally:
-            game.close()
     if steps and "ps2radar" not in steps:
         sub = os.path.join(work, "radar_before")
         os.makedirs(os.path.join(sub, "in"), exist_ok=True)
@@ -1372,6 +1642,20 @@ def run(steps, usrdir, ps2, pc, gtatool, scripts, work, log, run_script, skin_na
             radar_before(s)
         finally:
             s.close()
+    if steps:
+        game = grassmods.Game(usrdir)
+        try:
+            script_before(game, log)
+            there = os.path.isfile(game.modded(TRAINER_NOTE))
+        finally:
+            game.close()
+        if there:
+            os.makedirs(os.path.join(work, "out", "in"), exist_ok=True)
+            s = Step(usrdir, ps2, pc, gtatool, scripts, os.path.join(work, "out"), log, run_script)
+            try:
+                _trainer_out(s)
+            finally:
+                s.close()
     for key in [k for k in ORDER if k in steps]:
         sub = os.path.join(work, key)
         os.makedirs(os.path.join(sub, "in"), exist_ok=True)

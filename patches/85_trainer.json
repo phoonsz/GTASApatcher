@@ -1,0 +1,65 @@
+{
+  "id": "trainer",
+  "name": "Trainer",
+  "group": "Player",
+  "order": 85,
+  "default": false,
+  "status": "testing",
+  "scripts": [],
+  "deps": [
+    "trainer.py",
+    "scmtext.py",
+    "trainer/menu.txt",
+    "trainer/code.txt",
+    "trainer/films.txt",
+    "trainer/places.txt"
+  ],
+  "args": [],
+  "summary": "A menu inside the game, drawn by the PS2's own menu code: clothes, characters, vehicles, weapons, weather, places, missions, cutscenes, powers. Opens with UP + R2.",
+  "details": "207 pages with about 1,660 choices, the same functions and numbers as a PS2 trainer of 2007, written anew and compared with it command by command. Everything is off until it is chosen. The pages: player (health, armor, abilities, skills, 335 clothes, haircuts and tattoos, 48 characters), weapons, vehicles (every one of the game, repair, colors, boost, turning a car back over, locked doors), weather and time, money, wanted level, gang, actions, girlfriends, places (known ones, nine of your own, a point on the map with the oysters, stunt jumps or two-player games marked), radio stations on foot, all 132 cutscenes, all missions and side jobs. Extras: speedometer in km/h, mph or as a dial, fuel with 19 stations, a new HUD, passenger rides, and Super CJ with flying, slow motion and throwing cars.\nThe script lives in a place the game ships empty; no command of the game's own script moves, and nothing of the trainer is kept in a saved game but your nine places.\n1.0.0 (2026-12-30): first version, not yet confirmed in the game.\nMade by phoonsz.",
+  "data": [
+    "USRDIR/mods: data/script/mainPS3.scm, scriptps3.img, Text/PS3/*.gxt, texdb/txd"
+  ],
+  "rank": 530,
+  "version": "1.0.0",
+  "good": [
+    "Any vehicle, weapon, outfit, place, mission or cutscene in a few presses: good for checking the game.",
+    "Old saved games work with it and without it."
+  ],
+  "bad": [
+    "Not tested: in the game. Every choice was compared with the PS2 trainer by calculation only.",
+    "Missions started from the menu count in your story, in any order: use a saved game of its own.",
+    "Menu texts are English in every language.",
+    "Trophies may come sooner than you like."
+  ],
+  "contribute": [
+    "Tell us which choice does not do what it says."
+  ],
+  "pt": {
+    "name": "Trainer",
+    "summary": "Um menu dentro do jogo, desenhado pelo próprio código de menus do PS2: roupas, personagens, veículos, armas, clima, lugares, missões, cutscenes, poderes. Abre com CIMA + R2.",
+    "good": [
+      "Qualquer veículo, arma, roupa, lugar, missão ou cutscene em poucos botões: bom para conferir o jogo.",
+      "Saves antigos funcionam com ele e sem ele."
+    ],
+    "bad": [
+      "Não testado: no jogo. Cada opção foi comparada com o trainer de PS2 só por cálculo.",
+      "Missões iniciadas pelo menu contam na sua história, em qualquer ordem: use um save separado.",
+      "Os textos do menu são em inglês em todas as línguas.",
+      "Troféus podem vir antes do que você gostaria."
+    ],
+    "contribute": [
+      "Conte qual opção não faz o que diz."
+    ]
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [],
+  "needs": [
+    "modsmem"
+  ],
+  "conflicts": [],
+  "steps": [
+    "trainer"
+  ]
+}

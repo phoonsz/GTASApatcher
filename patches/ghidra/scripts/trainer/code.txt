@@ -1,0 +1,1774 @@
+# The trainer's routines. One script, several threads: local 0 says which part runs (see START).
+#   :NAME            a place                     go X / call X / ret / end / wait N
+#   if A & B else X  all true, or go to X        if A | B else X   one of them true, or go to X
+#   0A30 car         a command of the game by its number, !00DF = its opposite; T"..." = a text of ours; g.x = a variable shared by the threads
+# Values and order are the PS2 trainer's, checked against it by check.py. "Fixed:" marks where that one was wrong.
+
+:START
+switch 0@ else END0 : 0 MENU 1 SUPER 2 FRIEND 3 LIFT 4 HUD 5 SPEED 6 DRAIN 7 TANKS 8 STATIONS 9 RIDE 10 DRIVEBY
+:END0
+end
+
+# ---------------------------------------------------------------- the menu's thread
+# locals: 0 choice, 1 menu, 2 closed by Triangle, 3-9 work, 10 drunk, 11 bike, 12 gang wars off, 13 camera, 14 empty streets, 15 cinema,
+# 16 doors held, 17 music, 18-19 work, 20-29 five words ON / OFF, 30-31 work
+:MENU
+03A4 'TRAINER'
+reset
+0006 10@ 0 ; 0006 11@ 0 ; 0006 12@ 0 ; 0006 13@ 0 ; 0006 14@ 0 ; 0006 15@ 0 ; 0006 16@ 0
+:IDLE
+0006 18@ 0
+# the seven effects keep the PS2 trainer's rhythm (one wait each); the buttons are looked at after every one of them, so a short press counts
+:IDLE1
+wait 50
+call KEYS ; call T_GOD ; call KEYS ; call T_WEATHER ; call KEYS ; call T_CLOCK ; call KEYS ; call T_BOOST ; call KEYS ; call T_DOORS ; call KEYS ; call T_FLIP
+call KEYS ; call T_TOUGH ; call KEYS
+if 0039 18@ 1 else IDLE1
+if 0256 pl else IDLE
+if !06B9 & 09E7 pl else IDLE
+# R2 also attacks with the modern controls, and the game says no while CJ attacks: stop him first, then wait until he is free
+01B4 pl 0
+0006 32@ 0
+:IDLE2
+wait 0
+if 0256 pl else IDLE
+if 03EE pl else IDLE3
+go OPEN
+:IDLE3
+if 0019 32@ 2500 else IDLE2
+01B4 pl 1
+go IDLE
+:KEYS
+if 00E1 0 8 & 00E1 0 7 else RET
+0006 18@ 1
+ret
+:OPEN
+wait 250
+0512 T"~s~Trainer: choose with ~h~~x~~s~, close with ~h~~t~~s~. Up and down move the mark."
+0581 0
+01B4 pl 0
+go P_trainer
+
+:PICK
+0006 2@ 0
+:PICK1
+wait 0
+if 00E1 0 15 else PICK2
+08DA 1@
+0006 2@ 1
+ret
+:PICK2
+if 00E1 0 16 else PICK1
+08D7 1@ 0@
+08DA 1@
+:PICK3
+wait 0
+if !00E1 0 16 else PICK3
+ret
+
+:CLOSE
+03E6
+wait 200
+0581 1
+01B4 pl 1
+go IDLE
+
+:VEHICLES
+wait 0
+if 00DF cj else VEH1
+go P_thisvehicle
+:VEH1
+if 0965 cj else VEH2
+go P_boats
+:VEH2
+go P_vehicles
+
+:MISSIONS
+if 0038 busy 0 else MIS1
+go P_missions
+:MIS1
+00BC T"You are on a mission already." 4000 1
+go CLOSE
+
+:HELP
+0512 T"~s~Open the trainer with ~h~UP~s~ and ~h~R2~s~, on foot or in a vehicle. ~h~~x~~s~ goes on." ; call NEXT
+0512 T"~s~Everything starts switched off, also after loading a game. Nothing is saved but your places and what you changed in the game itself." ; call NEXT
+0512 T"~s~Missions started here count in your story, in any order. Use a saved game of its own for that." ; call NEXT
+0512 T"~s~Vehicle options: ~h~L1~s~ is the boost, ~h~R1~s~ and ~h~Square~s~ turn a car back over, ~h~R1~s~ opens locked doors." ; call NEXT
+0512 T"~s~Passenger rides: ~h~RIGHT~s~ near a car gets in beside the driver, ~h~LEFT~s~ takes the wheel, ~h~R1~s~ shoots. ~h~R3~s~ in a truck lets the trailer go." ; call NEXT
+0512 T"~s~Super CJ: ~h~L1~s~ and ~h~L2~s~ jump and then fly; left stick steers, ~h~RIGHT~s~ faster, ~h~LEFT~s~ slower, ~h~UP~s~ level flight, ~h~~x~~s~ stops." ; call NEXT
+0512 T"~s~Super CJ on the ground: ~h~R1~s~ and ~h~R2~s~ throw cars away, ~h~UP~s~ and ~h~L2~s~ lift one, ~h~DOWN~s~ and ~h~L1~s~ slow the time, ~h~UP~s~ and ~h~L1~s~ end that." ; call NEXT
+0512 T"~s~Super CJ in the air: ~h~L1~s~ and ~h~L2~s~ jump to the marker you set on the map, ~h~Square~s~ pushes the cars below." ; call NEXT
+03E6
+go P_helpandcredits
+:NEXT
+wait 0
+if 00E1 0 16 else NEXT
+:NEXT1
+wait 0
+if !00E1 0 16 else NEXT1
+ret
+
+:CREDITS
+03E6
+0434
+0006 32@ 0
+:CRED1
+wait 0
+if 0019 32@ 100000 | 00E1 0 15 else CRED1
+0435
+go P_helpandcredits
+
+# ---------------------------------------------------------------- player
+:HEALTH
+0629 24 1000 ; wait 50 ; 0223 cj 200
+go P_player
+:ARMOR
+055F pl 50 ; 035F cj 150
+go P_player
+:GOD
+wait 0
+if 0038 g.god 1 else GOD1
+0004 g.god 0
+# Fixed: the trainer never took the protection back
+02AB cj 0 0 0 0 0
+go P_player
+:GOD1
+0629 24 1000 ; 055F pl 50 ; 0223 cj 200 ; 0004 g.god 1
+go P_player
+:DRUNK
+if 0039 10@ 1 else DRUNK1
+052C pl 0 ; 015D 1.0 ; 0006 10@ 0
+go P_player
+:DRUNK1
+052C pl 255 ; 015D 0.75 ; 0006 10@ 1
+go P_player
+:SUICIDE
+05BE cj
+go CLOSE
+:SKINCJ
+09C7 pl 0
+go P_characters1of7
+:TIRELESS
+0330 pl 1
+go P_abilities
+:JETPACK
+07A7 cj
+go P_vehicles
+
+# ---------------------------------------------------------------- what runs while the menu is closed
+:T_GOD
+wait 0
+if 0038 g.god 1 else RET
+02AB cj 1 1 1 1 1 ; 0223 cj 1000
+ret
+:T_WEATHER
+wait 0
+if 0038 g.wfix 1 else RET
+01B6 g.weather
+ret
+:T_CLOCK
+wait 0
+if 0038 g.cfix 1 else RET
+00C0 g.hour g.minute ; 01B6 1
+ret
+:T_BOOST
+wait 0
+if 0038 g.boost 1 else RET
+if 00DF cj else RET
+03C0 cj 4@
+if !04A7 cj & !04A9 cj & !04AB cj & !04C8 cj & !01F3 4@ & !01F4 4@ else RET
+if 00E1 0 4 else RET
+02E3 4@ 5@ ; 0086 6@ g.power ; 006B 5@ 6@ ; 04BA 4@ 5@
+ret
+:T_DOORS
+wait 0
+if 0038 g.doors 1 | 0039 16@ 1 else RET
+if 0039 16@ 0 else TD1
+if 00DF cj & !047A cj else RET
+wait 0
+if 00DF cj else RET
+03C0 cj g.held ; 0006 16@ 1 ; 020A g.held 2
+if 00E1 0 6 else RET
+020A g.held 1
+ret
+:TD1
+wait 0
+if 056E g.held else TD2
+020A g.held 2
+if 00E1 0 6 | !0449 cj | 0119 g.held | 0038 g.doors 0 else RET
+020A g.held 1 ; 01C3 g.held
+:TD2
+0006 16@ 0
+ret
+:T_FLIP
+wait 0
+if 0038 g.flip 1 else RET
+if 0449 cj & 00E1 0 6 & 00E1 0 14 else RET
+03C0 cj 3@ ; 00AA 3@ 4@ 5@ 6@ ; 0174 3@ 7@ ; 000B 6@ 1.5 ; 00AB 3@ 4@ 5@ 6@ ; 0175 3@ 7@
+ret
+:T_TOUGH
+wait 0
+if 0038 g.tough 1 else RET
+if 00DF cj else RET
+03C0 cj 3@ ; 02AC 3@ 1 1 1 1 1 ; 053F 3@ 0
+ret
+:RET
+ret
+
+# ---------------------------------------------------------------- vehicles
+:WHERETO
+if 0038 g.front 1 else WH1
+0004 g.front 0
+go VEHICLES
+:WH1
+0004 g.front 1
+go VEHICLES
+:MAKECAR
+0084 g.last 5@ ; 0086 g.lastgap 4@
+:MAKE1
+wait 0 ; 0247 5@
+:MAKE2
+wait 0
+if 0248 5@ else MAKE2
+wait 0
+0172 cj 3@
+if 0038 g.front 1 else MAKE4
+0013 4@ -1.0
+if 0031 3@ 180.0 else MAKE3
+000B 3@ 180.0
+go MAKE4
+:MAKE3
+000F 3@ 180.0
+:MAKE4
+04C4 cj 0.0 4@ 1.3 6@ 7@ 8@ ; 00A5 5@ 6@ 7@ 8@ 9@ ; 0175 9@ 3@ ; 0249 5@ ; 020A 9@ 1
+if 0038 g.tough 1 else MAKE5
+02AC 9@ 1 1 1 1 1 ; 053F 9@ 0
+:MAKE5
+01C3 9@
+go VEHICLES
+:AGAIN
+if 0018 g.last 400 & 001A 611 g.last else AGAIN1
+0084 5@ g.last ; 0086 4@ g.lastgap
+go MAKE1
+:AGAIN1
+00BC T"Get a vehicle from the list first." 2000 1
+go P_vehicles
+:BOOST
+toggle g.boost
+go VOPTIONS
+:FLIP
+toggle g.flip
+go VOPTIONS
+:DOORS
+toggle g.doors
+go VOPTIONS
+:TOUGH
+toggle g.tough
+go VOPTIONS
+:STRENGTH
+if 0042 g.power 1.32 else STR1
+0005 g.power 1.5
+go VOPTIONS
+:STR1
+if 0042 g.power 1.5 else STR2
+0005 g.power 2.0
+go VOPTIONS
+:STR2
+0005 g.power 1.32
+:VOPTIONS
+if 00DF cj else VOPT1
+go P_thisvehicle
+:VOPT1
+go P_options
+:REPAIR
+0811 cj 3@ ; 0224 3@ 1000 ; 0A30 3@
+go P_thisvehicle
+:UNBREAK
+0811 cj 3@ ; 02AC 3@ 1 1 1 1 1 ; 053F 3@ 0 ; 0224 3@ 1000 ; 0A30 3@
+go P_thisvehicle
+:PAINT1
+if 00DF cj else VEHICLES
+03C0 cj 3@ ; 03F3 3@ 4@ 6@ ; 0085 4@ 5@
+go PAINT
+:PAINT2
+if 00DF cj else VEHICLES
+03C0 cj 3@ ; 03F3 3@ 6@ 5@
+0085 5@ 4@ ; 0085 4@ 6@ ; 0085 6@ 5@
+:PAINT
+0229 3@ 4@ 6@ ; wait 100
+go P_colors
+
+# ---------------------------------------------------------------- weapons and people
+:SATCHEL
+0247 363 ; 0247 364 ; 038B ; 01B2 cj 39 99999 ; 01B2 cj 40 1 ; 01B9 cj 39 ; 0249 363 ; 0249 364
+go P_weapons
+:RECRUIT
+wait 0
+0470 cj 6@
+wait 10
+04C4 cj 0.0 3.0 0.01 7@ 8@ 9@
+if 0019 5@ 0 else REC2
+0247 5@ ; 038B
+:REC1
+wait 0
+if 0248 5@ else REC1
+wait 500
+009A 4 5@ 7@ 8@ 9@ 4@ ; 0249 5@
+go REC3
+:REC2
+wait 500
+0376 7@ 8@ 9@ 4@
+:REC3
+if 0019 6@ 0 else REC4
+01B2 4@ 6@ 99999
+:REC4
+02E2 4@ 95 ; 035F 4@ 120 ; 081A 4@ 2 ; 07AF pl grp ; 0631 grp 4@ ; 07B4 pl 0
+go P_recruitagang
+
+# ---------------------------------------------------------------- game
+:WEATHEROFF
+01B7 ; 0004 g.wfix 0
+go P_game
+:CLOCK
+wait 0
+if 0038 g.cfix 1 else CLOCK1
+0004 g.cfix 0 ; 01B7
+go P_game
+:CLOCK1
+00BF g.hour g.minute ; 0004 g.cfix 1
+go P_game
+:NOSTARS
+0110 pl
+go P_game
+:NEVERWANTED
+if 0038 g.never 1 else NEV1
+01F0 g.stars ; 0004 g.never 0
+go P_game
+:NEV1
+010D pl 6 ; wait 50 ; 01C0 pl g.stars ; 0110 pl ; 01F0 0 ; 0004 g.never 1
+go P_game
+:FIXEDCAM
+if 0039 13@ 1 else FCAM1
+015A ; 0006 13@ 0
+go P_gameoptions
+:FCAM1
+00A0 cj 3@ 4@ 5@ ; 015F 3@ 4@ 5@ 0.0 0.0 0.0 ; 0160 3@ 4@ 5@ 2 ; 0006 13@ 1
+go P_gameoptions
+:EMPTY
+if 0039 14@ 1 else EMP1
+# Fixed: the trainer put 100 times the game's number of cars and people back
+01EB 1.0 ; 03DE 1.0 ; 0006 14@ 0
+go P_gameoptions
+:EMP1
+01EB 0.0 ; 03DE 0.0 ; 0006 14@ 1
+go P_gameoptions
+:BIKE
+if 0039 11@ 1 else BIKE1
+08C6 cj 0 ; 0006 11@ 0
+go P_gameoptions
+:BIKE1
+08C6 cj 1 ; 0006 11@ 1
+go P_gameoptions
+:GANGWARS
+if 0039 12@ 1 else GW1
+0879 1 ; 08AC 0 ; 0006 12@ 0
+go P_gameoptions
+:GW1
+0879 0 ; 08AC 1 ; 0006 12@ 1
+go P_gameoptions
+:CINEMA
+if 0039 15@ 1 else CIN1
+02A3 0 ; 0006 15@ 0
+go P_gameoptions
+:CIN1
+02A3 1 ; 0006 15@ 1
+go P_gameoptions
+:SAVE
+if 0038 busy 0 else SAVE8
+if !00DF cj else SAVE9
+wait 250
+0004 busy 1 ; 01B4 pl 0 ; 03E6 ; 03D8
+:SAVE1
+if !03D9 else SAVE2
+wait 0
+go SAVE1
+:SAVE2
+0169 0 0 0 ; 016A 1000 0
+if 0256 pl else SAVE3
+01B4 pl 0
+:SAVE3
+016A 1000 1
+if 0256 pl else SAVE4
+02EB ; 0373
+:SAVE4
+wait 500
+0004 busy 0
+go CLOSE
+:SAVE8
+00BC T"You cannot save during a mission." 2000 1
+go CLOSE
+:SAVE9
+00BC T"You cannot save in a vehicle." 2000 1
+go CLOSE
+
+# ---------------------------------------------------------------- extras
+:SPEEDO
+0008 g.speedo 1
+if 0018 g.speedo 3 else SPE1
+0004 g.speedo 0
+go P_extras
+:SPE1
+if 0038 g.speedo 1 else P_extras
+0913 78 5
+go P_extras
+:FUEL
+toggle g.fuel
+if 0038 g.fuel 1 else P_extras
+wait 500
+0004 g.level 0 ; 0004 g.tracked 0 ; 0004 g.rest 0
+0913 78 6 ; 0913 78 7 ; 0913 78 8
+go P_extras
+:FILLUP
+if 0038 g.fuel 1 & 00DF cj else FIL9
+call NOTANK
+if 0039 31@ 0 else FIL8
+:FIL1
+wait 100
+if !0018 g.level 99 else FIL2
+0008 g.level 1
+00BB T"Filling the tank..." 200 1
+go FIL1
+:FIL2
+00BB T"The tank is full." 2000 1
+go P_extras
+:FIL8
+00BB T"This vehicle needs no fuel." 2000 1
+go P_extras
+:FIL9
+00BB T"Get in a vehicle and switch Fuel on first." 2000 1
+go P_extras
+# local 31 = 1 when the vehicle takes no fuel
+:NOTANK
+0006 31@ 0
+if 00DD cj 481 | 00DD cj 509 | 00DD cj 510 | 00DD cj 537 | 00DD cj 485 | 00DD cj 574 | 00DD cj 449 else NOT1
+0006 31@ 1
+ret
+:NOT1
+if 00DD cj 457 | 00DD cj 569 | 00DD cj 590 else RET
+0006 31@ 1
+ret
+:HUD_
+toggle g.hud
+if 0038 g.hud 1 else P_extras
+wait 250
+if 0038 g.hud 1 else P_extras
+0913 78 4
+go P_extras
+:SUPER_
+if 0038 g.super 1 else SUP1
+0004 g.super 0 ; 02AB cj 0 0 0 0 0 ; 087B pl "TSHIRT2HORIZ" "TSHIRT2" 0 ; 087B pl "SUIT1TRBLUE" "SUIT1TR" 2 ; 070D pl ; wait 250
+go P_extras
+:SUP1
+087B pl "PAINTER" "PAINTER" 0 ; 087B pl "CHONGERRED" "CHONGER" 2 ; 070D pl ; wait 250
+0A1F 24 1000.0 ; 0629 64 1000 ; 0330 pl 1 ; 0004 g.super 1
+0913 78 1
+go P_extras
+:RIDES
+toggle g.rides
+if 0038 g.rides 1 else P_extras
+wait 250
+0913 78 9
+go P_extras
+
+# ---------------------------------------------------------------- music
+:MUSICOFF
+0917 'TRNRAD' 0 ; 0955
+go P_music
+# station 5@: one sound zone over the whole map (a line of audiozon.ipl), its number is written into the game's list. The PS2 trainer had 11
+# round zones; the game has room for 3 and wrote the others over its list of boxes.
+:STATION
+0917 'TRNRAD' 0
+0006 3@ ZONES
+:STN1
+if 0038 $8[3@*1i] TRNR else STN2
+0085 4@ 5@ ; 0012 4@ 65536 ; 000A 3@ 2 ; wait 200 ; 0084 $8[3@*1i] 4@ ; 0917 'TRNRAD' 1
+go P_music
+:STN2
+000A 3@ 6
+if 0019 3@ ZONESEND else STN1
+go P_music
+
+# ---------------------------------------------------------------- actions
+:ACTIONS
+if !00DF cj else ACT1
+go P_actions
+:ACT1
+00BB T"Get out of the vehicle first." 2000 1
+go P_game
+:PEE
+04ED "PAULNMAC"
+:PEE1
+wait 30
+if 04EE "PAULNMAC" else PEE1
+03E6 ; 0470 cj 6@ ; 01B9 cj 0
+066A "PETROLCAN" cj 0.0 0.58 -0.08 0.0 0.01 0.0 1 7@
+0615 3@ ; 0605 -1 "PISS_IN" "PAULNMAC" 4.0 0 0 0 0 -1 ; 0605 -1 "PISS_LOOP" "PAULNMAC" 4.0 0 0 0 0 -1 ; 0605 -1 "PISS_OUT" "PAULNMAC" 4.0 0 0 0 0 -1 ; 0616 3@
+# Fixed: the trainer filled the list of moves without giving it to CJ
+0618 cj 3@ ; 061B 3@
+064C 7@ ; wait 6000 ; 0650 7@ ; wait 5000
+01B9 cj 6@ ; 04EF "PAULNMAC"
+01C0 pl 5@ ; 000A 5@ 1 ; 010D pl 5@
+go CLOSE
+:TAICHI
+00BB T"Press ~h~UP~s~ to stop." 2000 1
+04ED "PARK" ; 03E6
+:TAI1
+wait 60
+if 04EE "PARK" else TAI1
+0812 cj "TAI_CHI_IN" "PARK" 4.0 0 0 0 0 -1 ; wait 1000 ; 0812 cj "TAI_CHI_LOOP" "PARK" 4.0 1 0 0 0 -1
+:TAI2
+wait 0
+if 00E1 0 8 else TAI2
+0605 cj "TAI_CHI_OUT" "PARK" 4.0 0 0 0 0 -1 ; wait 1000 ; 04EF "PARK" ; wait 1000 ; 0629 24 1000
+if !0184 cj 175 else REST2
+0226 cj 5@ ; 000A 5@ 25 ; 0223 cj 5@
+go CLOSE
+:LIEDOWN
+00BB T"Press ~h~UP~s~ to stop." 2000 1
+04ED "SUNBATHE" ; 04ED "BEACH" ; 03E6
+:LIE1
+wait 60
+if 04EE "SUNBATHE" & 04EE "BEACH" else LIE1
+0812 cj "PARKSIT_M_IN" "SUNBATHE" 4.0 0 0 0 0 -1 ; wait 1000 ; 0812 cj "SITNWAIT_LOOP_W" "BEACH" 4.0 1 0 0 0 -1
+:LIE2
+wait 0
+if 00E1 0 8 else LIE2
+0605 cj "LAY_BAC_LOOP" "BEACH" 4.0 0 0 0 0 -1 ; wait 1000 ; 0605 cj "PARKSIT_M_OUT" "SUNBATHE" 4.0 0 0 0 0 -1 ; wait 1000
+04EF "BEACH" ; 04EF "SUNBATHE" ; 0629 24 1000
+if !0184 cj 150 else REST2
+0226 cj 5@ ; 000A 5@ 50 ; 0223 cj 5@
+go CLOSE
+:REST2
+0223 cj 200
+go CLOSE
+:VOMIT
+04ED "FOOD"
+:VOM1
+wait 30
+if 04EE "FOOD" else VOM1
+03E6 ; wait 60
+066A "PUKE" cj 0.0 0.58 -0.08 1.0 2.0 3.0 1 7@
+0812 cj "EAT_VOMIT_P" "FOOD" 4.0 0 0 0 0 -1 ; wait 5600 ; 064C 7@ ; wait 1500 ; 0650 7@ ; 04EF "FOOD"
+0653 21 5@ ; 000F 5@ 50.0 ; 062A 21 5@
+go CLOSE
+:SMOKE
+04ED "GANGS" ; 0247 cigar ; 038B
+:SMO1
+wait 50
+if 04EE "GANGS" & 0248 cigar else SMO1
+03E6 ; wait 200 ; 0581 1 ; 01B4 pl 1
+0470 cj 6@ ; 01B9 cj 0 ; wait 100
+00A0 cj 3@ 4@ 5@ ; 0107 cigar 3@ 4@ 5@ 8@ ; wait 100
+070A cj 8@ 0.04 0.1 0.05 6 16 "SMKCIG_PRTL" "GANGS" -1
+wait 15000
+0108 8@ ; 0249 cigar ; 01B9 cj 6@ ; 04EF "GANGS" ; wait 100
+0226 cj 5@ ; 000E 5@ 25 ; 0223 cj 5@
+go IDLE
+
+# ---------------------------------------------------------------- places
+# to 3@ 4@ 5@, looking to 6@, interior 30@
+:TRAVEL
+0860 cj 30@ ; 04BB 30@ ; 016A 500 0 ; wait 500
+04E4 3@ 4@ ; 03CB 3@ 4@ 5@
+00A1 cj 3@ 4@ 5@
+if 00DF cj else TRA1
+03C0 cj 7@ ; 0175 7@ 6@
+go TRA2
+:TRA1
+0173 cj 6@
+:TRA2
+03E6 ; wait 800 ; 016A 500 1 ; 0581 1 ; 01B4 pl 1
+go IDLE
+:NOPLACE
+00BB T"Nothing is saved there yet." 1000 1
+go P_myplaces
+:PLACESAVED
+00BB T"Place saved." 1000 1
+go P_savethisplace
+:WHERE
+00A0 cj 3@ 4@ 5@ ; 0172 cj 6@
+0085 7@ 3@ ; 0085 8@ 4@ ; 0085 9@ 5@
+0092 3@ 3@ ; 0092 4@ 4@ ; 0092 5@ 5@ ; 0092 6@ 6@
+0093 18@ 3@ ; 0093 19@ 4@ ; 0093 30@ 5@
+0063 7@ 18@ ; 0063 8@ 19@ ; 0063 9@ 30@
+0013 7@ 100.0 ; 0013 8@ 100.0 ; 0013 9@ 100.0 ; 0097 7@ ; 0097 8@ ; 0097 9@
+0092 7@ 7@ ; 0092 8@ 8@ ; 0092 9@ 9@
+0308 T"X ~1~ and ~1~/100   Y ~1~ and ~1~/100   Z ~1~ and ~1~/100" 3@ 7@ 4@ 8@ 5@ 9@ 5000 1
+wait 5000
+01E5 T"Direction ~1~" 6@ 2500 1
+wait 2500
+go P_savethisplace
+# a girlfriend's door: 9@ = her progress
+:VISIT1
+if !0043 9@ 0.0 else STRANGER
+016A 100 0 ; wait 250 ; 0860 cj 0 ; 04BB 0 ; 04E4 3@ 4@ ; 03CB 3@ 4@ 5@ ; 00A1 cj 3@ 4@ 5@ ; 0173 cj 6@ ; 00C0 7@ 8@
+03E6 ; wait 800 ; 016A 100 1 ; 0581 1 ; 01B4 pl 1
+go IDLE
+# meeting her: 9@ = her progress, 7@ = the interior, 18@ fat, 19@ muscle
+:MEET1
+if 0043 9@ 0.0 else KNOWN
+016A 100 0 ; wait 250 ; 0860 cj 7@ ; 04BB 7@ ; 04E4 3@ 4@ ; 03CB 3@ 4@ 5@ ; 00A1 cj 3@ 4@ 5@ ; 0173 cj 6@
+0629 21 18@ ; 0629 23 19@ ; 0629 66 2000 ; 0629 80 2000
+03E6 ; wait 800 ; 0581 1 ; 01B4 pl 1 ; 016A 100 1
+0512 T"~s~Walk away a little and come back if she is not here."
+wait 5000 ; 03E6
+go IDLE
+:MEETPAGE
+if !00DF cj else MEETCAR
+go P_meether
+:MEETCAR
+00BC T"Get out of the vehicle first." 2000 1
+go CLOSE
+:KNOWN
+00BC T"You know her already." 2000 1
+wait 2000
+go P_girlfriends
+:STRANGER
+00BC T"You do not know her yet." 2000 1
+wait 2000
+go P_girlfriends
+:LOVE1
+if !0043 9@ 0.0 else STRANGER
+0629 5@ 100
+go P_girlfriends
+:LOVEALL
+0653 252 3@ ; 0653 253 4@ ; 0653 254 5@ ; 0653 255 6@ ; 0653 256 7@ ; 0653 257 8@ ; wait 0
+if !0043 3@ 0.0 & !0043 4@ 0.0 & !0043 5@ 0.0 & !0043 6@ 0.0 & !0043 7@ 0.0 & !0043 8@ 0.0 else LOVE9
+0629 252 100 ; 0629 253 100 ; 0629 254 100 ; 0629 255 100 ; 0629 256 100 ; 0629 257 100
+go P_girlfriends
+:LOVE9
+00BC T"You do not know all of them yet." 2000 1
+wait 2000
+go P_girlfriends
+
+# ---------------------------------------------------------------- the map: 9@ = which picture, pointer at 3@ 4@
+:MAP
+03E6 ; 0007 3@ 320.0 ; 0007 4@ 224.0 ; 0007 5@ 1.0
+0391 ; 0390 'LD_NONE' ; 038F 5 "trn_mark"
+switch 9@ else MAP0 : 0 MAP0 1 MAP1 2 MAP2 3 MAP3
+:MAP0
+038F 4 "trn_map0"
+go MAP4
+:MAP1
+038F 4 "trn_map1"
+go MAP4
+:MAP2
+038F 4 "trn_map2"
+go MAP4
+:MAP3
+038F 4 "trn_map3"
+:MAP4
+0512 T"~s~Move with the arrows, ~h~~x~~s~ goes there, ~h~~t~~s~ closes."
+:MAP5
+wait 0
+03F0 1
+038E 320.0 224.0 900.0 448.0 0 0 0 255
+038D 4 320.0 224.0 420.0 420.0 255 255 255 255
+038D 5 3@ 4@ 14.0 14.0 255 255 255 255
+0006 6@ 0
+if 00E1 0 8 else MAP6
+0063 4@ 5@ ; 0006 6@ 1
+:MAP6
+if 00E1 0 9 else MAP7
+005B 4@ 5@ ; 0006 6@ 1
+:MAP7
+if 00E1 0 10 else MAP8
+0063 3@ 5@ ; 0006 6@ 1
+:MAP8
+if 00E1 0 11 else MAP9
+005B 3@ 5@ ; 0006 6@ 1
+:MAP9
+if 0039 6@ 1 else MAP10
+000B 5@ 0.1
+if 0021 5@ 5.0 else MAP11
+0007 5@ 5.0
+go MAP11
+:MAP10
+0007 5@ 0.5
+:MAP11
+if 0021 3@ 530.0 else MAP12
+0007 3@ 530.0
+:MAP12
+if 0023 110.0 3@ else MAP13
+0007 3@ 110.0
+:MAP13
+if 0021 4@ 434.0 else MAP14
+0007 4@ 434.0
+:MAP14
+if 0023 14.0 4@ else MAP15
+0007 4@ 14.0
+:MAP15
+if 00E1 0 15 else MAP16
+03F0 0 ; 0391
+go CLOSE
+:MAP16
+if 00E1 0 16 else MAP5
+016A 500 0 ; wait 500 ; 03F0 0 ; 0391 ; 03E6
+0247 371 ; 038B ; 01B2 cj 46 99999 ; 01B9 cj 46 ; 0249 371 ; wait 100
+# the picture is the whole map: 420 for 6000 metres
+000F 3@ 320.0 ; 0013 3@ 14.285714 ; 000F 4@ 224.0 ; 0013 4@ -14.285714
+wait 250 ; 0860 cj 0 ; 04BB 0 ; wait 500
+00A1 cj 3@ 4@ 800.0
+if 00DF cj else MAP17
+03C0 cj 7@ ; 0175 7@ 0.0 ; wait 800
+:MAP17
+wait 500 ; 016A 500 1 ; 0581 1 ; 01B4 pl 1
+go IDLE
+
+# ---------------------------------------------------------------- cutscenes: 20@ text table, 22@ name, 24@ interior
+:FILM
+054C 20@s
+if 0039 24@ 0 else FILM1
+go FILM2
+:FILM1
+04BB 24@
+:FILM2
+02E4 22@s
+:FILM3
+wait 0
+if 06B9 else FILM3
+wait 1000 ; 02E7 ; 016A 1000 1
+:FILM4
+wait 0
+if !02E9 else FILM6
+if 00E1 0 15 else FILM5
+0006 2@ 1
+go FILM6
+:FILM5
+if 00E1 0 16 else FILM4
+:FILM6
+016A 0 0
+:FILM7
+wait 0
+if !016B else FILM7
+02EA ; 04BB 0
+:FILM8
+wait 0
+if !00E1 0 16 else FILM8
+ret
+:FILMEND
+02EB ; 0373 ; 016A 1000 1 ; 0581 0 ; 01B4 pl 0
+go P_cutscenes
+
+# ---------------------------------------------------------------- missions
+# a vehicle of model 5@ under CJ -> 9@
+:RIDEUP
+04C4 cj 0.0 -5.0 1.3 6@ 7@ 8@ ; wait 100 ; 0247 5@
+:RUP1
+wait 250
+if 0248 5@ else RUP1
+0172 cj 4@ ; 00A5 5@ 6@ 7@ 8@ 9@ ; 0175 9@ 4@ ; 0249 5@ ; wait 250 ; 036A cj 9@
+ret
+:BURGLARY
+00C0 22 0 ; wait 100 ; 04E4 2259.72 -1785.93 ; 03CB 2259.72 -1785.93 13.54 ; 00A1 cj 2259.72 -1785.93 13.54 ; 0173 cj 0.0 ; wait 250
+0006 5@ 498 ; call RIDEUP ; wait 800
+0006 3@ 125
+# starts mission 3@
+:RUNMISSION
+0004 busy 1
+0417 3@
+go CLOSE
+
+# ================================================================ speedometer: g.speedo 1 km/h, 2 mph, 3 dial
+:SPEED
+03A4 'TRSPEED'
+0006 7@ 0
+:SP1
+wait 50
+if 0018 g.speedo 0 else SP9
+if 0256 pl else SP8
+if 00DF cj else SP8
+if 0038 g.speedo 3 else SP2
+go DIAL
+:SP2
+03C0 cj 5@ ; 02E3 5@ 6@
+if 0038 g.speedo 1 else SP3
+0013 6@ 2.67 ; 0092 6@ 6@ ; 0084 g.shown 6@
+if 0039 7@ 1 else SP25
+go SP1
+:SP25
+0151 g.shown ; 04F7 g.shown 0 3 T"km/h" ; 0006 7@ 1
+go SP1
+:SP3
+0013 6@ 1.66 ; 0092 6@ 6@ ; 0084 g.shown 6@
+if 0039 7@ 2 else SP35
+go SP1
+:SP35
+0151 g.shown ; 04F7 g.shown 0 3 T"mph" ; 0006 7@ 2
+go SP1
+:SP8
+if 0019 7@ 0 else SP1
+0151 g.shown ; 0006 7@ 0
+go SP1
+:SP9
+0151 g.shown
+end
+:DIAL
+0151 g.shown ; 0006 7@ 0
+if 0038 g.hud 0 else DIAL0
+0391 ; 0390 'LD_NONE'
+:DIAL0
+038F 60 "trn_dial" ; 038F 61 "trn_hand"
+:DIAL1
+wait 0
+if 0256 pl else SP1
+if 00DF cj & 0038 g.speedo 3 else DIAL9
+03C0 cj 5@ ; 02E3 5@ 6@ ; 0013 6@ 3.6 ; 000B 6@ 51.0
+if 0021 6@ 320.0 else DIAL2
+0007 6@ 320.0
+:DIAL2
+03F0 1
+038D 60 531.0 350.0 160.0 160.0 255 255 255 250 ; 074B 61 531.0 350.0 160.0 160.0 6@ 255 255 255 255
+go DIAL1
+:DIAL9
+if 0038 g.hud 0 else SP1
+03F0 0 ; 0391
+go SP1
+
+# ================================================================ fuel: g.level 0-100, g.rest what is left of the last unit, g.tracked = in a car
+:DRAIN
+03A4 'TRDRAIN'
+:DR1
+wait 200
+if 0038 g.fuel 1 else END0
+if 0256 pl else DR1
+if 00DF cj & 0038 g.tracked 1 & 0038 busy 0 else DR1
+03C0 cj 5@
+if 0018 g.level 0 else DR9
+02E3 5@ 6@ ; 0013 6@ 2.67 ; 0092 6@ 6@
+0006 7@ 2
+if 0019 6@ 15 else DR4
+0006 7@ 3
+if 0019 6@ 60 else DR4
+0006 7@ 4
+if 0019 6@ 90 else DR4
+0006 7@ 6
+if 0019 6@ 120 else DR4
+0006 7@ 7
+if 0019 6@ 150 else DR4
+0006 7@ 9
+if 0019 6@ 250 else DR4
+0006 7@ 10
+:DR4
+wait 0
+0652 160 8@
+if 0019 8@ 500 else DR5
+0016 7@ 2
+:DR5
+wait 1500
+:DR6
+wait 0
+if 001D 7@ g.rest else DR7
+000C g.level 1 ; 0062 7@ g.rest ; 0004 g.rest 20
+go DR6
+:DR7
+0060 g.rest 7@
+go DR1
+:DR9
+wait 0
+01B4 pl 0 ; 02D4 5@ ; 01B4 pl 1 ; wait 1000
+go DR1
+
+# remembers the fuel of the last 32 vehicles: TABLE = vehicle, TABLE+32 level, TABLE+64 rest
+:TANKS
+03A4 'TRTANK'
+0006 10@ TABLE
+:TK0
+0004 $8[10@*1i] 0 ; 000A 10@ 1
+if 0019 10@ TABLEEND else TK0
+0006 13@ 0 ; 0006 14@ 0 ; 0006 12@ 0
+:TK1
+wait 200
+if 0038 g.fuel 1 else TK9
+if 0256 pl else TK1
+if 00DF cj else TKOUT
+call NOTANK
+if 0039 31@ 0 else TK1
+if 0038 g.tracked 0 else TKSHOW
+03C0 cj 5@ ; 0006 12@ 0
+:TK2
+0085 10@ 12@ ; 000A 10@ TABLE
+if 003B 5@ $8[10@*1i] else TK3
+000A 10@ 32 ; 0084 g.level $8[10@*1i] ; 000A 10@ 32 ; 0084 g.rest $8[10@*1i]
+go TK5
+:TK3
+000A 12@ 1
+if 0029 12@ 32 else TK2
+0085 12@ 13@ ; 0085 10@ 12@ ; 000A 10@ TABLE ; 0084 $8[10@*1i] 5@
+0209 5 100 g.level ; 0004 g.rest 0 ; 000A 13@ 1
+if 0029 13@ 32 else TK5
+0006 13@ 0
+:TK5
+0004 g.tracked 1
+:TKSHOW
+if 0038 busy 0 else TK6
+if 0039 14@ 0 else TK1
+04F7 g.level 1 2 T"Fuel" ; 0006 14@ 1
+go TK1
+:TK6
+if 0039 14@ 1 else TK1
+0151 g.level ; 0006 14@ 0
+go TK1
+:TKOUT
+if 0038 g.tracked 1 else TK1
+0085 10@ 12@ ; 000A 10@ TABLE ; 000A 10@ 32 ; 0084 $8[10@*1i] g.level ; 000A 10@ 32 ; 0084 $8[10@*1i] g.rest
+0004 g.tracked 0 ; 0151 g.level ; 0006 14@ 0
+go TK1
+:TK9
+0151 g.level ; 0004 g.tracked 0
+end
+
+:STATIONS
+03A4 'TRPUMP'
+stationblips
+:ST1
+wait 200
+if 0038 g.fuel 1 else ST9
+if 0256 pl else ST1
+if 00DF cj else ST1
+stationtest ST2 ST1
+:ST2
+wait 100
+call NOTANK
+if 0039 31@ 0 else ST7
+if !0018 g.level 99 else ST6
+if 010A pl 15 else ST5
+0008 g.level 1 ; 0109 pl -15
+go ST1
+:ST5
+00BC T"Not enough money for fuel." 1000 1
+go ST1
+:ST6
+00BC T"The tank is full." 1000 1
+go ST1
+:ST7
+00BC T"This vehicle needs no fuel." 1000 1
+go ST1
+:ST9
+stationblipsoff
+end
+
+# ================================================================ passenger rides; g.ride = the vehicle CJ rides in
+:RIDE
+03A4 'TRRIDE'
+0004 g.ride -1 ; 0006 1@ 0
+:RI1
+wait 150
+if 0038 g.rides 1 else END0
+if 0256 pl else RI1
+if 00DF cj else RI20
+if !0038 g.ride -1 else RI10
+if 056E g.ride else RI10
+if 00DB cj g.ride else RI10
+if 00E1 0 10 else RI5
+# LEFT: the driver gets out, CJ takes the wheel
+if !047A cj else RI1
+0432 g.ride 0 4@
+if 03EE pl & 003B 4@ cj else RI1
+046C g.ride 5@
+if !0118 5@ else RI4
+05BF cj 5@ 1500 ; wait 550 ; 05BF 5@ cj 1000 ; wait 250 ; 0967 5@ 750
+00BB T"All right, all right! Take the car!" 2000 1
+wait 500 ; 0968 5@ ; 05CD 5@ g.ride
+:RI3
+wait 0
+if 0256 pl else RI1
+if 056E g.ride else RI1
+if 00DB cj g.ride else RI1
+if !0118 5@ else RI4
+if !00DB 5@ g.ride else RI3
+0751 5@ cj 300.0 999999 1 3000 1000 15.0
+:RI4
+0676 cj g.ride ; 01C3 g.ride ; 0004 g.ride -1
+go RI1
+# the gang gets in too
+:RI5
+046C g.ride 4@
+if !003B 4@ cj else RI1
+07AF pl grp ; 092B grp 1@ 6@
+if 056D 6@ else RI7
+if !0118 6@ & !0448 6@ g.ride else RI7
+05CA 6@ g.ride -2 -1
+:RI7
+000A 1@ 1
+if 0019 1@ 6 else RI1
+0006 1@ 0
+go RI1
+# R3 in a truck: the trailer comes off
+:RI10
+if 00DD cj 403 | 00DD cj 514 | 00DD cj 515 else RI1
+if 00E1 0 19 else RI1
+03C0 cj 3@ ; 0407 3@ 2.0 0.0 0.0 5@ 6@ 9@ ; 0407 3@ -2.0 -4.0 0.0 7@ 8@ 9@
+053E 5@ 6@ 7@ 8@ -1 10@
+if 056E 10@ else RI1
+if 07AB 10@ 3@ else RI1
+07AC 10@ 3@
+go RI1
+# RIGHT on foot: into the nearest vehicle beside the driver
+:RI20
+if 03EE pl & 00E1 0 11 else RI1
+04C4 cj 4.0 4.0 4.0 5@ 6@ 9@ ; 04C4 cj -1.0 -1.0 -4.0 7@ 8@ 9@
+053E 5@ 6@ 7@ 8@ -1 g.ride
+if !0038 g.ride -1 else RI1
+if 056E g.ride else RI1
+if !0119 g.ride else RI1
+046C g.ride 11@
+if 056D 11@ else RI1
+05CA cj g.ride -2 -1
+:RI21
+wait 0
+if 0256 pl else RI1
+if 056E g.ride else RI1
+if 0202 cj g.ride 3.0 3.0 0 else RI1
+if 00DB cj g.ride else RI21
+0459 'TRSHOOT' ; 0913 78 10
+00AD g.ride 50.0 ; 04BA g.ride 2.0
+if 056D 11@ else RI1
+if !0118 11@ & 00DB cj g.ride else RI1
+05BF cj 11@ 1500 ; wait 250 ; 0967 cj 500
+00BB T"Shut up and drive!" 2000 1
+wait 250 ; 0968 cj ; 01C2 11@
+go RI1
+
+# R1 as a passenger: shoots, until R1 again
+:DRIVEBY
+03A4 'TRSHOOT'
+04ED "INT_OFFICE"
+:DB1
+wait 50
+if 0038 g.rides 1 else DB9
+if 0256 pl else DB1
+if !0038 g.ride -1 else DB1
+if 056E g.ride else DB1
+if 00DB cj g.ride else DB1
+046C g.ride 5@
+if !003B 5@ cj else DB1
+0470 cj 6@ ; 041A cj 6@ 7@
+if 0019 7@ 0 else DB1
+if 0491 cj 28 | 0491 cj 29 | 0491 cj 32 else DB1
+if 00E1 0 6 else DB1
+:DB2
+wait 0
+if !00E1 0 6 else DB2
+0713 cj -1 -1 0.0 0.0 0.0 -2 -1 -1 100
+:DB3
+wait 50
+0470 cj 6@ ; 041A cj 6@ 7@
+if 0019 7@ 0 else DB4
+if 056E g.ride else DB1
+if 00DB cj g.ride else DB1
+if 00E1 0 6 else DB3
+:DB4
+wait 0
+if !00E1 0 6 else DB4
+if 04EE "INT_OFFICE" else DB5
+0812 cj "OFF_SIT_IDLE_LOOP" "INT_OFFICE" 0.0 0 0 0 0 0
+:DB5
+0925
+go DB1
+:DB9
+04EF "INT_OFFICE"
+end
+
+# ================================================================ Super CJ
+# locals: 8 speed of CJ, 9 flying speed, 11 stick, 12 tilt, 16 height, 17 power 0-500, 18 friend looked at
+# bits of g.bits: 0-6 friends that fly, 8 sand, 9 blast, 10 sand 2, 11 smoke, 12 upright, 13 slow time, 14 lifting, 15 tired, 16 flying
+:SUPER
+03A4 'TRSUPER'
+wait 1500
+0006 17@ 0 ; 0006 18@ 0 ; 0007 9@ 10.0 ; 0007 11@ 2.0 ; 0007 12@ 0.0 ; 0004 g.bits 0 ; 0006 10@ 0
+:SU1
+wait 50
+if 0038 g.super 1 else SU90
+if 0256 pl else SU1
+07AF pl grp ; 06F0 grp 500.0
+call S_POWER ; call S_ANIMS ; call S_MARKER
+if !00DF cj else SU85
+if 04EE "PARACHUTE" else SU80
+call S_SLOW
+0090 g.fspeed 9@
+if 0039 10@ 0 else SU2
+04F7 g.fspeed 1 4 T"Speed" ; 04F7 g.percent 1 3 T"Power" ; 0006 10@ 1
+:SU2
+0819 cj 16@ ; 06AC cj 8@
+call S_FASTER ; call S_FRIENDS ; call S_TRAILS
+if !0021 16@ 2.0 else SU10
+call S_LIFT ; call S_THROW ; call S_JUMP
+go SU70
+:SU10
+if !04AD cj else SU70
+if 0021 16@ 3.0 else SU65
+08BA g.bits 16 ; 02AB cj 0 0 0 1 0
+if !0611 cj "FALL_SKYDIVE_ACCEL" & !0611 cj "FALL_SKYDIVE" else SU20
+0687 cj ; 0007 12@ 0.0
+go SU30
+:SU20
+if 00E1 0 8 else SU40
+wait 250
+if 08B4 g.bits 12 else SU25
+08C0 g.bits 12
+go SU30
+:SU25
+08BA g.bits 12
+:SU30
+if 08B4 g.bits 12 else SU35
+0812 cj "FALL_SKYDIVE" "PARACHUTE" 1.0 1 0 0 0 -1
+go SU40
+:SU35
+0812 cj "FALL_SKYDIVE_ACCEL" "PARACHUTE" 1.0 1 0 0 0 -1
+:SU40
+call S_FLY ; call S_BLAST ; call S_WAKE
+if 00E1 0 16 else SU1
+call S_NOTRAILS
+0687 cj ; 0173 cj 4@ ; wait 3000
+go SU1
+:SU65
+if 0021 8@ 8.0 else SU1
+:SU70
+if 0611 cj "FALL_SKYDIVE_ACCEL" | 0611 cj "FALL_SKYDIVE" else SU1
+083C cj 0.0 0.0 0.0 ; 0687 cj ; wait 250 ; 0007 12@ 0.0 ; 0173 cj 4@
+go SU1
+:SU80
+04ED "PARACHUTE"
+go SU1
+:SU85
+call S_NOTRAILS ; 015D 1.0
+if 0039 10@ 1 else SU1
+0151 g.fspeed ; 0151 g.percent ; 0006 10@ 0
+go SU1
+:SU90
+call S_NOTRAILS
+02AB cj 0 0 0 0 0 ; 0151 g.fspeed ; 0151 g.percent ; 015D 1.0 ; 0004 g.bits 0
+end
+
+# power comes back 1 to 2 each time, up to 500; two are taken while a car is held
+:S_POWER
+0209 1 3 20@ ; 005A 17@ 20@
+if 0019 17@ 500 else SP_1
+0006 17@ 500
+:SP_1
+0084 g.percent 17@ ; 0014 g.percent 5
+if 08B4 g.bits 15 else RET
+08C0 g.bits 15 ; 000A 17@ -2
+ret
+# CJ's own moves run with the flying speed: speed / 15, at least once
+:S_ANIMS
+0087 25@ 9@ ; 0017 25@ 15.0
+if !0021 25@ 1.0 else SA_1
+0007 25@ 1.0
+:SA_1
+animspeeds 25@
+ret
+:S_SLOW
+if !08B4 g.bits 13 else SS_1
+if 00E1 0 9 & 00E1 0 4 & 0019 17@ 399 else SS_4
+08BA g.bits 13
+:SS_1
+if !00E1 0 8 | !00E1 0 4 else SS_3
+000E 17@ 3 ; 0084 g.percent 17@ ; 0014 g.percent 5
+if 0019 17@ 10 else SS_3
+0093 20@ g.percent ; 0013 20@ 0.01 ; 000F 20@ 1.0 ; 0097 20@
+if 0023 0.4 20@ else SS_2
+0007 20@ 0.4
+:SS_2
+015D 20@
+ret
+:SS_3
+08C0 g.bits 13
+:SS_4
+015D 1.0
+ret
+# L1 + L2 with 100 of power: to the marker set on the map
+:S_MARKER
+if 00E1 0 4 & 00E1 0 5 & 0019 17@ 99 else RET
+0006 20@ MARKS
+:SM_1
+if 0029 $8[20@*1i] 687865856 & 001A 704643072 $8[20@*1i] else SM_2
+go SM_3
+:SM_2
+000A 20@ 10
+if 0019 20@ MARKSEND else SM_1
+ret
+:SM_3
+0922 70.0 100.0 200 0 ; wait 200
+000A 20@ -7 ; 0086 22@ $8[20@*1i] ; 000A 20@ 1 ; 0086 23@ $8[20@*1i]
+0092 22@ 22@ ; 0093 22@ 22@ ; 0092 23@ 23@ ; 0093 23@ 23@
+02CE 22@ 23@ 600.0 24@ ; 00A1 cj 22@ 23@ 24@ ; wait 200
+0819 cj 16@ ; 02CE 22@ 23@ 600.0 24@ ; 005B 24@ 16@ ; 00A1 cj 22@ 23@ 24@ ; 000E 17@ 100
+ret
+# R1 + R2: cars near CJ fly off
+:S_THROW
+if 00E1 0 6 & 00E1 0 7 & 0019 17@ 6 else RET
+wait 0
+000E 17@ 5 ; 0084 g.percent 17@ ; 0014 g.percent 5
+if 00E1 0 6 & 00E1 0 7 else RET
+04C4 cj 0.0 0.0 0.0 20@ 21@ 22@ ; 04C4 cj -20.0 -20.0 0.0 23@ 24@ 25@ ; 04C4 cj 20.0 -20.0 0.0 25@ 26@ 27@
+073E 20@ 21@ 22@ 10.0 -1 0@
+if 056E 0@ else ST_1
+go ST_2
+:ST_1
+09C0 23@ 24@ 25@ 26@ 40.0 -1 0@
+if 056E 0@ else S_THROW
+:ST_2
+046C 0@ 20@
+if 056D 20@ else ST_3
+009B 20@
+:ST_3
+0407 0@ 0.0 0.0 0.0 20@ 21@ 22@ ; 04C4 cj 0.0 0.0 0.0 23@ 24@ 25@ ; 0063 20@ 23@ ; 0063 21@ 24@
+0013 20@ 4.0 ; 0013 21@ 4.0 ; 02F7 20@ 23@ ; 02F7 21@ 24@
+if !0021 20@ 0.0 else ST_4
+0013 23@ -1.0
+:ST_4
+if !0021 21@ 0.0 else ST_5
+0013 24@ -1.0
+:ST_5
+0013 23@ 0.07 ; 0013 24@ 0.07 ; 07D5 0@ 23@ 24@ 0.01 0.0 0.0 0.0
+066B "SHOOTLIGHT" 0@ 0.0 2.0 1.0 1 26@ ; 064C 26@ ; 064F 26@
+go S_THROW
+# L1 + L2 on the ground: the jump that starts a flight
+:S_JUMP
+if 00E1 0 4 & 00E1 0 5 else RET
+04C4 cj 0.0 0.0 1.4 21@ 22@ 23@ ; 04C4 cj 0.0 0.0 7.6 24@ 25@ 26@
+if 06BD 21@ 22@ 23@ 24@ 25@ 26@ 1 1 1 1 1 else RET
+000E 17@ 70 ; 0006 20@ 50
+066A "JETTHRUST" cj 0.0 0.0 -1.0 0.0 0.01 0.0 1 21@ ; 066A "PRT_SAND" cj 0.0 0.0 -4.0 0.0 0.01 0.0 1 22@ ; 064C 21@ ; 064C 22@
+:SJ_1
+wait 20
+083C cj 0.0 0.0 9.0 ; 0819 cj 16@ ; 000A 20@ -1
+if !0039 20@ 0 else SJ_2
+if 0031 16@ 9.0 else SJ_1
+:SJ_2
+0650 21@ ; 0650 22@
+ret
+:S_BLAST
+if 00E1 0 14 & !00E1 0 10 & !00E1 0 11 else RET
+wait 400
+if !08B4 g.bits 9 else SB_1
+066A "EXPLOSION_FUEL_CAR" cj 0.0 2.0 0.0 0.0 0.01 0.0 1 3@ ; 064C 3@ ; 064F 3@ ; 08BA g.bits 9
+ret
+:SB_1
+08C0 g.bits 9
+ret
+# low flight with the blast on: cars behind are thrown aside
+:S_WAKE
+if !0021 16@ 15.0 & 0021 16@ 2.0 & 08B4 g.bits 9 else RET
+04C4 cj -10.0 -10.0 0.0 20@ 21@ 22@ ; 04C4 cj 10.0 -10.0 0.0 22@ 23@ 24@
+09C0 20@ 21@ 22@ 23@ 30.0 -1 0@
+if 056E 0@ else RET
+046C 0@ 25@
+if 056D 25@ else SW_1
+009B 25@
+:SW_1
+0407 0@ 0.0 0.0 0.0 20@ 21@ 22@ ; 04C4 cj 0.0 0.0 0.0 23@ 24@ 25@ ; 0063 23@ 20@ ; 0063 24@ 21@
+0013 23@ -0.006 ; 0013 24@ -0.006 ; 006B 23@ 9@ ; 006B 24@ 9@ ; 0073 23@ 16@ ; 0073 24@ 16@
+07D5 0@ 23@ 24@ 0.0 0.0 0.0 0.0
+066B "SHOOTLIGHT" 0@ 0.0 2.0 1.0 1 28@ ; 064C 28@ ; 064F 28@
+ret
+# the left stick turns (x) and tilts (y, 80 degrees at most)
+:S_FLY
+0494 0 1@ 2@ 3@ 4@ ; 0093 1@ 1@ ; 0093 2@ 2@
+0013 1@ 0.02 ; 006B 1@ 11@ ; 0172 cj 4@ ; 0063 4@ 1@ ; 0013 1@ 4.0
+0013 2@ 0.02 ; 006B 2@ 11@ ; 005B 12@ 2@
+if 0023 -80.0 12@ else SF_1
+0007 12@ -80.0
+:SF_1
+if 0021 12@ 80.0 else SF_2
+0007 12@ 80.0
+:SF_2
+083E cj 12@ 1@ 4@
+0007 5@ 360.0 ; 0063 5@ 4@ ; 02F6 5@ 6@ ; 02F7 5@ 7@ ; 006B 6@ 9@ ; 006B 7@ 9@
+02F6 12@ 13@ ; 02F7 12@ 14@ ; 006B 6@ 14@ ; 006B 7@ 14@ ; 0087 15@ 9@ ; 006B 15@ 13@
+083C cj 6@ 7@ 15@ ; 000A 17@ -1
+ret
+# RIGHT faster, LEFT slower: 5 to 200
+:S_FASTER
+if 00E1 0 10 & !00E1 0 11 else SX_1
+000F 9@ 2.0
+if 0023 5.0 9@ else RET
+0007 9@ 5.0
+ret
+:SX_1
+if 00E1 0 11 & !00E1 0 10 else RET
+000B 9@ 2.0
+if 0021 9@ 200.0 else RET
+0007 9@ 200.0
+ret
+# sand over 60, more over 130, smoke over 180
+:S_TRAILS
+if 0021 8@ 60.0 else S_NOTRAILS
+if !08B4 g.bits 8 else SR_1
+08BA g.bits 8 ; 066A "PRT_SAND" cj 0.0 1.0 0.0 0.0 0.01 0.0 1 30@ ; 064C 30@
+:SR_1
+if 0021 8@ 130.0 else SR_5
+if !08B4 g.bits 10 else SR_2
+08BA g.bits 10 ; 066A "PRT_SAND2" cj 0.0 1.0 0.0 0.0 0.01 0.0 1 29@ ; 064C 29@
+:SR_2
+if 0021 8@ 180.0 else SR_6
+if !08B4 g.bits 11 else RET
+08BA g.bits 11 ; 066A "SMOKE_FLARE" cj 0.0 1.0 0.0 0.0 0.01 0.0 1 27@ ; 064C 27@
+ret
+:S_NOTRAILS
+if 08B4 g.bits 8 else SR_5
+08C0 g.bits 8 ; 0650 30@
+:SR_5
+if 08B4 g.bits 10 else SR_6
+08C0 g.bits 10 ; 0650 29@
+:SR_6
+if 08B4 g.bits 11 else RET
+08C0 g.bits 11 ; 0650 27@
+ret
+# one friend of the group each time; a new one gets a thread
+:S_FRIENDS
+if 0019 18@ 6 else SG_1
+0006 18@ 0
+ret
+:SG_1
+092B grp 18@ 0@
+if 056D 0@ else SG_2
+if !0118 0@ & !08B6 g.bits 18@ else SG_3
+0913 78 2 0@ 18@ ; 08BC g.bits 18@
+go SG_3
+:SG_2
+08C2 g.bits 18@
+:SG_3
+000A 18@ 1
+ret
+# UP + L2 with full power: a car in front is held
+:S_LIFT
+if !08B4 g.bits 14 & 00E1 0 8 & 00E1 0 5 & !00E1 0 6 & !00E1 0 7 & 0019 17@ 499 else RET
+04C4 cj -5.0 5.0 0.0 20@ 21@ 22@ ; 04C4 cj 5.0 5.0 0.0 22@ 23@ 24@
+09C0 20@ 21@ 22@ 23@ 15.0 -1 0@
+if 056E 0@ else RET
+0913 78 3 0@ ; 08BA g.bits 14
+ret
+
+# ---- a friend flying along: local 1 = the friend, 2 = the friend's place in the group
+:FRIEND
+03A4 'TRFRIEN'
+0085 0@ 1@ ; 0085 19@ 2@
+:FR1
+wait 50
+if 0038 g.super 1 else FR9
+if 0256 pl else FR9
+if 056D 0@ else FR9
+if 06EE 0@ grp & !0118 0@ else FR9
+0819 0@ 17@ ; 0819 cj 16@ ; 06AC cj 8@ ; 000B 8@ 50.0 ; 0087 9@ 8@ ; 0013 9@ -1.0
+if 0611 0@ "FALL_SKYDIVE_ACCEL" else FR7
+if 0023 3.0 16@ & 0023 3.0 17@ else FR2
+0173 0@ 13@ ; 0812 0@ "PARA_LAND" "PARACHUTE" 1.0 0 0 0 0 1000 ; wait 500
+go FR1
+:FR2
+switch 19@ else FRP6 : 0 FRP0 1 FRP1 2 FRP2 3 FRP3 4 FRP4 5 FRP5 6 FRP6
+:FRP0
+04C4 cj -2.0 2.0 2.0 23@ 24@ 25@
+go FR3
+:FRP1
+04C4 cj 2.0 2.0 2.0 23@ 24@ 25@
+go FR3
+:FRP2
+04C4 cj 3.0 -2.0 2.0 23@ 24@ 25@
+go FR3
+:FRP3
+04C4 cj -3.0 -2.0 2.0 23@ 24@ 25@
+go FR3
+:FRP4
+04C4 cj 5.0 -4.0 2.0 23@ 24@ 25@
+go FR3
+:FRP5
+04C4 cj -5.0 -4.0 2.0 23@ 24@ 25@
+go FR3
+:FRP6
+04C4 cj 0.0 -4.0 2.0 23@ 24@ 25@
+:FR3
+04C4 0@ 0.0 0.0 0.0 20@ 21@ 22@ ; 0509 20@ 21@ 23@ 24@ 15@ ; 0063 23@ 20@ ; 0063 24@ 21@ ; 0063 25@ 22@
+0604 23@ 24@ 13@ ; 0604 25@ 15@ 14@ ; 0013 14@ -1.0 ; 083E 0@ 14@ 0.0 13@
+if 0025 23@ 8@ else FR4
+0087 23@ 8@
+:FR4
+if 0025 9@ 23@ else FR5
+0087 23@ 9@
+:FR5
+if 0025 24@ 8@ else FR6
+0087 24@ 8@
+:FR6
+if 0025 9@ 24@ else FR65
+0087 24@ 9@
+:FR65
+083C 0@ 23@ 24@ 25@
+go FR1
+:FR7
+if 0021 16@ 3.0 else FR8
+0812 0@ "FALL_SKYDIVE_ACCEL" "PARACHUTE" 1.0 1 0 0 0 -1
+:FR8
+if 0021 17@ 3.0 else FR1
+0812 0@ "FALL_SKYDIVE_ACCEL" "PARACHUTE" 1.0 1 0 0 0 -1
+go FR1
+:FR9
+08C2 g.bits 19@
+end
+
+# ---- a car in the air: local 1 = the car. It is made anew, so that it is the script's own
+:LIFT
+03A4 'TRLIFT'
+0085 0@ 1@
+wait 250
+if 0256 pl & 0038 g.super 1 & 056E 0@ else LI9
+0441 0@ 1@ ; 0247 1@
+:LI1
+wait 0
+if 0248 1@ else LI1
+if 056E 0@ else LI9
+046C 0@ 7@
+if 056D 7@ else LI2
+009B 7@
+:LI2
+0407 0@ 0.0 0.0 0.0 10@ 11@ 12@ ; 0174 0@ 2@ ; 03F3 0@ 3@ 4@ ; 0A12 0@ 5@ 6@ ; 0227 0@ 7@ ; 00A6 0@
+00A5 1@ 10@ 11@ 12@ 0@ ; 0249 1@ ; 0175 0@ 2@ ; 0229 0@ 3@ 4@ ; 0A11 0@ 5@ 6@ ; 0224 0@ 7@
+0208 2.0 5.0 8@ ; 0208 0.045 0.075 9@
+# it hangs in the air until UP or L2 is pressed again. Fixed: the trainer let go at once when the buttons were still held from the start
+0006 16@ 0 ; 0006 17@ 0
+:LI3
+wait 50
+call LI_KEYS
+if 056E 0@ & 0038 g.super 1 & 0039 17@ 0 else LI9
+08BA g.bits 15
+0407 0@ 0.0 0.0 0.0 10@ 11@ 12@ ; 02CE 10@ 11@ 12@ 3@ ; 0087 4@ 12@ ; 0063 4@ 3@ ; 0087 5@ 4@ ; 006B 5@ 8@
+02F7 5@ 6@ ; 006B 6@ 9@ ; 07D5 0@ 0.0 0.0 6@ 0.0 0.0 0.0
+if !00E1 0 6 & !00E1 0 7 else LI8
+if 001A 1 g.percent else LI3
+go LI9
+# R1 or R2: it goes to the point 20 metres ahead
+:LI8
+wait 50
+call LI_KEYS
+if 056E 0@ & 0038 g.super 1 & 0039 17@ 0 else LI9
+08BA g.bits 15
+0407 0@ 0.0 0.0 0.0 10@ 11@ 12@ ; 04C4 cj 0.0 20.0 0.0 13@ 14@ 15@ ; 0063 13@ 10@ ; 0063 14@ 11@ ; 0063 15@ 12@
+0013 13@ 0.01 ; 0013 14@ 0.01 ; 0013 15@ 0.01 ; 07D5 0@ 13@ 14@ 15@ 0.0 0.0 0.0
+if 001A 1 g.percent else LI8
+go LI9
+:LI_KEYS
+if !00E1 0 8 & !00E1 0 5 else LIK1
+0006 16@ 1
+ret
+:LIK1
+if 0039 16@ 1 else RET
+0006 17@ 1
+ret
+:LI9
+if 056E 0@ else LI95
+01C3 0@
+:LI95
+08C0 g.bits 14
+end
+
+# ================================================================ new HUD
+# locals: 0, 1 angle of the health and armor lights, 2 what they are (0 lights at the feet, else bars), 3 weapon, 4 ammunition of all counted, 5 now,
+# 6 a clip, 7 ten clips, 8-9 width of the two bars, 10-11 their middle, 12 how clear, 13 in the clip, 14 weapon before, 16 after, 18-31 work
+:HUD
+03A4 'TRHUD'
+0007 0@ 0.0 ; 0007 1@ 0.0 ; 0006 2@ 0 ; 0006 3@ -1 ; 0006 19@ 0 ; 0006 21@ 0
+:HU1
+if 0038 g.hud 1 else HU9
+wait 0
+if 0256 pl else HU1
+if 09E7 pl else HU1
+call H_PICTURES
+:HU2
+wait 0
+if 0038 g.hud 1 else HU9
+if 0256 pl else HU1
+if 09E7 pl else HU1
+call H_TEXT ; call H_STARS ; call H_WEAPON ; call H_LIFE
+go HU2
+:HU9
+0826 1 ; 09BA 1 ; 09B9 1 ; 03F0 0 ; 0391
+end
+
+:H_LETTERS
+0343 640.0 ; 0348 1 ; 033F 0.7 1.5 ; 0349 3 ; 081C 1 0 0 0 0
+ret
+:H_TEXT
+09BA 0 ; 0826 0 ; 09B9 0 ; 03F0 1
+00BF 30@ 31@ ; call H_LETTERS ; 0340 255 255 255 100
+if 0019 31@ 9 else HT1
+045B 157.0 393.5 T"~1~:~1~" 30@ 31@
+go HT2
+:HT1
+045B 157.0 393.5 T"~1~:0~1~" 30@ 31@
+:HT2
+010B pl 31@ ; call H_LETTERS
+if 0019 31@ -1 else HT3
+0340 100 255 80 100
+go HT4
+:HT3
+0340 255 40 40 100 ; 0012 31@ -1
+:HT4
+045A 145.0 410.5 T"$~1~" 31@
+# breath under water: 1150 + 1.5 * lung capacity at most
+if 0965 cj else RET
+breath 31@
+0653 225 30@ ; 0013 30@ 1.5 ; 000B 30@ 1150.0 ; 0007 29@ 102.0 ; 0007 28@ 371.0
+if 0025 30@ 31@ else HT5
+if 0021 31@ 0.0 else RET
+0007 28@ 422.0 ; 0073 30@ 31@ ; 0073 29@ 30@ ; 0087 31@ 29@ ; 0017 31@ 2.0 ; 0063 28@ 31@
+:HT5
+038E 608.0 28@ 10.0 29@ 150 200 255 50
+ret
+
+# wanted: a red flash, every 2000 / stars ms (19@ = red now, 21@ = 0 just wanted, 1 getting darker and waiting, 2 getting brighter)
+:H_STARS
+if 010F pl 0 else HS9
+038E 320.0 224.0 900.0 448.0 40 0 0 19@
+if !0039 21@ 1 else HS1
+000A 19@ 25
+if 0019 32@ 60 else HS1
+0006 21@ 1 ; 0006 33@ 0
+ret
+:HS1
+01C0 pl 30@ ; 0006 31@ 2000 ; 0072 31@ 30@
+if !0039 21@ 2 else RET
+if 0019 19@ 24 else HS2
+000A 19@ -25
+:HS2
+if 001D 33@ 31@ else RET
+0006 21@ 2 ; 0006 32@ 0
+ret
+:HS9
+0006 33@ 0 ; 0006 21@ 0 ; 0006 19@ 0
+ret
+
+# the lights at CJ's feet: both turn, their height is what is left; bars in vehicles, in water and with the jetpack
+:H_LIFE
+if 00E1 0 4 & 00E1 0 5 & 00E1 0 6 & 00E1 0 7 else HL1
+wait 1500
+if 0039 2@ 0 else HL05
+0006 2@ 2
+ret
+:HL05
+0006 2@ 0
+:HL1
+0007 28@ 0.0
+if 00E1 0 0 | 00E1 0 1 else HL2
+000B 28@ 0.2
+:HL2
+if 00E1 0 16 else HL3
+000B 28@ 0.15
+:HL3
+04C4 cj 0.0 28@ -0.8 29@ 30@ 31@
+04DD cj 27@
+if 0019 27@ 0 else HL6
+0945 pl 28@ ; 0093 28@ 28@
+if !0A0C pl & !0965 cj & !00DF cj & 0039 2@ 0 else HL5
+000B 1@ 20.0
+if 0021 1@ 360.0 else HL4
+000B 1@ -360.0
+:HL4
+0087 26@ 1@ ; call H_LIGHT ; 04D5 28@ 26@ 25@ 0.15 0 0 40 0 70
+go HL6
+:HL5
+call H_BAR ; 038E 26@ 401.0 25@ 8.0 200 40 255 50
+:HL6
+0653 24 28@ ; 0017 28@ 5.69 ; 0226 cj 27@
+if !0A0C pl & !0965 cj & !00DF cj & 0039 2@ 0 else HL8
+000F 0@ 12.0
+if 0023 0.0 0@ else HL7
+000B 0@ 360.0
+:HL7
+0087 26@ 0@ ; call H_LIGHT ; 04D5 28@ 26@ 25@ 0.15 0 0 65 0 0
+ret
+:HL8
+call H_BAR ; 038E 26@ 418.0 25@ 8.0 255 40 40 50
+ret
+# 27@ of 28@, angle 26@, feet 29@ 30@ 31@ -> place 28@ 26@ 25@
+:H_LIGHT
+0093 27@ 27@ ; 0007 25@ 1.51725
+if 0025 28@ 27@ else HLI1
+0073 25@ 28@ ; 006B 25@ 27@
+:HLI1
+005B 25@ 31@ ; 02F6 26@ 27@ ; 0013 27@ 0.35 ; 0087 28@ 29@ ; 005B 28@ 27@ ; 02F7 26@ 27@ ; 0013 27@ -0.35 ; 0087 26@ 30@ ; 005B 26@ 27@
+ret
+# 27@ of 28@ -> width 25@ (100 when full), middle 26@
+:H_BAR
+0093 27@ 27@ ; 0007 25@ 100.0 ; 0007 26@ 356.0
+if 0025 28@ 27@ else RET
+if 0021 27@ 0.0 else HB1
+0007 26@ 406.0 ; 0073 28@ 27@ ; 0073 25@ 28@ ; 0087 27@ 25@ ; 0017 27@ 2.0 ; 0063 26@ 27@
+ret
+:HB1
+0007 25@ 0.0
+ret
+
+:H_WEAPON
+if !00DF cj else HW_CAR
+0470 cj 31@ ; 041A cj 31@ 30@ ; call H_NEAR
+if !003B 31@ 3@ else HW3
+0085 3@ 31@ ; 0085 4@ 30@ ; 0085 5@ 30@ ; 0006 13@ 0
+call H_CLIP
+go HW4
+:HW3
+if !003B 30@ 5@ else HW5
+0085 5@ 30@
+if 0019 6@ 1 else HW45
+go HW42
+# 13@ = what a fresh clip holds
+:HW4
+if 0019 6@ 1 else HW45
+0085 13@ 6@
+if 001D 5@ 6@ else HW41
+go HW42
+:HW41
+0085 13@ 5@
+:HW42
+if 001D 5@ 4@ else HW43
+0085 4@ 5@
+go HW4
+# 4@ - 5@ shots are gone since the clip was full
+:HW43
+0085 30@ 4@ ; 0062 30@ 5@
+if 002D 30@ 6@ else HW45
+0062 4@ 6@
+go HW4
+:HW45
+if 0019 6@ 0 else HW5
+if 0039 6@ 1 else HW46
+0085 13@ 5@ ; 0085 29@ 5@
+go HW47
+:HW46
+0085 30@ 4@ ; 0062 30@ 5@ ; 0085 29@ 13@ ; 0062 29@ 30@
+0093 28@ 6@ ; 0093 27@ 29@ ; 0007 8@ 100.0 ; 006B 8@ 27@ ; 0073 8@ 28@ ; 0007 10@ 536.0 ; 0087 27@ 8@ ; 0017 27@ 2.0 ; 0063 10@ 27@
+0085 29@ 4@ ; 0062 29@ 13@
+:HW47
+call H_REST
+:HW5
+if 0019 6@ 1 else HW6
+038E 10@ 401.0 8@ 8.0 255 255 255 100
+:HW6
+if 0019 6@ 0 & 0021 9@ 0.0 else HW7
+038E 11@ 418.0 9@ 8.0 255 255 255 12@
+:HW7
+03E3 1
+0085 31@ 3@ ; 000A 31@ 70 ; 038D 31@ 579.0 371.0 45.0 45.0 255 255 255 150
+if 0019 17@ 1 else RET
+000A 14@ 70 ; 000A 16@ 70
+038D 14@ 579.0 332.0 30.0 30.0 255 255 255 90 ; 038D 16@ 579.0 410.0 30.0 30.0 255 255 255 90
+ret
+# in a vehicle: only the submachine gun CJ can shoot out of the window
+:HW_CAR
+04B8 cj 5 31@ 29@ 28@
+if !0039 28@ -1 & 0019 29@ 0 else RET
+0085 3@ 31@ ; 0085 5@ 29@ ; 0006 6@ 0 ; 0006 7@ 500 ; 0006 12@ 100 ; 0085 30@ 29@
+call H_REST
+038E 11@ 418.0 9@ 8.0 255 255 255 12@
+03E3 1
+000A 31@ 70 ; 038D 31@ 579.0 371.0 45.0 45.0 255 255 255 150
+0006 3@ -1
+ret
+# the reserve 29@ of ten clips 7@ -> width 9@, middle 11@; full while there is more ammunition 5@ than that
+:H_REST
+if 001D 7@ 5@ else HR1
+0093 28@ 7@ ; 0093 27@ 29@ ; 0007 9@ 100.0 ; 006B 9@ 27@ ; 0073 9@ 28@ ; 0007 11@ 536.0 ; 0087 27@ 9@ ; 0017 27@ 2.0 ; 0063 11@ 27@
+ret
+:HR1
+0007 9@ 100.0 ; 0007 11@ 486.0
+ret
+# shots in a clip of weapon 3@; twice as many with full skill for the pistol, sawn-off, Micro SMG and Tec-9
+:H_CLIP
+0006 6@ 0 ; 0007 9@ 0.0 ; 0006 12@ 50
+if 0019 3@ 15 & !0019 3@ 43 & !0039 3@ 40 else RET
+if 0039 3@ 25 | 0039 3@ 39 | 0039 3@ 33 | 0039 3@ 34 | 0039 3@ 35 | 0039 3@ 36 | !0019 3@ 18 else HC1
+0006 6@ 1 ; 0006 7@ 20 ; 0006 12@ 100
+ret
+:HC1
+0006 6@ 500
+if 0039 3@ 37 | 0039 3@ 38 | 0039 3@ 41 | 0039 3@ 42 else HC2
+go HC9
+:HC2
+if 0039 3@ 32 | 0039 3@ 28 else HC3
+0006 6@ 50 ; 0653 75 29@
+go HC8
+:HC3
+if 0039 3@ 26 else HC4
+0006 6@ 2 ; 0653 73 29@
+go HC8
+:HC4
+if 0039 3@ 22 else HC5
+0006 6@ 17 ; 0653 69 29@
+go HC8
+:HC5
+switch 3@ else HC9 : 23 HC23 24 HC24 27 HC24 29 HC29 30 HC29 31 HC31 43 HC43
+:HC23
+0006 6@ 17
+go HC9
+:HC24
+0006 6@ 7
+go HC9
+:HC29
+0006 6@ 30
+go HC9
+:HC31
+0006 6@ 50
+go HC9
+:HC43
+0006 6@ 36
+go HC9
+:HC8
+if 0021 29@ 999.0 else HC9
+0012 6@ 2
+:HC9
+0085 7@ 6@ ; 0012 7@ 10
+ret
+# weapon before (14@) and after (16@) the one in hand 31@; 17@ = how many CJ has
+:H_NEAR
+0006 14@ 0 ; 0006 16@ 0 ; 0006 17@ 0 ; 0006 18@ 0 ; 0006 20@ 0 ; 0006 22@ 0 ; 0006 29@ 1
+# 18@ = seen the one in hand, 20@ = the first, 22@ = the one just passed
+:HN1
+04B8 cj 29@ 25@ 27@ 26@
+if !0039 26@ -1 & 0019 27@ 0 else HN2
+go HN3
+:HN2
+if 0039 29@ 1 else HN6
+:HN3
+000A 17@ 1
+if 0039 17@ 1 else HN35
+0085 20@ 25@
+:HN35
+if 0039 18@ 1 else HN4
+0085 16@ 25@ ; 0006 18@ 2
+:HN4
+if 003B 25@ 31@ & 0039 18@ 0 else HN5
+0006 18@ 1 ; 0085 14@ 22@
+if 0039 17@ 1 else HN5
+0006 18@ 3
+:HN5
+if 0039 18@ 3 & 0039 17@ 2 else HN55
+0085 16@ 25@
+:HN55
+0085 22@ 25@
+:HN6
+000A 29@ 1
+if 0019 29@ 13 else HN1
+# round the corner: before the first comes the last, after the last the first
+if 0039 18@ 3 else HN7
+0085 14@ 22@
+:HN7
+if 0039 18@ 1 else RET
+0085 16@ 20@
+ret
+:H_PICTURES
+0391 ; 0390 'LD_NONE'
+weaponpictures
+if 0038 g.speedo 3 else RET
+038F 60 "trn_dial" ; 038F 61 "trn_hand"
+ret
