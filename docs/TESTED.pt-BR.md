@@ -17,6 +17,7 @@ Escrito a partir dos próprios patches. "Funciona" e "Aprovado" querem dizer que
 |---|---|---|---|
 | Lista de modelos da pasta mods (MINFO) | 1.0.0 | Ainda não testado | Precisa do GTASAtool (escolhido em Pastas do jogo) e da pasta do jogo. |
 | Cor e linhas dos textos das placas | 1.0.0 | Ainda não testado | Testado: só por cálculo, contra o próprio programa do PS2.<br>Não testado: no jogo, nem no RPCS3 nem num PS3. |
+| Luzes da cidade de longe | 1.0.0 | Em fase de teste | O San Andreas do PS2 não faz isso.<br>Ainda não testado em um PS3 de verdade: à noite, do alto, pode ficar mais lento.<br>Uma luz pode aparecer através de um morro ou prédio longe demais para ser desenhado.<br>Precisa da pasta do seu próprio jogo de PS2. |
 | Dificuldade das missões do PS2 | 1.0.0 | Em fase de teste | Testado: o jogo começa e a primeira cutscene roda com ele, no RPCS3.<br>Não testado: as missões mudadas: ninguém jogou elas ainda.<br>Não testado: esta versão num PS3 de verdade.<br>Defeito conhecido: nem toda missão está como no PS2 ainda (por exemplo Just Business, Interdiction, Freefall, Blood Ring).<br>Mais difícil que no PS3: menos tempo, menos vida, menos ajudas.<br>A 8-Track com 12 carros pode pesar um pouco no console.<br>Precisa da pasta do jogo de PS2 em Pastas do jogo. |
 | Medalhas, cartas e fliperamas do PS2 | 1.3.0 | Em fase de teste | Testado: roda no RPCS3, no jogo de teste do phoonsz. Se ficou como no PS2 ainda não foi confirmado.<br>Não testado: esta versão num PS3 de verdade.<br>Não inclui os ícones nem o aro do radar: para eles, escolha "Ícones do radar do PS2".<br>Precisa da pasta do jogo de PS2 e do GTASAtool 1.4.3 ou mais novo em Pastas do jogo. |
 | Brilho do PS2 | 1.1.0 | Em fase de teste | Testado: roda no RPCS3, no jogo de teste do phoonsz. Se ficou como no PS2 ainda não foi confirmado.<br>Não testado: esta versão num PS3 de verdade.<br>O controle de brilho muda menos do que antes, como no PS2. |
@@ -70,7 +71,7 @@ Escrito a partir dos próprios patches. "Funciona" e "Aprovado" querem dizer que
 | Hélices borradas do PS2 | 1.1.0 | Funciona | No PS3 o modelo do Stuntplane não tem a textura borrada na hélice, então ele pode ficar diferente do PS2.<br>Testado só no RPCS3, não em um PS3. |
 | Rostos e corpos do PS2 | 1.2.0 | Funciona | Testado só no RPCS3, não em um PS3. |
 | Fases da lua do PS2 | 1.0.0 | Funciona | Ainda não confirmado num console. |
-| Nuvens e anel das explosões (Vice City) | 1.5.0 | Funciona | O San Andreas do PS2 não faz isso.<br>Sem nuvens grandes na neblina e na tempestade de areia.<br>A luz avermelhada das nuvens precisa da pasta do seu próprio Vice City (PS2). |
+| Nuvens do Vice City | 1.6.0 | Funciona | O San Andreas do PS2 não faz isso.<br>Sem nuvens grandes na neblina e na tempestade de areia.<br>A luz avermelhada das nuvens precisa da pasta do seu próprio Vice City (PS2). |
 | Granulado da chuva do PS2 | 1.0.0 | Funciona | Testado só no RPCS3, ainda não num console. |
 | Mar do PS2 sem o quadrado | 1.2.0 | Funciona | Testado só no RPCS3, não em um PS3.<br>A mira e a primeira pessoa mostram uma visão mais fechada que antes, como no PCSX2.<br>Feito para TVs 16:9. |
 | Efeitos de tela | 1.1.0 | Funciona | Um pouco mais de trabalho da GPU enquanto um efeito está na tela. |

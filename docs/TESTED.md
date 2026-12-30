@@ -17,6 +17,7 @@ Written from the patches themselves. "Works" and "Approved" mean that a person s
 |---|---|---|---|
 | Model list for the mods folder (MINFO) | 1.0.0 | Not tested yet | Needs GTASAtool (chosen in Game folders) and the game folder. |
 | Colour and lines of sign texts | 1.0.0 | Not tested yet | Tested: only by calculation, against the PS2's own program.<br>Not tested: in the game, in RPCS3 or on a PS3. |
+| City lights from far away | 1.0.0 | Being tested | San Andreas on the PS2 does not do this.<br>Not tested on a real PS3 yet: from high up at night it may be slower.<br>A light can show through a hill or house that is too far away to be drawn.<br>Needs your own PS2 game folder. |
 | PS2 mission difficulty | 1.0.0 | Being tested | Tested: the game starts and the first cutscene plays with it, in RPCS3.<br>Not tested: the changed missions themselves: nobody has played them yet.<br>Not tested: this version on a real PS3.<br>Known problem: not every mission is as on the PS2 yet (for example Just Business, Interdiction, Freefall, Blood Ring).<br>Harder than the PS3's: less time, less health, fewer gifts.<br>8-Track with 12 cars may cost some speed on the console.<br>Needs your PS2 game folder in Game folders. |
 | PS2 medals, cards and arcade games | 1.3.0 | Being tested | Tested: runs in RPCS3, in phoonsz's test game. Whether it looks as on the PS2 is not confirmed yet.<br>Not tested: this version on a real PS3.<br>The radar's icons and ring are not in it: choose "PS2 radar icons" for them.<br>Needs your PS2 game folder and GTASAtool 1.4.3 or newer in Game folders. |
 | PS2 brightness | 1.1.0 | Being tested | Tested: runs in RPCS3, in phoonsz's test game. Whether it looks as on the PS2 is not confirmed yet.<br>Not tested: this version on a real PS3.<br>The brightness slider changes less than before, as on the PS2. |
@@ -70,7 +71,7 @@ Written from the patches themselves. "Works" and "Approved" mean that a person s
 | PS2 propeller blur | 1.1.0 | Works | The Stuntplane's PS3 model has no blur texture on its propeller, so it can look different from the PS2.<br>Tested in RPCS3 only, not on a console. |
 | PS2 faces and bodies | 1.2.0 | Works | Tested in RPCS3 only, not on a console. |
 | PS2 moon phases | 1.0.0 | Works | Not yet confirmed on a console. |
-| Clouds and explosion ring (Vice City) | 1.5.0 | Works | San Andreas on the PS2 does not do this.<br>No big clouds in fog and sandstorm.<br>The reddish light on the clouds needs your own Vice City (PS2) game folder. |
+| Clouds of Vice City | 1.6.0 | Works | San Andreas on the PS2 does not do this.<br>No big clouds in fog and sandstorm.<br>The reddish light on the clouds needs your own Vice City (PS2) game folder. |
 | PS2 rain grain | 1.0.0 | Works | Tested in RPCS3 only, not yet on a console. |
 | PS2 sea without the square | 1.2.0 | Works | Tested in RPCS3 only, not on a console.<br>Aiming and first person show a narrower view than before, as in PCSX2.<br>Made for 16:9 TVs. |
 | Post effects | 1.1.0 | Works | Some extra GPU work while an effect is on screen. |

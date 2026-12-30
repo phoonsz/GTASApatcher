@@ -222,5 +222,9 @@
  "patch_ps2planes.py": [
   13144064,
   4096
+ ],
+ "patch_farlights.py": [
+  13148160,
+  57344
  ]
 }

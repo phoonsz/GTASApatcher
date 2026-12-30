@@ -1,5 +1,5 @@
-/* vceffects: the fluffy clouds and the light of explosions of GTA Vice City (PS2, SLUS-20552) for the PS3's San Andreas.
-   CClouds::Render 0x32ae00 (0x32b684..0x32c1f4) and CExplosion::Update 0x146610. PPC32 code without globals; the game's functions are
+/* vceffects: the fluffy clouds of GTA Vice City (PS2, SLUS-20552) for the PS3's San Andreas.
+   CClouds::Render 0x32ae00 (0x32b684..0x32c1f4). PPC32 code without globals; the game's functions are
    reached through the stubs of patch_vceffects.py. Order and constants are Vice City's; the clouds' colours come from
    San Andreas's sky and their places are our own. */
 typedef unsigned char u8; typedef unsigned short u16; typedef short s16; typedef unsigned int u32; typedef int s32; typedef float f32;
@@ -13,10 +13,8 @@ typedef unsigned char u8; typedef unsigned short u16; typedef short s16; typedef
 #define SHADER_FLAGS U32(0x7d9938)                      /* bit 0: the shader drops texels under alpha 0.2 */
 #define SPRITES U32(0x7c9eac)                           /* sprites in the buffer */
 #define CORONA_TEX(t) U32(0x7c8f10 + (t) * 4)           /* gpCoronaTexture */
-enum { STAR = 0, RINGA = 6, CLOUDHILIT = 7, N = 90, LOW = 24 };
+enum { CLOUDHILIT = 7, N = 90, LOW = 24 };
 
-extern void corona(u32 id, s32 type, s32 r, s32 g, s32 b, s32 reflection, const f32 *pos, f32 size, f32 range, f32 angle,
-                   f32 pull, f32 fade);
 extern s32 on_screen(const f32 *pos, f32 *screen, f32 *w, f32 *h, s32 far_clip, s32 near_clip);
 extern void render_state(s32 state, u32 value);
 extern void flush(void);
@@ -237,25 +235,3 @@ void clouds(s32 low_r, s32 low_g, s32 low_b) {
     }
     flush();
 }
-
-static void lights(u32 e, s32 r, s32 g, s32 b, f32 size, s32 r2, s32 g2, s32 b2, s32 ring_r, s32 ring_g, s32 ring_b, f32 range) {
-    const f32 *pos = (const f32 *)(e + 4);
-    s32 type = S32(e);
-    f32 ring = F32(e + 0x10);
-    if (type == 6 || type == 7) {
-        /* San Andreas starts boats and helicopters at radius 25 for 3 seconds (radius 0 when they do no damage); Vice City boats at 9,
-           helicopters at 6 for 0.75 seconds. Both grow by 0.5 per 20 ms */
-        f32 left = F32(e + 0x20) - (f32)U32(0xa77df0);
-        if (type == 7 && left < 2250.f) return;
-        if (ring - (3000.f - left) * 0.025f > 12.f) ring -= type == 6 ? 16.f : 19.f;
-    }
-    /* flare 0: no lens flares, the workspace owner's choice (Vice City draws seven small ones) */
-    /* cars and boats: only the ring, the workspace owner's choice (Vice City: star 200 100 0 size 6 / 128 0 0 size 8 for 4.25 seconds) */
-    if (type >= 4 && type <= 6) ;
-    else if (U32(0xa77e28) & 1) corona(e, STAR, r, g, b, 1, pos, size, range, 0.f, 1.5f, 15.f);
-    else corona(e, STAR, r2, g2, b2, 1, pos, 8.f, range, 0.f, 1.5f, 15.f);
-    if (CORONA_TEX(RINGA)) corona(e + 1, RINGA, ring_r, ring_g, ring_b, 0, pos, ring, range, 0.f, 1.5f, 15.f);
-}
-/* cars and boats; grenades, rockets, helicopters, mines and barrels */
-void explosion_car(u32 e) { lights(e, 0, 0, 0, 0.f, 0, 0, 0, 30, 15, 0, 80.f); }
-void explosion_shell(u32 e) { lights(e, 255, 255, 200, 8.f, 128, 128, 100, 30, 30, 25, 120.f); }
