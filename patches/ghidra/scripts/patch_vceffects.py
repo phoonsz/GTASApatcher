@@ -5,6 +5,12 @@ reddish near the sun) and a reddish light on them ("cloudhilit"). San Andreas ha
 SunBlockedByClouds (0xbb2270), but no longer the loop. Ours runs between the low clouds and the rainbow (the flush at 0x5c5d44). Their
 colours follow San Andreas's own sky (0xa77590, 0xa77596) in the proportions of Vice City's timecyc.dat, in every weather, since 1.1.0;
 in fog and sandstorm there are none. Before: Vice City's own colours, and no clouds in extra sunny weather.
+Since 1.2.0 they hang fixed over the map, 90 of them at 2000 to 2700 m, instead of in a ring round the camera: they do not follow the player,
+do not turn with the camera and never lie below somebody in a plane.
+Low clouds, San Andreas's own (loop 0x5c5c78..0x5c5d40, left out): since 1.3.0 ours draws them, fixed over the map as well. The game's lay in
+a ring 800 m round the camera and vanished on the PS3 whenever that was beyond the far clip.
+Since 1.4.0 no cloud is a sprite any more: each is a flat piece of 5 x 5 cells in the world, every corner through the view matrix, so it stays
+where it is when the camera turns or its view opens with the speed.
 Explosions: CExplosion::Update 0x146610 gives each explosion a flickering star and a ring as large as its growing radius.
 Its seven lens flares (CCoronas::Render 0x2be3d4) are left out on purpose since 1.0.2, the star of cars and boats since 1.0.3 (ring only). Boats and helicopters get Vice City's radius and time.
 San Andreas (PS3 0x616750) kept radius, growth and the point light, not the coronas: ours come first at 0x616a68 (cars, boats) and
@@ -20,6 +26,7 @@ from patch_ps2hud import TOOLS, checked, BLR, D, ENTER, LEAVE, MFLR, NOP, addi, 
 
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vceffects")
 FLUSH = 0x5FEE04                                         # CSprite::FlushSpriteBuffer
+LOOP = 0x5C5C78                                          # twelve low clouds of the game, up to 0x5c5d44; r19 (the camera), which the rainbow needs, is ready here
 NAMES = 0x7C8F38                                         # ten names of 26 letters
 li = lambda t, v: D(14, t, 0, v)
 lis = lambda t, v: D(15, t, 0, v)
@@ -54,14 +61,12 @@ STUBS = [
     # from below, white)
     *wide("corona", 0x5CC124, [std(4, 0x78, 1), std(0, 0x80, 1), std(8, 0x88, 1), std(0, 0x90, 1), std(0, 0x98, 1), std(0, 0xA8, 1),
                                std(0, 0xB8, 1), std(0, 0xC8, 1), std(0, 0xD0, 1), li(4, 0), li(8, 255)]),
-    # RenderBufferedOneXLUSprite_Rotate_Aspect(x, y, z, width, height, R, G, B, intensity, 1 / z, angle, alpha)
-    *wide("sprite", 0x5FF2B0, [std(6, 0x70, 1), std(7, 0x88, 1), mr(10, 5), mr(9, 4), mr(8, 3)]),
     *stub("on_screen", 0x5FD3F8), *stub("render_state", 0x73D2C), *stub("flush", FLUSH), *stub("sine", 0x62E2BC, [mr(4, 3)]),
     *stub("atan2_", 0x62BFA4)]
 
 
 def glue(c):
-    return ["clouds:", *ENTER, ("bl", FLUSH), NOP, ("bl", c["clouds"]), *LEAVE, BLR,
+    return ["clouds:", *ENTER, mr(3, 31), mr(4, 29), mr(5, 27), ("bl", c["clouds"]), *LEAVE, BLR,
             "car:", *ENTER, mr(3, 30), ("bl", c["explosion_car"]), *LEAVE, lis(3, 0xA7), BLR,
             "shell:", *ENTER, mr(3, 30), ("bl", c["explosion_shell"]), *LEAVE, lwz(3, 0, 30), lis(4, 0xA7), BLR]
 
@@ -76,6 +81,9 @@ def main(src, dst):
     blob = stubs + blob + code
     cavelib.commit(d, base, blob)
     call = lambda va, to: 0x48000001 | (to - va) & 0x3FFFFFC
+    off = cavelib.fileoff(d, LOOP)
+    assert struct.unpack_from(">I", d, off)[0] == 0x2C040000, "the loop of the low clouds"           # cmpwi r4, 0
+    struct.pack_into(">I", d, off, 0x48000000 | 0x5C5D44 - LOOP)
     for va, old, new in ((0x5C5D44, call(0x5C5D44, FLUSH), lab["clouds"]), (0x616A68, lis(3, 0xA7), lab["car"]),
                          (0x616AE0, lis(4, 0xA7), lab["shell"])):
         off = cavelib.fileoff(d, va)
