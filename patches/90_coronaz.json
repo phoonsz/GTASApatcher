@@ -4,7 +4,7 @@
   "group": "Sky, weather and water",
   "order": 90,
   "default": true,
-  "status": "testing",
+  "status": "tested",
   "scripts": [
     "patch_coronaz.py",
     "patch_sunareas.py",
@@ -19,8 +19,8 @@
     "Fixes a PS3 bug: the dimming value was written to one place and read from another, so it never worked."
   ],
   "bad": [
-    "Tested: 1.1.0 (confirmed); 1.2.0 runs in RPCS3, its sizes checked by calculation against the PS2's program.",
-    "Not tested: this version on a real PS3.",
+    "Tested: phoonsz played this version in RPCS3 and confirmed it.",
+    "Not tested: on a real PS3.",
     "If you know the PC version, a glow drawn over objects may look odd.",
     "The picture gets darker when the sun is in view (as intended)."
   ],
@@ -36,8 +36,8 @@
       "Corrige um bug do PS3: o valor era gravado num lugar e lido de outro, então nunca funcionava."
     ],
     "bad": [
-      "Testado: a 1.1.0 (confirmada); a 1.2.0 roda no RPCS3, com os tamanhos conferidos por cálculo contra o programa do PS2.",
-      "Não testado: esta versão num PS3 de verdade.",
+      "Testado: o phoonsz jogou esta versão no RPCS3 e confirmou.",
+      "Não testado: num PS3 de verdade.",
       "Quem conhece a versão de PC pode estranhar o brilho por cima dos objetos.",
       "A imagem fica mais escura com o sol na tela (é o esperado)."
     ],

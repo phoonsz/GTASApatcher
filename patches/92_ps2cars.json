@@ -5,7 +5,7 @@
   "order": 92,
   "rank": 1100,
   "default": true,
-  "status": "testing",
+  "status": "tested",
   "version": "2.8.0",
   "release": true,
   "scripts": [
@@ -44,7 +44,7 @@
     "The program writes mods/PS3Cache.dat (the game's shaders) from your own game when you build."
   ],
   "bad": [
-    "Tested: 2.1.0 in RPCS3 (confirmed). 2.5.0 runs there; in the first cutscene the paint of the police car now has the PS2's colour.",
+    "Tested: phoonsz played this version in RPCS3 and confirmed it.",
     "Not tested: the light of scaled wheels and the tuning parts in the game; and this version on a real PS3.",
     "Known problem: the police car of the first cutscene still differs a little: a dark V in the headlight and a thin bright frame around it.",
     "In fog, reflections can differ from the PS2 by a tiny amount.",
@@ -66,7 +66,7 @@
       "O programa grava mods/PS3Cache.dat (os shaders do jogo) a partir do seu próprio jogo ao montar."
     ],
     "bad": [
-      "Testado: a 2.1.0 no RPCS3 (confirmada). A 2.5.0 roda nele; na primeira cutscene a pintura do carro de polícia agora tem a cor do PS2.",
+      "Testado: o phoonsz jogou esta versão no RPCS3 e confirmou.",
       "Não testado: a luz das rodas de outro tamanho e as peças de tuning no jogo; e esta versão num PS3 de verdade.",
       "Defeito conhecido: o carro de polícia da primeira cutscene ainda está um pouco diferente: um V escuro no farol e um contorno claro fino em volta.",
       "Na neblina, o reflexo pode ter uma diferença mínima em relação ao PS2.",

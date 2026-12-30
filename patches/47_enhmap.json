@@ -4,7 +4,7 @@
   "group": "Map",
   "order": 47,
   "default": false,
-  "status": "testing",
+  "status": "tested",
   "scripts": [],
   "needs": [
     "modsmem",
@@ -33,8 +33,8 @@
     "With your PC game: cleaner textures, without the second compression, and no longer shifted."
   ],
   "bad": [
-    "Tested: runs in RPCS3. phoonsz chose the textures and approved the trees, on pictures; the last version has not been looked at in the game.",
-    "Not tested: this version on a real PS3.",
+    "Tested: phoonsz played this version in RPCS3 and confirmed it: the map, the floodlights, the Pleasure Domes and the signs.",
+    "Not tested: on a real PS3.",
     "Needs your PS2 game folder. A PC game is optional, but the cleaner textures and the right texture positions come from it.",
     "Cannot be used with PS2 map: that one replaces the whole map."
   ],
@@ -53,8 +53,8 @@
       "Com o seu jogo de PC: texturas mais limpas, sem a segunda compressão, e não mais deslocadas."
     ],
     "bad": [
-      "Testado: roda no RPCS3. O phoonsz escolheu as texturas e aprovou as árvores, por imagens; a última versão ainda não foi vista no jogo.",
-      "Não testado: esta versão num PS3 de verdade.",
+      "Testado: o phoonsz jogou esta versão no RPCS3 e confirmou: o mapa, os refletores, o Pleasure Domes e as placas.",
+      "Não testado: num PS3 de verdade.",
       "Precisa da pasta do jogo de PS2. O jogo de PC é opcional, mas as texturas mais limpas e as posições certas vêm dele.",
       "Não pode ser usado com o Mapa do PS2: aquele troca o mapa inteiro."
     ],
