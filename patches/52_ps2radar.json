@@ -1,0 +1,55 @@
+{
+  "id": "ps2radar",
+  "name": "PS2 radar icons",
+  "group": "Start, menus and HUD",
+  "order": 52,
+  "rank": 561,
+  "default": false,
+  "status": "testing",
+  "version": "1.0.0",
+  "scripts": [],
+  "args": [],
+  "needs": [
+    "modsmem"
+  ],
+  "conflicts": [],
+  "summary": "The icons on the radar and the map drawn as in your PS2 game.",
+  "details": "The phone version, which the PS3 follows, drew the icons again, larger and smooth. This puts the PS2's 62 icons back, in the PS2's size, from your PS2 game. Without this patch the game keeps its own icons, also when an earlier build had put the PS2's there.\n1.0.0 (2026-12-30): taken out of \"PS2 radar icons, medals and arcade games\" (ps2sprites 1.1.0); the same pictures.",
+  "data": [
+    "USRDIR/mods: texdb/txd (made from your PS2 game)"
+  ],
+  "gtatool": "1.4.3",
+  "good": [
+    "The radar and the map show the PS2's icons.",
+    "Off, the PS3's own icons come back at the next build."
+  ],
+  "bad": [
+    "Tested: the same icons ran in RPCS3 as part of ps2sprites 1.1.0.",
+    "Not tested: this patch on its own in the game, a real PS3.",
+    "The icons are small pictures (16x16) and look blocky: that is how the PS2 has them.",
+    "Needs your PS2 game folder and GTASAtool 1.4.3 or newer in Game folders."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Ícones do radar do PS2",
+    "summary": "Os ícones do radar e do mapa desenhados como no seu jogo de PS2.",
+    "good": [
+      "O radar e o mapa mostram os ícones do PS2.",
+      "Desligado, os ícones do próprio PS3 voltam na próxima montagem."
+    ],
+    "bad": [
+      "Testado: os mesmos ícones rodaram no RPCS3 como parte do ps2sprites 1.1.0.",
+      "Não testado: este patch sozinho no jogo e num PS3 de verdade.",
+      "Os ícones são imagens pequenas (16x16) e ficam quadriculados: é assim que o PS2 tem.",
+      "Precisa da pasta do jogo de PS2 e do GTASAtool 1.4.3 ou mais novo em Pastas do jogo."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "steps": [
+    "ps2radar"
+  ],
+  "addresses": [],
+  "release": true
+}

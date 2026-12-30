@@ -34,13 +34,13 @@ TEXTS = {                # screen texts of new steps: "step_need_x": ("%s: skipp
                       "%s: não feito, este Windows não tem o codificador de MP3 (instale o Media Feature Pack dele)."),
 }
 NOWIN = grassmods.NOWIN
-ORDER = ["ps2map", "prelit", "ps2cars", "ps2cutscene", "ps2player", "texclash", "parachute", "gym", "dance", "ps2script", "helptime", "loadscreens", "menutabs", "ps2sprites", "grass", "ps2data", "timecyc", "drawdist", "enhmap", "nodark", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "ps2sounds", "ps2songs", "recipe", "skin", "lcssprint", "vcsgrab", "vceffects", "ps2scenes", "cutlines", "ps2coop", "minfo"]
+ORDER = ["ps2map", "prelit", "ps2cars", "ps2cutscene", "ps2player", "texclash", "parachute", "gym", "dance", "ps2script", "helptime", "loadscreens", "menutabs", "ps2sprites", "ps2radar", "grass", "ps2data", "timecyc", "drawdist", "enhmap", "nodark", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "ps2sounds", "ps2songs", "recipe", "skin", "lcssprint", "vcsgrab", "vceffects", "ps2scenes", "cutlines", "ps2coop", "minfo"]
 
 # The folders / files each step needs (the _need calls below and run()): "ps2" = PS2 game folder, "pc" = PC game folder,
 # "gtatool" = GTASAtool.exe, or a folder of patches/layout.json. A patch needs the union of the needs of its steps and of its
 # own "folders" (engine.Patch.folder_needs); a recipe's are there.
 STEP_NEEDS = {
-    "ps2map": {"ps2", "gtatool"}, "prelit": {"ps2", "gtatool"}, "ps2cars": {"ps2", "gtatool"}, "ps2cutscene": {"ps2", "gtatool"}, "ps2player": {"ps2", "gtatool"}, "ps2sprites": {"ps2", "gtatool"},
+    "ps2map": {"ps2", "gtatool"}, "prelit": {"ps2", "gtatool"}, "ps2cars": {"ps2", "gtatool"}, "ps2cutscene": {"ps2", "gtatool"}, "ps2player": {"ps2", "gtatool"}, "ps2sprites": {"ps2", "gtatool"}, "ps2radar": {"ps2", "gtatool"},
     "texclash": {"ps2", "gtatool"}, "parachute": {"ps2"}, "gym": {"ps2"}, "dance": {"ps2", "gtatool"}, "ps2script": {"ps2"}, "helptime": set(), "loadscreens": {"ps2", "gtatool"},
     "menutabs": {"ps2", "gtatool"}, "grass": {"ps2", "gtatool"}, "ps2data": {"ps2", "gtatool"},
     "timecyc": {"ps2"}, "drawdist": {"ps2"}, "enhmap": {"ps2", "gtatool"}, "nodark": set(), "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "uvcache": set(), "pedcache": set(), "lightcache": set(), "ps2sounds": {"ps2"}, "ps2songs": {"ps2"}, "recipe": set(), "skin": set(), "lcssprint": {"lcs"}, "vcsgrab": {"vcs"}, "vceffects": {"vc", "gtatool"}, "ps2scenes": set(), "cutlines": set(), "ps2coop": set(), "minfo": {"gtatool"},
@@ -54,7 +54,7 @@ STEP_FILES = {
     "prelit": {"ps2": _MAPS + ["MODELS/GTA3_1.IMG"]},
     "ps2cars": {"ps2": ["DATA/VEHICLES.IDE", "DATA/MAPS/VEH_MODS", "MODELS/GTA3.IMG"]},
     "ps2cutscene": {"ps2": ["MODELS/CUTSCENE.IMG"]}, "ps2player": {"ps2": ["MODELS/PLAYER.IMG"]},
-    "ps2sprites": {"ps2": ["MODELS/HUD.TXD", "MODELS/PARTICLE.TXD", "MODELS/TXD"]},
+    "ps2sprites": {"ps2": ["MODELS/HUD.TXD", "MODELS/PARTICLE.TXD", "MODELS/TXD"]}, "ps2radar": {"ps2": ["MODELS/HUD.TXD"]},
     "texclash": {"ps2": _MAPS, "pc": ["models/gta3.img", "models/gta_int.img"]},
     "parachute": {"ps2": ["MODELS/GTA3.IMG"]}, "ps2script": {"ps2": ["DATA/SCRIPT/MAIN.SCM", "DATA/SCRIPT/SCRIPT.IMG"]}, "gym": {"ps2": ["TEXT/AMERICAN.GXT"]}, "dance": {"ps2": ["DATA/SCRIPT/MAIN.SCM", "MODELS/TXD/LD_BEAT.TXD", "MODELS/TXD/LD_TATT.TXD", "TEXT/AMERICAN.GXT"]},
     "loadscreens": {"ps2": ["MODELS/TXD/LOADSCS.TXD"], "pc": ["models/txd/LOADSCS.txd"]},
@@ -331,11 +331,94 @@ def ps2script(s):
 
 
 def ps2sprites(s):
-    """The PS2's radar icons, medals, playing cards and arcade games: the phone version drew them again. The game looks for NAME_TXD first
-    when the row NAME has hassibling=1, exact about capital letters; the script writes the dictionaries' names in capitals."""
+    """The PS2's medals, playing cards and arcade games: the phone version drew them again. The radar's icons are ps2radar's."""
     # the step dance makes the tattoo pictures its own way
     files = [s.ps2_file("MODELS/%s.TXD" % n) for n in SPRITES if not (n == "TXD/LD_TATT" and "dance" in s.steps)]
     _need(s.tool and all(files), "need_ps2")
+    _sprites(s, files, lambda name: not name.startswith(RADAR), s.ps2_file("MODELS/PARTICLE.TXD"))
+
+
+RADAR = "radar_"                                         # the icons' names in HUD.TXD; the ring is "radardisc"
+
+
+def ps2radar(s):
+    """The PS2's icons on the radar and the map."""
+    hud = s.ps2_file("MODELS/HUD.TXD")
+    _need(s.tool and hud, "need_ps2")
+    _sprites(s, [hud], lambda name: name.startswith(RADAR))
+
+
+def radar_before(s):
+    """The game's own radar icons back where mods has the PS2's: ps2radar was on in an earlier build, or ps2sprites before 1.2.0.
+    Other icons (somebody's own) stay."""
+    hud = s.ps2_file("MODELS/HUD.TXD")
+    if not (s.tool and hud and os.path.isfile(s.game.modded("texdb/txd/txd.txt"))):
+        return
+    mods, stock, pics, asps2 = (os.path.join(s.work, n) for n in ("mods", "stock", "hud", "asps2"))
+    os.makedirs(mods)
+    os.makedirs(stock)
+    for rel in _database("txd"):
+        s.fetch(rel, os.path.join("..", "mods", os.path.basename(rel)))
+        z, n = s.game.names[rel.lower()]
+        with z.open(n) as src, open(os.path.join(stock, os.path.basename(rel)), "wb") as out:
+            shutil.copyfileobj(src, out, 1 << 20)
+    def rows(folder):
+        text = open(os.path.join(folder, "txd.txt"), encoding="latin1").read()
+        return {m[1]: m[2] for m in re.finditer(r'(?m)^\s*"(%s[^"]+)"[^\r\n]*? img=(\w+)' % RADAR, text)}
+    s.run("txd", "export", hud, pics)
+    names = {n.lower(): n for n in rows(stock)}
+    icons = os.path.join(s.work, "icons")
+    os.makedirs(icons)
+    for d, _, fs in os.walk(pics):
+        for f in fs:
+            if os.path.splitext(f)[0].lower() in names:
+                shutil.copyfile(os.path.join(d, f), os.path.join(icons, names[os.path.splitext(f)[0].lower()] + ".png"))
+    s.run("texdb", "replace", os.path.join(stock, "txd.txt"), asps2, icons, "--one-level")
+    ps2, now = rows(asps2), rows(mods)
+    ours = [n for n in now if n in ps2 and now[n] == ps2[n]]
+    if ours:
+        for rel, data in zip(_database("txd"), _records_from(mods, stock, "txd", set(ours))):
+            s.put(rel, data=data)
+        s.log("the game's own radar icons are back (%d)" % len(ours))
+
+
+def _records_from(mods, stock, name, wanted):
+    """The files (as in _database) of the database name in the folder mods, with the rows wanted as they are in stock, bit for bit: "texdb
+    replace" would pack them again. Both .dat and .tmb hold records: hash, encoding, width, height (u16), size of the rest, unpacked size, rest;
+    the .tmb has them one after the other, the .toc says where they are in the .dat (0xFFFFFFFF: a row without a picture)."""
+    def read(folder):
+        text, dat, toc, tmb = (open(os.path.join(folder, name + e), "rb").read() for e in (".txt", ".ps3.dat", ".ps3.toc", ".ps3.tmb"))
+        lines, small = [l for l in text.splitlines() if l.startswith(b'"')], 0
+        record = lambda data, at: data[at:at + 12 + struct.unpack_from(">I", data, at + 8)[0]]
+        out = []
+        for line, at in zip(lines, struct.unpack(">%dI" % (len(lines) + 1), toc)[1:]):
+            if at == 0xFFFFFFFF:
+                out.append((line, None, None))
+                continue
+            out.append((line, record(dat, at), record(tmb, small)))
+            small += len(out[-1][2])
+        if small != len(tmb):
+            raise RuntimeError("%s.ps3.tmb does not fit its list" % name)
+        return text, out
+    text, now = read(mods)
+    game = {line.split(b'"')[1].decode("latin1"): (line, big, small) for line, big, small in read(stock)[1]}
+    dat, tmb, toc, sz = bytearray(), bytearray(), [0], [0]
+    for line, big, small in now:
+        key = line.split(b'"')[1].decode("latin1")
+        if key in wanted:
+            new, big, small = game[key]
+            text = text.replace(line, new, 1)
+        toc.append(0xFFFFFFFF if big is None else len(dat))
+        sz.append(0xFFFFFFFF if big is None else len(big) - 12)
+        dat += big or b""
+        tmb += small or b""
+    toc[0] = sz[0] = len(dat)
+    return [text, bytes(dat), struct.pack(">%dI" % len(sz), *sz), bytes(tmb), struct.pack(">%dI" % len(toc), *toc)]
+
+
+def _sprites(s, files, wanted, particle=None):
+    """The pictures of the PS2's dictionaries files in the database "txd". The game looks for NAME_TXD first when the row NAME has
+    hassibling=1, exact about capital letters; the script writes the dictionaries' names in capitals."""
     pics, base, named, extra = (os.path.join(s.work, n) for n in ("sprite_txd", "sprite_db", "sprite_png", "sprite_new"))
     for rel in _database("txd"):
         s.fetch(rel, os.path.join("sprites", os.path.basename(rel)))
@@ -344,7 +427,7 @@ def ps2sprites(s):
     found = {}                                           # name -> picture -> the dictionaries that have it
     for path in files:
         s.run("txd", "export", path, pics)
-    glows, particle = os.path.join(s.work, "sprite_glow"), s.ps2_file("MODELS/PARTICLE.TXD")
+    glows = os.path.join(s.work, "sprite_glow")
     if particle:                                         # of the particles only the glows of the sun and the lamps
         s.run("txd", "export", particle, glows)
         for d, _, fs in os.walk(glows):
@@ -359,8 +442,8 @@ def ps2sprites(s):
     os.makedirs(extra)
     marked = set()
     for name, pictures in found.items():
-        if name not in rows:
-            continue                                     # the PS3's game never asks for it
+        if name not in rows or not wanted(name):
+            continue                                     # the PS3's game never asks for it, or it is another step's
         # the row without a dictionary shows the picture most of them have; the others get rows of their own
         order = sorted(pictures.items(), key=lambda q: (-len(q[1]), min(q[1])))
         for n, (data, txds) in enumerate(order):
@@ -1267,6 +1350,14 @@ def run(steps, usrdir, ps2, pc, gtatool, scripts, work, log, run_script, skin_na
             script_before(game, log)
         finally:
             game.close()
+    if steps and "ps2radar" not in steps:
+        sub = os.path.join(work, "radar_before")
+        os.makedirs(os.path.join(sub, "in"), exist_ok=True)
+        s = Step(usrdir, ps2, pc, gtatool, scripts, sub, log, run_script)
+        try:
+            radar_before(s)
+        finally:
+            s.close()
     for key in [k for k in ORDER if k in steps]:
         sub = os.path.join(work, key)
         os.makedirs(os.path.join(sub, "in"), exist_ok=True)
