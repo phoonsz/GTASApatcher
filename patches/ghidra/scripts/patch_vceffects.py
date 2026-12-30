@@ -3,7 +3,8 @@
 Clouds: Vice City (PS2, SLUS-20552) CClouds::Render 0x32ae00 draws 37 clouds round the camera ("cloudmasked", lighter above than below,
 reddish near the sun) and a reddish light on them ("cloudhilit"). San Andreas has the texture, the turning (0xbb054c, 0xbb0550) and
 SunBlockedByClouds (0xbb2270), but no longer the loop. Ours runs between the low clouds and the rainbow (the flush at 0x5c5d44). Their
-colours are the columns TopCloudRGB and BottomCloudRGB of Vice City's timecyc.dat. In extra sunny weather there are none, as in Vice City.
+colours follow San Andreas's own sky (0xa77590, 0xa77596) in the proportions of Vice City's timecyc.dat, in every weather, since 1.1.0;
+in fog and sandstorm there are none. Before: Vice City's own colours, and no clouds in extra sunny weather.
 Explosions: CExplosion::Update 0x146610 gives each explosion a flickering star and a ring as large as its growing radius.
 Its seven lens flares (CCoronas::Render 0x2be3d4) are left out on purpose since 1.0.2, the star of cars and boats since 1.0.3 (ring only). Boats and helicopters get Vice City's radius and time.
 San Andreas (PS3 0x616750) kept radius, growth and the point light, not the coronas: ours come first at 0x616a68 (cars, boats) and

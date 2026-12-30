@@ -1,6 +1,7 @@
 /* vceffects: the fluffy clouds and the light of explosions of GTA Vice City (PS2, SLUS-20552) for the PS3's San Andreas.
    CClouds::Render 0x32ae00 (0x32b684..0x32c1f4) and CExplosion::Update 0x146610. PPC32 code without globals; the game's functions are
-   reached through the stubs of patch_vceffects.py. Order, constants and tables are Vice City's. */
+   reached through the stubs of patch_vceffects.py. Order, constants and tables are Vice City's; the clouds' colours come from
+   San Andreas's sky. */
 typedef unsigned char u8; typedef unsigned short u16; typedef short s16; typedef unsigned int u32; typedef int s32; typedef float f32;
 #define U8(a) (*(u8 *)(a))
 #define U16(a) (*(u16 *)(a))
@@ -9,7 +10,6 @@ typedef unsigned char u8; typedef unsigned short u16; typedef short s16; typedef
 #define F32(a) (*(f32 *)(a))
 #define FOGGYNESS F32(0xc09748)
 #define COVERAGE F32(0xc09744)
-#define EXTRA_SUNNY F32(0xc09750)
 #define SHADER_FLAGS U32(0x7d9938)                      /* bit 0: the shader drops texels under alpha 0.2 */
 #define SPRITES U32(0x7c9eac)                           /* sprites in the buffer */
 #define CORONA_TEX(t) U32(0x7c8f10 + (t) * 4)           /* gpCoronaTexture */
@@ -30,65 +30,30 @@ static const f32 Y[N] = {100.f, 100.f, 100.f, 100.f, 100.f, 100.f, 100.f, 100.f,
     -25.f, -5.f, 28.f, -10.f, 10.f, 0.f, 15.f, 40.f, -100.f, -100.f, -100.f, -100.f, -100.f, -40.f, -20.f, 0.f, 10.f, 30.f, 35.f};
 static const f32 Z[N] = {2.f, 1.f, 0.f, 0.3f, 0.7f, 1.4f, 1.7f, 0.24f, 0.7f, 1.3f, 1.6f, 1.f, 1.2f, 0.3f, 0.7f, 1.4f, 0.f, 0.1f, 0.5f, 0.4f, 0.55f,
     0.75f, 1.f, 1.4f, 1.7f, 2.f, 2.f, 2.3f, 1.9f, 2.4f, 2.f, 2.f, 1.5f, 1.2f, 1.7f, 1.5f, 2.1f};
-/* Vice City's weather for each of San Andreas's: sunny 0, cloudy 1, rainy 2, foggy 3, extra sunny 4. Sandstorm counts as fog, as in
-   San Andreas's own CWeather */
-static const u8 WEATHER[21] = {4, 0, 4, 0, 1, 0, 4, 1, 2, 3, 0, 4, 1, 4, 0, 1, 2, 4, 0, 3, 1};
-/* TopCloudRGB and BottomCloudRGB of Vice City's timecyc.dat, by weather and hour */
-static const u8 COLOUR[5][24][6] = {
-    { /* SUNNY */
-     {23,32,33,3,3,3}, {0,0,0,31,42,50}, {0,0,0,35,46,50}, {0,0,0,33,42,50},
-     {0,0,0,50,30,0}, {50,50,50,50,43,36}, {50,50,50,120,92,88}, {100,90,100,159,142,106},
-     {230,249,255,90,126,140}, {230,249,255,90,126,140}, {230,249,255,90,126,140}, {255,255,255,120,120,120},
-     {255,255,255,180,255,255}, {255,255,255,255,255,255}, {255,255,255,255,255,255}, {255,255,255,255,255,255},
-     {255,255,255,255,255,255}, {255,255,255,120,120,120}, {172,172,140,200,107,100}, {148,168,168,200,123,96},
-     {148,168,168,0,0,0}, {100,85,82,0,0,0}, {95,52,53,0,0,0}, {23,32,33,30,33,34},
-    },
-    { /* CLOUDY */
-     {45,47,49,23,28,30}, {45,47,49,23,28,30}, {45,47,49,23,28,30}, {45,47,49,23,28,30},
-     {45,47,49,23,28,30}, {45,47,49,23,28,30}, {45,47,49,23,28,30}, {91,95,98,46,58,61},
-     {182,191,197,92,116,123}, {182,191,197,92,116,123}, {182,191,197,92,116,123}, {182,191,197,92,116,123},
-     {182,191,197,92,116,123}, {182,191,197,92,116,123}, {182,191,197,92,116,123}, {182,191,197,92,116,123},
-     {182,191,197,92,116,123}, {182,191,197,92,116,123}, {182,191,197,92,116,123}, {91,95,98,46,58,61},
-     {91,95,98,46,58,61}, {91,95,98,46,58,61}, {45,47,49,23,28,30}, {45,47,49,23,28,30},
-    },
-    { /* RAINY */
-     {50,50,50,0,0,0}, {50,50,50,0,0,0}, {50,50,50,0,0,0}, {50,50,50,0,0,0},
-     {50,50,50,0,0,0}, {50,50,50,0,0,0}, {50,50,50,0,0,0}, {150,150,150,0,0,0},
-     {150,150,150,0,0,0}, {150,150,150,0,0,0}, {150,150,150,0,0,0}, {150,150,150,0,0,0},
-     {150,150,150,0,0,0}, {140,150,145,0,0,0}, {140,150,145,0,0,0}, {150,150,150,0,0,0},
-     {150,150,150,0,0,0}, {150,150,150,0,0,0}, {150,150,150,0,0,0}, {150,150,150,0,0,0},
-     {50,50,50,0,0,0}, {50,50,50,0,0,0}, {50,50,50,0,0,0}, {50,50,50,0,0,0},
-    },
-    { /* FOGGY */
-     {0,0,0,0,0,0}, {0,0,0,0,0,0}, {0,0,0,0,0,0}, {0,0,0,0,0,0},
-     {0,0,0,0,0,0}, {0,0,0,0,0,0}, {0,0,0,0,0,0}, {0,0,0,0,0,0},
-     {0,0,0,0,0,0}, {0,0,0,0,0,0}, {0,0,0,0,0,0}, {0,0,0,0,0,0},
-     {0,0,0,0,0,0}, {0,0,0,0,0,0}, {0,0,0,0,0,0}, {0,0,0,0,0,0},
-     {0,0,0,0,0,0}, {0,0,0,0,0,0}, {0,0,0,0,0,0}, {0,0,0,0,0,0},
-     {0,0,0,0,0,0}, {0,0,0,0,0,0}, {0,0,0,0,0,0}, {0,0,0,0,0,0},
-    },
-    { /* EXTRASUNNY */
-     {23,32,33,3,3,3}, {0,0,0,31,42,50}, {0,0,0,35,46,50}, {0,0,0,33,42,50},
-     {0,0,0,50,30,0}, {0,0,0,50,43,36}, {50,50,50,120,92,88}, {100,90,100,159,142,106},
-     {230,249,255,90,126,140}, {230,249,255,90,126,140}, {230,249,255,90,126,140}, {255,255,255,120,120,120},
-     {255,255,255,180,255,255}, {255,255,255,255,255,255}, {255,255,255,255,255,255}, {255,255,255,255,255,255},
-     {255,255,255,255,255,255}, {255,255,255,120,120,120}, {172,172,140,200,107,100}, {148,168,168,200,123,96},
-     {111,91,78,0,0,0}, {100,85,82,0,0,0}, {95,52,53,0,0,0}, {23,32,33,30,33,34},
-    },
-};
-
 static f32 max(f32 a, f32 b) { return a > b ? a : b; }
 
-/* CTimeCycle::Update 0x29ab90, 0x29c960: between two hours and two weathers, whole numbers */
-static void colours(f32 *c) {
-    s32 hour = U8(0xa5fc9a) % 24, next = (hour + 1) % 24, i;
-    u32 a = U16(0xc09730), b = U16(0xc09732);
-    f32 t = (U8(0xa5fc9b) + U16(0xa5fc9c) / 60.f) / 60.f, w = F32(0xc0973c);
-    f32 k0 = (1.f - t) * (1.f - w), k1 = (1.f - t) * w, k2 = t * (1.f - w), k3 = t * w;
-    a = a < 21 ? WEATHER[a] : 1;
-    b = b < 21 ? WEATHER[b] : 1;
-    for (i = 0; i < 6; i++)
-        c[i] = (f32)(s32)(k0 * COLOUR[a][hour][i] + k2 * COLOUR[a][next][i] + k1 * COLOUR[b][hour][i] + k3 * COLOUR[b][next][i]);
+/* The clouds' colours (1.1.0): made from the sky San Andreas shows now (CTimeCycle::m_CurrentColours 0xa7756c: sky top +0x24, bottom +0x2a),
+   so that they follow every weather, hour, region and mission colour. Vice City's timecyc.dat ties the clouds to its sky: in cloudy weather
+   the lit side is 1.3 times the sky's strongest colour (197 / 151, 98 / 75) and never under 33, the shaded side 0.8 times it (123 / 151,
+   61 / 75); the lit side keeps 0.44 of the sky's tint (1 - 182 / 197 against 1 - 125 / 151), the shaded side all of it; under a blue sky
+   the tint is at most 0.1 above (230 249 255) and 0.36 below (90 126 140): clouds stay white there and take the colour of a sunset or haze.
+   Returns the light, 0..1 */
+static f32 colours(f32 *c) {
+    f32 sky[3], v, up, down, blue;
+    s32 i;
+    for (i = 0; i < 3; i++) sky[i] = (f32)(U16(0xa77590 + i * 2) + U16(0xa77596 + i * 2)) * .5f;
+    v = max(max(sky[0], sky[1]), max(sky[2], 1.f));
+    blue = 1.f - max(1.f - max((sky[2] - sky[0]) / v, 0.f) * 2.f, 0.f);
+    up = 255.f - max(255.f - max(1.3f * v, 33.f), 0.f);
+    down = 255.f - max(255.f - .8f * v, 0.f);
+    for (i = 0; i < 3; i++) {
+        f32 tint = 1.f - sky[i] / v, a = .44f * tint, b = tint;
+        a -= blue * max(a - .1f, 0.f);
+        b -= blue * max(b - .36f, 0.f);
+        c[i] = (f32)(s32)(up * (1.f - a));
+        c[3 + i] = (f32)(s32)(down * (1.f - b));
+    }
+    return up * (1.f / 255.f);
 }
 
 static s32 place(s32 i, const f32 *cam, f32 s, f32 c, f32 *screen, f32 *w, f32 *h) {
@@ -119,17 +84,17 @@ static void two_colours(const f32 *p, f32 w, f32 h, const f32 *c, f32 angle, s32
 void clouds(void) {
     static const f32 GLOW[3] = {255.f, 190.f, 190.f};
     const f32 *cam = (const f32 *)(U32(0xa5ead4) ? U32(0xa5ead4) + 0x30 : 0xa5eac4);
-    f32 turn = F32(0xbb054c), roll = F32(0xbb0560), s, c, base[6], col[6], screen[3], w, h, near = 0.f, dx = 0.f, dy = 0.f, dist = 0.f;
+    f32 turn = F32(0xbb054c), roll = F32(0xbb0560), s, c, base[6], col[6], screen[3], w, h, light, near = 0.f, dx = 0.f, dy = 0.f, dist = 0.f;
     f32 unit = 1.f / (f32)S32(0xb89284);                /* screen heights; the PS2's picture is 640 x 448 for 4:3 */
     u8 seen[N];
     s32 i, j, alpha;
     u32 keep;
     if (!U32(0xbb0544)) return;                         /* cloudmasked */
-    alpha = (s32)(160.f - 160.f * max(FOGGYNESS, EXTRA_SUNNY)) & 255;
+    alpha = (s32)(160.f - 160.f * FOGGYNESS) & 255;      /* Vice City has none in extra sunny weather either: ours do */
     if (!alpha) return;
     s = sine(turn, 0);
     c = sine(turn, 1);
-    colours(base);
+    light = colours(base);
     render_state(10, 5);
     render_state(11, 6);
     render_state(1, U32(U32(0xbb0544)));
@@ -143,7 +108,7 @@ void clouds(void) {
         for (j = 0; j < 6; j++) col[j] = base[j];
         if (dist < 480.f) {
             near = (1.f - dist * (1.f / 480.f)) * (1.f - max(COVERAGE, FOGGYNESS));
-            for (j = 0; j < 6; j++) col[j] = (f32)(s32)(base[j] * (1.f - near) + GLOW[j % 3] * near);
+            for (j = 0; j < 6; j++) col[j] = (f32)(s32)(base[j] * (1.f - near) + GLOW[j % 3] * light * near);
             if (dist < 64.f) U8(0xbb2270) = 1;          /* SunBlockedByClouds */
         }
         two_colours(screen, 55.f * w, 55.f * h, col, (f32)(U32(0xbb0550) & 0xffff) * 9.58252e-05f + roll, alpha);
@@ -163,7 +128,7 @@ void clouds(void) {
         if (!seen[i] || !place(i, cam, s, c, screen, &w, &h) || !(near > 0.f)) continue;
         if (dist < 213.f)
             sprite(screen[0], screen[1], screen[2], 30.f * w, 30.f * h, 1.f / screen[2], 1.7f - atan2_(dy, dx) + roll,
-                   (s32)(200.f * near), 0, 0, 255, 255);
+                   (s32)(200.f * near * light), 0, 0, 255, 255);
     }
     flush();
 }

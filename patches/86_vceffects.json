@@ -4,22 +4,22 @@
   "group": "Sky, weather and water",
   "order": 86,
   "default": false,
-  "status": "tested",
+  "status": "testing",
   "release": true,
   "scripts": [
     "patch_vceffects.py"
   ],
   "summary": "The big fluffy clouds of GTA Vice City and the ring of light its explosions send out. Not as on the PS2.",
-  "details": "Choose the folder of your own GTA Vice City (PS2) disc in Game folders: the reddish light on the clouds (cloudhilit) comes from its MODELS/PARTICLE.TXD and goes in mods/texdb/txd. Tried with the American disc (SLUS_205.52) only. Clouds: the same steps, places and colours as Vice City's own code; as there, none in extra sunny weather (common in Los Santos) and in fog. Explosions: a growing ring; grenades, rockets and helicopters also flash. Left out on purpose: Vice City's lens flares and the red flash of cars and boats. Molotovs have no ring, as in Vice City.\n1.0.3 (2026-12-29): first public version, tested in RPCS3, not yet on a real PS3.\nMade by diechrist.",
+  "details": "Choose the folder of your own GTA Vice City (PS2) disc in Game folders: the reddish light on the clouds (cloudhilit) comes from its MODELS/PARTICLE.TXD and goes in mods/texdb/txd. Tried with the American disc (SLUS_205.52) only. Clouds: the same steps and places as Vice City's own code; their colours follow San Andreas's sky in every weather, hour and region, in the proportions of Vice City's timecyc.dat. None in fog and sandstorm. Explosions: a growing ring; grenades, rockets and helicopters also flash. Left out on purpose: Vice City's lens flares and the red flash of cars and boats. Molotovs have no ring, as in Vice City.\n1.1.0 (2026-12-29): the clouds take San Andreas's sky colours and also show in extra sunny weather; not yet tried in the game.\n1.0.3 (2026-12-29): first public version, tested in RPCS3, not yet on a real PS3.\nMade by diechrist.",
   "rank": 1215,
-  "version": "1.0.3",
+  "version": "1.1.0",
   "good": [
-    "Big clouds that turn slowly, light above and red near the sun.",
+    "Big clouds that turn slowly, in the colours of the sky at every hour and weather, also extra sunny.",
     "Explosions send out a ring of light; grenades and rockets also flash."
   ],
   "bad": [
     "San Andreas on the PS2 does not do this.",
-    "No big clouds in extra sunny weather, as in Vice City.",
+    "No big clouds in fog and sandstorm.",
     "The reddish light on the clouds needs your own Vice City (PS2) game folder."
   ],
   "contribute": [],
@@ -27,12 +27,12 @@
     "name": "Nuvens e anel das explosões (Vice City)",
     "summary": "As nuvens grandes e fofas do GTA Vice City e o anel de luz que as explosões dele soltam. Não é igual ao PS2.",
     "good": [
-      "Nuvens grandes que giram devagar, claras em cima e avermelhadas perto do sol.",
+      "Nuvens grandes que giram devagar, com a cor do céu em cada hora e clima, também no muito ensolarado.",
       "A explosão solta um anel de luz; granada e foguete também piscam."
     ],
     "bad": [
       "O San Andreas do PS2 não faz isso.",
-      "Sem nuvens grandes no clima muito ensolarado, como no Vice City.",
+      "Sem nuvens grandes na neblina e na tempestade de areia.",
       "A luz avermelhada das nuvens precisa da pasta do seu próprio Vice City (PS2)."
     ],
     "contribute": []
