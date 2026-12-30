@@ -11,6 +11,7 @@ Low clouds, San Andreas's own (loop 0x5c5c78..0x5c5d40, left out): since 1.3.0 o
 a ring 800 m round the camera and vanished on the PS3 whenever that was beyond the far clip.
 Since 1.4.0 no cloud is a sprite any more: each is a flat piece of 5 x 5 cells in the world, every corner through the view matrix, so it stays
 where it is when the camera turns or its view opens with the speed.
+Since 1.5.0 they move by the game's clock: carried by the wind (about 23 m/s; 4 m/s before looked still), turning as Vice City's do, and swaying.
 Explosions: CExplosion::Update 0x146610 gives each explosion a flickering star and a ring as large as its growing radius.
 Its seven lens flares (CCoronas::Render 0x2be3d4) are left out on purpose since 1.0.2, the star of cars and boats since 1.0.3 (ring only). Boats and helicopters get Vice City's radius and time.
 San Andreas (PS3 0x616750) kept radius, growth and the point light, not the coronas: ours come first at 0x616a68 (cars, boats) and

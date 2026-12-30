@@ -50,10 +50,12 @@ static f32 colours(f32 *c) {
 
 /* The clouds' places (1.2.0): Vice City keeps its 37 clouds in a ring 200 m round the camera and turns the ring by where the camera
    looks, so they go along with the player. Ours lie fixed over the map, in a square of 20 km that repeats, 2000 to 2700 m high: aircraft lose
-   their lift from 800 m on (CVehicle::HeightAboveCeiling). They only drift with the wind, 4 m/s, by the game's clock,
-   and do not spin (Vice City's do). Size and height for
+   their lift from 800 m on (CVehicle::HeightAboveCeiling). They move by the game's clock alone (1.5.0): the
+   wind carries each at its own 18 to 24 m/s to one side and 8 to 12 to the other, each turns once in 140 seconds as Vice City's do without
+   wind (0.3 * 60 * 9.6e-5 a frame, 25 frames a second), and the picture sways (piece). Every period ends where it began. Size and height for
    somebody on the ground are Vice City's angles. They fade out far away, before the square repeats, and when somebody gets near their height */
 #define FIELD 20000.f
+#define WIND ((f32)(U32(0xa77df0) % 10000000) * 1e-7f)  /* 0 to 1 in 10000 seconds; whole multiples of it close the square again */
 typedef struct { f32 x, y, z, size, turn, fade; } Cloud;
 
 static f32 part(f32 a) { s32 n = (s32)a; f32 b = a - (f32)n; return b < 0.f ? b + 1.f : b; }
@@ -61,17 +63,16 @@ static f32 clamp(f32 a) { return a < 0.f ? 0.f : a > 1.f ? 1.f : a; }
 
 /* the place seen from the camera, in metres */
 static void cloud(s32 i, const f32 *cam, Cloud *p) {
-    u32 ms = U32(0xa77df0);
     f32 k = (f32)i, x, y, d;
-    x = part(k * .7548777f + (f32)(ms % 5000000) * 2e-7f - cam[0] * (1.f / FIELD));
-    y = part(k * .5698403f + (f32)(ms % 10000000) * 1e-7f - cam[1] * (1.f / FIELD));
+    x = part(k * .7548777f + WIND * (f32)(9 + i % 4) - cam[0] * (1.f / FIELD));
+    y = part(k * .5698403f + WIND * (f32)(4 + i % 3) - cam[1] * (1.f / FIELD));
     p->x = x = (x - .5f) * FIELD;
     p->y = y = (y - .5f) * FIELD;
     p->z = 2000.f + 700.f * part(k * .618034f) - cam[2];
     d = __builtin_sqrtf(x * x + y * y);
     p->fade = clamp((9700.f - d) * (1.f / 2200.f)) * clamp((p->z - 500.f) * (1.f / 500.f));
     p->size = 1200.f * (.7f + .3f * part(k * .4142136f));
-    p->turn = k * 2.4f;
+    p->turn = k * 2.4f + (f32)(U32(0xa77df0) % 140000) * (6.2831853f / 140000.f);
 }
 
 /* San Andreas's own low clouds (texture cloud1, added to the sky). The game keeps 12 of them in a ring 800 m round the camera, 40 to 142 m
@@ -79,10 +80,9 @@ static void cloud(s32 i, const f32 *cam, Cloud *p) {
    camera, so they blink as it turns, and somebody in a plane sees them under the horizon through gaps of the far land. Ours lie fixed over the
    map too, 9 to 19 km away and 1500 to 2000 m high: the same 2 to 12 degrees over the horizon and the same shape, 8 to 1 */
 static void low_cloud(s32 i, const f32 *cam, Cloud *p) {
-    u32 ms = U32(0xa77df0);
     f32 k = (f32)i, d;
-    p->x = (part(k * .7548777f + (f32)(ms % 10000000) * 1e-7f - cam[0] * (.5f / FIELD)) - .5f) * (2.f * FIELD);
-    p->y = (part(k * .5698403f + (f32)(ms % 20000000) * 5e-8f - cam[1] * (.5f / FIELD)) - .5f) * (2.f * FIELD);
+    p->x = (part(k * .7548777f + WIND * (f32)(5 + i % 2) - cam[0] * (.5f / FIELD)) - .5f) * (2.f * FIELD);
+    p->y = (part(k * .5698403f + WIND * (f32)(2 + i % 2) - cam[1] * (.5f / FIELD)) - .5f) * (2.f * FIELD);
     p->z = 1500.f + 500.f * part(k * .618034f) - cam[2];
     d = __builtin_sqrtf(p->x * p->x + p->y * p->y);
     p->fade = clamp((19500.f - d) * (1.f / 2500.f)) * clamp((d - 8000.f) * (1.f / 3000.f)) * clamp((p->z - 300.f) * (1.f / 400.f));
@@ -92,26 +92,42 @@ static void low_cloud(s32 i, const f32 *cam, Cloud *p) {
 /* A cloud as a flat piece of the world that faces the place of the camera, not its picture: 5 x 5 cells whose corners all go through the
    game's own view matrix. A sprite of the game (centre through the matrix, size by 50 / view angle, square on the screen) slides at its
    edges when the camera turns and changes its size against the world when the view opens with the speed; clouds are up to 60 degrees wide.
-   size: half the width; flat: height / width; turn: against the clock; c: the colour above and below in the world */
+   size: half the width; flat: height / width; turn: against the clock; c: the colour above and below in the world;
+   sway: how far the rows and columns of corners swing to and fro, in half widths, in 31 and 37 seconds, each a little after the one before.
+   A swaying cloud is laid out from the point overhead, not along the horizon: along the horizon its picture would spin half round in a moment
+   when the wind takes it over somebody's head. Up to 60 degrees high its light side is as before, from there to the zenith the two sides mix */
 #define CELLS 5
 #define DEPTH 189.f                                     /* 200 m as the sprites count it (z * 0.95 - 1): inside every far clip */
-static void piece(const Cloud *p, const f32 *cam, f32 size, f32 flat, f32 turn, const f32 *c, s32 alpha) {
+static void piece(const Cloud *p, const f32 *cam, f32 size, f32 flat, f32 turn, const f32 *c, s32 alpha, f32 sway, f32 phase) {
     f32 s = sine(turn, 0), k = sine(turn, 1), d = __builtin_sqrtf(p->x * p->x + p->y * p->y), e = __builtin_sqrtf(d * d + p->z * p->z);
-    f32 right[3], up[3], at[3], w, h, far = F32(0xbb3194), near = F32(0xbb3190), depth;
+    f32 right[3], up[3], at[3], w, h, far = F32(0xbb3194), near = F32(0xbb3190), depth, shade;
     f32 see[(CELLS + 1) * (CELLS + 1)][4];              /* x, y, z on the screen, how far above in the cloud */
+    f32 along[CELLS + 1], across[CELLS + 1];
     s32 i, j, n;
+    for (i = 0; i <= CELLS; i++) {
+        along[i] = sway * sine(phase + (f32)i * 1.1f + (f32)(U32(0xa77df0) % 31000) * (6.2831853f / 31000.f), 0);
+        across[i] = sway * sine(phase * 1.7f + (f32)i * 1.3f + (f32)(U32(0xa77df0) % 37000) * (6.2831853f / 37000.f), 0);
+    }
     if (d < 1.f) d = 1.f;
     right[0] = p->y / d; right[1] = -p->x / d; right[2] = 0.f;
     up[0] = -p->x * p->z / (d * e); up[1] = -p->y * p->z / (d * e); up[2] = d / e;
+    shade = 1.f;
+    if (sway > 0.f) {
+        f32 x = p->x / e, y = p->y / e, q = 1.f / (1.f + p->z / e);
+        right[0] = 1.f - x * x * q; right[1] = -x * y * q; right[2] = -x;
+        up[0] = -x * y * q; up[1] = 1.f - y * y * q; up[2] = -y;
+        shade = 1.f / max(d / e, .5f);
+    }
     depth = (far + near - 2.f * far * near / DEPTH) / (far - near);
     for (n = 0; n < (CELLS + 1) * (CELLS + 1); n++) {
-        f32 u = (f32)(n % (CELLS + 1)) * (2.f / CELLS) - 1.f, v = 1.f - (f32)(n / (CELLS + 1)) * (2.f / CELLS), a = u * k - v * s, b = u * s + v * k;
-        see[n][3] = b;
+        f32 u = (f32)(n % (CELLS + 1)) * (2.f / CELLS) - 1.f + along[n / (CELLS + 1)];
+        f32 v = 1.f - (f32)(n / (CELLS + 1)) * (2.f / CELLS) + across[n % (CELLS + 1)], a = u * k - v * s, b = u * s + v * k;
+        see[n][3] = sway > 0.f ? (right[2] * a + up[2] * b) * shade : b;
         a *= size;
         b *= size * flat;
         at[0] = cam[0] + p->x + right[0] * a + up[0] * b;
         at[1] = cam[1] + p->y + right[1] * a + up[1] * b;
-        at[2] = cam[2] + p->z + up[2] * b;
+        at[2] = cam[2] + p->z + right[2] * a + up[2] * b;
         if (!on_screen(at, see[n], &w, &h, 0, 1)) see[n][2] = 0.f;
     }
     w = (f32)S32(0xb89280);                          /* the same numbers CalcScreenCoors multiplies by */
@@ -155,7 +171,7 @@ static void low_clouds(s32 r, s32 g, s32 b, const f32 *cam) {
         c[0] = c[3] = (f32)r * p.fade;
         c[1] = c[4] = (f32)g * p.fade;
         c[2] = c[5] = (f32)b * p.fade;
-        piece(&p, cam, p.size, .125f, 0.f, c, 255);
+        piece(&p, cam, p.size, .125f, 0.f, c, 255, 0.f, 0.f);
     }
     flush();
 }
@@ -199,7 +215,7 @@ void clouds(s32 low_r, s32 low_g, s32 low_b) {
                 if (far < 213.f) red[i] = 200.f * near * light * p.fade;
             }
         }
-        piece(&p, cam, p.size, 1.f, p.turn, col, alpha);
+        piece(&p, cam, p.size, 1.f, p.turn, col, alpha, .07f, (f32)i);
     }
     flush();
     SHADER_FLAGS |= keep;
@@ -217,7 +233,7 @@ void clouds(s32 low_r, s32 low_g, s32 low_b) {
         for (j = 0; j < 6; j++) col[j] = 0.f;
         col[0] = col[3] = red[i];
         piece(&p, cam, p.size * (30.f / 55.f), 1.f, 1.7f - atan2_((sun[2] * far * far - (sun[0] * p.x + sun[1] * p.y) * p.z) / (far * light),
-              (sun[1] * p.x - sun[0] * p.y) / far), col, 255);
+              (sun[1] * p.x - sun[0] * p.y) / far), col, 255, 0.f, 0.f);
     }
     flush();
 }

@@ -2,7 +2,7 @@
  "format": 1,
  "min_app": "3.12.0",
  "step_api": 1,
- "updated": "2026-12-30 01:07",
+ "updated": "2026-12-30 01:41",
  "patches": {
   "controls": "3.5.0",
   "vehcam": "1.9.0",
@@ -69,7 +69,7 @@
   "noicons": "1.0.0",
   "ps2signs": "1.0.0",
   "vcsgrab": "1.0.0",
-  "vceffects": "1.4.0",
+  "vceffects": "1.5.0",
   "vcglow": "1.0.1",
   "noautoclimb": "1.1.0"
  },
@@ -128,7 +128,7 @@
   "83_ps2coop.json": "4a8e793e4296030d53657345337906e7c71778ce",
   "84_cutlines.json": "68a18e8213d52eaf0105c4885b0597f694910d2f",
   "85_vcsgrab.json": "bba1f5386e0a1da5b37fa2709b941918ea05a0fa",
-  "86_vceffects.json": "72701db34f0668cb00fe4bbd68c48d39f8992ecb",
+  "86_vceffects.json": "716a3b49b410b4e74e824617413052045f1260dc",
   "87_vcglow.json": "48bba3e03c28b4401a8dde9813471e7ac0b1ddef",
   "88_noautoclimb.json": "864825f8ddb422b754cd6c47b9954f22f167f560",
   "90_coronaz.json": "e88bb6405b72135773c6eda8b120b6c0e103b181",
@@ -239,7 +239,7 @@
   "ghidra/scripts/patch_sundim.py": "b6c25ad8450b16940861cf7c521144f7d798a35e",
   "ghidra/scripts/patch_uvanimbld.py": "6bf668c6fd420217be15c1e470d9b4ec94258d04",
   "ghidra/scripts/patch_uvanimcache.py": "5fd5daed093e32326f72b2391829b609c0e37214",
-  "ghidra/scripts/patch_vceffects.py": "a6646c316a71be0384454a1a7c582ff801da0a54",
+  "ghidra/scripts/patch_vceffects.py": "595eab73967154f1b17d4914009251afe0a83e2f",
   "ghidra/scripts/patch_vcglow.py": "bf6ba068fff6cfea62ec121a0256281e40e06ccf",
   "ghidra/scripts/patch_vcsgrab.py": "b9881f6f4be2304161e25f89100ce79e42a8d5dd",
   "ghidra/scripts/patch_vehcam.py": "61e93a1e6cafda9edf851664c54469a10f262d33",
@@ -274,12 +274,12 @@
   "ghidra/scripts/spubuild.py": "5a5542fd7c528f0476441e4e40ad17d38322b996",
   "ghidra/scripts/texclash.py": "0ddc4ecd4fbee42e11665945d9a4be55385f621b",
   "ghidra/scripts/texclash_pc.json": "449bdacb941570487cf608c444f4a3a60def98ae",
-  "ghidra/scripts/vceffects/vceffects.c": "fc43dfc48cbe2b3b7b68c494c62d236efa47046a",
+  "ghidra/scripts/vceffects/vceffects.c": "3e6b619eaace6914efa0ebdcba0e392bf5b38a87",
   "ghidra/scripts/vcglow/vcglow.c": "07f029954fcac789ad6f2a667dcc99ad917b7f01",
   "ghidra/scripts/vcs_grab.py": "2720a410264a8f5e957bcc8a46fe724acc475316",
   "ghidra/scripts/vcsgrab/vcsgrab.c": "ba1ff24fc306c159c6e4558ec540599f2f0ed2e2",
   "layout.json": "3b79b389d01428dcebfc4974a4d59e5f63c10aaa",
-  "slots.json": "1891fde56d17ffe1209c068d4862c1ddff32b0f1",
+  "slots.json": "4b9b89e7cf24d0fa325a38937035e4d2b9981f0f",
   "steps/gamesteps.py": "7cb51b865e976ef539d1ac329fdf25b8082e30f0",
   "steps/grassmods.py": "c9bc68a69662980184eb7544aac89b0b09187907",
   "steps/loadmods.py": "5495341ef59d7e03112d380a6aac315d97f648e0",
@@ -317,9 +317,9 @@
   "toolcache/b9/b9aa2bc454e29adfd31bfa514bca6e4f951166ce.json": "89ffd7124391f82f92014a6765910850fb6b8327",
   "toolcache/ca/ca8ff31622cbee9fb5c83873c1b9f257c1f535dc.json": "d5fd3dfa7854ef5662a6181a5c19502e2e746a69",
   "toolcache/cc/cc1fee370a0f6cf4d9b5fcb12f4cf905d2383903.json": "020d120a8359e85909aed9e4076f94223f50d22a",
-  "toolcache/d4/d494da529a100f3afac508879804491bb70125fe.json": "0716eeeabe98e182d638d710e13ba35fbb2520e8",
   "toolcache/da/daa1469f3d16e667c300e401e1bdafeff8095404.json": "6c24eeab24537e37053a0477de7392b35f25dd31",
   "toolcache/df/df3d3a0da17202658f736a6d07923853d890b8d5.json": "24f7b2dd3b28cb46101abce2420b90d0bfcfedd5",
-  "toolcache/e7/e77b43c6b4a53f98269df49f37b41fa9c9aa7186.json": "ac9f3420b90fcf80d90ce175ed981f746cfec978"
+  "toolcache/e7/e77b43c6b4a53f98269df49f37b41fa9c9aa7186.json": "ac9f3420b90fcf80d90ce175ed981f746cfec978",
+  "toolcache/ed/edadf66dacd35532ef3cbbc6dc4a6c7f6748c811.json": "b1cfa203653e49f58df277be3aeb9d081f18f4fe"
  }
 }
