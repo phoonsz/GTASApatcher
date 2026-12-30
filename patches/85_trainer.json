@@ -1,7 +1,7 @@
 {
   "id": "trainer",
   "name": "Trainer",
-  "group": "Player",
+  "group": "Cheats",
   "order": 85,
   "default": false,
   "status": "testing",
@@ -52,7 +52,7 @@
       "Conte qual opção não faz o que diz."
     ]
   },
-  "tab": "gameplay",
+  "tab": "experimental",
   "required": false,
   "addresses": [],
   "needs": [
