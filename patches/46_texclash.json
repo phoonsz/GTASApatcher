@@ -4,7 +4,7 @@
   "group": "Map",
   "order": 46,
   "default": true,
-  "status": "testing",
+  "status": "tested",
   "scripts": [],
   "needs": [
     "modsmem"
@@ -23,8 +23,8 @@
     "Needs only your PS2 game. If you also choose a PC game, its sharper copy is used where it is the same picture."
   ],
   "bad": [
-    "Tested: runs in RPCS3, in phoonsz's test game. Whether it looks as on the PS2 is not confirmed yet.",
-    "Not tested: this version on a real PS3.",
+    "Tested: phoonsz played this version in RPCS3 and confirmed it.",
+    "Not tested: on a real PS3.",
     "Adds about 50 textures to the game's texture files."
   ],
   "contribute": [
@@ -38,8 +38,8 @@
       "Precisa só do seu jogo de PS2. Se você também escolher um jogo de PC, a cópia mais nítida dele é usada onde é a mesma imagem."
     ],
     "bad": [
-      "Testado: roda no RPCS3, no jogo de teste do phoonsz. Se ficou como no PS2 ainda não foi confirmado.",
-      "Não testado: esta versão num PS3 de verdade.",
+      "Testado: o phoonsz jogou esta versão no RPCS3 e confirmou.",
+      "Não testado: num PS3 de verdade.",
       "Acrescenta umas 50 texturas aos arquivos de textura do jogo."
     ],
     "contribute": [

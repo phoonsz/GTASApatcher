@@ -4,7 +4,7 @@
   "group": "Map",
   "order": 101,
   "default": false,
-  "status": "untested",
+  "status": "tested",
   "scripts": [
     "patch_ps2signs.py"
   ],
@@ -18,8 +18,8 @@
     "Signs with one to three lines have letters as large as on the PS2."
   ],
   "bad": [
-    "Tested: only by calculation, against the PS2's own program.",
-    "Not tested: in the game, in RPCS3 or on a PS3."
+    "Tested: phoonsz played this version in RPCS3 and confirmed it.",
+    "Not tested: on a real PS3."
   ],
   "contribute": [],
   "pt": {
@@ -30,8 +30,8 @@
       "Placas de uma a três linhas têm letras do tamanho das do PS2."
     ],
     "bad": [
-      "Testado: só por cálculo, contra o próprio programa do PS2.",
-      "Não testado: no jogo, nem no RPCS3 nem num PS3."
+      "Testado: o phoonsz jogou esta versão no RPCS3 e confirmou.",
+      "Não testado: num PS3 de verdade."
     ],
     "contribute": []
   },
