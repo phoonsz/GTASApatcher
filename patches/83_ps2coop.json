@@ -4,13 +4,13 @@
   "group": "Player",
   "order": 83,
   "default": false,
-  "status": "testing",
+  "status": "tested",
   "release": true,
   "scripts": [
     "patch_ps2coop.py"
   ],
   "summary": "The second player can choose a character again, as on the PS2. The five rampages can also be played alone (not as on the PS2).",
-  "details": "The PS3 gives the script nothing from the second pad, so the second player could not change the character. Now it can, and d-pad Right on a rampage's icon starts it alone; alone the best times of two players are not written.\n1.0.0 (2026-12-29): first version. Checked by calculation only.\nMade by diechrist.",
+  "details": "The PS3 gives the script nothing from the second pad, so the second player could not change the character. Now it can, and d-pad Right on a rampage's icon starts it alone; alone the best times of two players are not written.\n1.0.0 (2026-12-29): first version. Tested in RPCS3.\nMade by diechrist.",
   "rank": 524,
   "version": "1.0.0",
   "good": [
@@ -18,7 +18,7 @@
     "A rampage starts alone with d-pad Right on its icon."
   ],
   "bad": [
-    "Not tested in the game yet.",
+    "Tested in RPCS3 only, not on a console.",
     "The PS2 has no rampage for one player.",
     "The EBOOT.BIN and the mods folder belong together: copy both to the console."
   ],
@@ -31,7 +31,7 @@
       "O Rampage começa sozinho com a seta para a direita em cima do ícone."
     ],
     "bad": [
-      "Ainda não testado no jogo.",
+      "Testado só no RPCS3, não em um console.",
       "O PS2 não tem Rampage para um jogador.",
       "O EBOOT.BIN e a pasta mods andam juntos: copie os dois para o console."
     ],

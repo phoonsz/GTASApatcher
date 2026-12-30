@@ -4,7 +4,7 @@
   "group": "Sound",
   "order": 58,
   "default": false,
-  "status": "testing",
+  "status": "tested",
   "release": true,
   "scripts": [
     "patch_ps2songs.py"
@@ -18,7 +18,7 @@
     "Only the lost tracks are made; the rest of the radio is not touched."
   ],
   "bad": [
-    "1.1 is not tested in the game yet.",
+    "Tested in RPCS3 only, not on a console.",
     "Needs your PS2 game folder: without it the radio plays silence in place of these songs.",
     "The songs that come back are in stereo, the others keep this version's mono sound."
   ],
@@ -31,7 +31,7 @@
       "Só as faixas perdidas são feitas; o resto do rádio não é mexido."
     ],
     "bad": [
-      "A 1.1 ainda não foi testada no jogo.",
+      "Testado só no RPCS3, não em um console.",
       "Precisa da pasta do seu jogo de PS2: sem ela, o rádio fica mudo no lugar dessas músicas.",
       "As músicas que voltam são em estéreo; as outras continuam com o som mono desta versão."
     ],

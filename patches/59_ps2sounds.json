@@ -4,7 +4,7 @@
   "group": "Sound",
   "order": 59,
   "default": false,
-  "status": "testing",
+  "status": "tested",
   "release": true,
   "scripts": [],
   "summary": "The PS2's own effects, speech, cutscenes and ambience, made on your PC from your PS2 game. The radio stays as it is.",
@@ -27,7 +27,7 @@
     "Takes about half a minute, and only the first time."
   ],
   "bad": [
-    "Not tested in the game yet in this form.",
+    "Tested in RPCS3 only, not on a console.",
     "Needs your PS2 game folder and 4 GB free; it puts 2.9 GB in mods.",
     "The radio stations are not included: they keep this version's mono sound.",
     "Windows N editions need Microsoft's Media Feature Pack (MP3 encoder)."
@@ -44,7 +44,7 @@
       "Leva cerca de meio minuto, e só na primeira vez."
     ],
     "bad": [
-      "Ainda não testado no jogo desta forma.",
+      "Testado só no RPCS3, não em um console.",
       "Precisa da pasta do seu jogo de PS2 e de 4 GB livres; põe 2,9 GB em mods.",
       "As estações de rádio não entram: continuam com o som mono desta versão.",
       "O Windows edição N precisa do Media Feature Pack da Microsoft (codificador de MP3)."
