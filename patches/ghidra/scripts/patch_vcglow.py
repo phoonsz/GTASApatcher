@@ -3,7 +3,8 @@
 San Andreas kept the code's place and the colours by weapon (Android CPickups::DoPickUpEffects: aWeaponDisplay, bDoLightEffect never read)
 but draws no light. Vice City (SLUS-20552, functions 0x314340 and 0x313d80, called from CEntity::PreRender 0x25db30) draws, and
 vcglow/vcglow.c does the same:
-  weapons and armour: two round rings of light that take turns, a light on the floor, a point light, four soft points along the weapon;
+  weapons and armour: two round rings of light that take turns, a light on the floor, a point light, four soft points along the weapon
+  (1.0.1: along its real length; Vice City's stand beside it, see ENDS in vcglow.c);
   other icons (health, information, bribe, save, clothes...): one pink star; money: a green ring and floor light that swell and fade.
 Hooks: the calls in CEntity::PreRender (PS3 0x335e30) to DoPickUpEffects 0x20a528 (0x336720) and DoMoneyEffects 0x20b158 (0x336170): the
 game's function first, then ours. Mines and hidden packages already glow and stay.
