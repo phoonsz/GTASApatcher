@@ -1,0 +1,42 @@
+{
+  "id": "ps2stealth",
+  "name": "PS2 stealth kill while standing",
+  "group": "Controls and aiming",
+  "order": 91,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_ps2stealth.py"
+  ],
+  "summary": "With the knife and the aim locked on somebody's back, CJ can kill silently standing up, not only ducked, as on the PS2.",
+  "details": "The kill starts only from the pose with the raised knife. The PS2 gives CJ that pose ducked and standing; the mobile version left the standing one out (0x529e3c, PS2 0x4640f4). Range, angle, buttons and animation were already the PS2's.\n1.0.0 (2026-12-30): first version. Tested in RPCS3.\nMade by diechrist.",
+  "rank": 213,
+  "version": "1.0.0",
+  "good": [
+    "The stealth kill from behind works standing, as on the PS2."
+  ],
+  "bad": [
+    "Tested in RPCS3 only, not on a console."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Execução silenciosa em pé, como no PS2",
+    "summary": "Com a faca e a mira travada nas costas de alguém, o CJ executa em pé, não só agachado, como no PS2.",
+    "good": [
+      "A execução por trás funciona em pé, como no PS2."
+    ],
+    "bad": [
+      "Testado só no RPCS3, não em um console."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [
+    [
+      "0x529E3C",
+      4
+    ]
+  ]
+}

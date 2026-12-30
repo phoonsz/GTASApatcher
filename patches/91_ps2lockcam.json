@@ -1,0 +1,57 @@
+{
+  "id": "ps2lockcam",
+  "name": "PS2 zoom when the aim locks on",
+  "group": "Controls and aiming",
+  "order": 91,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_ps2lockcam.py"
+  ],
+  "summary": "When CJ locks the aim on somebody the picture closes in, with every weapon and with bare hands, as on the PS2 in PCSX2's 16:9.",
+  "details": "The PS2 looks where the camera is when CJ starts to aim: within 30 degrees of the target and near, it slides in; otherwise it is there at once (0x218a6c). The same with 30 degrees on the way back (0x2190ac). The mobile version removed both rules and always slides. With the patches Widescreen and PS2 aiming, the view now goes from 86 degrees on foot to the PS2's 70 while CJ aims (AK-47 and M4 50, country rifle 35), as with PCSX2's widescreen patch; before, both looked the same. Shots stay on the crosshair.\n1.0.0 (2026-12-30): first version. Tested in RPCS3.\nMade by diechrist.",
+  "rank": 214,
+  "version": "1.0.0",
+  "good": [
+    "The picture closes in on the locked target, also with bare hands.",
+    "The camera is there at once if it looked elsewhere or was far away, as on the PS2."
+  ],
+  "bad": [
+    "Tested in RPCS3 only, not on a console.",
+    "The zoom needs the patches Widescreen and PS2 aiming; without them only the camera's movement changes."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Zoom do PS2 ao travar a mira",
+    "summary": "Quando o CJ trava a mira em alguém, a imagem aproxima, com qualquer arma e até desarmado, como no PS2 em 16:9 no PCSX2.",
+    "good": [
+      "A imagem aproxima do alvo travado, também desarmado.",
+      "A câmera já aparece no lugar se estava virada para outro lado ou longe, como no PS2."
+    ],
+    "bad": [
+      "Testado só no RPCS3, não em um console.",
+      "O zoom precisa dos patches Widescreen e Mira do PS2; sem eles muda só o movimento da câmera."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [
+    [
+      "0x326820",
+      20
+    ],
+    [
+      "0x326BF8",
+      20
+    ],
+    [
+      "0x5D0220",
+      4
+    ]
+  ],
+  "overlaps_ok": [
+    "ps2aim"
+  ]
+}

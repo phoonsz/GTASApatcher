@@ -2,7 +2,7 @@
  "format": 1,
  "min_app": "3.12.0",
  "step_api": 1,
- "updated": "2026-12-30 14:07",
+ "updated": "2026-12-30 15:09",
  "patches": {
   "controls": "3.5.0",
   "vehcam": "1.9.0",
@@ -74,7 +74,9 @@
   "vceffects": "1.6.0",
   "vcglow": "1.0.1",
   "noautoclimb": "1.1.0",
-  "ps2planes": "1.0.0"
+  "ps2planes": "1.0.0",
+  "ps2stealth": "1.0.0",
+  "ps2lockcam": "1.0.0"
  },
  "files": {
   "02_noupdate.json": "56627dbb091b16bdd0af467f103729832bf229bf",
@@ -138,6 +140,8 @@
   "89_ps2planes.json": "a68f286348dc2028e175f02c669b83b8581f6c18",
   "90_coronaz.json": "e88bb6405b72135773c6eda8b120b6c0e103b181",
   "91_farlights.json": "99aa3fcc4268061a56a4fde4716d70621e956cba",
+  "91_ps2lockcam.json": "847354349d64ed9ca0898a99583d664abec01441",
+  "91_ps2stealth.json": "f76f5e45995354cc257dfac913201c4b381f535b",
   "92_ps2cars.json": "45022d0ef34c1ac20fae182869f9917a48e31db6",
   "93_moon.json": "e4f19ac9846848ac5b8dabc117a2704dee9f3372",
   "93_uvanimbld.json": "c3f3048e39cb7e3460cb2459bd881226308db4c1",
@@ -226,6 +230,7 @@
   "ghidra/scripts/patch_ps2lights.py": "e3fbff4131abb7e1f5818149fa0976c04ff37f8f",
   "ghidra/scripts/patch_ps2loadsc.py": "7b77b4ba15bcde4121dcd0dc930b7ad6299f8f4b",
   "ghidra/scripts/patch_ps2lock.py": "e01447332f59348b31960a3c203a4f5943f08459",
+  "ghidra/scripts/patch_ps2lockcam.py": "d5fa9715dadc86de52fa724f40c522ec0b3edf6b",
   "ghidra/scripts/patch_ps2menus.py": "70c3166475e7a81587f70792bee752e54456df2d",
   "ghidra/scripts/patch_ps2pace.py": "c62053e83adb0dc8b3984fa824845de64afbfebe",
   "ghidra/scripts/patch_ps2ped.py": "e3c27a62f6db7db55daf4a27f883f8e7dcc74f04",
@@ -235,6 +240,7 @@
   "ghidra/scripts/patch_ps2shadow.py": "04864054e619eae3e8ea4f4d22029c8a662b2421",
   "ghidra/scripts/patch_ps2signs.py": "cfd19d38aaf2f6d13876216ee14c0eef630f3cdc",
   "ghidra/scripts/patch_ps2songs.py": "8c0ecf08b7417b38199751daee074e54082b3a4e",
+  "ghidra/scripts/patch_ps2stealth.py": "6782a372e1c8391aeb95690d7c9d8d27b03fe602",
   "ghidra/scripts/patch_ps2stick.py": "7b9b277c72cc5a39b10c33b00d04ce8f6ebb4343",
   "ghidra/scripts/patch_ps2swim.py": "694091ba1e0c7c049846cce08b2f7779391dacc8",
   "ghidra/scripts/patch_ps2tabs.py": "dcb4b46c6c854453e9ae7499aa8ef2f82431246f",
@@ -289,7 +295,7 @@
   "ghidra/scripts/vcs_grab.py": "2720a410264a8f5e957bcc8a46fe724acc475316",
   "ghidra/scripts/vcsgrab/vcsgrab.c": "ba1ff24fc306c159c6e4558ec540599f2f0ed2e2",
   "layout.json": "3b79b389d01428dcebfc4974a4d59e5f63c10aaa",
-  "slots.json": "cc450d7efff5a21be515c09f381e2455a2010fb5",
+  "slots.json": "e2bb614ab07b0f62a8502708e67bbedb72f10455",
   "steps/gamesteps.py": "6a2a4ae14fd943de488135917fd75b006ba27814",
   "steps/grassmods.py": "c9bc68a69662980184eb7544aac89b0b09187907",
   "steps/loadmods.py": "5495341ef59d7e03112d380a6aac315d97f648e0",

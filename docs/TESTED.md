@@ -40,6 +40,8 @@ Written from the patches themselves. "Works" and "Approved" mean that a person s
 | PS2 movement: sticks, swimming, bicycle | 2.1.0 | Works | Tested: in RPCS3, with the BMX correction.<br>Not tested: this version on a real PS3.<br>Known problem: the PS2's camera tilt with the left stick pushed all the way in a car is not included. |
 | PS2 jump and climb (no auto climb) | 1.1.0 | Works | Tested in RPCS3 only, not on a console. |
 | PS2 planes in the sky | 1.0.0 | Works | Tested in RPCS3 only, not on a console. |
+| PS2 stealth kill while standing | 1.0.0 | Works | Tested in RPCS3 only, not on a console. |
+| PS2 zoom when the aim locks on | 1.0.0 | Works | Tested in RPCS3 only, not on a console.<br>The zoom needs the patches Widescreen and PS2 aiming; without them only the camera's movement changes. |
 | PS2 aiming: lock-on, crosshairs, zoom | 1.2.2 | Works | Tested in RPCS3 only, not on a console. |
 | Shots hit the crosshair | 1.0.0 | Works | - |
 | PS2 widescreen and sky | 1.1.0 | Works | Tested in RPCS3 only, not on a console.<br>Aiming and first person show a narrower view than before, as in PCSX2.<br>Made for 16:9 TVs. |

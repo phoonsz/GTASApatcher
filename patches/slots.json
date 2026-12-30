@@ -226,5 +226,9 @@
  "patch_farlights.py": [
   13148160,
   57344
+ ],
+ "patch_ps2lockcam.py": [
+  13107200,
+  4096
  ]
 }

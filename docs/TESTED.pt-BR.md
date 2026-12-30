@@ -40,6 +40,8 @@ Escrito a partir dos próprios patches. "Funciona" e "Aprovado" querem dizer que
 | Movimento do PS2: analógicos, nado, bicicleta | 2.1.0 | Funciona | Testado: no RPCS3, com a correção da BMX.<br>Não testado: esta versão num PS3 de verdade.<br>Defeito conhecido: não inclui a inclinação da câmera do PS2 com o analógico esquerdo todo empurrado no carro. |
 | Pulo e escalada do PS2 (sem escalada automática) | 1.1.0 | Funciona | Testado só no RPCS3, não em um console. |
 | Aviões do PS2 no céu | 1.0.0 | Funciona | Testado só no RPCS3, não em um console. |
+| Execução silenciosa em pé, como no PS2 | 1.0.0 | Funciona | Testado só no RPCS3, não em um console. |
+| Zoom do PS2 ao travar a mira | 1.0.0 | Funciona | Testado só no RPCS3, não em um console.<br>O zoom precisa dos patches Widescreen e Mira do PS2; sem eles muda só o movimento da câmera. |
 | Mira do PS2: trava, tamanhos, zoom | 1.2.2 | Funciona | Testado só no RPCS3, não em um console. |
 | Tiros na mira | 1.0.0 | Funciona | - |
 | Widescreen e céu do PS2 | 1.1.0 | Funciona | Testado só no RPCS3, não em um PS3.<br>A mira e a primeira pessoa mostram uma visão mais fechada que antes, como no PCSX2.<br>Feito para TVs 16:9. |
