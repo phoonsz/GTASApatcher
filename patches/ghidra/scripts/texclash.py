@@ -253,6 +253,7 @@ for db, ps2_rel, pc_rel in DBS:
     assert ps2_img and (pc_img or not pc_root), (ps2_rel, pc_rel)
     print("%s: comparing" % db)
     asks, rows = asked(img), Rows(txt)
+    blended = {m[1] for m in re.finditer(r'^\s*"([^"]+)"[^\r\n]* alphamode=2\b', open(txt, encoding="latin1").read(), re.M)}
     users = collections.defaultdict(set)                      # (TXD, texture as the model spells it) -> its models
     for t, models in models_of.items():
         for m in models:
@@ -333,7 +334,10 @@ for db, ps2_rel, pc_rel in DBS:
                 taken.add(cand)
                 return cand
             k += 1
+    faded = set()                             # new rows that take the place of a see-through one
     def give(name, t, cand, why):
+        if shown[(t, name)] in blended and cand not in rows.rows:
+            faded.add(cand)
         for m in users[(t, name)]:
             renames[m][name] = cand
         report.append(dict(db=db, texture=name, txd=t, new_name=cand, picture=why))
@@ -392,6 +396,11 @@ for db, ps2_rel, pc_rel in DBS:
     if add:
         gt("texdb", "add", txt, dbout, *add)
         data = open(os.path.join(dbout, db + ".txt"), "rb").read()
+        # the row of a picture decides alone if the game blends (the points of a ready-made model are not looked at: EBOOT 0xce4c4 clears that mark),
+        # so the new row of a picture without holes is see-through where the old one was: glass and beams of light that fade by their points
+        data, n = re.subn(rb'(?m)^(\s*"(?:%s)"(?:(?! alphamode=)[^\r\n])*)(?=\r?$)' % b"|".join(sorted(re.escape(c.encode("latin1")) for c in faded)),
+                          rb"\1 alphamode=2", data) if faded else (data, 0)
+        print("%s: %d new texture(s) see-through as the row before" % (db, n))
         if b"\r\n" not in open(txt, "rb").read()[:400]:
             open(os.path.join(dbout, db + ".txt"), "wb").write(data.replace(b"\r\n", b"\n"))
         for e in EXT:

@@ -10,13 +10,13 @@
     "modsmem"
   ],
   "summary": "Models get their own texture back where the PS3 kept only one picture for a name that the PS2 uses for different pictures (about 190 cases: steel, mesh, signs...).",
-  "details": "Where the PS2 has different pictures under one texture name in different TXDs, the PS3 kept only one. The TXDs that lost theirs get it back under a name of their own (the PS2's picture, or the PC's HD copy of the same picture when you choose a PC game), and their models (map objects, vehicles, peds) ask for that name. Textures are looked up as the game does it, capital letters included: about 50 pictures were in the PS3 game all along under a spelling it never finds, and their models now get them. Not needed with the PS2 map, which gives every TXD its own picture.",
+  "details": "Where the PS2 has different pictures under one texture name in different TXDs, the PS3 kept only one. The TXDs that lost theirs get it back under a name of their own (the PS2's picture, or the PC's HD copy of the same picture when you choose a PC game), and their models (map objects, vehicles, peds) ask for that name. Textures are looked up as the game does it, capital letters included: about 50 pictures were in the PS3 game all along under a spelling it never finds, and their models now get them. Not needed with the PS2 map, which gives every TXD its own picture.\n1.3.0 (2026-12-30): a new picture stays see-through where the old one was (the floodlights of the building site in San Fierro and the glass of the car showroom were solid).",
   "data": [
     "USRDIR/mods/texdb/gta3.img, gta_int.img and the gta3 / gta_int texture databases (made from your PS3 and PS2 games; a PC game is optional)"
   ],
   "rank": 1430,
   "required": false,
-  "version": "1.2.0",
+  "version": "1.3.0",
   "tab": "world",
   "good": [
     "Each model shows its own picture again, as on the PS2: for example the flatbed's grille is no longer see-through and plain steel is no longer a wire fence.",

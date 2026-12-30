@@ -52,7 +52,7 @@ _MAPS = ["MODELS/GTA3.IMG", "MODELS/GTA_INT.IMG"]
 STEP_FILES = {
     "ps2map": {"ps2": _MAPS + ["DATA/MAPS", "DATA/PATHS"]},
     "prelit": {"ps2": _MAPS + ["MODELS/GTA3_1.IMG"]},
-    "ps2cars": {"ps2": ["DATA/VEHICLES.IDE", "DATA/MAPS/VEH_MODS", "MODELS/GTA3.IMG"]},
+    "ps2cars": {"ps2": ["DATA/VEHICLES.IDE", "DATA/MAPS/VEH_MODS", "MODELS/GTA3.IMG", "MODELS/CUTSCENE.IMG"]},
     "ps2cutscene": {"ps2": ["MODELS/CUTSCENE.IMG"]}, "ps2player": {"ps2": ["MODELS/PLAYER.IMG"]},
     "ps2sprites": {"ps2": ["MODELS/HUD.TXD", "MODELS/PARTICLE.TXD", "MODELS/TXD"]}, "ps2radar": {"ps2": ["MODELS/HUD.TXD"]},
     "texclash": {"ps2": _MAPS, "pc": ["models/gta3.img", "models/gta_int.img"]},
@@ -261,6 +261,11 @@ def nodark(s):
     s.log("  dark layer taken off %d textures" % _no_detail(s, rb"14"))
 
 
+CUTSCENE_CARS = ("csbobcat92 csbravura csburrito92 cscopcarla cscopcarla92 cscopcarsf csdinghy csengine csfirela csgiantwheel csglendale92 csgreenwood "
+                 "cslegend566 csmonster csmothership csmtbike92 cspolic cspolicesa csremington92 cssabre92 cssadler cssavanna cssecurica92 cstaxi92 "
+                 "csvoodoo cswashington cswheel cszr350 cszr350b").split()
+
+
 def ps2cars(s):
     """The PS2 vehicles (every model and texture listed in the PS2 VEHICLES.IDE) imported into the game."""
     ide, img = s.ps2_file("DATA/VEHICLES.IDE"), s.ps2_file("MODELS/GTA3.IMG")
@@ -285,6 +290,15 @@ def ps2cars(s):
     usr = os.path.join(s.work, "usr")
     # not player.img: it has clothes with a car's name (the jacket coach became the bus)
     _import(s, usr, ["texdb/gta3.img"] + _database("gta3") + _database("cutscene"), src, "--uv2-in-weights")
+    # the cars of the cutscenes too: the reflections of the EBOOT patch need the PS2's materials and its second set of texture positions; with the
+    # phone version's models the black paint of the first cutscene's police car was grey. A picture of another size stays the game's own.
+    film = s.ps2_file("MODELS/CUTSCENE.IMG")
+    _need(film, "need_ps2")
+    have = set(grassmods._entries(film))
+    names = [n + e for n in CUTSCENE_CARS for e in (".dff", ".txd")]
+    src = os.path.join(s.work, "ps2cars_film")
+    s.run("img", "extract", film, src, *[n for n in names if n in have])
+    _import(s, os.path.join(s.work, "usr_film"), ["texdb/cutscene.img"] + _database("cutscene"), src, "--uv2-in-weights")
 
 
 def _database(name):

@@ -48,7 +48,7 @@ phentsize = struct.unpack_from(">H", d, 0x36)[0]
 ph1 = phoff + phentsize
 va1, memsz1 = struct.unpack_from(">Q", d, ph1 + 16)[0], struct.unpack_from(">Q", d, ph1 + 40)[0]
 STATE = (va1 + memsz1 + 15) & ~15
-SIZE = 0x80 + 512 * 24 + 0x100
+SIZE = 0x80 + 512 * 24 + 0x100                         # 512 * 24: unused since 2.6.0, kept so that no other patch's memory moves
 CL = STATE + 0x80 + 512 * 24  # carlight_begin / carlight_end state (0x100 bytes)
 assert (STATE + SIZE) >> 16 == (va1 + memsz1 - 1) >> 16, "state would cross into an unmapped page"
 struct.pack_into(">Q", d, ph1 + 40, STATE + SIZE - va1)
@@ -386,6 +386,13 @@ for _at, _old in ((0x5998F8, 0xD02383DC), (0x59991C, 0xD02383DC), (0x599940, 0xD
     struct.pack_into(">I", d, cavelib.fileoff(d, _at), 0x60000000)
 _start = struct.unpack_from(">Q", d, ph1 + 8)[0] + 0x7C83DC - struct.unpack_from(">Q", d, ph1 + 16)[0]
 assert bytes(d[_start:_start + 4]) == struct.pack(">f", -1.0), "carLodLerp does not start at -1"
+# A reflection of strength 0 stays 0 (2026-12-30). SetFxEnvTexture (0x12a888, PS2 0x507b90) gives such a material's record back and points it to the shared
+# default one, which has strength 1.0 and no picture. Setting a material up once is harmless; CCutsceneObject::SetModelIndex does it for every object of a
+# model, and the second time copies the default and finds the picture: full strength. The prologue's police car had orange window and lamp frames
+# (frame capture: 66 / 128, should be 0). The record is kept now, so any number of times gives what the first one does on the PS2, and the material keeps the
+# picture patch_carspeconly.py asks for, so it gets its sun glint. The pool has 4096 records, the largest car needs 133.
+assert word(0x12A948) == 0x41820038 and word(0x12A94C) == 0x88650004 and word(0x12A9F0) == 0x80A50008, "SetFxEnvTexture changed"
+struct.pack_into(">I", d, cavelib.fileoff(d, 0x12A94C), b(0x12A94C, 0x12A9F0))
 open(dst, "wb").write(d)
 print("carfx ps2: car glue %x, select glue %x, twin hash %x/%x lookup %x, C %x (%d bytes), carlight %x/%x, state %x, code %d bytes" % (
     A, SEL, HC26, HC30, LC, C_ADDR, len(cbin), entry["carlight_begin"], entry["carlight_end"], STATE, C_ADDR - A + len(cbin)))

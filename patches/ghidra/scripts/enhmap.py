@@ -80,6 +80,45 @@ TREES = ("veg_palm04 sm_bevhiltree sm_veg_tree6 sm_veg_tree4 veg_palm02 veg_palm
          "veg_treea1 sm_bush_small_1 sjmpalmbigpv elmwee_hism veg_bevtree1 tree_hipoly07 veg_palmkb13 veg_bevtree2 locust_hi elmwee_hi "
          "tree_hipoly10 sjmpalmtall vgs_palmvtall").split()
 MODELS["gta3"] += TREES
+# hidden by the phone version: placed where the PS2 has them, but their points lie up to 3 km lower, under the ground. The wires the lanterns
+# of the Four Dragons hang from; the light of the floodlights of a building site at night; the layers of rock and earth over the ground of the
+# countryside (3 cm above it, as the layers the PS3 kept); the shadows in four safe houses.
+BURIED = {"gta3": ("triadwires vgsecnstrct09 vgsecnstrct11 vgsecnstrct13 vgsecnstrct15 "
+    "xxxxxxtra xxxover xoverlaymap10 xxxtra2 xxovr2 xoverlaymap09 xoverlaymap07 rockovergay xoverlaymap08 xxxzc "
+    "xoverlaymap07b xxxza xxxe xxxxxxxxa xoverlaymap02 xoverlaymap13 xoverlay_rock xoverlaymap03 cn2_detail01 xxxd "
+    "xoverlaymap06 xoverlaymap05 xoverelaya xxxc01 dirtover").split(),
+    "gta_int": "sweetshadows svsfmdshadflr1 svlamidshad lamidshadfloor".split()}
+for _db, _names in BURIED.items():
+    MODELS.setdefault(_db, []).extend(_names)
+# the floodlights of the building sites of San Fierro, with the PS2's light at night, which the phone version's do not have
+MODELS["gta3"].append("ws_floodbeams")
+# layers and beams that fade by the alpha of their points. The PS3 blends a ready-made model only when the row of its picture says so (EBOOT 0xce4c4 clears
+# the mark "points with alpha"), and the ground's own pictures do not: these models ask for a copy of the row that does.
+FADING = {"gta3": {
+    "white": "vgsecnstrct09 vgsecnstrct11 vgsecnstrct13 vgsecnstrct15",
+    "des_dirt1": "cn2_detail01", "grasstype10": "dirtover", "rocktq128_dirt": "dirtover", "stones256": "dirtover", "rocktq128": "rockovergay",
+    "cw2_mountdirt": "xoverelaya", "grasstype4": "xoverelaya", "sw_stones": "xoverelaya",
+    "cw2_mounttrailblank": "xoverlaymap02 xoverlaymap03 xoverlaymap05 xoverlaymap06 xoverlaymap13",
+    "rock_country128": "xoverlay_rock xoverlaymap07 xoverlaymap07b xoverlaymap08 xoverlaymap09 xoverlaymap10 xxovr2 xxxc01 xxxd xxxe xxxover xxxtra2 xxxxxxtra xxxxxxxxa"},
+    "gta_int": {}}
+# the lights of the Pleasure Domes: the PC version took the moving circles and beams out of the model and drew some of the beams again, standing still
+# and with another picture, as a model of its own (pdomecones, at the same place). That one gets the PS2's circles and beams instead, so nothing is there
+# twice and the game's own room stays as it is: model -> (the PS2's model, its materials).
+CARRY = {"gta3": {}, "gta_int": {"pdomecones": ("pleasure-dl", ("ab_circles", "ab_volumelight"))}}
+MODELS["gta_int"] += CARRY["gta_int"]
+LOST += [("gta_int", "pleas_dome", "ab_circles"), ("gta_int", "pleas_dome", "ab_volumelight")]
+# pictures two of them lost with it: soft shadows, which must not be cut off at a fixed transparency (noalphatest, as their sisters have it)
+LOST += [("gta_int", "savesfmid", "andydark"), ("gta_int", "vgsvmdshad", "andydark2")]
+SOFT = ("andydark",)
+# moving pictures the PC version broke; the PS2's movement goes into the game's own model. The wheel of fortune sign of the Four Dragons lost its
+# turn (every angle 0), the Visage sign its whole movement; the others stand still for most of 8.7 s (their time line got a last frame far behind) or
+# are cut short: lights and dragons' ceiling, the bubbles of the aquarium, the televisions.
+MOVING = {"gta3": ["visagesign04"], "gta_int": "triad_neon triad_main triad_main3 tr_man_glass chinafurn1 chinafurn2".split()}
+# 2d effects (texts on signs, lights, smoke, places for people and cover) as on the PS2: the PC version wrote other texts on the signs of the
+# Come-A-Lot and the Four Dragons, on one side only; the phone version lost all effects of the other twelve models, which the PC still has:
+# a street sign, 32 lights round the Buddha of the Four Dragons, 8 in Woozie's room, an entrance, stations...
+EFFECTS = {"gta3": ("exclbrsign01_lvs triadcasign_lvs lae2_roads17 compfukhouse3 las2stripbar1 manns03_lawn railtunn01_lawn stolenbuilds08 "
+                    "unmainstat_las vegaswtrainstat nt_aircon1dbl").split(), "gta_int": "ab_woozies01 triad_buddha01 veg_pol_main2".split()}
 # a tree that stands up to 4 m from its PS2 place for no reason goes back there
 REPLANT = ["veg_bevtree1"]
 # trees the PC dropped without putting anything else there: stream IPL of the PS2, number of the placement, model. The other 17 places that
@@ -353,6 +392,119 @@ def text_instances(text):
 
 def near(a, b, limit=1.0):
     return sum((p - q) ** 2 for p, q in zip(a[:3], b[:3])) <= limit * limit
+
+
+def with_movement(own, theirs):
+    """the model `own` with the UV animation of `theirs` (its dictionary, chunk 0x2B before the clump), under the name the material of `own` asks for"""
+    def top(b):
+        at = 0
+        while at + 12 <= len(b) and struct.unpack_from("<I", b, at)[0] in (0x2B, 0x10):
+            kind, size = struct.unpack_from("<2I", b, at)
+            yield kind, at, at + 12 + size
+            at += 12 + size
+    old, new = {k: (i, j) for k, i, j in top(own)}, {k: (i, j) for k, i, j in top(theirs)}
+    moves = bytearray(theirs[new[0x2B][0]:new[0x2B][1]])
+    asked = [own[m.end():m.end() + 32] for m in re.finditer(rb"\x35\x01\0\0.{8}\x01\0\0\0.{8}\x01\0\0\0", own, re.S)]
+    first = [m.start() for m in re.finditer(rb"\x1b\0\0\0.{8}\0\x01\0\0\xc1\x01\0\0", bytes(moves), re.S)]
+    if len(asked) != 1 or len(first) != 1:
+        raise SystemExit("a model with one movement was expected, found %d and %d" % (len(asked), len(first)))
+    at = first[0] + 12 + 24                    # version, type, frames, flags, duration, one word; then the name, 32 bytes
+    moves[at:at + 32] = asked[0]
+    return bytes(moves) + own[old[0x10][0]:]
+
+
+def with_effects(own, theirs):
+    """the model `own` with the 2d effects (chunk 0x253F2F8 of the geometry's extension) of `theirs`. The sizes in a phone model leave out part of the
+    native vertices, so the parts are found by their headers and every size round the chunk changes by the difference."""
+    def headers(b, kind):
+        return [m.start() for m in re.finditer(re.escape(struct.pack("<I", kind)) + rb".{4}\xff\xff\x03\x18", b, re.S)]
+    size = lambda b, at: struct.unpack_from("<I", b, at + 4)[0]
+    source = [k for k in headers(theirs, 0x253F2F8) if theirs[k + 12 + size(theirs, k):][:4] == b"\x14\0\0\0"]          # the last part of the geometry; one file has an old copy among its vertices
+    clump = headers(own, 0x10)[0]
+    pieces = [next(k for k in headers(own, kind) if k > clump) for kind in (0x1A, 0x0F)]
+    end = pieces[1] + 12 + size(own, pieces[1])
+    ext = [k for k in headers(own, 3) if k > pieces[1] and k + 12 + size(own, k) == end]
+    after = [k for k in headers(own, 0x14) if k > pieces[1] and size(own, k) < 200 and own[k + 12:k + 16] == b"\1\0\0\0"]
+    mine = headers(own, 0x253F2F8)
+    if len(source) != 1 or len(ext) != 1 or len(after) != 1 or len(mine) > 1:
+        raise SystemExit("the effects of a model are laid out in a way this script does not know")
+    new = theirs[source[0]:source[0] + 12 + size(theirs, source[0])]
+    at, stop = (mine[0], mine[0] + 12 + size(own, mine[0])) if mine else (after[0], after[0])
+    if stop > after[0]:
+        raise SystemExit("the effects of a model reach past its geometry")
+    out = bytearray(own[:at] + new + own[stop:])
+    for k in (clump, *pieces, ext[0]):
+        struct.pack_into("<I", out, k + 4, size(own, k) + len(new) - (stop - at))
+    return bytes(out)
+
+
+def with_materials(pc, names, lights):
+    """a PC model of its own with the triangles of `pc` (one geometry) that use the materials called `names`, their moving pictures, and only the 2d
+    effects for which `lights` says yes; one frame, for a map object stands where the map says"""
+    def inside(at, end):
+        while at + 12 <= end:
+            kind, n = struct.unpack_from("<2I", pc, at)
+            yield kind, at + 12, at + 12 + n
+            at += 12 + n
+    def part(at, end, kind):
+        return next((i, j) for k, i, j in inside(at, end) if k == kind)
+    chunk = lambda kind, data: struct.pack("<3I", kind, len(data), 0x1803FFFF) + data
+    top = {k: (i, j) for k, i, j in inside(0, len(pc)) if k in (0x2B, 0x10)}
+    geo = part(*part(*top[0x10], 0x1A), 0x0F)
+    at = part(*geo, 1)[0]
+    flags, nt, nv, targets = struct.unpack_from("<4I", pc, at)
+    sets = flags >> 16 & 255
+    if not flags & 8 or not sets or targets != 1:
+        raise SystemExit("a model of another kind than expected")
+    at += 16
+    day = [pc[at + 4 * i:at + 4 * i + 4] for i in range(nv)]
+    at += 4 * nv
+    uv = [[pc[at + 8 * (nv * k + i):at + 8 * (nv * k + i) + 8] for i in range(nv)] for k in range(sets)]
+    at += 8 * nv * sets
+    faces = [struct.unpack_from("<4H", pc, at + 8 * i) for i in range(nt)]          # second, first, material, third corner
+    at += 8 * nt
+    normals = struct.unpack_from("<I", pc, at + 20)[0]
+    pos = [struct.unpack_from("<3f", pc, at + 24 + 12 * i) for i in range(nv)]
+    turned = [pc[at + 24 + 12 * (nv + i):][:12] for i in range(nv)] if normals else []
+    mats = [pc[i - 12:j] for k, i, j in inside(*part(*geo, 8)) if k == 7]
+    keep = [k for k, m in enumerate(mats) if any(struct.pack("<I", 2) in m and n.encode() + b"\0" in m for n in names)]
+    if len(keep) != len(names):
+        raise SystemExit("the materials of a model were not found")
+    faces = [f for f in faces if f[2] in keep]
+    used = sorted({c for f in faces for c in (f[0], f[1], f[3])})
+    new = {c: i for i, c in enumerate(used)}
+    faces = [(new[f[0]], new[f[1]], keep.index(f[2]), new[f[3]]) for f in faces]
+    points = [pos[c] for c in used]
+    middle = [(min(p[k] for p in points) + max(p[k] for p in points)) / 2 for k in range(3)]
+    radius = max(sum((p[k] - middle[k]) ** 2 for k in range(3)) for p in points) ** 0.5
+    body = struct.pack("<4I", flags, len(faces), len(used), 1) + b"".join(day[c] for c in used) + b"".join(u[c] for u in uv for c in used)
+    body += b"".join(struct.pack("<4H", *f) for f in faces) + struct.pack("<4f2I", *middle, radius, 1, 1 if normals else 0)
+    body += b"".join(struct.pack("<3f", *p) for p in points) + (b"".join(turned[c] for c in used) if normals else b"")
+    extra = {k: (i, j) for k, i, j in inside(*part(*geo, 3))}
+    mesh = b"".join(struct.pack("<2I", 3 * sum(f[2] == k for f in faces), k) + b"".join(struct.pack("<3I", f[1], f[0], f[3]) for f in faces if f[2] == k)
+                    for k in range(len(keep)))
+    plugins = chunk(0x50E, struct.pack("<3I", 0, len(keep), 3 * len(faces)) + mesh)
+    night = extra.get(0x253F2F9)
+    if night:
+        plugins += chunk(0x253F2F9, pc[night[0]:night[0] + 4] + b"".join(pc[night[0] + 4 + 4 * c:night[0] + 8 + 4 * c] for c in used))
+    if 0x253F2F8 in extra:
+        at, chosen = extra[0x253F2F8][0], []
+        for _ in range(struct.unpack_from("<I", pc, at)[0]):
+            n = 20 + struct.unpack_from("<I", pc, at + 20)[0]
+            if lights(struct.unpack_from("<3f", pc, at + 4)):
+                chosen.append(pc[at + 4:at + 4 + n])
+            at += n
+        if chosen:
+            plugins += chunk(0x253F2F8, struct.pack("<I", len(chosen)) + b"".join(chosen))
+    materials = chunk(1, struct.pack("<I", len(keep)) + struct.pack("<i", -1) * len(keep)) + b"".join(mats[k] for k in keep)
+    geometry = chunk(0x0F, chunk(1, body) + chunk(8, materials) + chunk(3, plugins))
+    frames = chunk(0x0E, chunk(1, struct.pack("<I12fiI", 1, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, -1, 0)) + chunk(3, b""))
+    atomic = part(*top[0x10], 0x14)
+    ext = part(*atomic, 3)
+    atomic = chunk(0x14, chunk(1, struct.pack("<4I", 0, 0, 5, 0)) + chunk(3, pc[ext[0]:ext[1]]))
+    clump = chunk(0x10, chunk(1, struct.pack("<3I", 1, 0, 0)) + frames + chunk(0x1A, chunk(1, struct.pack("<I", 1)) + geometry) + atomic + chunk(3, b""))
+    moves = pc[top[0x2B][0] - 12:top[0x2B][1]] if 0x2B in top else b""
+    return moves + clump
 
 
 def put(rel, data):
@@ -787,24 +939,34 @@ def pictures(db, ipls):
     area = lambda path: dims(path)[0] * dims(path)[1]
     # what each model of the lost ones asks for, as it spells it
     use = collections.defaultdict(lambda: collections.defaultdict(set))       # (TXD, texture) -> row -> (model, spelling)
-    with open(img, "rb") as f:
-        for t, x in lost:
-            for m in models_of.get(t, ()):
-                if m + ".dff" in here:
-                    _, at, size = here[m + ".dff"]
-                    f.seek(at)
-                    body = f.read(size)
-                    for k in TEXTURE.finditer(body):
-                        n = body[k.end():k.end() + struct.unpack("<I", k[1])[0]].split(b"\0")[0].decode("latin1")
-                        if n.lower() == x:
-                            use[(t, x)][shown(rows, n, spelled[t])].add((m, n))
-    wanted = sorted({r for g in use.values() for r in g if r} | {r for r, _, _, _ in sharper if r in rows}
+    buried, theirs = set(BURIED.get(db, [])) | set(CARRY[db]), entries(source["PS2"])
+    for t, x in lost:
+        for m in models_of.get(t, ()):
+            if m + ".dff" in here:
+                body = read(source["PS2"], theirs[CARRY[db].get(m, (m,))[0] + ".dff"]) if m in buried else read(img, here[m + ".dff"])
+                for k in TEXTURE.finditer(body):
+                    n = body[k.end():k.end() + struct.unpack("<I", k[1])[0]].split(b"\0")[0].decode("latin1")
+                    if n.lower() == x:
+                        use[(t, x)][shown(rows, n, spelled[t])].add((m, n))
+    fading = collections.defaultdict(set)                    # row -> (model, spelling), see FADING
+    txd_of = {m: t for t, ms in models_of.items() for m in ms}
+    for x, ms in FADING[db].items():
+        for m in ms.split():
+            if m + ".dff" not in here:
+                continue
+            body = read(source["PS2"], theirs[m + ".dff"])
+            asks = {body[k.end():k.end() + struct.unpack("<I", k[1])[0]].split(b"\0")[0].decode("latin1") for k in TEXTURE.finditer(body)}
+            for n in [n for n in asks if n.lower() == x]:
+                fading[shown(rows, n, spelled[txd_of[m]])].add((m, n))
+    fading.pop(None, None)
+    wanted = sorted({r for g in use.values() for r in g if r} | set(fading) | {r for r, _, _, _ in sharper if r in rows}
                     | {q[0] for q in wrong + own + bright + fit if q[0] in rows} | {q[1] for q in own if q[1] in rows})
     old = os.path.join(work, "old", db)
     for i in range(0, len(wanted), 200):
         gt("texdb", "export", txt, old, *wanted[i:i + 200])
     have = {os.path.splitext(f)[0]: os.path.join(d, f) for d, _, fs in os.walk(old) for f in fs}
     new, larger, renames = os.path.join(work, "new", db), os.path.join(work, "larger", db), collections.defaultdict(dict)
+    own_names = collections.defaultdict(dict)  # the same for the models that come from the PS2
     os.makedirs(new)
     os.makedirs(larger)
     taken = {r.lower() for r in rows}
@@ -833,7 +995,7 @@ def pictures(db, ipls):
             taken.add(name)
             shutil.copy(src, os.path.join(new, name + ".png"))
             for m, n in who:
-                renames[m][n] = name
+                (own_names if m in buried else renames)[m][n] = name
             report.append(("texture", "%s (%s)" % (x, t), name, why))
     for side in ("PC", "PS2"):
         todo = [q for q in sharper if q[1] == side and q[0] in have and (side, q[2], q[3]) in pic]
@@ -869,6 +1031,19 @@ def pictures(db, ipls):
                 drawing, light, how = have[row], pic.get(("PC", t, x), light), "light"
             save_png(os.path.join(larger, row + ".png"), *({"match": matched, "paint": painted}[how](png(drawing), png(light)) if how in ("match", "paint") else fitted(png(drawing), png(light), how)))
             report.append(("fitted", row, "the PS2's " + ("brightness" if how == "light" else "colours"), "PC" if ("PC", t, x) in pic else "PS3"))
+    faded = set()
+    for row, who in sorted(fading.items()):
+        k = 1
+        while "%s_e%d" % (row[:LONGEST - 2 - len(str(k))].lower(), k) in taken:
+            k += 1
+        name = "%s_e%d" % (row[:LONGEST - 2 - len(str(k))].lower(), k)
+        taken.add(name)
+        faded.add(name)
+        now = os.path.join(larger, row + ".png")
+        shutil.copy(now if os.path.isfile(now) else have[row], os.path.join(new, name + ".png"))
+        for m, n in who:
+            own_names[m].setdefault(n, name)
+        report.append(("fading", row, name, "%d model(s)" % len({m for m, _ in who})))
     dbs, final = txt, None
     for verb, folder, opt in (("replace", larger, []), ("add", new, [])):
         fs = [os.path.join(folder, f) for f in sorted(os.listdir(folder))]
@@ -902,11 +1077,14 @@ def pictures(db, ipls):
         final = os.path.dirname(txt)
     text = open(os.path.join(final, os.path.basename(files["txt"])), "rb").read()
     text, dark = re.subn(rb" hasdetail=14\b( detailtile=\d+)?", b"", text)
+    soft = {q[2] for q in report[before:] if q[0] == "texture" and q[2].startswith(SOFT)}
+    text, n = re.subn(rb'(?m)^(\s*"(?:%s)"[^\r\n]*?alphamode=\d)(?![^\r\n]*noalphatest)' % b"|".join(q.encode() for q in sorted(soft)), rb"\1 noalphatest=1", text) if soft else (text, 0)
+    assert n == len(soft), "a shadow picture without its row"
+    text, n = re.subn(rb'(?m)^(\s*"(?:%s)"(?:(?! alphamode=)[^\r\n])*)(?=\r?$)' % b"|".join(re.escape(q.encode()) for q in sorted(faded)), rb"\1 alphamode=2 noalphatest=1", text) if faded else (text, 0)
+    assert n == len(faded), "a fading layer without its row"
     if dark:
         report.append(("no dark layer", "%d textures" % dark, db, ""))
-        final_text = text
-    else:
-        final_text = None
+    final_text = text if dark or soft or faded else None
     if True:
         crlf = b"\r\n" in open(txt, "rb").read()[:400]
         for e in ext:
@@ -934,9 +1112,16 @@ def pictures(db, ipls):
     for m in MODELS.get(db, []):
         if m + ".dff" in here:
             raw = os.path.join(work, "ps2dff")
-            gt("img", "extract", source["PS2"], raw, m + ".dff", ok=(0,))
-            gt("dff", "convert", os.path.join(raw, next(f for f in os.listdir(raw) if f.lower() == m + ".dff")),
-               os.path.join(done, here[m + ".dff"][0]), "mobile", ok=(0,))
+            n, materials = CARRY[db].get(m, (m, ()))
+            gt("img", "extract", source["PS2"], raw, n + ".dff", ok=(0,))
+            model = os.path.join(raw, next(f for f in os.listdir(raw) if f.lower() == n + ".dff"))
+            if materials:                      # only these, and the effects the game's own model of that name does not have
+                whole, model = model, os.path.join(raw, m + "_part.dff")
+                gt("dff", "convert", whole, model + ".pc", "pc", ok=(0,))
+                own = read(img, here[n + ".dff"])
+                with open(model, "wb") as f:
+                    f.write(with_materials(open(model + ".pc", "rb").read(), materials, lambda p: own.find(struct.pack("<3f", *p)) < 0))
+            gt("dff", "convert", model, os.path.join(done, here[m + ".dff"][0]), "mobile", ok=(0,))
             # a texture the game's own model already asks for under another name (texclash.py) keeps that name
             raw = os.path.join(work, "own_dff")
             gt("img", "extract", img, raw, m + ".dff", ok=(0,))
@@ -945,6 +1130,7 @@ def pictures(db, ipls):
                 return {body[k.end():k.end() + struct.unpack("<I", k[1])[0]].split(b"\0")[0].decode("latin1") for k in TEXTURE.finditer(body)}
             made = os.path.join(done, here[m + ".dff"][0])
             old = {re.sub(r"_[ce]\d+$", "", n).lower(): n for n in asked(os.path.join(raw, here[m + ".dff"][0])) if re.search(r"_[ce]\d+$", n)}
+            old.update({n.lower(): v for n, v in own_names[m].items()})
             names = ["%s=%s" % (n, old[n.lower()]) for n in sorted(asked(made)) if n.lower() in old]
             if names:
                 lst, renamed = os.path.join(work, "own_names.txt"), os.path.join(work, "own_renamed.dff")
@@ -955,9 +1141,17 @@ def pictures(db, ipls):
                     raise SystemExit("%s: %s" % (m, line))
                 os.replace(renamed, made)
             report.append(("model", m, db + ".img", "PS2"))
+    for change, names, what in ((with_movement, MOVING[db], "movement"), (with_effects, EFFECTS[db], "effects")):
+        for m in names:
+            if m + ".dff" in here:
+                path = os.path.join(done, here[m + ".dff"][0])
+                own = open(path, "rb").read() if os.path.isfile(path) else read(img, here[m + ".dff"])
+                with open(path, "wb") as f:
+                    f.write(change(own, read(source["PS2"], theirs[m + ".dff"])))
+                report.append((what, m, db + ".img", "PS2"))
     if os.listdir(done):
         os.makedirs(os.path.join(out, "texdb"), exist_ok=True)
-        gt("img", "replace", img, os.path.join(out, "texdb", db + ".img"), done, ok=(0,))
+        gt("img", "replace", img, os.path.join(out, "texdb", db + ".img"), done, "--allow-structure-change", ok=(0,))
     if source["PC"]:                           # the texture positions, rounded and no longer cut off
         os.makedirs(os.path.join(out, "texdb"), exist_ok=True)
         made = os.path.join(out, "texdb", db + ".img")

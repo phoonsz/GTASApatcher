@@ -7,12 +7,13 @@
   "status": "testing",
   "scripts": [
     "patch_coronaz.py",
+    "patch_sunareas.py",
     "patch_sundim.py"
   ],
   "summary": "The sun glow is drawn over the whole picture, and the scene darkens while you look at the sun.",
-  "details": "PC/mobile hide the sun glow behind every car and tree. The PS2 draws it over the whole picture. One call removed.\nPS2 sun dimming (was its own patch): The PS3 wrote the sun's dimming value to one address and the lighting read another (always 1.0). Eight loads now read the right value.\n1.2.0 (2026-12-25): the sun's glow has the PS2's size (the phone's formula gave it about a third of the area in most weather), its distance follows timecyc.dat, stars of light turn, lamps and car lights have their small white centre, lens flares have the PS2's size and no longer vanish behind a car, and the glitter on the sea has the sun's own colour.",
+  "details": "PC/mobile hide the sun glow behind every car and tree. The PS2 draws it over the whole picture. One call removed.\nPS2 sun dimming (was its own patch): The PS3 wrote the sun's dimming value to one address and the lighting read another (always 1.0). Eight loads now read the right value.\n1.2.0 (2026-12-25): the sun's glow has the PS2's size (the phone's formula gave it about a third of the area in most weather), its distance follows timecyc.dat, stars of light turn, lamps and car lights have their small white centre, lens flares have the PS2's size and no longer vanish behind a car, and the glitter on the sea has the sun's own colour.\n1.3.0 (2026-12-30): the sun is as large as on the PS2 in the cities. The PS2's map has eight areas that bring the sky nearer (Los Santos, San Fierro, Las Venturas...), the PS3's map has none, so the sun was up to 3.3 times too small and its glow did not reach the sides of the picture. Only the sun changes, the world is drawn as far as before.",
   "rank": 1200,
-  "version": "1.2.0",
+  "version": "1.3.0",
   "good": [
     "The sun dazzles over cars and trees as on the PS2, instead of disappearing behind them.",
     "Fixes a PS3 bug: the dimming value was written to one place and read from another, so it never worked."

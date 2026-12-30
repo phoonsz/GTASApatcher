@@ -230,5 +230,9 @@
  "patch_ps2lockcam.py": [
   13107200,
   4096
+ ],
+ "patch_sunareas.py": [
+  13205504,
+  1024
  ]
 }

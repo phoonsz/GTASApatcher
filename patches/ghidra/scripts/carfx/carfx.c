@@ -13,7 +13,7 @@
      envcolour  = trunc(min(192 x lightmult x shininess, 255)) / 128;  speccolour = trunc(min(96 x specularity x
                   lightmult, 255)) / 128 (MINIi 255, FTOI0 at 0x63e/0x642 and 0x6c7/0x6cb)
    env2 ("x" map, flags 2 without 1): envmat = LTM (env2 frame = identity), envXform from Env2Xform (below, per atomic
-     state trans/posx/posy kept in a table after the state), uv = ((envN.xy - X.xy) * (1, X.y) + UV2) * -scale.
+     state trans/posx/posy kept in the game's atomic plugin), uv = ((envN.xy - X.xy) * (1, X.y) + UV2) * -scale.
      UV2 = the second UV set, stored by gtatool --uv2-in-weights in the bone weight attribute (RSX ATTR1); used only
      when the mesh's vertex description has that attribute (float pair), else 0.
    Normals: the PS2 has byte / 128, the RSX gets that / NSCALE (patch_ps2carcache.py), so envmat's columns are sent times
@@ -61,37 +61,39 @@ static float scaledfract(float pos, float scl)
     return (i & 1) ? f : 1.0f - f;
 }
 
-/* Per-atomic env2 data (PS2 CustomEnvMapPipeAtomicData: trans, posx, posy; new = 0, 0, 0), in a table of
-   ENV2_SLOTS entries {atomic, stamp, trans, posx, posy, pad} at st + 0x80; st + 0x70 = stamp counter. Probe 8 slots
-   from a hash of the atomic; a full probe evicts the oldest stamp. */
-#define ENV2_SLOTS 512u
+/* Per-atomic env2 data (PS2 CustomEnvMapPipeAtomicData: trans, posx, posy), in the game's own atomic plugin 0x253f2f4, which the
+   PS3 registers (0x12bc04) and never uses: this is AllocEnvMapPipeAtomicData 0x12bdb4 with CPool::New 0x67a5b4 written out
+   (a call from this 32-bit code would write into its frame). A new part starts at 0, 0, 0 and the plugin's destructor
+   (0x12a2ac) gives the data back, as on the PS2. Up to 2.5.0 a table by the atomic's address stood here: a new car's parts
+   got what a deleted car's parts had left there, so its door and its body showed different places of the reflection.
+   pool: objects, flags (0x80 = free), size, last index. Full pool: zeros for this draw. */
+#define ENV2_PLUGIN_OFFSET 0x78f8c0u /* ms_envMapAtmPluginOffset */
+#define ENV2_POOL 0x78f8c4u          /* m_gEnvMapPipeAtmDataPool */
 static float *env2data(float *st, u32 atomic)
 {
-    volatile u32 *stamp = (volatile u32 *)((char *)st + 0x70);
-    volatile u32 *tab = (volatile u32 *)((char *)st + 0x80);
-    u32 h = ((atomic >> 4) * 2654435761u) >> 23, k, best = 0, oldest = 0xffffffffu, freeslot = 0xffffffffu;
-    *stamp += 1;
-    for (k = 0; k < 8; k++) {
-        volatile u32 *e = tab + 6 * ((h + k) & (ENV2_SLOTS - 1));
-        if (e[0] == atomic) {
-            e[1] = *stamp;
-            return (float *)(e + 2);
+    u32 slot = atomic + W(ENV2_PLUGIN_OFFSET), data = W(slot), pool = W(ENV2_POOL), n, k;
+    float *d;
+    if (data != 0)
+        return (float *)P(data);
+    d = st + 28;
+    if (pool != 0) {
+        n = W(pool + 8);
+        k = W(pool + 12);
+        for (data = 0; data < n; data++) {
+            volatile u8 *f;
+            k = k >= n - 1 ? 0 : k + 1; /* starts at 0xffffffff: + 1 would leave the 32 bits */
+            f = (volatile u8 *)P(W(pool + 4) + k);
+            if (*f & 0x80) {
+                *f = (*f + 1) & 0x7f;
+                d = (float *)P(W(pool) + 12 * k);
+                W(slot) = W(pool) + 12 * k;
+                break;
+            }
         }
-        if (e[0] == 0 && freeslot == 0xffffffffu)
-            freeslot = (h + k) & (ENV2_SLOTS - 1);
-        if (e[1] < oldest) {
-            oldest = e[1];
-            best = (h + k) & (ENV2_SLOTS - 1);
-        }
+        W(pool + 12) = k;
     }
-    {
-        volatile u32 *e = tab + 6 * (freeslot != 0xffffffffu ? freeslot : best);
-        float *d = (float *)(e + 2);
-        e[0] = atomic;
-        e[1] = *stamp;
-        d[0] = d[1] = d[2] = 0.0f;
-        return d;
-    }
+    d[0] = d[1] = d[2] = 0.0f;
+    return d;
 }
 
 /* the PS2's vertex colour: float 0..255 to an integer, 128 = 1.0 */
