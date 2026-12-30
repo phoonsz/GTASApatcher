@@ -34,6 +34,14 @@
   {"id": "performance", "en": "Performance", "pt": "Desempenho",
    "groups": [
     {"id": "Performance", "en": "Performance", "pt": "Desempenho"}
+   ]},
+  {"id": "experimental", "en": "EXPERIMENTAL", "pt": "EXPERIMENTAL", "icon": "EA86",
+   "note_en": "Things from other GTA games, not part of San Andreas. All optional.",
+   "note_pt": "Coisas de outros jogos GTA, que não fazem parte do San Andreas. Tudo opcional.",
+   "groups": [
+    {"id": "LCS", "en": "GTA Liberty City Stories", "pt": "GTA Liberty City Stories"},
+    {"id": "VCS", "en": "GTA Vice City Stories", "pt": "GTA Vice City Stories"},
+    {"id": "VC", "en": "GTA Vice City", "pt": "GTA Vice City"}
    ]}
  ],
  "folders": [

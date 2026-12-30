@@ -1,7 +1,7 @@
 {
   "id": "lcssprint",
   "name": "Sprint with two-handed weapons (Liberty City Stories)",
-  "group": "Player",
+  "group": "LCS",
   "order": 81,
   "default": false,
   "status": "tested",
@@ -35,7 +35,7 @@
     ],
     "contribute": []
   },
-  "tab": "gameplay",
+  "tab": "experimental",
   "required": false,
   "addresses": [
     [

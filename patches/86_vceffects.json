@@ -1,7 +1,7 @@
 {
   "id": "vceffects",
   "name": "Clouds of Vice City",
-  "group": "Sky, weather and water",
+  "group": "VC",
   "order": 86,
   "default": false,
   "status": "tested",
@@ -37,7 +37,7 @@
     ],
     "contribute": []
   },
-  "tab": "image",
+  "tab": "experimental",
   "required": false,
   "addresses": [
     [

@@ -1,7 +1,7 @@
 {
   "id": "vcglow",
   "name": "Glowing pickups (Vice City)",
-  "group": "Light and shadow",
+  "group": "VC",
   "order": 87,
   "default": false,
   "status": "tested",
@@ -35,7 +35,7 @@
     ],
     "contribute": []
   },
-  "tab": "image",
+  "tab": "experimental",
   "required": false,
   "addresses": [
     [
