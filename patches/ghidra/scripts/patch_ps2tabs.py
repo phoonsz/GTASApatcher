@@ -16,7 +16,9 @@ PS3: the mobile game's list of rows. ps2tabs.c is the PS2's menu; notes in ghidr
  4. "Free Aim" is free: GetFreeAimAssistance 0x34edc8 (not on the PS2) pulled the stick to the nearest target, so it felt like
     the lock-on. Its result is 0, 0, the same two words as patch_noaimassist.py (part of ps2aim), which may have run before.
  5. The gallery: the photos are patch_ps2photo.py's. With one waiting, the hook at 0xf486c opens the menu on it.
-State: 0xa9ea30.., behind that of ps2loadsc. The C code is PPC32 (clang)."""
+State: 0xa9ea30.. (ps2photo 0xa9ea80..), behind that of ps2loadsc: the text buffer 0xa9e9d4 .. 0xa9eb14 of the stock loading screen. Only 0x3a4b18
+writes there and nothing reads it. ps2loadsc makes it return at once; without ps2loadsc the loading text landed in our state, a photo was
+"asked for" and its 430 KB went over the game's data (crash seconds after the world appeared). So 1.4.4 does the same here. The C code is PPC32 (clang)."""
 import os, shutil, struct, subprocess, sys, tempfile
 import cavelib
 
@@ -257,6 +259,9 @@ def main(src, dst):
         off = cavelib.fileoff(d, va)
         assert struct.unpack_from(">I", d, off)[0] in (old, new), hex(va)
         struct.pack_into(">I", d, off, new)
+    off = cavelib.fileoff(d, 0x3A4B18)
+    assert struct.unpack_from(">I", d, off)[0] in (stdu(1, -0x80, 1), BLR), "0x3a4b18"      # BLR: ps2loadsc was here
+    struct.pack_into(">I", d, off, BLR)
     no_windows(d)
     open(dst, "wb").write(d)
     print("ps2tabs: %d bytes at %#x" % (len(blob), base))
