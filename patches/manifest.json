@@ -2,7 +2,7 @@
  "format": 1,
  "min_app": "3.12.0",
  "step_api": 1,
- "updated": "2026-12-30 00:42",
+ "updated": "2026-12-30 01:07",
  "patches": {
   "controls": "3.5.0",
   "vehcam": "1.9.0",
@@ -70,7 +70,8 @@
   "ps2signs": "1.0.0",
   "vcsgrab": "1.0.0",
   "vceffects": "1.4.0",
-  "vcglow": "1.0.1"
+  "vcglow": "1.0.1",
+  "noautoclimb": "1.1.0"
  },
  "files": {
   "02_noupdate.json": "56627dbb091b16bdd0af467f103729832bf229bf",
@@ -128,7 +129,8 @@
   "84_cutlines.json": "68a18e8213d52eaf0105c4885b0597f694910d2f",
   "85_vcsgrab.json": "bba1f5386e0a1da5b37fa2709b941918ea05a0fa",
   "86_vceffects.json": "72701db34f0668cb00fe4bbd68c48d39f8992ecb",
-  "87_vcglow.json": "9ecf0a04139864f782c24970ac680ef0a66e84b9",
+  "87_vcglow.json": "48bba3e03c28b4401a8dde9813471e7ac0b1ddef",
+  "88_noautoclimb.json": "864825f8ddb422b754cd6c47b9954f22f167f560",
   "90_coronaz.json": "e88bb6405b72135773c6eda8b120b6c0e103b181",
   "92_ps2cars.json": "45022d0ef34c1ac20fae182869f9917a48e31db6",
   "93_moon.json": "e4f19ac9846848ac5b8dabc117a2704dee9f3372",
@@ -189,6 +191,7 @@
   "ghidra/scripts/patch_modsmem.py": "6d284e1d1e2edfe713d290358cb08d3a9cecd0c9",
   "ghidra/scripts/patch_moon.py": "8ae1e8aa4f85f4dc2d9f19f744fdcdf82f8a5c4b",
   "ghidra/scripts/patch_noaimassist.py": "9e6e0816b196cae736c65ce4b816bc3e3ad2b515",
+  "ghidra/scripts/patch_noautoclimb.py": "bd6a963890fdfbf873cf91b407ed560245c40dc8",
   "ghidra/scripts/patch_noicons.py": "61ba6c88b57196f546b680744a85c2ef8bc9b9e1",
   "ghidra/scripts/patch_plants.py": "801b463058fb013b2c0891b2d68a171a32c53426",
   "ghidra/scripts/patch_postfx_render.py": "84570ba3574a004dc3af6145270e51d6f03e1e94",
