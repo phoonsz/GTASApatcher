@@ -5,7 +5,7 @@ usage: trainer.py MAINPS3.SCM OUT.SCM SCRIPTPS3.IMG OUT.IMG STOCK.SCM STOCK.IMG 
        trainer.py AUDIOZON.IPL OUT.IPL --zone
        trainer.py --show                                the whole script as text
 
-UP + R2 opens it. Everything is off until it is chosen, and nothing of it is kept in a saved game but the player's own places.
+L3 + R3 opens it. Everything is off until it is chosen, and nothing of it is kept in a saved game but the player's own places.
 Where it lives: streamed script 78 AAA, which the game ships empty and never starts; its launcher in the main script, in a block of 1739 bytes no
 command leads to (an old mission select page); the last jump of the main loop goes through it. No other command moves, so saved games stay good.
 Shared variables: places no script uses (FREE), checked at every build. trainer/: menu.txt the pages, code.txt the routines, films.txt, places.txt."""
@@ -27,7 +27,7 @@ STUNTMAP = "tp 560.0 -2800.0 38.78 270.0"               # only with the stunt ma
 # free variables of the PS3's script: start, words
 FREE = [(15624, 24), (29152, 15), (30264, 10), (48224, 7), (48184, 7), (48144, 7), (48104, 7), (5172, 6), (47140, 5), (34604, 5), (12448, 5)]
 FLAGS = ("count god wfix weather cfix hour minute boost power flip doors held tough front last lastgap speedo shown fuel level rest tracked hud super "
-         "rides ride never stars bits fspeed percent").split()
+         "rides ride never stars bits fspeed percent godmax godcar godin").split()
 START = {"front": "1", "power": "1.32", "ride": "-1", "weather": "0"}
 WORDS = {"pl": "$8", "cj": "$12", "grp": "$44", "busy": "$1632", "cigar": "3044"}
 # rows that show a state: variable, words for 0, 1, 2 ...

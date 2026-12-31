@@ -17,33 +17,33 @@ end
 reset
 0006 10@ 0 ; 0006 11@ 0 ; 0006 12@ 0 ; 0006 13@ 0 ; 0006 14@ 0 ; 0006 15@ 0 ; 0006 16@ 0
 :IDLE
-0006 18@ 0
-# the seven effects keep the PS2 trainer's rhythm (one wait each); the buttons are looked at after every one of them, so a short press counts
+# the seven effects keep the PS2 trainer's rhythm (50 ms, then one wait each). L3 and R3 are looked at in every frame and the menu opens at once,
+# whatever CJ does: 03EE (can a mission start?) is never true with a jetpack on, so waiting for it kept the menu away (phoonsz 2026-12-30)
 :IDLE1
-wait 50
-call KEYS ; call T_GOD ; call KEYS ; call T_WEATHER ; call KEYS ; call T_CLOCK ; call KEYS ; call T_BOOST ; call KEYS ; call T_DOORS ; call KEYS ; call T_FLIP
-call KEYS ; call T_TOUGH ; call KEYS
-if 0039 18@ 1 else IDLE1
-if 0256 pl else IDLE
-if !06B9 & 09E7 pl else IDLE
-# R2 also attacks with the modern controls, and the game says no while CJ attacks: stop him first, then wait until he is free
-01B4 pl 0
 0006 32@ 0
 :IDLE2
 wait 0
-if 0256 pl else IDLE
-if 03EE pl else IDLE3
-go OPEN
-:IDLE3
-if 0019 32@ 2500 else IDLE2
-01B4 pl 1
-go IDLE
-:KEYS
-if 00E1 0 8 & 00E1 0 7 else RET
-0006 18@ 1
-ret
+if !00E1 0 18 | !00E1 0 19 else NOW
+if 0019 32@ 49 else IDLE2
+call T_GOD
+if !00E1 0 18 | !00E1 0 19 else NOW
+call T_WEATHER
+if !00E1 0 18 | !00E1 0 19 else NOW
+call T_CLOCK
+if !00E1 0 18 | !00E1 0 19 else NOW
+call T_BOOST
+if !00E1 0 18 | !00E1 0 19 else NOW
+call T_DOORS
+if !00E1 0 18 | !00E1 0 19 else NOW
+call T_FLIP
+if !00E1 0 18 | !00E1 0 19 else NOW
+call T_TOUGH
+if !00E1 0 18 | !00E1 0 19 else NOW
+go IDLE1
+:NOW
+if 0256 pl else IDLE1
+if !06B9 & 09E7 pl else IDLE1
 :OPEN
-wait 250
 0512 T"~s~Trainer: choose with ~h~~x~~s~, close with ~h~~t~~s~. Up and down move the mark."
 0581 0
 01B4 pl 0
@@ -91,7 +91,7 @@ go P_missions
 go CLOSE
 
 :HELP
-0512 T"~s~Open the trainer with ~h~UP~s~ and ~h~R2~s~, on foot or in a vehicle. ~h~~x~~s~ goes on." ; call NEXT
+0512 T"~s~Open the trainer with ~h~L3~s~ and ~h~R3~s~, on foot or in a vehicle. ~h~~x~~s~ goes on." ; call NEXT
 0512 T"~s~Everything starts switched off, also after loading a game. Nothing is saved but your places and what you changed in the game itself." ; call NEXT
 0512 T"~s~Missions started here count in your story, in any order. Use a saved game of its own for that." ; call NEXT
 0512 T"~s~Vehicle options: ~h~L1~s~ is the boost, ~h~R1~s~ and ~h~Square~s~ turn a car back over, ~h~R1~s~ opens locked doors." ; call NEXT
@@ -132,8 +132,18 @@ if 0038 g.god 1 else GOD1
 0004 g.god 0
 # Fixed: the trainer never took the protection back
 02AB cj 0 0 0 0 0
+# and the longest health bar goes back to what it was
+0629 24 g.godmax
+if 0256 pl else GOD0
+0223 cj 200
+:GOD0
+if 0038 g.godin 1 else P_player
+0004 g.godin 0
+if !0119 g.godcar else P_player
+02AC g.godcar 0 0 0 0 0
 go P_player
 :GOD1
+0653 24 g.godmax
 0629 24 1000 ; 055F pl 50 ; 0223 cj 200 ; 0004 g.god 1
 go P_player
 :DRUNK
@@ -160,7 +170,29 @@ go P_vehicles
 :T_GOD
 wait 0
 if 0038 g.god 1 else RET
+# not while CJ is dying or arrested: health in that moment would disturb the hospital
+if 0256 pl else RET
 02AB cj 1 1 1 1 1 ; 0223 cj 1000
+# a car that blows up kills who sits in it without asking for his protection (CEventHandler::ComputeVehicleDiedResponse), so the car he sits in is protected
+# too, and the one he left is as before
+if 00DF cj else GODOUT
+03C0 cj 3@
+if 0038 g.godin 1 else GODIN
+if 003C g.godcar 3@ else GODNEW
+go GODCAR
+:GODNEW
+if !0119 g.godcar else GODIN
+02AC g.godcar 0 0 0 0 0
+:GODIN
+0084 g.godcar 3@ ; 0004 g.godin 1
+:GODCAR
+02AC 3@ 1 1 1 1 1 ; 0224 3@ 1000
+ret
+:GODOUT
+if 0038 g.godin 1 else RET
+0004 g.godin 0
+if !0119 g.godcar else RET
+02AC g.godcar 0 0 0 0 0
 ret
 :T_WEATHER
 wait 0

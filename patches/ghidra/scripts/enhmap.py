@@ -123,6 +123,19 @@ SOFT = ("andydark",)
 # model asks for (2026-12-30): 88 are missing, the other 86 are missing on the PS2 and the PC too.
 LOST += [("gta3", "stormd_fill", "sw_metalgate1"), ("gta3", "des_stownstrip1", "sw_metalgate1"), ("gta3", "tvstudio_law2", "sw_metalgate1"),
          ("gta3", "nitelites_lae2", "nitwin01_la_m")]
+# lattices and glass the PC filled in, on the same surfaces: the frames of the sign in the Pleasure Domes, frames and nets in the cargo plane, a sheet with holes, the
+# glass of showers. Found by looking for pictures with holes on the PS2 and none here (2026-12-30). Left as the PC drew them again: the lights round the palms of Las Venturas
+# (vgsn_rope); the other panes of cj_frame_glass, whose models are half see-through themselves.
+HOLES = [("gta_int", "pleas_dome", "gen_crain_mast"), ("gta_int", "ab_cargo_int", "metal_frame"), ("gta_int", "maint1", "cj_sheet2holes"), ("gta_int", "cj_bathroom", "cj_frame_glass")]      # the PC's own picture is the filled one: never taken
+LOST += HOLES
+# the same picture with its holes, larger, that the game has in another database under this name
+LARGER_HERE = {("gta_int", "pleas_dome", "gen_crain_mast"): ("gta3", "Gen_Crain_Mast")}
+# so faint that the game would throw every point of them away (it leaves out what is less than a fifth there): the circles are 18 % there, the beams up to 20 %.
+# They were in the model since 1.5.0, but nobody could see them
+FAINT = ("ab_circles",)
+FADING["gta_int"]["ab_volumelight"] = "pdomecones"
+# twelve iron brackets under a balcony of the Pleasure Domes
+MODELS["gta_int"].append("pleasure-mid")
 # moving pictures the PC version broke; the PS2's movement goes into the game's own model. The wheel of fortune sign of the Four Dragons lost its
 # turn (every angle 0), the Visage sign its whole movement; the others stand still for most of 8.7 s (their time line got a last frame far behind) or
 # are cut short: lights and dragons' ceiling, the bubbles of the aquarium, the televisions.
@@ -1046,7 +1059,7 @@ def pictures(db, ipls):
         for m in ms.split():
             if m + ".dff" not in here:
                 continue
-            body = read(source["PS2"], theirs[m + ".dff"])
+            body = read(source["PS2"], theirs[CARRY[db].get(m, (m,))[0] + ".dff"])
             asks = {body[k.end():k.end() + struct.unpack("<I", k[1])[0]].split(b"\0")[0].decode("latin1") for k in TEXTURE.finditer(body)}
             for n in [n for n in asks if n.lower() == x]:
                 fading[shown(rows, n, spelled[txd_of[m]])].add((m, n))
@@ -1069,7 +1082,14 @@ def pictures(db, ipls):
         if not src or not use[(t, x)]:
             print("  %s of %s: the game already has it under a name of its own, left alone" % (x, t))
             continue
-        mine, other = png(src), pic.get(("PC", t, x))
+        if (db, t, x) in LARGER_HERE:
+            at, row = LARGER_HERE[(db, t, x)]
+            folder = os.path.join(work, "here", x)
+            gt("texdb", "export", game.file("texdb/%s/%s.txt" % (at, at)), folder, row)
+            found = [os.path.join(d, f) for d, _, fs in os.walk(folder) for f in fs]
+            if found and difference(png(src), png(found[0])) < SAME:
+                src = found[0]
+        mine, other = png(src), None if (db, t, x) in HOLES else pic.get(("PC", t, x))
         why = "PS2"
         for row, who in use[(t, x)].items():
             if row and apart.get((t, x, row), 255) < DIFFERENT:
@@ -1184,11 +1204,17 @@ def pictures(db, ipls):
     soft = {q[2] for q in report[before:] if q[0] == "texture" and q[2].startswith(SOFT)}
     text, n = re.subn(rb'(?m)^(\s*"(?:%s)"[^\r\n]*?alphamode=\d)(?![^\r\n]*noalphatest)' % b"|".join(q.encode() for q in sorted(soft)), rb"\1 noalphatest=1", text) if soft else (text, 0)
     assert n == len(soft), "a shadow picture without its row"
+    faded |= {q[2] for q in report[before:] if q[0] == "texture" and q[2].startswith(FAINT)}
+    marked = {q for q in faded if re.search(rb'(?m)^\s*"%s"[^\r\n]* alphamode=2' % re.escape(q.encode()), text)}       # a picture with holes has the mark already
+    if marked:
+        text, n = re.subn(rb'(?m)^(\s*"(?:%s)"[^\r\n]*? alphamode=2)(?![^\r\n]*noalphatest)' % b"|".join(re.escape(q.encode()) for q in sorted(marked)), rb"\1 noalphatest=1", text)
+        assert n == len(marked), "a faint picture without its row"
+        faded -= marked
     text, n = re.subn(rb'(?m)^(\s*"(?:%s)"(?:(?! alphamode=)[^\r\n])*)(?=\r?$)' % b"|".join(re.escape(q.encode()) for q in sorted(faded)), rb"\1 alphamode=2 noalphatest=1", text) if faded else (text, 0)
     assert n == len(faded), "a fading layer without its row"
     if dark:
         report.append(("no dark layer", "%d textures" % dark, db, ""))
-    final_text = text if dark or soft or faded else None
+    final_text = text if dark or soft or faded or marked else None
     if True:
         crlf = b"\r\n" in open(txt, "rb").read()[:400]
         for e in ext:
