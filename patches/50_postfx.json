@@ -4,7 +4,7 @@
   "group": "Post effects",
   "order": 50,
   "default": true,
-  "status": "tested",
+  "status": "approved",
   "scripts": [
     "patch_postfx_render.py"
   ],

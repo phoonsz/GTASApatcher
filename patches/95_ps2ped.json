@@ -3,8 +3,8 @@
   "name": "PS2 ped light",
   "group": "Light and shadow",
   "order": 95,
-  "default": false,
-  "status": "testing",
+  "default": true,
+  "status": "approved",
   "release": true,
   "scripts": [
     "patch_ps2ped.py"
@@ -40,7 +40,7 @@
     "People and cars are equally bright, like on the PS2."
   ],
   "bad": [
-    "Tested: 1.1.1 in RPCS3 (confirmed); 1.2.0 runs there.",
+    "Tested: phoonsz played this version in RPCS3 and approved it.",
     "Not tested: this version on a real PS3.",
     "Replaces mods/PS3Cache.dat: another mod that changes the shaders cannot be used with it."
   ],
@@ -114,7 +114,7 @@
       "Pessoas e carros têm o mesmo brilho, como no PS2."
     ],
     "bad": [
-      "Testado: a 1.1.1 no RPCS3 (confirmada); a 1.2.0 roda nele.",
+      "Testado: o phoonsz jogou esta versão no RPCS3 e aprovou.",
       "Não testado: esta versão num PS3 de verdade.",
       "Substitui o mods/PS3Cache.dat: outro mod que mude os shaders não pode ser usado junto."
     ],

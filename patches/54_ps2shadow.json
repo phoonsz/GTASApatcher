@@ -3,8 +3,8 @@
   "name": "PS2 shadows",
   "group": "Light and shadow",
   "order": 54,
-  "default": false,
-  "status": "tested",
+  "default": true,
+  "status": "approved",
   "scripts": [
     "patch_ps2shadow.py"
   ],

@@ -4,7 +4,7 @@
   "group": "Colour",
   "order": 41,
   "default": true,
-  "status": "testing",
+  "status": "approved",
   "scripts": [
     "patch_alphadual.py"
   ],
@@ -20,7 +20,7 @@
     "Cut-out textures keep their faint edges instead of being clipped hard: fuller trees and smoother fences."
   ],
   "bad": [
-    "Tested: runs in RPCS3, in phoonsz's test game. Whether it looks as on the PS2 is not confirmed yet.",
+    "Tested: phoonsz played this version in RPCS3 and approved it.",
     "Not tested: this version on a real PS3.",
     "Those objects are drawn twice: 15 to 40% more work for the graphics chip where there are many plants."
   ],
@@ -32,7 +32,7 @@
       "Texturas recortadas mantêm as bordas fracas em vez de serem cortadas seco: árvores mais cheias e cercas mais lisas."
     ],
     "bad": [
-      "Testado: roda no RPCS3, no jogo de teste do phoonsz. Se ficou como no PS2 ainda não foi confirmado.",
+      "Testado: o phoonsz jogou esta versão no RPCS3 e aprovou.",
       "Não testado: esta versão num PS3 de verdade.",
       "Esses objetos são desenhados duas vezes: 15 a 40% mais trabalho para o chip gráfico onde há muitas plantas."
     ],

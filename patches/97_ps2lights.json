@@ -3,8 +3,8 @@
   "name": "PS2 point lights",
   "group": "Light and shadow",
   "order": 97,
-  "default": false,
-  "status": "testing",
+  "default": true,
+  "status": "approved",
   "release": true,
   "scripts": [
     "patch_ps2lights.py"
@@ -39,7 +39,7 @@
     "Up to 4 nearby lights at once outside and 6 inside, instead of 2 and 3."
   ],
   "bad": [
-    "Tested: 1.0.0 in RPCS3 (confirmed); 1.0.1 runs there.",
+    "Tested: phoonsz played this version in RPCS3 and approved it.",
     "Not tested: this version on a real PS3.",
     "Replaces mods/PS3Cache.dat: another mod that changes the shaders cannot be used with it."
   ],
@@ -88,7 +88,7 @@
       "Até 4 luzes próximas ao mesmo tempo na rua e 6 em interiores, em vez de 2 e 3."
     ],
     "bad": [
-      "Testado: a 1.0.0 no RPCS3 (confirmada); a 1.0.1 roda nele.",
+      "Testado: o phoonsz jogou esta versão no RPCS3 e aprovou.",
       "Não testado: esta versão num PS3 de verdade.",
       "Substitui o mods/PS3Cache.dat: outro mod que mude os shaders não pode ser usado junto."
     ],

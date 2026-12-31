@@ -4,7 +4,7 @@
   "group": "Colour",
   "order": 43,
   "default": true,
-  "status": "testing",
+  "status": "approved",
   "scripts": [
     "patch_ps2brightness.py"
   ],
@@ -17,7 +17,7 @@
     "The bar also changes cars and people, like PS2 v1.03."
   ],
   "bad": [
-    "Tested: runs in RPCS3, in phoonsz's test game. Whether it looks as on the PS2 is not confirmed yet.",
+    "Tested: phoonsz played this version in RPCS3 and approved it.",
     "Not tested: this version on a real PS3.",
     "The brightness slider changes less than before, as on the PS2."
   ],
@@ -32,7 +32,7 @@
       "A barra também muda carros e pessoas, como no PS2 v1.03."
     ],
     "bad": [
-      "Testado: roda no RPCS3, no jogo de teste do phoonsz. Se ficou como no PS2 ainda não foi confirmado.",
+      "Testado: o phoonsz jogou esta versão no RPCS3 e aprovou.",
       "Não testado: esta versão num PS3 de verdade.",
       "O controle de brilho muda menos do que antes, como no PS2."
     ],

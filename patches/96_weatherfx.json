@@ -1,6 +1,6 @@
 {
   "default": true,
-  "status": "testing",
+  "status": "approved",
   "args": [],
   "conflicts": [],
   "deps": [],
@@ -22,7 +22,7 @@
     "In the rain, street lamps, traffic lights and car lights reflect on the road again, like on the PS2."
   ],
   "bad": [
-    "Tested: 1.1.0 in RPCS3 (confirmed); 1.2.0 runs there.",
+    "Tested: phoonsz played this version in RPCS3 and approved it.",
     "Not tested: this version on a real PS3."
   ],
   "contribute": [
@@ -36,7 +36,7 @@
       "Na chuva, postes, semáforos e luzes dos carros voltam a refletir no asfalto, como no PS2."
     ],
     "bad": [
-      "Testado: a 1.1.0 no RPCS3 (confirmada); a 1.2.0 roda nele.",
+      "Testado: o phoonsz jogou esta versão no RPCS3 e aprovou.",
       "Não testado: esta versão num PS3 de verdade."
     ],
     "contribute": [
