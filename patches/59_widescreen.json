@@ -3,8 +3,8 @@
   "name": "PS2 widescreen and sky",
   "group": "Camera",
   "order": 59,
-  "default": false,
-  "status": "tested",
+  "default": true,
+  "status": "approved",
   "release": true,
   "scripts": [
     "patch_widescreen.py"

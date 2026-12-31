@@ -3,8 +3,8 @@
   "name": "PS2 frame pacing",
   "group": "Performance",
   "order": 63,
-  "default": false,
-  "status": "tested",
+  "default": true,
+  "status": "approved",
   "release": true,
   "scripts": [
     "patch_ps2pace.py"

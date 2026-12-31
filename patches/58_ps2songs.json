@@ -3,8 +3,8 @@
   "name": "PS2 radio songs",
   "group": "Sound",
   "order": 58,
-  "default": false,
-  "status": "tested",
+  "default": true,
+  "status": "approved",
   "release": true,
   "scripts": [
     "patch_ps2songs.py"

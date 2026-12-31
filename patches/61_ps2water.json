@@ -3,8 +3,8 @@
   "name": "PS2 sea without the square",
   "group": "Sky, weather and water",
   "order": 61,
-  "default": false,
-  "status": "tested",
+  "default": true,
+  "status": "approved",
   "release": true,
   "scripts": [
     "patch_ps2water.py"

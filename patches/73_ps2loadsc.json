@@ -3,8 +3,8 @@
   "name": "PS2 loading screen",
   "group": "Start, menus and HUD",
   "order": 73,
-  "default": false,
-  "status": "tested",
+  "default": true,
+  "status": "approved",
   "release": true,
   "scripts": [
     "patch_ps2loadsc.py"

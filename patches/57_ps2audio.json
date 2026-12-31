@@ -3,8 +3,8 @@
   "name": "PS2 sound",
   "group": "Sound",
   "order": 57,
-  "default": false,
-  "status": "tested",
+  "default": true,
+  "status": "approved",
   "release": true,
   "scripts": [
     "patch_ps2audio.py"

@@ -3,8 +3,8 @@
   "name": "PS2 script menus",
   "group": "Start, menus and HUD",
   "order": 77,
-  "default": false,
-  "status": "tested",
+  "default": true,
+  "status": "approved",
   "release": true,
   "scripts": [
     "patch_ps2menus.py"

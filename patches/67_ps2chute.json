@@ -3,8 +3,8 @@
   "name": "PS2 parachute animations",
   "group": "Player",
   "order": 67,
-  "default": false,
-  "status": "tested",
+  "default": true,
+  "status": "approved",
   "release": true,
   "scripts": [
     "patch_ps2chute.py"

@@ -3,8 +3,8 @@
   "name": "PS2 movement: sticks, swimming, bicycle",
   "group": "Controls and aiming",
   "order": 62,
-  "default": false,
-  "status": "tested",
+  "default": true,
+  "status": "approved",
   "release": true,
   "scripts": [
     "patch_ps2stick.py",

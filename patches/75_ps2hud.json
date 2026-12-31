@@ -3,8 +3,8 @@
   "name": "PS2 HUD",
   "group": "Start, menus and HUD",
   "order": 75,
-  "default": false,
-  "status": "tested",
+  "default": true,
+  "status": "approved",
   "release": true,
   "scripts": [
     "patch_ps2hud.py"

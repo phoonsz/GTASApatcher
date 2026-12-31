@@ -7,8 +7,8 @@
   "name": "PS2 pause menu",
   "group": "Start, menus and HUD",
   "order": 74,
-  "default": false,
-  "status": "tested",
+  "default": true,
+  "status": "approved",
   "release": true,
   "scripts": [
     "patch_ps2photo.py",

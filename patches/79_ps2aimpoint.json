@@ -3,8 +3,8 @@
   "name": "Shots hit the crosshair",
   "group": "Controls and aiming",
   "order": 79,
-  "default": false,
-  "status": "tested",
+  "default": true,
+  "status": "approved",
   "release": true,
   "scripts": [
     "patch_ps2aimpoint.py"
