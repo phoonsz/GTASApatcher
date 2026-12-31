@@ -1,7 +1,8 @@
 /* vceffects: the fluffy clouds of GTA Vice City (PS2, SLUS-20552) for the PS3's San Andreas.
    CClouds::Render 0x32ae00 (0x32b684..0x32c1f4). PPC32 code without globals; the game's functions are
    reached through the stubs of patch_vceffects.py. Order and constants are Vice City's; the clouds' colours come from
-   San Andreas's sky and their places are our own. */
+   San Andreas's sky and their places are our own.
+   With -DLOW_CLOUDS (patch_lowclouds.py): San Andreas's own low clouds instead, a patch of its own since 1.7.0. */
 typedef unsigned char u8; typedef unsigned short u16; typedef short s16; typedef unsigned int u32; typedef int s32; typedef float f32;
 #define U8(a) (*(u8 *)(a))
 #define U16(a) (*(u16 *)(a))
@@ -21,7 +22,14 @@ extern void flush(void);
 extern f32 sine(f32, s32 quarter), atan2_(f32 y, f32 x);
 
 static f32 max(f32 a, f32 b) { return a > b ? a : b; }
+static f32 part(f32 a) { s32 n = (s32)a; f32 b = a - (f32)n; return b < 0.f ? b + 1.f : b; }
+static f32 clamp(f32 a) { return a < 0.f ? 0.f : a > 1.f ? 1.f : a; }
+#define CAMERA ((const f32 *)(U32(0xa5ead4) ? U32(0xa5ead4) + 0x30 : 0xa5eac4))
+#define FIELD 20000.f
+#define WIND ((f32)(U32(0xa77df0) % 10000000) * 1e-7f)  /* 0 to 1 in 10000 seconds; whole multiples of it close the square again */
+typedef struct { f32 x, y, z, size, turn, fade; } Cloud;
 
+#ifndef LOW_CLOUDS
 /* The clouds' colours (1.1.0): made from the sky San Andreas shows now (CTimeCycle::m_CurrentColours 0xa7756c: sky top +0x24, bottom +0x2a),
    so that they follow every weather, hour, region and mission colour. Vice City's timecyc.dat ties the clouds to its sky: in cloudy weather
    the lit side is 1.3 times the sky's strongest colour (197 / 151, 98 / 75) and never under 33, the shaded side 0.8 times it (123 / 151,
@@ -52,13 +60,6 @@ static f32 colours(f32 *c) {
    wind carries each at its own 18 to 24 m/s to one side and 8 to 12 to the other, each turns once in 140 seconds as Vice City's do without
    wind (0.3 * 60 * 9.6e-5 a frame, 25 frames a second), and the picture sways (piece). Every period ends where it began. Size and height for
    somebody on the ground are Vice City's angles. They fade out far away, before the square repeats, and when somebody gets near their height */
-#define FIELD 20000.f
-#define WIND ((f32)(U32(0xa77df0) % 10000000) * 1e-7f)  /* 0 to 1 in 10000 seconds; whole multiples of it close the square again */
-typedef struct { f32 x, y, z, size, turn, fade; } Cloud;
-
-static f32 part(f32 a) { s32 n = (s32)a; f32 b = a - (f32)n; return b < 0.f ? b + 1.f : b; }
-static f32 clamp(f32 a) { return a < 0.f ? 0.f : a > 1.f ? 1.f : a; }
-
 /* the place seen from the camera, in metres */
 static void cloud(s32 i, const f32 *cam, Cloud *p) {
     f32 k = (f32)i, x, y, d;
@@ -72,7 +73,7 @@ static void cloud(s32 i, const f32 *cam, Cloud *p) {
     p->size = 1200.f * (.7f + .3f * part(k * .4142136f));
     p->turn = k * 2.4f + (f32)(U32(0xa77df0) % 140000) * (6.2831853f / 140000.f);
 }
-
+#else
 /* San Andreas's own low clouds (texture cloud1, added to the sky). The game keeps 12 of them in a ring 800 m round the camera, 40 to 142 m
    high, drawn at their real depth: the PS3 drops them whenever the far clip (400 to 800 m by the hour) is nearer than they stand before the
    camera, so they blink as it turns, and somebody in a plane sees them under the horizon through gaps of the far land. Ours lie fixed over the
@@ -86,6 +87,7 @@ static void low_cloud(s32 i, const f32 *cam, Cloud *p) {
     p->fade = clamp((19500.f - d) * (1.f / 2500.f)) * clamp((d - 8000.f) * (1.f / 3000.f)) * clamp((p->z - 300.f) * (1.f / 400.f));
     p->size = 4800.f * (.7f + .3f * part(k * .4142136f));
 }
+#endif
 
 /* A cloud as a flat piece of the world that faces the place of the camera, not its picture: 5 x 5 cells whose corners all go through the
    game's own view matrix. A sprite of the game (centre through the matrix, size by 50 / view angle, square on the screen) slides at its
@@ -157,12 +159,16 @@ static void piece(const Cloud *p, const f32 *cam, f32 size, f32 flat, f32 turn, 
     }
 }
 
+#ifdef LOW_CLOUDS
 /* r, g, b: the colour the game made of the weather (none in extra sunny, cloudy and foggy weather) */
-static void low_clouds(s32 r, s32 g, s32 b, const f32 *cam) {
+void clouds(s32 r, s32 g, s32 b) {
+    const f32 *cam = CAMERA;
     f32 c[6];
     s32 i;
+    u32 keep = SHADER_FLAGS & 1;
     Cloud p;
     if (!(r | g | b)) return;
+    SHADER_FLAGS &= ~1u;                                /* the PS2 blends every texel */
     for (i = 0; i < LOW; i++) {
         low_cloud(i, cam, &p);
         if (!(p.fade > 0.f)) continue;
@@ -172,25 +178,25 @@ static void low_clouds(s32 r, s32 g, s32 b, const f32 *cam) {
         piece(&p, cam, p.size, .125f, 0.f, c, 255, 0.f, 0.f);
     }
     flush();
+    SHADER_FLAGS |= keep;
 }
-
-void clouds(s32 low_r, s32 low_g, s32 low_b) {
+#else
+void clouds(void) {
     static const f32 GLOW[3] = {255.f, 190.f, 190.f};
-    const f32 *cam = (const f32 *)(U32(0xa5ead4) ? U32(0xa5ead4) + 0x30 : 0xa5eac4);
+    const f32 *cam = CAMERA;
     const f32 *sun = (const f32 *)(0xa77b50 + S32(0xa77b4c) * 12);                  /* CTimeCycle::m_VectorToSun */
     f32 base[6], col[6], light, clear, far;
     f32 red[N];                                         /* the reddish light of each cloud: Vice City takes the last visible cloud's for all */
     s32 i, j, alpha;
     u32 keep;
     Cloud p;
-    keep = SHADER_FLAGS & 1;
-    SHADER_FLAGS &= ~1u;                                /* the PS2 blends every texel */
-    low_clouds(low_r, low_g, low_b, cam);
+    flush();                                            /* the low clouds: the call this one took the place of */
     clear = 1.f - FOGGYNESS;
     if (!U32(0xbb0544) || !(clear > 0.f)) {             /* cloudmasked */
-        SHADER_FLAGS |= keep;
         return;
     }
+    keep = SHADER_FLAGS & 1;
+    SHADER_FLAGS &= ~1u;                                /* the PS2 blends every texel */
     light = colours(base);
     render_state(10, 5);
     render_state(11, 6);
@@ -235,3 +241,4 @@ void clouds(s32 low_r, s32 low_g, s32 low_b) {
     }
     flush();
 }
+#endif

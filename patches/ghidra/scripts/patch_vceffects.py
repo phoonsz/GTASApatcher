@@ -7,8 +7,7 @@ colours follow San Andreas's own sky (0xa77590, 0xa77596) in the proportions of 
 in fog and sandstorm there are none. Before: Vice City's own colours, and no clouds in extra sunny weather.
 Since 1.2.0 they hang fixed over the map, 90 of them at 2000 to 2700 m, instead of in a ring round the camera: they do not follow the player,
 do not turn with the camera and never lie below somebody in a plane.
-Low clouds, San Andreas's own (loop 0x5c5c78..0x5c5d40, left out): since 1.3.0 ours draws them, fixed over the map as well. The game's lay in
-a ring 800 m round the camera and vanished on the PS3 whenever that was beyond the far clip.
+San Andreas's own low clouds (loop 0x5c5c78..0x5c5d40) were part of this patch from 1.3.0 to 1.6.0; since 1.7.0 patch_lowclouds.py has them.
 Since 1.4.0 no cloud is a sprite any more: each is a flat piece of 5 x 5 cells in the world, every corner through the view matrix, so it stays
 where it is when the camera turns or its view opens with the speed.
 Since 1.5.0 they move by the game's clock: carried by the wind (about 23 m/s; 4 m/s before looked still), turning as Vice City's do, and swaying.
@@ -25,17 +24,16 @@ from patch_ps2hud import TOOLS, checked, BLR, ENTER, LEAVE, asm, link32, mr, stu
 
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vceffects")
 FLUSH = 0x5FEE04                                         # CSprite::FlushSpriteBuffer
-LOOP = 0x5C5C78                                          # twelve low clouds of the game, up to 0x5c5d44; r19 (the camera), which the rainbow needs, is ready here
 NAMES = 0x7C8F38                                         # ten names of 26 letters
 
 
-def compiled():
+def compiled(*options):
     """vceffects.c as an object file (SA_Patcher replays the recorded output and needs no compiler)"""
     obj = os.path.join(tempfile.mkdtemp(prefix="vceffects_"), "vceffects.o")
     env = dict(os.environ, PATH=TOOLS + os.pathsep + os.environ["PATH"])
     subprocess.run([os.path.join(TOOLS, "clang.exe"), "--target=powerpc-unknown-none-elf", "-mcpu=970", "-mno-altivec",
                     "-Oz", "-fno-inline-functions", "-ffreestanding", "-fno-builtin", "-fno-math-errno", "-ffp-contract=off", "-fno-pic",
-                    "-fno-jump-tables", "-fno-vectorize", "-fno-slp-vectorize", "-c",
+                    "-fno-jump-tables", "-fno-vectorize", "-fno-slp-vectorize", *options, "-c",
                     os.path.join(HERE, "vceffects.c"), "-o", obj], check=True, env=env, capture_output=True, text=True)
     o = open(obj, "rb").read()
     shutil.rmtree(os.path.dirname(obj), ignore_errors=True)
@@ -49,7 +47,7 @@ STUBS = [
 
 
 def glue(c):
-    return ["clouds:", *ENTER, mr(3, 31), mr(4, 29), mr(5, 27), ("bl", c["clouds"]), *LEAVE, BLR]
+    return ["clouds:", *ENTER, ("bl", c["clouds"]), *LEAVE, BLR]
 
 
 def main(src, dst):
@@ -62,9 +60,6 @@ def main(src, dst):
     blob = stubs + blob + code
     cavelib.commit(d, base, blob)
     call = lambda va, to: 0x48000001 | (to - va) & 0x3FFFFFC
-    off = cavelib.fileoff(d, LOOP)
-    assert struct.unpack_from(">I", d, off)[0] == 0x2C040000, "the loop of the low clouds"           # cmpwi r4, 0
-    struct.pack_into(">I", d, off, 0x48000000 | 0x5C5D44 - LOOP)
     off = cavelib.fileoff(d, 0x5C5D44)
     assert struct.unpack_from(">I", d, off)[0] == call(0x5C5D44, FLUSH), "the flush after the low clouds"
     struct.pack_into(">I", d, off, call(0x5C5D44, lab["clouds"]))

@@ -34,7 +34,8 @@ Written from the patches themselves. "Works" and "Approved" mean that a person s
 | PS2 radar icons | 1.1.0 | Works | Tested in RPCS3 only, not on a console.<br>The icons (16x16) and the ring (32x32) are small pictures and look blocky or blurred: that is how the PS2 has them.<br>Needs your PS2 game folder and GTASAtool 1.4.3 or newer in Game folders. |
 | PS2 start: films and last save | 1.2.0 | Works | Tested in RPCS3 only, not on a console.<br>Saves made in a slot before this patch are not known as the last one: the first start loads the autosave. |
 | PS2 propeller blur | 1.1.0 | Works | The Stuntplane's PS3 model has no blur texture on its propeller, so it can look different from the PS2.<br>Tested in RPCS3 only, not on a console. |
-| Clouds of Vice City | 1.6.0 | Works | San Andreas on the PS2 does not do this.<br>No big clouds in fog and sandstorm.<br>The reddish light on the clouds needs your own Vice City (PS2) game folder. |
+| Steady low clouds | 1.0.0 | Works | On the PS2 these clouds follow the player.<br>Tested in RPCS3 only, not on a console. |
+| Clouds of Vice City | 1.7.0 | Works | San Andreas on the PS2 does not do this.<br>No big clouds in fog and sandstorm.<br>The reddish light on the clouds needs your own Vice City (PS2) game folder. |
 | City lights from far away | 1.0.1 | Approved | San Andreas on the PS2 does not do this.<br>Not tested on a real PS3 yet: from high up at night it may be slower.<br>A light can show through a hill or house that is too far away to be drawn.<br>Needs your own PS2 game folder. |
 | Mods folder | 1.0.0 | Approved | A large mods folder makes loading slower.<br>Files are replaced whole; adding a model to an .img also needs a rebuilt MINFO.BIN. |
 | Model list for the mods folder (MINFO) | 1.0.0 | Approved | Needs GTASAtool (chosen in Game folders) and the game folder. |

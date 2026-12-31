@@ -1,0 +1,51 @@
+{
+  "id": "lowclouds",
+  "name": "Steady low clouds",
+  "group": "Sky, weather and water",
+  "order": 85,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_lowclouds.py"
+  ],
+  "summary": "San Andreas's own low clouds over the horizon no longer blink, vanish or follow the player.",
+  "details": "The game keeps its low clouds in a ring 800 m round the camera. The PS3 cuts them whenever the end of the view (400 to 800 m by the hour) is nearer, so they blink and vanish as the camera turns; they also go along with the player, and from a plane they show under the horizon. Now they hang far away over the map, as high over the horizon, as large and in the same colours as before, and drift with the wind. On the PS2 they do not blink, but follow the player as well.\n1.0.0 (2026-12-30): a patch of its own; before, a part of Clouds of Vice City. It works without Vice City.\nMade by diechrist.",
+  "rank": 214,
+  "version": "1.0.0",
+  "good": [
+    "The low clouds no longer blink or vanish when the camera turns.",
+    "They stay in their place over the map when you walk, drive or fly."
+  ],
+  "bad": [
+    "On the PS2 these clouds follow the player.",
+    "Tested in RPCS3 only, not on a console."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Nuvens baixas firmes no céu",
+    "summary": "As nuvens baixas do próprio San Andreas, perto do horizonte, não piscam, não somem e não seguem mais o jogador.",
+    "good": [
+      "As nuvens baixas não piscam nem somem quando a câmera gira.",
+      "Elas ficam no lugar delas sobre o mapa quando você anda, dirige ou voa."
+    ],
+    "bad": [
+      "No PS2 essas nuvens seguem o jogador.",
+      "Testado só no RPCS3, não em um console."
+    ],
+    "contribute": []
+  },
+  "tab": "image",
+  "required": false,
+  "addresses": [
+    [
+      "0x5C5C78",
+      8
+    ]
+  ],
+  "deps": [
+    "patch_ps2hud.py",
+    "patch_vceffects.py",
+    "vceffects/vceffects.c"
+  ]
+}
