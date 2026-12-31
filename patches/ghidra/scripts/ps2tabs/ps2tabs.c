@@ -739,7 +739,7 @@ static void map_frame(s32 inside) {
             rect(x - 1.f, 0, x + 1.f, 448, 144, 98, 16, 255);
             rect(0, y - 1.f, 640, y + 1.f, 144, 98, 16, 255);
         }
-        map_blips((f32)(ms() % 1000) / 1000.f);
+        map_blips(-1.f);                                /* as the radar 0x3a1538: no red wave around the targets (mobile map only) */
         font_flush();
     }
     *(u8 *)(MOBILE + 0x70) = 0;
