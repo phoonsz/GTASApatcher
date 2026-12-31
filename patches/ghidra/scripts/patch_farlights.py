@@ -6,6 +6,7 @@ lights, which go by another rule) lie in a table of 4 bytes each, read from the 
 loop draws them in the game's own sprite buffer at the end of CCoronas::Render (the flush at 0x5cab40, called once a frame):
   - from half a lamp's range on, fading in as the game's corona fades out, up to 2000 m from high up, 1.25 x the far clip in the street;
   - with the depth test, set here: with patch_coronaz.py the sun's corona leaves it off (0.1 showed lamps through walls at sunrise);
+    1.0.1: and with 0xc088ec cleared, which the lens flares set: then the flush itself turns the depth test off (0x5fee40);
   - outdoors, by night only (gone when the sun is up), weaker in fog; the size, haze and colour rules are in farlights.c.
 The far clip: the call of CTimeCycle::CalcColoursForPoint in Update (0x37ebfc) goes through far_clip: at night and above 40 m up to 200 m more.
 patch_farclip.py changes another place (0x37c894, the cap inside it), and by day or in the street its value is not touched.

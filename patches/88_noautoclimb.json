@@ -9,15 +9,16 @@
   "scripts": [
     "patch_noautoclimb.py"
   ],
-  "summary": "CJ jumps when the button goes down and climbs only with that button, as on the PS2. The mobile \"Auto climb\" is gone, also from the menu.",
-  "details": "The mobile version added \"Auto climb\": stick forward pulled a hanging CJ up, and a sprinting CJ jumped at walls by himself. The PS2 has neither. Both are removed, and so is the row of the controls menu. A hanging CJ climbs while the jump button is held, the PS2's rule (0x24a680); the mobile version only noticed the button being let go.\n1.1.0 (2026-12-30): the jump, on foot, ducked and in the water, comes when the button goes down; the mobile version waited until it was let go. Tested in RPCS3.\n1.0.0 (2026-12-30): first version, never published.\nMade by diechrist.",
+  "summary": "CJ jumps when the button goes down, climbs only with that button and lets go with Triangle, as on the PS2. The mobile \"Auto climb\" is gone, also from the menu.",
+  "details": "The mobile version added \"Auto climb\": stick forward pulled a hanging CJ up, and a sprinting CJ jumped at walls by himself. The PS2 has neither. Both are removed, and so is the row of the controls menu. A hanging CJ climbs while the jump button is held, the PS2's rule (0x24a680); the mobile version only noticed the button being let go.\n1.2.0 (2026-12-30): a hanging CJ lets go with the button that leaves a car (Triangle), the PS2's rule (0x2499d0); the mobile version wanted the left stick pulled back.\n1.1.0 (2026-12-30): the jump, on foot, ducked and in the water, comes when the button goes down; the mobile version waited until it was let go. Tested in RPCS3.\n1.0.0 (2026-12-30): first version, never published.\nMade by diechrist.",
   "rank": 211,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "good": [
     "CJ jumps at once when the button is pressed, not when it is let go.",
     "Stick forward no longer pulls a hanging CJ up.",
     "CJ no longer jumps at walls by himself while sprinting.",
-    "Holding the jump button makes a hanging CJ climb, as on the PS2."
+    "Holding the jump button makes a hanging CJ climb, as on the PS2.",
+    "Triangle makes a hanging CJ let go, as on the PS2."
   ],
   "bad": [
     "Tested in RPCS3 only, not on a console."
@@ -25,12 +26,13 @@
   "contribute": [],
   "pt": {
     "name": "Pulo e escalada do PS2 (sem escalada automática)",
-    "summary": "O CJ pula na hora em que o botão é apertado e só escala com esse botão, como no PS2. A escalada automática do celular saiu, também do menu.",
+    "summary": "O CJ pula na hora em que o botão é apertado, só escala com esse botão e se solta com o Triângulo, como no PS2. A escalada automática do celular saiu, também do menu.",
     "good": [
       "O CJ pula na hora em que você aperta o botão, não quando solta.",
       "Analógico para a frente não puxa mais o CJ pendurado.",
       "O CJ não pula mais sozinho em muros enquanto corre.",
-      "Segurar o botão de pulo faz o CJ pendurado subir, como no PS2."
+      "Segurar o botão de pulo faz o CJ pendurado subir, como no PS2.",
+      "Triângulo faz o CJ pendurado se soltar, como no PS2."
     ],
     "bad": [
       "Testado só no RPCS3, não em um console."
@@ -75,6 +77,10 @@
     [
       "0x34E0F4",
       4
+    ],
+    [
+      "0x34DDB8",
+      132
     ]
   ]
 }

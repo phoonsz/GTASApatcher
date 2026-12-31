@@ -2,7 +2,8 @@
    table, made from the map files. PPC32 code without globals; the game's functions are reached through the stubs of patch_farlights.py.
    A lamp of the game is a corona that fades out between half its range and its range (CCoronas::Render); ours fades in over the same
    metres, so the sum stays the same, and goes on from there: up to 2000 m from high up, hardly past the far clip from the street.
-   0.2: depth test of our own (the sun's corona leaves it off), gone when the sun is up, brightness and colour as of lamps far away. */
+   0.2: depth test of our own (the sun's corona leaves it off), gone when the sun is up, brightness and colour as of lamps far away.
+   1.0.1: no longer through walls and people while a lens flare is in the picture. */
 typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; typedef int s32; typedef float f32;
 #define U8(a) (*(u8 *)(a))
 #define U16(a) (*(u16 *)(a))
@@ -10,6 +11,7 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; 
 #define S32(a) (*(s32 *)(a))
 #define F32(a) (*(f32 *)(a))
 #define SPRITES U32(0x7c9eac)                           /* sprites in the game's buffer, 512 places */
+#define THROUGH U32(0xc088ec)                           /* CSprite::m_bFlushSpriteBufferSwitchZTest: flush draws without the depth test */
 #define NIGHT F32(0x78f8a4)                             /* GetDayNightBalance: 0 by day, 1 by night */
 #define FOGGYNESS F32(0xc09748)
 #define AREA U32(0xa66068)
@@ -51,6 +53,7 @@ void far_lights(void) {
     s32 cx, cy, x0, x1, y0, y1;
     u32 clock = U32(0xa77df0);
     flush();                                            /* what stood here */
+    THROUGH = 0;                                        /* the lens flares of the sun and of headlights leave it on; the game's sprites of the world clear it */
     strong = dark(); bright = strong * F32(0xa775b0) * .1f; strong *= STRONG;
     if (!(strong > .02f) || !U32(0x7c8f10)) return;
     end = far * 5.f < FAR ? far * 5.f : FAR;            /* in fog and sandstorm the map ends early, and so do the lights */
