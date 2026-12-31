@@ -2,7 +2,7 @@
  "format": 1,
  "min_app": "3.12.0",
  "step_api": 1,
- "updated": "2026-12-31 01:22",
+ "updated": "2026-12-31 03:53",
  "patches": {
   "controls": "3.6.0",
   "vehcam": "1.9.0",
@@ -44,7 +44,7 @@
   "radiosity": "1.3.1",
   "ps2blur": "1.1.0",
   "ps2intro": "1.2.0",
-  "ps2loadsc": "1.6.1",
+  "ps2loadsc": "1.6.2",
   "ps2tabs": "1.4.5",
   "ps2hud": "1.1.4",
   "ps2health": "1.0.0",
@@ -124,7 +124,7 @@
   "70_radiosity.json": "9bc89ec93b9e8c0b14bd0a4a1b8c5e3c88b076fb",
   "71_ps2blur.json": "69193ae6a5196cd1b1756f645700d80c2b0062f3",
   "72_ps2intro.json": "da80c35e9e5431982d1dcf93bef93e4cd36981fb",
-  "73_ps2loadsc.json": "97fb790905f4716cbaebe7223bfcb92cb3617bf6",
+  "73_ps2loadsc.json": "096fb08ab6ce3c3f0901cd36f45d3943aba182d1",
   "74_ps2tabs.json": "8ce170c0a6dfd576cf616afcdf7e069c346e3545",
   "75_ps2hud.json": "a1b0e394bb410b19a415d0b2cc03a77b08d10a38",
   "76_ps2health.json": "6076c1d139e9d6e35c02a6a08ef81db532367947",
@@ -279,7 +279,7 @@
   "ghidra/scripts/ps2coop.py": "fd74b6bbdd8700e8fbbd7ebf4f94c32b9a1c973b",
   "ghidra/scripts/ps2hud/ps2hud.c": "3e665b27757cc442cb373b718153484242cc4e04",
   "ghidra/scripts/ps2lights/ps2lights.c": "6f23aa321247f28c46f17b0f01510dc1f3c9564e",
-  "ghidra/scripts/ps2loadsc/ps2loadsc.c": "271415c6d4afefd13c70355dfa2d24b6533ead94",
+  "ghidra/scripts/ps2loadsc/ps2loadsc.c": "35bd16e808fa537ae2a09786bb7ca01e892074b0",
   "ghidra/scripts/ps2lock/ps2lock.c": "2b666ac8cbc0e7ea51bc841710985f4ec2b3f73f",
   "ghidra/scripts/ps2menus/ps2menus.c": "fc686a1551ec2e979d621b1901de2c8cd0eca90c",
   "ghidra/scripts/ps2missions.py": "3aac5ceea43c92b73fd87e223b86ccb840f829af",
@@ -322,7 +322,6 @@
   "toolcache/17/17c31a8b5855256fcadcc90040c2d4a7204b4549.json": "dce1a8bf3df730a69c934d3d34bdccd53dc4de3e",
   "toolcache/18/181f6b4705c425d1e786af853101da71206d99f6.json": "68e7497e431695475a999caf392960b476a24a93",
   "toolcache/19/195a4c1e76bf1f8af896a19b395b35d3fbefd0e4.json": "cfb1a61d381f3d245a9d9785888598f65c9a5317",
-  "toolcache/1b/1b1e3ff31d3045a234b6979d477a771ccaef611e.json": "3404719ad68119755ee75fe215996f046f00abaf",
   "toolcache/1e/1edddad71238ebfba142f8163c2a30bebc23a98e.json": "fd3f5176de2f2034129f70412928ea678e5d67f8",
   "toolcache/1f/1f38650ed909ddefb6bb936ca90a66f78b439122.json": "7fba79411ea3126a2ec50d543ad4b62e2850ed24",
   "toolcache/26/26926840d5a8c1fa4fe69c4edd7167876e40098f.json": "fbe205447f3ef938a4de65b91994dc83d3acb5de",
@@ -389,6 +388,7 @@
   "toolcache/de/de1d343e868a86d2e66d31bc09f244eb3d7f4e0c.json": "4720c15f66a8a5b719835d88c3f9f9427369ba5b",
   "toolcache/df/df3d3a0da17202658f736a6d07923853d890b8d5.json": "24f7b2dd3b28cb46101abce2420b90d0bfcfedd5",
   "toolcache/e1/e10c2db115756c2625cb6c7efbb89adc9b9e9409.json": "e3a47576190bd6ef984a800b2e9f2ce598b6c597",
-  "toolcache/e7/e77b43c6b4a53f98269df49f37b41fa9c9aa7186.json": "ac9f3420b90fcf80d90ce175ed981f746cfec978"
+  "toolcache/e7/e77b43c6b4a53f98269df49f37b41fa9c9aa7186.json": "ac9f3420b90fcf80d90ce175ed981f746cfec978",
+  "toolcache/ee/eeb8a96966b7329f28046d0cb0f3af32d3dbc0c5.json": "25ea85abccc41f84cc5d62bc90c93d1f0900fb0a"
  }
 }

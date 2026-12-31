@@ -270,7 +270,14 @@ void restart(s32 starting) {
     u8 c[4];
     s32 n, twice = 2;
     if (starting >= 0) { S->starting = starting; STOCK_ACTIVE = !starting; }    /* 0x3a5794: a new game's is over at once */
-    else if (!STOCK_ACTIVE) return;
+    else {
+        if (!STOCK_ACTIVE) return;
+        /* The loading code comes by after every line of a file and every texture, when 33 ms are over since the last time
+           (0x7e0cc, 0x7fa14; counted from before the drawing). Two frames take longer: 1.6.1 drew at every one of them, about 2000
+           times, and a save took two minutes (endless on a real PS3). The text stands still: four times a second is enough */
+        if (seconds() - S->drawn < .25) return;
+        twice = 1;                      /* both buffers have it since 0x3a5794 */
+    }
     while (twice--) {                   /* both buffers: a new game's text is drawn only here, and the old menu came back at the end */
     if (!begin_black()) return;
     c[0] = c[1] = c[2] = 0; c[3] = 255;
@@ -296,4 +303,5 @@ void restart(s32 starting) {
     font_flush();
     hand_over();
     }
+    S->drawn = seconds();
 }
