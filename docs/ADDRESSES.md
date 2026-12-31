@@ -293,9 +293,7 @@ Generated from the built EBOOT (addresses in the game's own code and data).
 | drownpose | `0x61AC38` (4 B) |
 | lcssprint | `0x798974` (4 B), `0x79898C` (4 B), `0x7989A4` (4 B) |
 | ps2coop | `0x208E84` (196 B), `0x249EFC` (24 B), `0x24A0B8` (4 B) |
-| vcsgrab | `0x529F1C` (4 B) |
 | vceffects | `0x5C5C78` (4 B), `0x5C5D44` (4 B), `0x7C8FEE` (26 B) |
-| vcglow | `0x336170` (4 B), `0x336720` (4 B), `0x7C8FBA` (12 B) |
 | noautoclimb | `0x34DCB0` (260 B), `0x51DA88` (4 B), `0x51DA98` (8 B), `0x51DAF8` (4 B), `0x51DB08` (8 B), `0x52C74C` (4 B), `0x669464` (12 B), `0x34E088` (88 B), `0x34E0F4` (4 B), `0x34DDB8` (132 B) |
 | ps2fog | `0x5DFEDC` (4 B), `0x5E021C` (4 B), `0x5E0298` (4 B), `0x5E02DC` (4 B), `0x5E02E8` (4 B) |
 | ps2planes | `0x1C12C8` (4 B), `0x3297D0` (4 B), `0xA5FBEC` (4 B) |

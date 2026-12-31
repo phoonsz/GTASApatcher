@@ -207,17 +207,9 @@
   13071616,
   17408
  ],
- "patch_vcsgrab.py": [
-  13089024,
-  18176
- ],
  "patch_vceffects.py": [
   13131776,
   12288
- ],
- "patch_vcglow.py": [
-  13123584,
-  8192
  ],
  "patch_ps2fog.py": [
   12940544,

@@ -40,7 +40,6 @@
    "note_pt": "Coisas que não fazem parte do San Andreas: de outros jogos GTA, e um menu de trapaças. Tudo opcional.",
    "groups": [
     {"id": "LCS", "en": "GTA Liberty City Stories", "pt": "GTA Liberty City Stories"},
-    {"id": "VCS", "en": "GTA Vice City Stories", "pt": "GTA Vice City Stories"},
     {"id": "VC", "en": "GTA Vice City", "pt": "GTA Vice City"},
     {"id": "Cheats", "en": "Cheat menu", "pt": "Menu de trapaças"}
    ]}
@@ -50,10 +49,6 @@
    "label_en": "your Liberty City Stories (PS2) folder", "label_pt": "sua pasta do Liberty City Stories (PS2)",
    "none_en": "Not chosen. Only for the patches made from Liberty City Stories.", "none_pt": "Não escolhida. Só para os patches feitos a partir do Liberty City Stories.",
    "files": ["CHK/PS2/GAME.DTZ"]},
-  {"id": "vcs", "kind": "folder", "en": "Your Vice City Stories (PS2) folder", "pt": "Sua pasta do Vice City Stories (PS2)",
-   "label_en": "your Vice City Stories (PS2) folder", "label_pt": "sua pasta do Vice City Stories (PS2)",
-   "none_en": "Not chosen. Only for the patches made from Vice City Stories.", "none_pt": "Não escolhida. Só para os patches feitos a partir do Vice City Stories.",
-   "files": ["PS2/GAME.DTZ"]},
   {"id": "vc", "kind": "folder", "en": "Your Vice City (PS2) folder", "pt": "Sua pasta do Vice City (PS2)",
    "label_en": "your Vice City (PS2) folder", "label_pt": "sua pasta do Vice City (PS2)",
    "none_en": "Not chosen. Only for the patches made from Vice City.", "none_pt": "Não escolhida. Só para os patches feitos a partir do Vice City.",
