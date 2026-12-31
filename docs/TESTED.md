@@ -25,6 +25,7 @@ Written from the patches themselves. "Works" and "Approved" mean that a person s
 | PS2 jump and climb (no auto climb) | 1.2.0 | Works | Tested in RPCS3 only, not on a console. |
 | PS2 mist around lamps | 1.0.0 | Works | Tested in RPCS3 only, not on a console. |
 | PS2 stealth kill while standing | 1.0.0 | Works | Tested in RPCS3 only, not on a console. |
+| Steady low clouds | 1.0.0 | Works | On the PS2 these clouds follow the player.<br>Tested in RPCS3 only, not on a console. |
 | PS2 zoom when the aim locks on | 1.0.0 | Works | Tested in RPCS3 only, not on a console.<br>The zoom needs the patches Widescreen and PS2 aiming; without them only the camera's movement changes. |
 | PS2 health | 1.0.0 | Works | A save made without this patch can start with more health than the PS2 allows; the extra goes away as CJ is hurt. |
 | Sprint with two-handed weapons (Liberty City Stories) | 1.0.0 | Works | San Andreas on the PS2 does not do this.<br>Needs your own Liberty City Stories (PS2) game folder.<br>Copy EBOOT.BIN, mods/anim/ped.ifp and mods/texdb/gta3.img to the console together: with the EBOOT.BIN alone the game stops. |
@@ -34,7 +35,6 @@ Written from the patches themselves. "Works" and "Approved" mean that a person s
 | PS2 radar icons | 1.1.0 | Works | Tested in RPCS3 only, not on a console.<br>The icons (16x16) and the ring (32x32) are small pictures and look blocky or blurred: that is how the PS2 has them.<br>Needs your PS2 game folder and GTASAtool 1.4.3 or newer in Game folders. |
 | PS2 start: films and last save | 1.2.0 | Works | Tested in RPCS3 only, not on a console.<br>Saves made in a slot before this patch are not known as the last one: the first start loads the autosave. |
 | PS2 propeller blur | 1.1.0 | Works | The Stuntplane's PS3 model has no blur texture on its propeller, so it can look different from the PS2.<br>Tested in RPCS3 only, not on a console. |
-| Steady low clouds | 1.0.0 | Works | On the PS2 these clouds follow the player.<br>Tested in RPCS3 only, not on a console. |
 | Clouds of Vice City | 1.7.0 | Works | San Andreas on the PS2 does not do this.<br>No big clouds in fog and sandstorm.<br>The reddish light on the clouds needs your own Vice City (PS2) game folder. |
 | City lights from far away | 1.1.0 | Approved | San Andreas on the PS2 does not do this.<br>Not tested on a real PS3 yet: from high up at night it may be slower.<br>A light can show through a hill or house that is too far away to be drawn.<br>Needs your own PS2 game folder. |
 | Mods folder | 1.0.0 | Approved | A large mods folder makes loading slower.<br>Files are replaced whole; adding a model to an .img also needs a rebuilt MINFO.BIN. |
@@ -65,6 +65,7 @@ Written from the patches themselves. "Works" and "Approved" mean that a person s
 | PS2 transparency | 1.1.0 | Approved | Tested: phoonsz played this version in RPCS3 and approved it.<br>Not tested: this version on a real PS3.<br>Those objects are drawn twice: 15 to 40% more work for the graphics chip where there are many plants. |
 | PS2 building light | 1.1.1 | Approved | Tested: phoonsz played this version in RPCS3 and approved it.<br>Not tested: this version on a real PS3.<br>Transparent pixels can still differ by one colour step: the PS3's hardware rounds when it blends.<br>Water, neon and scrolling signs need the patch UV animations on buildings.<br>Replaces mods/PS3Cache.dat: another mod that changes the shaders cannot be used with it. |
 | PS2 ped light | 1.2.1 | Approved | Tested: phoonsz played this version in RPCS3 and approved it.<br>Not tested: this version on a real PS3.<br>Replaces mods/PS3Cache.dat: another mod that changes the shaders cannot be used with it. |
+| CJ's light with a weapon in hand | 1.0.0 | Approved | - |
 | PS2 point lights | 1.0.2 | Approved | Tested: phoonsz played this version in RPCS3 and approved it.<br>Not tested: this version on a real PS3.<br>Replaces mods/PS3Cache.dat: another mod that changes the shaders cannot be used with it. |
 | PS2 shadows | 1.0.3 | Approved | Tested in RPCS3 only, not on a console. |
 | PS2 cars | 2.8.1 | Approved | Tested: phoonsz played this version in RPCS3 and confirmed it.<br>Not tested: the light of scaled wheels and the tuning parts in the game; and this version on a real PS3.<br>Known problem: the police car of the first cutscene still differs a little: a dark V in the headlight and a thin bright frame around it.<br>In fog, reflections can differ from the PS2 by a tiny amount.<br>Replaces mods/PS3Cache.dat: another mod that changes the shaders cannot be used with it. |
@@ -88,6 +89,7 @@ Written from the patches themselves. "Works" and "Approved" mean that a person s
 | PS2 grass table | 1.1.0 | Approved | Does nothing visible alone. |
 | PS2 grass | 2.0.1 | Approved | Tested: 2.0.0 in RPCS3, an earlier version also on a PS3 (approved). 2.0.1 only takes the grass away from two other plants; it runs in RPCS3.<br>Known problem: with a single blade card in front of you, looking toward distant grass, the far grass can look as if it stood in front of the ground next to it.<br>Costs a lot of GPU: use it together with GPU tiled memory.<br>Needs grass models and textures in mods; the program makes them from your own games with your gtatool. |
 | Grass memory | 1.0.0 | Approved | - |
+| No more slowdown in busy streets | 1.0.0 | Approved | No difference in an emulator.<br>Thick grass (the woods near Whetstone) can still fall to 23-27 frames a second. |
 | PS2 frame pacing | 1.1.0 | Approved | Does not make a slow scene faster: where the game cannot keep 30 fps it still drops.<br>A picture that is ready early waits up to one refresh more.<br>Tested in RPCS3 only, not on a console. |
 | GPU tiled memory | 1.4.0 | Approved | Uses somewhat more video memory. |
 | Block game updates | 1.0.0 | Approved | Needs your PS3 game folder: it changes PARAM.SFO there (the original is kept). |

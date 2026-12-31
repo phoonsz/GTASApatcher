@@ -25,6 +25,7 @@ Escrito a partir dos próprios patches. "Funciona" e "Aprovado" querem dizer que
 | Pulo e escalada do PS2 (sem escalada automática) | 1.2.0 | Funciona | Testado só no RPCS3, não em um console. |
 | Névoa colorida do PS2 nas luzes | 1.0.0 | Funciona | Testado só no RPCS3, não em um console. |
 | Execução silenciosa em pé, como no PS2 | 1.0.0 | Funciona | Testado só no RPCS3, não em um console. |
+| Nuvens baixas firmes no céu | 1.0.0 | Funciona | No PS2 essas nuvens seguem o jogador.<br>Testado só no RPCS3, não em um console. |
 | Zoom do PS2 ao travar a mira | 1.0.0 | Funciona | Testado só no RPCS3, não em um console.<br>O zoom precisa dos patches Widescreen e Mira do PS2; sem eles muda só o movimento da câmera. |
 | Vida do PS2 | 1.0.0 | Funciona | Um save feito sem este patch pode começar com mais vida do que o PS2 permite; a sobra some conforme o CJ leva dano. |
 | Correr com arma de duas mãos (Liberty City Stories) | 1.0.0 | Funciona | O San Andreas do PS2 não faz isso.<br>Precisa da pasta do seu próprio Liberty City Stories (PS2).<br>Copie juntos para o console o EBOOT.BIN, mods/anim/ped.ifp e mods/texdb/gta3.img: só com o EBOOT.BIN o jogo trava. |
@@ -34,7 +35,6 @@ Escrito a partir dos próprios patches. "Funciona" e "Aprovado" querem dizer que
 | Ícones do radar do PS2 | 1.1.0 | Funciona | Testado só no RPCS3, não em um console.<br>Os ícones (16x16) e o aro (32x32) são imagens pequenas e ficam quadriculados ou borrados: é assim que o PS2 tem.<br>Precisa da pasta do jogo de PS2 e do GTASAtool 1.4.3 ou mais novo em Pastas do jogo. |
 | Início do PS2: vídeos e último save | 1.2.0 | Funciona | Testado só no RPCS3, não em um PS3.<br>Saves feitos em um slot antes deste patch não são conhecidos como o último: a primeira abertura carrega o autosave. |
 | Hélices borradas do PS2 | 1.1.0 | Funciona | No PS3 o modelo do Stuntplane não tem a textura borrada na hélice, então ele pode ficar diferente do PS2.<br>Testado só no RPCS3, não em um PS3. |
-| Nuvens baixas firmes no céu | 1.0.0 | Funciona | No PS2 essas nuvens seguem o jogador.<br>Testado só no RPCS3, não em um console. |
 | Nuvens do Vice City | 1.7.0 | Funciona | O San Andreas do PS2 não faz isso.<br>Sem nuvens grandes na neblina e na tempestade de areia.<br>A luz avermelhada das nuvens precisa da pasta do seu próprio Vice City (PS2). |
 | Luzes da cidade de longe | 1.1.0 | Aprovado | O San Andreas do PS2 não faz isso.<br>Ainda não testado em um PS3 de verdade: à noite, do alto, pode ficar mais lento.<br>Uma luz pode aparecer através de um morro ou prédio longe demais para ser desenhado.<br>Precisa da pasta do seu próprio jogo de PS2. |
 | Pasta de mods | 1.0.0 | Aprovado | Uma pasta mods grande deixa o carregamento mais lento.<br>Os arquivos são substituídos por inteiro; adicionar um modelo num .img também exige refazer o MINFO.BIN. |
@@ -65,6 +65,7 @@ Escrito a partir dos próprios patches. "Funciona" e "Aprovado" querem dizer que
 | Transparência do PS2 | 1.1.0 | Aprovado | Testado: o phoonsz jogou esta versão no RPCS3 e aprovou.<br>Não testado: esta versão num PS3 de verdade.<br>Esses objetos são desenhados duas vezes: 15 a 40% mais trabalho para o chip gráfico onde há muitas plantas. |
 | Luz de prédios do PS2 | 1.1.1 | Aprovado | Testado: o phoonsz jogou esta versão no RPCS3 e aprovou.<br>Não testado: esta versão num PS3 de verdade.<br>Pixels transparentes ainda podem diferir em um passo de cor: o hardware do PS3 arredonda ao misturar.<br>Água, neon e letreiros que rolam precisam do patch Animações UV em prédios.<br>Substitui o mods/PS3Cache.dat: outro mod que mude os shaders não pode ser usado junto. |
 | Luz dos pedestres do PS2 | 1.2.1 | Aprovado | Testado: o phoonsz jogou esta versão no RPCS3 e aprovou.<br>Não testado: esta versão num PS3 de verdade.<br>Substitui o mods/PS3Cache.dat: outro mod que mude os shaders não pode ser usado junto. |
+| Luz do CJ com arma na mão | 1.0.0 | Aprovado | - |
 | Luzes pontuais do PS2 | 1.0.2 | Aprovado | Testado: o phoonsz jogou esta versão no RPCS3 e aprovou.<br>Não testado: esta versão num PS3 de verdade.<br>Substitui o mods/PS3Cache.dat: outro mod que mude os shaders não pode ser usado junto. |
 | Sombras do PS2 | 1.0.3 | Aprovado | Testado só no RPCS3, não em um PS3. |
 | Carros do PS2 | 2.8.1 | Aprovado | Testado: o phoonsz jogou esta versão no RPCS3 e confirmou.<br>Não testado: a luz das rodas de outro tamanho e as peças de tuning no jogo; e esta versão num PS3 de verdade.<br>Defeito conhecido: o carro de polícia da primeira cutscene ainda está um pouco diferente: um V escuro no farol e um contorno claro fino em volta.<br>Na neblina, o reflexo pode ter uma diferença mínima em relação ao PS2.<br>Substitui o mods/PS3Cache.dat: outro mod que mude os shaders não pode ser usado junto. |
@@ -88,6 +89,7 @@ Escrito a partir dos próprios patches. "Funciona" e "Aprovado" querem dizer que
 | Tabela de grama do PS2 | 1.1.0 | Aprovado | Sozinho não muda nada na tela. |
 | Grama do PS2 | 2.0.1 | Aprovado | Testado: a 2.0.0 no RPCS3, uma versão anterior também num PS3 (aprovada). A 2.0.1 só tira a grama do lugar de outras duas plantas; roda no RPCS3.<br>Defeito conhecido: quando há só um "sprite" de grama na sua frente e você olha na direção de outra grama distante, a distante pode parecer mais à frente do que o chão ao lado dela.<br>Custa muita GPU: use junto com a memória de vídeo em blocos (tiled).<br>Precisa dos modelos e texturas de grama em mods; o programa os faz a partir dos seus jogos usando o seu gtatool. |
 | Memória da grama | 1.0.0 | Aprovado | - |
+| Sem lentidão nas ruas cheias | 1.0.0 | Aprovado | Não faz diferença no emulador.<br>Grama muito cheia (a floresta perto de Whetstone) ainda pode cair para 23 a 27 quadros por segundo. |
 | Ritmo de quadros do PS2 | 1.1.0 | Aprovado | Não deixa uma cena pesada mais rápida: onde o jogo não segura 30 fps, ele ainda cai.<br>Uma imagem que fica pronta cedo espera até uma atualização a mais.<br>Testado só no RPCS3, não em um console. |
 | Memória de vídeo em blocos (tiled) | 1.4.0 | Aprovado | Usa um pouco mais de memória de vídeo. |
 | Bloquear atualizações do jogo | 1.0.0 | Aprovado | Precisa da pasta do seu jogo de PS3: muda o PARAM.SFO dela (o original é guardado). |

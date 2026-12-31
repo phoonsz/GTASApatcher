@@ -1,0 +1,54 @@
+{
+  "id": "shadercopy",
+  "name": "No more slowdown in busy streets",
+  "group": "Performance",
+  "order": 87,
+  "default": true,
+  "status": "approved",
+  "release": true,
+  "scripts": [
+    "patch_shadercopy.py"
+  ],
+  "summary": "Busy streets hold 30 frames a second on a real PS3: the game no longer reads its shader programs back from slow video memory.",
+  "details": "The graphics chip holds four vertex programs at a time, and the drawing thread sends another one whenever a car, a person or a building needs it. The game read each of them from video memory, some 20 000 reads a frame in a busy street of Las Venturas, and the PS3's processor reads that memory very slowly. The same programs are in main memory, so they are read from there now (0x4ece4). The graphics chip gets exactly the same.\nMeasured on a real PS3 in Las Venturas: 21 to 30 frames a second before, 30 after; the drawing thread's work fell from about 16-27 ms a frame to 4-8 ms. An emulator does not show the difference.\n1.0.0 (2026-12-31): first version. Tested on a real PS3.\nMade by diechrist.",
+  "rank": 1590,
+  "version": "1.0.0",
+  "good": [
+    "Busy streets with many cars and people run at 30 frames a second on a real PS3.",
+    "The picture does not change."
+  ],
+  "bad": [
+    "No difference in an emulator.",
+    "Thick grass (the woods near Whetstone) can still fall to 23-27 frames a second."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Sem lentidão nas ruas cheias",
+    "summary": "As ruas cheias ficam em 30 quadros por segundo no PS3 de verdade: o jogo não lê mais os programas de sombra da memória de vídeo, que é lenta.",
+    "good": [
+      "Ruas com muitos carros e pessoas rodam a 30 quadros por segundo no PS3 de verdade.",
+      "A imagem não muda."
+    ],
+    "bad": [
+      "Não faz diferença no emulador.",
+      "Grama muito cheia (a floresta perto de Whetstone) ainda pode cair para 23 a 27 quadros por segundo."
+    ],
+    "contribute": []
+  },
+  "tab": "performance",
+  "required": false,
+  "addresses": [
+    [
+      "0x4ED98",
+      4
+    ],
+    [
+      "0x4EDAC",
+      24
+    ],
+    [
+      "0x4EDD4",
+      4
+    ]
+  ]
+}

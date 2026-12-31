@@ -1,0 +1,38 @@
+{
+  "id": "weaponlight",
+  "name": "CJ's light with a weapon in hand",
+  "group": "Light and shadow",
+  "order": 87,
+  "default": true,
+  "status": "approved",
+  "release": true,
+  "scripts": [
+    "patch_weaponlight.py"
+  ],
+  "summary": "CJ and other people no longer change brightness when they hold a weapon.",
+  "details": "The PS2 draws the weapon together with the person who holds it, and then turns that person's light off. The PS3 draws all weapons later (0x613958): it turned the light on again and never off, so the next one to be drawn got the lamps twice. Now the light goes off after each weapon, with the game's own function (0x36e934).\n1.0.0 (2026-12-31): first version. Tested on a real PS3.\nMade by diechrist.",
+  "rank": 1015,
+  "version": "1.0.0",
+  "good": [
+    "CJ keeps the same light with and without a weapon, also near lamps and in rooms."
+  ],
+  "bad": [],
+  "contribute": [],
+  "pt": {
+    "name": "Luz do CJ com arma na mão",
+    "summary": "O CJ e as outras pessoas não mudam mais de brilho quando seguram uma arma.",
+    "good": [
+      "O CJ fica com a mesma luz com e sem arma, também perto de postes e em salas."
+    ],
+    "bad": [],
+    "contribute": []
+  },
+  "tab": "image",
+  "required": false,
+  "addresses": [
+    [
+      "0x613D54",
+      4
+    ]
+  ]
+}

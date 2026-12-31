@@ -242,5 +242,9 @@
  "patch_ps2heat.py": [
   13207552,
   1024
+ ],
+ "patch_weaponlight.py": [
+  12941568,
+  256
  ]
 }
