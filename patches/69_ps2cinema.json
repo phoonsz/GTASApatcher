@@ -3,8 +3,8 @@
   "name": "PS2 cinematic camera",
   "group": "Camera",
   "order": 69,
-  "default": false,
-  "status": "tested",
+  "default": true,
+  "status": "approved",
   "release": true,
   "scripts": [
     "patch_ps2cinema.py"

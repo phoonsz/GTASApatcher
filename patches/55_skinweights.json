@@ -3,8 +3,8 @@
   "name": "PS2 faces and bodies",
   "group": "Cars and people",
   "order": 55,
-  "default": false,
-  "status": "tested",
+  "default": true,
+  "status": "approved",
   "scripts": [
     "patch_skinweights.py"
   ],

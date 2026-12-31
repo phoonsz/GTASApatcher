@@ -4,7 +4,7 @@
   "group": "Player",
   "order": 80,
   "default": false,
-  "status": "tested",
+  "status": "approved",
   "release": true,
   "scripts": [
     "patch_drownpose.py"

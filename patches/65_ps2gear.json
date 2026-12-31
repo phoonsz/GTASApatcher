@@ -3,8 +3,8 @@
   "name": "PS2 vehicle handling: gears and boats",
   "group": "Vehicles",
   "order": 65,
-  "default": false,
-  "status": "tested",
+  "default": true,
+  "status": "approved",
   "release": true,
   "scripts": [
     "patch_ps2gear.py",

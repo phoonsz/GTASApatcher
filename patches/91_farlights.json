@@ -4,7 +4,7 @@
   "group": "Map",
   "order": 91,
   "default": false,
-  "status": "testing",
+  "status": "approved",
   "release": true,
   "scripts": [
     "patch_farlights.py"

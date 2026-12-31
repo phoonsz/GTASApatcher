@@ -3,8 +3,8 @@
   "name": "PS2 planes in the sky",
   "group": "Vehicles",
   "order": 89,
-  "default": false,
-  "status": "tested",
+  "default": true,
+  "status": "approved",
   "release": true,
   "scripts": [
     "patch_ps2planes.py"
