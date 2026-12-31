@@ -10,13 +10,13 @@
     "modsmem"
   ],
   "summary": "The PS2 handling, objects, population, weapons, ped behaviour and particle effects, taken from your PS2 game.",
-  "details": "The PS2 handling, objects, population, weapons, ped behaviour and particle effects, taken from your PS2 game.\nWhat changes against the PS3's own files (compared 2026-12-30): planes level out three times more slowly after a turn (14 planes and helicopters; the formula is the same on both consoles), a third less traffic, fists and melee weapons reach 1.6 instead of 1.76, the values of some limbs and cigars, two reactions of people, four particle effects and the leaves of trees that are hit.",
+  "details": "The PS2 handling, objects, population, weapons, ped behaviour and particle effects, taken from your PS2 game.\nWhat changes against the PS3's own files (compared 2026-12-30): planes level out three times more slowly after a turn (14 planes and helicopters; the formula is the same on both consoles), a third less traffic, fists and melee weapons reach 1.6 instead of 1.76, the values of some limbs and cigars, two reactions of people, four particle effects and the leaves of trees that are hit.\n1.0.1 (2026-12-30): the list of messages about CJ's skills stays the PS3's: with the PS2's, stamina and respect messages came up in the first cutscene.",
   "data": [
     "USRDIR/mods/data/*.dat, handling.cfg, models/effects.fxp (from your PS2 game)"
   ],
   "rank": 800,
   "required": false,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "tab": "gameplay",
   "good": [
     "Cars drive, peds act and effects look as on the PS2."

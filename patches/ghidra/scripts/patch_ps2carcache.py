@@ -64,8 +64,10 @@ NSCALE = 1 + f32(1 / 255)            # c38.y
 
 # ---------------- vertex ----------------
 def with_sca(w, op, dst, comp, src):
-    """w with a scalar operation next to its vector one: dst.comp = op(src.x). w must not use its third source."""
+    """w with a scalar operation next to its vector one: dst.comp = op(src.x). w must not use its third source. The two write DIFFERENT
+    registers: a real RSX does not manage both in one (cars, weapons, the parachute's pack black on the console 2026-12-30, right in RPCS3)."""
     assert (w[1] >> 27) & 0x1F == SCA["NOP"]
+    assert not (w[1] >> 22) & 0x1F or (w[0] >> 30) & 1 or (w[0] >> 15) & 0x3F != dst, "both operations write the same register"
     w = list(w)
     w[1] |= SCA[op] << 27
     w[2] = (w[2] & ~0x3F) | (src >> 11)
@@ -79,16 +81,16 @@ def rsq(dst, src_reg, comp, to="x"):
     return with_sca(rsxfp.vp_ins(VEC["NOP"], 0x3F, "", [s, s, s]), "RSQ", dst, to, s)
 
 
-def normal(TA, TB):
+def normal(TA, TB, TD):
     """TA = normalize(vNormal * ObjMatrix) * |vNormal| * NSCALE."""
     return [ins("MUL", TA, "xyz", I("y"), C(), c=13, inp=IN_NRM),
             ins("MAD", TA, "xyz", I("x"), C(), T(TA), c=12, inp=IN_NRM),
             ins("MAD", TA, "xyz", I("z"), C(), T(TA), c=14, inp=IN_NRM),
             ins("DP3", TA, "w", T(TA), T(TA)),
-            with_sca(ins("DP3", TB, "z", I(), I(), inp=IN_NRM), "RSQ", TB, "x", T(TA, "w")),    # n.n, 1 / |N|
+            with_sca(ins("DP3", TB, "z", I(), I(), inp=IN_NRM), "RSQ", TD, "x", T(TA, "w")),    # n.n, 1 / |N|
             rsq(TB, TB, "z", "y"),                                          # 1 / |n|
             ins("MUL", TB, "z", T(TB), T(TB, "y")),                         # |n|
-            ins("MUL", TB, "x", T(TB), T(TB, "z")),                         # |n| / |N|
+            ins("MUL", TB, "x", T(TD), T(TB, "z")),                         # |n| / |N|
             ins("MAD", TB, "x", T(TB), C("y"), T(TB), c=C_K),               # * (1 + 1/255)
             ins("MUL", TA, "xyz", T(TB, "x"), T(TA))]
 
@@ -105,7 +107,7 @@ def normal_nm(TA):
 def car_tail(TA, TB, TC, TD, TE, lights, own_normal=True, nm=False):
     """The PS2 car light after the stock code; one constant per instruction, so c36 goes to a temp first.
     own_normal: TA is made here from the vertex normal (nm: with the matrix NM), else the caller has put it there."""
-    w = (normal_nm(TA) if nm else normal(TA, TB)) if lights and own_normal else []
+    w = (normal_nm(TA) if nm else normal(TA, TB, TD)) if lights and own_normal else []
     w += [ins("MOV", TE, "xyzw", C(), c=C_AMB)]                               # (amb * d1020.x, d1020.z / 1.5)
     for k, (cc, cd) in enumerate(lights):
         w += [ins("DP3", TB, "y", T(TA), C(), c=cd),
@@ -128,13 +130,19 @@ def car_tail(TA, TB, TC, TD, TE, lights, own_normal=True, nm=False):
 
 
 def short_min(tail):
-    """The clamp and the alpha 255 after it (both read c38) as one instruction: room for the four extra lights."""
+    """The alpha 255 after the clamp goes next to the first light's MAX, which reads c38 too and writes another register: room for the four
+    extra lights. (Until 2026-12-30 it was next to the clamp, in the clamp's own register: black on the real RSX, see with_sca.)"""
     k = [i for i, w in enumerate(tail) if (w[1] >> 22) & 0x1F == VEC["MIN"]]
     assert len(k) == 1
     k = k[0]
     tc = (tail[k][0] >> 15) & 0x3F
     assert tail[k + 1] == ins("MOV", tc, "w", C("x"), c=C_K)
-    return tail[:k] + [with_sca(tail[k], "MOV", tc, "w", C("x"))] + tail[k + 2:]
+    m = [i for i, w in enumerate(tail[:k]) if (w[1] >> 22) & 0x1F == VEC["MAX"] and (w[1] >> 12) & 0x3FF == C_K]
+    if not m:
+        return tail                                                          # no light, no need for room
+    m = m[0]
+    assert not any((w[0] >> 15) & 0x3F == tc and w[3] >> 13 & 1 for w in tail[m:k + 1]), "the alpha is written again before the clamp"
+    return tail[:m] + [with_sca(tail[m], "MOV", tc, "w", C("x"))] + tail[m + 1:k + 1] + tail[k + 2:]
 
 
 def N_of(inp, cs, nm=False):

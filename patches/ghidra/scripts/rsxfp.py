@@ -327,6 +327,9 @@ def vp_set_ucode(p, words):
     for k, w in enumerate(words):
         assert (w[3] & 1) == (k == len(words) - 1), "vertex instruction %d: wrong END bit" % k
         assert (w[0] >> 10) & 7 == 7 or (w[0] >> 13) & 1 and (w[0] >> 10) & 7, "vertex instruction %d: condition" % k
+        # none of the game's own 740 double instructions does it, and a real RSX draws black (console, 2026-12-30); RPCS3 does not mind
+        assert not ((w[1] >> 22) & 0x1F and (w[1] >> 27) & 0x1F and not (w[0] >> 30) & 1 and (w[0] >> 15) & 0x3F == (w[3] >> 7) & 0x3F != 0x3F), \
+            "vertex instruction %d: both operations write the same register" % k
     del p.b[p.ucoff:]
     p.b += vp_build(words)
     struct.pack_into(">I", p.b, 8, len(p.b))

@@ -82,7 +82,7 @@ STEP_WHY["ps2coop"] = {"ps2": ("the PS2's own help text", "o texto de ajuda do p
 
 # PS2 game files copied as they are (PS2 path, game path)
 PS2_DATA = [("DATA/HANDLING.CFG", "data/handling.cfg"), ("DATA/OBJECT.DAT", "data/object.dat"),
-            ("DATA/POPCYCLE.DAT", "data/popcycle.dat"), ("DATA/STATDISP.DAT", "data/statdisp.dat"), ("DATA/WEAPON.DAT", "data/weapon.dat"),
+            ("DATA/POPCYCLE.DAT", "data/popcycle.dat"), ("DATA/WEAPON.DAT", "data/weapon.dat"),
             ("DATA/DECISION/ALLOWED/R_NORM.PED", "data/Decision/Allowed/R_Norm.ped"),
             ("DATA/DECISION/ALLOWED/R_TOUGH.PED", "data/Decision/Allowed/R_Tough.ped"),
             ("MODELS/EFFECTS.FXP", "models/effects.fxp")]
@@ -946,6 +946,12 @@ def ps2data(s):
         if not path:
             raise RuntimeError("your PS2 game has no %s" % src)
         s.put(rel, path)
+    # not STATDISP.DAT (until 2026-12-30): its first words for stamina and respect come at 20 and 1, not at 125 and 2, and a new game here
+    # starts above that, so they came up in the first cutscene. A copy this step made before goes away
+    old, was = s.game.modded("data/statdisp.dat"), s.ps2_file("DATA/STATDISP.DAT")
+    if was and os.path.isfile(old) and open(old, "rb").read() == open(was, "rb").read():
+        os.remove(old)
+        s.log("  the PS2's list of messages about CJ's skills is out again")
     fx = s.ps2_file("MODELS/EFFECTS.TXD")
     if not fx:
         raise RuntimeError("your PS2 game has no MODELS/EFFECTS.TXD")
