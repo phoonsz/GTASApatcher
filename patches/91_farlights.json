@@ -10,12 +10,13 @@
     "patch_farlights.py"
   ],
   "summary": "At night, from a roof, a hill or a plane, the lamps of the whole city shine up to 2 km away. Not as on the PS2.",
-  "details": "The game lights a lamp only while it is near, so from high up the city is dark. This patch keeps a list of the map's night lights (about 10,500: street lamps, billboards, roofs, towers), made from your own PS2 game folder, and draws them where the game's own lamps end. They get smaller and weaker with distance, are hidden by houses and hills, fade in fog and go out when the sun is up. In the street they end a little past the end of the drawn map; the 2 km are for high places. At night and from high up only, the map itself is drawn up to 200 m further, so that the lights stand on something; by day and in the street the draw distance is not touched, also with \"PS2 draw distance\" on. Lit windows and neon signs painted on the buildings are not lamps and stay as they are.\n1.0.0 (2026-12-30): first version. Tested in RPCS3, not on a real PS3 yet: the longer view from high up may cost speed there.\n1.0.1 (2026-12-30): the lights no longer show through people and walls while the lens flare of the sun or of a headlight is in the picture.\nOur own code, the idea is Project2DFX's (nothing of it is used). Made by diechrist.",
+  "details": "The game lights a lamp only while it is near, so from high up the city is dark. This patch keeps a list of the map's night lights (about 10,500: street lamps, billboards, roofs, towers), made from your own PS2 game folder, and draws them where the game's own lamps end. They get smaller and weaker with distance, are hidden by houses and hills, fade in fog and go out when the sun is up (a few that the map keeps on by day stay on). In the street they end at about twice the length of the drawn map; the 2 km are for high places. At night and from high up only, the map itself is drawn up to 200 m further, so that the lights stand on something; by day and in the street the draw distance is not touched, also with \"PS2 draw distance\" on. Lit windows and neon signs painted on the buildings are not lamps and stay as they are.\n1.0.0 (2026-12-30): first version. Tested in RPCS3, not on a real PS3 yet: the longer view from high up may cost speed there.\n1.0.1 (2026-12-30): the lights no longer show through people and walls while the lens flare of the sun or of a headlight is in the picture.\n1.1.0 (2026-12-31): lamps, the game's own and headlights too, no longer vanish when the camera looks down or the weather turns cloudy; no dark gap between near and far (the bridges of San Fierro, over 5,500 lamps); the hours of the game's own lamps; in fog they get weaker instead of all going out.\nOur own code, the idea is Project2DFX's (nothing of it is used). Made by diechrist.",
   "rank": 13,
-  "version": "1.0.1",
+  "version": "1.1.0",
   "good": [
     "The city shines at night when you look at it from above.",
-    "By day and in the street nothing changes."
+    "Street lamps and headlights no longer vanish when you look down at them.",
+    "By day almost nothing changes."
   ],
   "bad": [
     "San Andreas on the PS2 does not do this.",
@@ -29,7 +30,8 @@
     "summary": "À noite, de um telhado, de um morro ou de um avião, as lâmpadas da cidade inteira brilham a até 2 km. Não é igual ao PS2.",
     "good": [
       "A cidade brilha à noite quando você olha do alto.",
-      "De dia e na rua nada muda."
+      "Postes e faróis não somem mais quando você olha para eles de cima.",
+      "De dia quase nada muda."
     ],
     "bad": [
       "O San Andreas do PS2 não faz isso.",
@@ -42,6 +44,10 @@
   "tab": "world",
   "required": false,
   "addresses": [
+    [
+      "0x344F84",
+      4
+    ],
     [
       "0x37EBFC",
       4

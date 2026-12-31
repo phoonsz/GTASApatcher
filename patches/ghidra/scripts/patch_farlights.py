@@ -7,7 +7,13 @@ loop draws them in the game's own sprite buffer at the end of CCoronas::Render (
   - from half a lamp's range on, fading in as the game's corona fades out, up to 2000 m from high up, 1.25 x the far clip in the street;
   - with the depth test, set here: with patch_coronaz.py the sun's corona leaves it off (0.1 showed lamps through walls at sunrise);
     1.0.1: and with 0xc088ec cleared, which the lens flares set: then the flush itself turns the depth test off (0x5fee40);
-  - outdoors, by night only (gone when the sun is up), weaker in fog; the size, haze and colour rules are in farlights.c.
+  - outdoors, in the hours of the game's own lamps (on from 20 to 21, off from 6 to 7; the few with the day flag always), nearer in fog;
+    the size, haze and colour rules are in farlights.c.
+1.1.0: - The call of CCoronas::Render in RenderEffects (0x344f84) goes through coronas(): the sprites' depth now uses the near clip the picture
+    was drawn with. RenderScene moves the camera's by 2^-14 of the far clip, CDraw's 0xbb3190 stays: lamps, ours and the game's, lay behind
+    the ground when seen from above and came and went with the camera's angle. The PS2 has no such shift.
+  - A lamp's range is at most the draw distance of its model: the game lights it only while the model is drawn, so 1012 lamps (the railway
+    bridge of San Fierro: range 800, drawn to 200) were dark between that and half their range.
 The far clip: the call of CTimeCycle::CalcColoursForPoint in Update (0x37ebfc) goes through far_clip: at night and above 40 m up to 200 m more.
 patch_farclip.py changes another place (0x37c894, the cap inside it), and by day or in the street its value is not touched.
 The game's coronas, their 64 places and the point lights stay as they are. The C code is PPC32 (clang)."""
@@ -18,9 +24,17 @@ import cavelib, maplights
 from patch_ps2hud import TOOLS, checked, BLR, ENTER, LEAVE, asm, link32, stub
 
 HOOK, FLUSH = 0x5CAB40, 0x5FEE04
+EFFECTS, RENDER = 0x344F84, 0x5CA148
 CLOCK, COLOURS = 0x37EBFC, 0x37CF70
-BLINK = {3: 512, 4: 1024, 5: 2048}                      # once in 1, 2, 4 seconds; 0 steady, 1 now and then flickering, 11 to 13 slow cycle
+BLINK = {3: 512, 4: 1024, 5: 2048}                      # once in 1, 2, 4 seconds; 0 steady, 1 now and then flickering
 CELLS, CELL = 48, 128
+
+
+def blink(l):
+    """see DAY and CYCLE in farlights.c; the cycle starts by the place of the model, as in CEntity::ProcessLightsForEntity"""
+    if l["mode"] > 10: b = 1 << 30 | int((l["mode"] - 11) * 3333 + l["base"][0] * 20 + l["base"][1] * 10) % 10000
+    else: b = BLINK.get(l["mode"], 0)
+    return b | (l["flags"] & 0x20) << 26
 
 
 def table(game):
@@ -31,7 +45,7 @@ def table(game):
         if not .05 < l["size"] < 50 or max(l["rgb"]) < 30: continue
         q = [int((c + 3072) * 2) for c in l["pos"][:2]] + [round((l["pos"][2] + 32) / .75)]
         assert 0 <= min(q) and max(q[:2]) < CELLS * CELL * 2 and q[2] < 512, l
-        kind = (*l["rgb"], round(l["size"], 2), l["far"], BLINK.get(l["mode"], 0))
+        kind = (*l["rgb"], round(l["size"], 2), min(l["far"], l["draw"]), blink(l))
         if (*q, kind) in seen: continue
         seen.add((*q, kind))
         n = types.setdefault(kind, len(types))
@@ -68,16 +82,17 @@ def main(src, dst, gta_dat):
     for name, b in parts:
         ext[name] = base + len(blob); blob += b
     blob += bytes(-len(blob) % 16)
-    stubs, at = asm(base + len(blob), [*stub("render_state", 0x73D2C), *stub("flush", FLUSH), *stub("colours", COLOURS)])
+    stubs, at = asm(base + len(blob), [*stub("render_state", 0x73D2C), *stub("flush", FLUSH), *stub("colours", COLOURS), *stub("render_coronas", RENDER)])
     blob += stubs
     code, c = link32(compiled(), base + len(blob), dict(ext, **at))
     blob += code + bytes(-len(code) % 4)
     entry, lab = asm(base + len(blob), ["entry:", *ENTER, ("bl", c["far_lights"]), *LEAVE, BLR,
-                                          "clock:", *ENTER, ("bl", at["colours"]), ("bl", c["far_clip"]), *LEAVE, BLR])
+                                          "clock:", *ENTER, ("bl", at["colours"]), ("bl", c["far_clip"]), *LEAVE, BLR,
+                                          "effects:", *ENTER, ("bl", c["coronas"]), *LEAVE, BLR])
     blob += entry
     cavelib.commit(d, base, blob)
     call = lambda va, to: 0x48000001 | (to - va) & 0x3FFFFFC
-    for va, old, new in ((HOOK, FLUSH, "entry"), (CLOCK, COLOURS, "clock")):
+    for va, old, new in ((HOOK, FLUSH, "entry"), (CLOCK, COLOURS, "clock"), (EFFECTS, RENDER, "effects")):
         off = cavelib.fileoff(d, va)
         assert struct.unpack_from(">I", d, off)[0] == call(va, old), hex(va)
         struct.pack_into(">I", d, off, call(va, lab[new]))

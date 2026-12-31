@@ -302,7 +302,7 @@ Generated from the built EBOOT (addresses in the game's own code and data).
 | radiosity | `0x5E33A8` (2824 B), `0x5E62E0` (4 B), `0x5E65E4` (4 B) |
 | ps2blur | `0x5E6248` (4 B), `0x5E6284` (4 B) |
 | coronaz | `0x5CA520` (4 B) |
-| farlights | `0x37EBFC` (4 B), `0x5CAB40` (4 B) |
+| farlights | `0x344F84` (4 B), `0x37EBFC` (4 B), `0x5CAB40` (4 B) |
 | ps2lockcam | `0x326820` (20 B), `0x326BF8` (20 B), `0x5D0220` (4 B) |
 | ps2stealth | `0x529E3C` (4 B) |
 | sundim | `0x37D60C` (4 B), `0x60C454` (24 B), `0x60C480` (4 B), `0x60C498` (4 B), `0x60C4C0` (4 B), `0x60C4DC` (4 B), `0x60C56C` (4 B) |

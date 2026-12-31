@@ -3,7 +3,8 @@
    A lamp of the game is a corona that fades out between half its range and its range (CCoronas::Render); ours fades in over the same
    metres, so the sum stays the same, and goes on from there: up to 2000 m from high up, hardly past the far clip from the street.
    0.2: depth test of our own (the sun's corona leaves it off), gone when the sun is up, brightness and colour as of lamps far away.
-   1.0.1: no longer through walls and people while a lens flare is in the picture. */
+   1.0.1: no longer through walls and people while a lens flare is in the picture.
+   1.1.0: no longer lost when the camera looks down (CAMERA below), no gap between the game's lamp and ours, the game's own hours. */
 typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; typedef int s32; typedef float f32;
 #define U8(a) (*(u8 *)(a))
 #define U16(a) (*(u16 *)(a))
@@ -14,6 +15,11 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; 
 #define THROUGH U32(0xc088ec)                           /* CSprite::m_bFlushSpriteBufferSwitchZTest: flush draws without the depth test */
 #define NIGHT F32(0x78f8a4)                             /* GetDayNightBalance: 0 by day, 1 by night */
 #define FOGGYNESS F32(0xc09748)
+#define CAMERA U32(0xb892bc)                            /* the RwCamera: near clip + 0x80, far clip + 0x84 */
+#define DRAWNEAR F32(0xbb3190)                          /* CDraw's near and far clip, which the sprites' depth is made with */
+#define DRAWFAR F32(0xbb3194)
+#define DAY 0x80000000u                                 /* in Type.blink: lit by day too */
+#define CYCLE 0x40000000u                               /* 10 seconds' cycle, its start in the low bits */
 #define AREA U32(0xa66068)
 #define CELLS 48                                        /* 48 x 48 cells of 128 m from -3072 */
 #define CELL 128.f
@@ -29,10 +35,11 @@ extern const u32 LIGHTS[];                              /* x 8, y 8 (half metres
 extern const Type TYPES[];
 extern void render_state(s32 state, u32 value);
 extern void flush(void);
+extern void render_coronas(void);
 
 static inline f32 clamp(f32 a) { return a < 0.f ? 0.f : a > 1.f ? 1.f : a; }
 static inline f32 root(f32 a) { return __builtin_sqrtf(a); }
-/* 1 by night, 0 from half past six to half past eight in the evening, when the sun is up; less in fog */
+/* 1 by night, 0 when the sun is up; less in fog: only for the map's end */
 static inline f32 dark(void) { return AREA ? 0.f : clamp(NIGHT * 2.f - 1.f) * clamp(1.f - FOGGYNESS); }
 static inline const f32 *camera(void) { return (const f32 *)(U32(0xa5ead4) ? U32(0xa5ead4) + 0x30 : 0xa5eac4); }
 
@@ -46,19 +53,30 @@ void far_clip(void) {
     if (more > 0.f) F32(0xa775bc) = far + more;
 }
 
+/* In place of the call of CCoronas::Render in RenderEffects. RenderScene (0x344be0) moves the camera's near clip out by 2^-14 of the far
+   clip, for the whole picture (0.30 becomes 0.33 to 0.38), but the sprites' depth 0x5fd388 still goes by CDraw's 0.30: every lamp, the
+   game's own too, counted as up to a quarter further away than it is. Seen from above the ground hid it; towards the horizon it showed. */
+void coronas(void) {
+    f32 near = DRAWNEAR, far = DRAWFAR;
+    DRAWNEAR = F32(CAMERA + 0x80); DRAWFAR = F32(CAMERA + 0x84);
+    render_coronas();
+    DRAWNEAR = near; DRAWFAR = far;
+}
+
 void far_lights(void) {
     const f32 *cam = camera();
     const f32 *m = (const f32 *)0xa5f44c;               /* the view matrix: x and y from 0 to z inside the picture */
-    f32 width, height, scale, small, bright, strong, reach, end, least, even[3], near = F32(0xbb3190), far = F32(0xbb3194), a, b, gx, gy;
+    f32 width, height, scale, small, bright, strong, reach, end, least, even[3], near = F32(CAMERA + 0x80), far = F32(CAMERA + 0x84), a, b, gx, gy, night = NIGHT, haze;
     s32 cx, cy, x0, x1, y0, y1;
     u32 clock = U32(0xa77df0);
     flush();                                            /* what stood here */
     THROUGH = 0;                                        /* the lens flares of the sun and of headlights leave it on; the game's sprites of the world clear it */
-    strong = dark(); bright = strong * F32(0xa775b0) * .1f; strong *= STRONG;
-    if (!(strong > .02f) || !U32(0x7c8f10)) return;
+    if (AREA || !U32(0x7c8f10)) return;
+    strong = STRONG; bright = F32(0xa775b0) * .1f;      /* times the hour: the game's lamps go on from 20 to 21 and off from 6 to 7 */
+    haze = (1.f + 3.f * clamp(FOGGYNESS)) * (1.f / HAZE); haze *= haze;     /* fog takes the far ones, not all of them */
     end = far * 5.f < FAR ? far * 5.f : FAR;            /* in fog and sandstorm the map ends early, and so do the lights */
-    a = far * 1.25f; if (a > end) a = end;              /* in the street: nothing hides the lights behind the end of the map */
-    end = a + (end - a) * clamp((cam[2] - 30.f) * (1.f / 90.f));
+    a = far * 2.f; if (a > end) a = end;                /* in the street: nothing hides the lights behind the end of the map */
+    end = a + (end - a) * clamp((cam[2] - 30.f) * (1.f / 60.f));
     for (cx = 0; cx < 3; cx++) even[cx] = FILTER[cx] * 256.f + FILTER[4 + cx] * FILTER[7];
     least = even[0] < even[1] ? even[0] : even[1];
     if (even[2] < least) least = even[2];
@@ -91,9 +109,11 @@ void far_lights(void) {
             u32 v = *l;
             const Type *t = TYPES + (v & 127);
             f32 x = ox + (f32)(s32)(v >> 24) * .5f + .25f, y = oy + (f32)(s32)(v >> 16 & 255) * .5f + .25f, z = (f32)(s32)(v >> 7 & 511) * .75f - 32.f;
-            f32 dx, dy, dz, d, light, own, tint, half, tall, deep, r, top, shade[3];
+            f32 dx, dy, dz, d, light, own, tint, half, tall, deep, r, top, hour, shade[3];
             u32 to, index;
             s32 i, c;
+            hour = t->blink & DAY ? 1.f : night;
+            if (!(hour > .02f)) continue;
             pz = m[2] * x + m[6] * y + m[10] * z + m[14];
             if (pz <= t->range * .5f) continue;
             px = m[0] * x + m[4] * y + m[8] * z + m[12];
@@ -101,13 +121,18 @@ void far_lights(void) {
             py = m[1] * x + m[5] * y + m[9] * z + m[13];
             if (py < 0.f || py > pz) continue;
             /* far from the game's own one each blinks in its own time */
-            if (t->blink && !(clock + (pz > t->range * 2.f ? (v >> 7) * 37 : 0) & t->blink)) continue;
+            if (t->blink & CYCLE) {                             /* FL_CYCLE of CEntity::ProcessLightsForEntity: up, on, on, down, five dark */
+                u32 c9 = (clock + (t->blink & 0xffff)) % 10000 * 9;
+                f32 w = (f32)(s32)(c9 % 10000) * 1e-4f;
+                if (c9 >= 40000) continue;
+                hour *= c9 < 10000 ? w : c9 < 30000 ? 1.f : 1.f - w;
+            } else if (t->blink & 0xffff && !(clock + (pz > t->range * 2.f ? (v >> 7) * 37 : 0) & t->blink & 0xffff)) continue;
             dx = x - cam[0]; dy = y - cam[1]; dz = z - cam[2];
             d = dx * dx + dy * dy + dz * dz;
             if (d >= reach) continue;
             own = clamp((pz - t->range) / (t->range * 2.f));     /* 0 where the game's lamp ends, 1 at three times its range */
             tint = clamp((pz - t->range) * .01f);               /* the filter is made up for within 100 m */
-            light = (bright + (strong - bright) * own) / (1.f + d * (1.f / (HAZE * HAZE)));
+            light = hour * (bright + (strong - bright) * own) / (1.f + d * haze);
             if (pz < t->range) light *= (pz - t->range * .5f) / (t->range * .5f);
             d = root(d);
             if (d > end * .5f) light *= (end - d) / (end * .5f);
@@ -116,8 +141,9 @@ void far_lights(void) {
             tall = root(half * half + small * small);
             light *= half / tall; half = tall;                  /* the same light on a larger spot */
             px *= r * width; py *= r * height;
-            /* the depth of the game's sprites, which stand a twentieth nearer; behind the far clip the last depth in front of it */
-            tall = pz * .95f - 1.f;
+            /* the depth of the game's sprites, which stand a twentieth and 1 m nearer, but no more than 6 m: a far lamp must not come
+               through the house in front of it; behind the far clip the last depth in front of it */
+            tall = pz * .05f + 1.f; tall = pz - (tall < 6.f ? tall : 6.f);
             if (tall > far * .99f) tall = far * .99f;
             deep = b - a / tall;
             c = 0; top = 255.f;

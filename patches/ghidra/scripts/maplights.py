@@ -47,6 +47,16 @@ def models(data):
     return ids
 
 
+def drawn(line):
+    """the draw distance in an IDE line: id, name, txd, [how many,] distance, ..., flags (some lines have names in between)"""
+    v = []
+    for x in line[3:]:
+        try: v.append(float(x))
+        except ValueError: pass
+    if len(v) >= 3 and v[0] in (1, 2, 3): v = v[1:]
+    return v[0]
+
+
 def places(data, f, toc):
     for p in glob.glob(data + "/**/*.[iI][pP][lL]", recursive=True):
         sec = None
@@ -84,7 +94,7 @@ def all_lights(game):
             e = toc.get(name + ".dff"); fx[name] = []
             if e: f.seek(e[0]); fx[name] = effects(f.read(e[1]))
         for l in fx[name]:
-            v = turn(q, l["pos"]); out.append(dict(l, pos=tuple(a + b for a, b in zip(pos, v)), model=name, src=src, sec=ids[i][1], id=i))
+            v = turn(q, l["pos"]); out.append(dict(l, pos=tuple(a + b for a, b in zip(pos, v)), base=pos, draw=drawn(ids[i][2]), model=name, src=src, sec=ids[i][1], id=i))
     return out
 
 
