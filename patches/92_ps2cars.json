@@ -5,7 +5,7 @@
   "order": 92,
   "rank": 1100,
   "default": true,
-  "status": "tested",
+  "status": "approved",
   "version": "2.8.0",
   "release": true,
   "scripts": [
@@ -105,6 +105,10 @@
     ],
     [
       "0x53844",
+      4
+    ],
+    [
+      "0x12A94C",
       4
     ],
     [

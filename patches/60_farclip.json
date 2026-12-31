@@ -4,7 +4,7 @@
   "group": "Map",
   "order": 60,
   "default": true,
-  "status": "testing",
+  "status": "approved",
   "scripts": [
     "patch_farclip.py"
   ],

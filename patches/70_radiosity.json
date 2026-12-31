@@ -4,7 +4,7 @@
   "group": "Post effects",
   "order": 70,
   "default": true,
-  "status": "tested",
+  "status": "approved",
   "release": true,
   "scripts": [
     "patch_radiosity.py"

@@ -3,8 +3,8 @@
   "name": "Colour and lines of sign texts",
   "group": "Map",
   "order": 101,
-  "default": false,
-  "status": "tested",
+  "default": true,
+  "status": "approved",
   "scripts": [
     "patch_ps2signs.py"
   ],
@@ -49,6 +49,11 @@
     [
       "0x5C20D0",
       4
+    ],
+    [
+      "0x5CFC18",
+      80
     ]
-  ]
+  ],
+  "release": true
 }

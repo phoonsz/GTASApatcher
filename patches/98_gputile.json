@@ -3,8 +3,8 @@
   "name": "GPU tiled memory",
   "group": "Performance",
   "order": 98,
-  "default": false,
-  "status": "tested",
+  "default": true,
+  "status": "approved",
   "scripts": [
     "patch_gputile.py"
   ],

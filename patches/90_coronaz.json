@@ -4,7 +4,7 @@
   "group": "Sky, weather and water",
   "order": 90,
   "default": true,
-  "status": "tested",
+  "status": "approved",
   "scripts": [
     "patch_coronaz.py",
     "patch_sunareas.py",
@@ -127,5 +127,6 @@
   ],
   "overlaps_ok": [
     "farclip"
-  ]
+  ],
+  "release": true
 }

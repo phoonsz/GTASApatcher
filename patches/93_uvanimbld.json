@@ -4,7 +4,7 @@
   "group": "Map",
   "order": 93,
   "default": true,
-  "status": "tested",
+  "status": "approved",
   "release": true,
   "scripts": [
     "patch_uvanimbld.py"

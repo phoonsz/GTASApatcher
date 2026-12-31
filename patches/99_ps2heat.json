@@ -3,8 +3,8 @@
   "name": "PS2 heat shimmer",
   "group": "Post effects",
   "order": 99,
-  "default": false,
-  "status": "tested",
+  "default": true,
+  "status": "approved",
   "release": true,
   "scripts": [
     "patch_ps2heat.py"

@@ -4,7 +4,7 @@
   "group": "Map",
   "order": 46,
   "default": true,
-  "status": "tested",
+  "status": "approved",
   "scripts": [],
   "needs": [
     "modsmem"

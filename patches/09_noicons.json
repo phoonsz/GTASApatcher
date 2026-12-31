@@ -3,7 +3,7 @@
   "name": "No mobile touch icons",
   "group": "Start, menus and HUD",
   "order": 100,
-  "default": false,
+  "default": true,
   "status": "tested",
   "scripts": [
     "patch_noicons.py"

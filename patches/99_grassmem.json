@@ -4,7 +4,7 @@
   "group": "Grass",
   "order": 99,
   "default": true,
-  "status": "tested",
+  "status": "approved",
   "scripts": [
     "patch_grassmem.py"
   ],

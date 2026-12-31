@@ -4,7 +4,7 @@
   "group": "Controls and aiming",
   "order": 6,
   "default": true,
-  "status": "tested",
+  "status": "approved",
   "scripts": [
     "patch_controls.py",
     "patch_ps2jetpack.py"

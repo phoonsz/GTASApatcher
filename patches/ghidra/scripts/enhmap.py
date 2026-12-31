@@ -118,6 +118,11 @@ LOST += [("gta_int", "pleas_dome", "ab_circles"), ("gta_int", "pleas_dome", "ab_
 # pictures two of them lost with it: soft shadows, which must not be cut off at a fixed transparency (noalphatest, as their sisters have it)
 LOST += [("gta_int", "savesfmid", "andydark"), ("gta_int", "vgsvmdshad", "andydark2")]
 SOFT = ("andydark",)
+# pictures no database of the phone version has at all, so the game draws the surface plain: the steel lattice under the two bridges of the storm drain by
+# Grove Street, on two signs in the desert and on the television studio; lit windows by night (only the PS2 has those). Found by looking for every picture a placed
+# model asks for (2026-12-30): 88 are missing, the other 86 are missing on the PS2 and the PC too.
+LOST += [("gta3", "stormd_fill", "sw_metalgate1"), ("gta3", "des_stownstrip1", "sw_metalgate1"), ("gta3", "tvstudio_law2", "sw_metalgate1"),
+         ("gta3", "nitelites_lae2", "nitwin01_la_m")]
 # moving pictures the PC version broke; the PS2's movement goes into the game's own model. The wheel of fortune sign of the Four Dragons lost its
 # turn (every angle 0), the Visage sign its whole movement; the others stand still for most of 8.7 s (their time line got a last frame far behind) or
 # are cut short: lights and dragons' ceiling, the bubbles of the aquarium, the televisions.

@@ -3,8 +3,8 @@
   "name": "PS2 goggles",
   "group": "Post effects",
   "order": 98,
-  "default": false,
-  "status": "tested",
+  "default": true,
+  "status": "approved",
   "release": true,
   "scripts": [
     "patch_ps2goggles.py"
