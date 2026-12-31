@@ -2,7 +2,7 @@
  "format": 1,
  "min_app": "3.12.0",
  "step_api": 1,
- "updated": "2026-12-30 22:36",
+ "updated": "2026-12-30 23:29",
  "patches": {
   "controls": "3.6.0",
   "vehcam": "1.9.0",
@@ -79,7 +79,8 @@
   "ps2lockcam": "1.0.0",
   "trainer": "1.0.0",
   "ps2goggles": "1.0.2",
-  "ps2heat": "1.0.2"
+  "ps2heat": "1.0.2",
+  "ps2fog": "1.0.0"
  },
  "files": {
   "02_noupdate.json": "abd97af01088d7043c8859ad8cb318195b30db99",
@@ -143,6 +144,7 @@
   "88_noautoclimb.json": "fb0756c3e9fb9777808cf2533f81eb8987392b52",
   "89_ps2planes.json": "ab68afa49f650abe133773dd1aabb81b5e246fa8",
   "90_coronaz.json": "f4ae63a519f06fcb050e88892db833b27c2e63ab",
+  "90_ps2fog.json": "3e60d2d43f833630d820a87b419642223d306580",
   "91_farlights.json": "4187f7051ba00d65b2a0c395260f13bbed0af8ea",
   "91_ps2lockcam.json": "847354349d64ed9ca0898a99583d664abec01441",
   "91_ps2stealth.json": "f76f5e45995354cc257dfac913201c4b381f535b",
@@ -227,6 +229,7 @@
   "ghidra/scripts/patch_ps2cinema.py": "4be5ff3897b7991181bdaa9e863afc902622f24e",
   "ghidra/scripts/patch_ps2colour.py": "ee51ec42c06c9cdd5bf05459a50f147266df0411",
   "ghidra/scripts/patch_ps2coop.py": "239f044ded8f2e9652a26b133b7cd73e08cb4761",
+  "ghidra/scripts/patch_ps2fog.py": "17ffcc47452b1c192abc1d47ca8658d231bf09dc",
   "ghidra/scripts/patch_ps2gear.py": "eb777d4860e85ac7c146c1ab87bb5419f49a02bb",
   "ghidra/scripts/patch_ps2goggles.py": "2f7eb43d837f42a44c8c650a5cf75984cf787990",
   "ghidra/scripts/patch_ps2health.py": "dee0edbf630ff73386e961a6d33ce05396713782",
@@ -309,7 +312,7 @@
   "ghidra/scripts/vcs_grab.py": "2720a410264a8f5e957bcc8a46fe724acc475316",
   "ghidra/scripts/vcsgrab/vcsgrab.c": "ba1ff24fc306c159c6e4558ec540599f2f0ed2e2",
   "layout.json": "9846af50a6b6f2a07f61eb9f024385bf77697f92",
-  "slots.json": "e004936ea1536a96624ce65d74c88436ffa26941",
+  "slots.json": "efaf0150eb2bb45bb7b3161b5b13853a4b9ea9d5",
   "steps/gamesteps.py": "968335fa6108c47a1e327962b4cdf2b402dd7bba",
   "steps/grassmods.py": "c9bc68a69662980184eb7544aac89b0b09187907",
   "steps/loadmods.py": "5495341ef59d7e03112d380a6aac315d97f648e0",

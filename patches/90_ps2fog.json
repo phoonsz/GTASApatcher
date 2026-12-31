@@ -1,0 +1,60 @@
+{
+  "id": "ps2fog",
+  "name": "PS2 mist around lamps",
+  "group": "Sky, weather and water",
+  "order": 90,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_ps2fog.py"
+  ],
+  "summary": "In fog, every street lamp has its coloured mist again, and the casino entrances of Las Venturas have their coloured smoke.",
+  "details": "On the PS2, lamps light up the fog on the ground: slowly turning patches in the colour of the lamp. In foggy weather this happens at every lamp with this mark (about 14,000 places), and always, in any weather, at the entrances of the casinos of Las Venturas and inside some places (bars, clubs, tattoo parlours, a motel). The game on the PS3 still works all this out, but multiplies the strength twice, so the colour becomes black and nothing shows. Now the PS2's strength, colours and size count again (0x5dfa90, PS2 0x2a4300).\n1.0.0 (2026-12-30): first version. Tested in RPCS3.\nMade by diechrist.",
+  "rank": 213,
+  "version": "1.0.0",
+  "good": [
+    "Coloured mist around the lamps in fog, as on the PS2.",
+    "Coloured smoke at the casino entrances and in some bars, clubs and shops, in any weather."
+  ],
+  "bad": [
+    "Tested in RPCS3 only, not on a console."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Névoa colorida do PS2 nas luzes",
+    "summary": "No nevoeiro, cada poste volta a ter a sua névoa colorida, e as entradas dos cassinos de Las Venturas voltam a ter a fumaça colorida.",
+    "good": [
+      "Névoa colorida em volta das luzes no nevoeiro, como no PS2.",
+      "Fumaça colorida na entrada dos cassinos e em alguns bares, boates e lojas, em qualquer clima."
+    ],
+    "bad": [
+      "Testado só no RPCS3, não em um console."
+    ],
+    "contribute": []
+  },
+  "tab": "image",
+  "required": false,
+  "addresses": [
+    [
+      "0x5DFEDC",
+      4
+    ],
+    [
+      "0x5E021C",
+      4
+    ],
+    [
+      "0x5E0298",
+      4
+    ],
+    [
+      "0x5E02DC",
+      4
+    ],
+    [
+      "0x5E02E8",
+      4
+    ]
+  ]
+}
