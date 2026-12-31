@@ -20,6 +20,13 @@ back from the front buffer, the same copy routine (0x74f360) the other effects u
   - corner *= m/2 first (m = the colour filter multiplier the final blit will apply), X = limit/4 and two
     doublings, glow tinted by 1/m so the final blit does not multiply it again (2026-12-25: also where m < 1, the blue of a
     sunset: the tint was cut at 255 there; and the PS2's strength 17/128 instead of 35/255);
+    1.2.0 (2026-12-30): the filter comes first, as on the PS2 (ColourFilter, then Radiosity): scene *= m in place (2 * colour * scene, DESTCOLOR /
+    SRCCOLOR, colour = m*127.5), the corner is then only halved and the glow is white. Before, the glow was added to the picture before the filter and cut at
+    white there: under a sunset filter (m = 1.46 0.95 0.55) nothing could get lighter than 255 243 139, the PS2 reaches 248 248 151. The final blit
+    keeps what is left of m (m of this frame / m applied, nearly 1): MobileRender's last call (0x5e7acc) goes through AFTER, which divides;
+    1.3.0 (2026-12-30): the filter is drawn at its own place, Render's call of ColourFilter (0x5e6284), so before the darkness and speed effects as on the
+    PS2; the glow only does it when that call did not run. The routine and three helpers for later patches lie in the body of the game's InfraredVision
+    (0x5e4058), which nothing calls with patch_postfx_render.py --no-goggles;
   - X step with plain blends on the W/4 x H/4 corner (X = limit/4, doubled twice): invert (white, INVDESTCOLOR/ZERO), add X (ONE/ONE, saturates),
     invert again = max(0, c - X), double (white, DESTCOLOR/ONE); copy -> S;
   - scene back (F full screen, ONE/ZERO); glow (S corner stretched, SRCALPHA/ONE, alpha = intensity) render-passes
@@ -74,6 +81,9 @@ VP_W, VP_H = 0x7D694C, 0x7D6950        # viewport size the copy routine restores
 FILTER_MULT = 0x7D68E8               # final blit per-channel multiplier R, G, B (floats; set by 0x35c00, mode 0)
 STATES = ((10, 5), (11, 6), (14, 0), (20, 1), (6, 0), (8, 0), (7, 2), (12, 1), (2, 3), (9, 2))
 UV_OFFS = (20, 24, 48, 52, 76, 80, 104, 108)
+MOBILE_END, SET_MULT = 0x5E7ACC, 0x35C00    # MobileRender's last call: bl 0x35c00 (stores the multiplier)
+HALF = 0x434AB8                      # 127.5 among the constants of the game's code
+STATE = 0xC271A8                     # grain's 16 bytes: 0 = not filtered, 1 r g b = filtered in this frame with colour r g b, 2 r g b = and divided out
 # r22 = S, r23 = F, r24 = render passes, r25 = X colour, r26 = intensity, r27 = W, r28 = H, r29 = quad
 
 
@@ -189,6 +199,10 @@ for i, o in enumerate(UV_OFFS):
     code += " lwz 5, %d(29)\n stw 5, %d(1)\n" % (o, UVSAVE + 4 * i)
 for i, (state, value) in enumerate(STATES):
     code += " li 3, %d\n addi 4, 1, %d\n bl {RS_GET}\n nop\n" % (state, SAVE + 4 * i) + rs(state, value)
+# 0. the colour filter, once in a frame
+if not NOFILTER:
+    code += " bl {FILTER}\n nop\n cmpwi 3, 0\n beq FILTERED\n" + rs(10, 9) + rs(11, 3)
+    code += quad(W, H, None, ("@%d" % KQ, "@%d" % (KQ + 4), "@%d" % (KQ + 8), 255)) + "FILTERED:\n"
 # 1. scene -> F
 code += " bl {COPY}\n nop\n"
 if RT:
@@ -222,8 +236,8 @@ if not NOFILTER:
     glow = " lis 30, %d\n addi 30, 30, %d\n li 11, 255\n" % (hi(FILTER_MULT), lo(FILTER_MULT)) + tofloat(11, 13)
     glow += " li 11, 128\n" + tofloat(11, 10)
     for c in range(3):
-        glow += " lfs 12, %d(30)\n fmuls 1, 12, 10\n" % (4 * c) + clamp255() + " stw 3, %d(1)\n" % (KQ + 4 * c)
-        glow += " fmr 1, 13\n lwz 4, %d(30)\n cmpwi 4, 0\n ble .+8\n fdivs 1, 13, 12\n stfs 1, %d(1)\n" % (4 * c, KQ + 12 + 4 * c)
+        glow += " fdivs 12, 10, 10\n fmuls 1, 12, 10\n" + clamp255() + " stw 3, %d(1)\n" % (KQ + 4 * c)
+        glow += " fdivs 1, 13, 12\n stfs 1, %d(1)\n" % (KQ + 12 + 4 * c)
     # glow strength g = floor(intensity*128/255)/128 (the GS's FIX, 17/128 for 35) and tint q = 255/m, which is above 255 when a
     # channel's m is below 1: alpha = the next whole number above 255*g*max(q)/255, colour = q*g*255/alpha, so alpha*colour = g*q
     glow += " mulli 26, 26, 128\n li 0, 255\n divw 26, 26, 0\n mulli 26, 26, 255\n" + tofloat(26, 12) + " fdivs 12, 12, 10\n"
@@ -237,6 +251,23 @@ if not NOFILTER:
         glow += " cmpwi 3, 255\n ble .+8\n li 3, 255\n stw 3, %d(1)\n" % (KQ + 12 + 4 * c)
     glow += " blr\n"
     code += " bl {GLOW}\n nop\n"
+    # FILTER (leaf in this frame): m of the last frame from what the blit was left with -> colours at KQ, STATE; r3 = 0 when this frame is filtered already
+    st = " lis 30, %d\n addi 30, 30, %d\n lis 12, %d\n addi 12, 12, %d\n lwz 4, 0(12)\n srwi 5, 4, 24\n" % (hi(FILTER_MULT), lo(FILTER_MULT), hi(STATE), lo(STATE))
+    # f10 = 127.5; f12 = m
+    assert word(HALF) == 0x42FF0000, "the game's 127.5 moved"
+    half127 = " lis 11, %d\n lfs 10, %d(11)\n" % (hi(HALF), lo(HALF))
+    filt = st + " li 3, 0\n cmpwi 5, 1\n beqlr\n" + half127 + " lis 6, 256\n"
+    for c in range(3):
+        filt += " lfs 12, %d(30)\n cmpwi 5, 0\n beq .+32\n rlwinm 11, 4, %d, 24, 31\n" % (4 * c, (16, 24, 0)[c]) + tofloat(11, 11)
+        filt += " fmuls 12, 12, 11\n fdivs 12, 12, 10\n fmuls 1, 12, 10\n fctiw 1, 1\n stfd 1, %d(1)\n lwz 3, %d(1)\n" % (TMP, TMP + 4)
+        filt += " cmpwi 3, 255\n ble .+8\n li 3, 255\n cmpwi 3, 1\n bge .+8\n li 3, 1\n stw 3, %d(1)\n slwi 3, 3, %d\n or 6, 6, 3\n" % (KQ + 4 * c, (16, 8, 0)[c])
+    filt += " stw 6, 0(12)\n li 3, 1\n blr\n"
+    # AFTER (called instead of 0x35c00): store m, then take out what the picture was multiplied with
+    after = " stdu 1, -128(1)\n mflr 0\n std 0, 144(1)\n std 30, 112(1)\n bl {SET_MULT}\n nop\n" + st + " li 6, 0\n cmpwi 5, 1\n bne NONE\n" + half127
+    for c in range(3):
+        after += " lfs 12, %d(30)\n rlwinm 11, 4, %d, 24, 31\n std 11, 96(1)\n lfd 11, 96(1)\n fcfid 11, 11\n frsp 11, 11\n" % (4 * c, (16, 24, 0)[c])
+        after += " fmuls 12, 12, 10\n fdivs 12, 12, 11\n stfs 12, %d(30)\n" % (4 * c)
+    after += " addis 6, 4, 256\nNONE:\n stw 6, 0(12)\n ld 30, 112(1)\n ld 0, 144(1)\n mtlr 0\n addi 1, 1, 128\n blr\n"
     code += rs(10, 9) + rs(11, 1) + quad(corner_w, corner_h, None, ("@%d" % KQ, "@%d" % (KQ + 4), "@%d" % (KQ + 8), 255))
 # limit step: invert, + X (= limit/4), invert, then x4 (two doublings) = saturate(2*m*c - limit)
 code += rs(10, 10) + rs(11, 1) + quad(corner_w, corner_h, None, (255, 255, 255, 255))
@@ -317,8 +348,11 @@ targets = dict(RASTER_CREATE=RASTER_CREATE, RS_SET=RS_SET, RS_GET=0x73DAC, DRAW_
                SELECT=SELECT, VIEWPORT=VIEWPORT)
 
 
+size = lambda text_: 4 * sum(1 for l in text_.split("\n") if l.strip() and not l.endswith(":"))
 GLOW = cavelib.cave(d) if not NOFILTER else 0
-targets["GLOW"] = GLOW
+FILT = GLOW + size(glow) if not NOFILTER else 0
+AFTER = FILT + size(filt) if not NOFILTER else 0
+targets.update(GLOW=GLOW, FILTER=FILT, SET_MULT=SET_MULT)
 
 
 def assemble(text_, at):
@@ -351,7 +385,46 @@ END_OLD = 0x5E3EB4
 assert word(END_OLD - 4) == 0x4E800020, "old Radiosity does not end at %x" % END_OLD
 blob = assemble(code, RADIOSITY)
 if not NOFILTER:
-    cavelib.commit(d, GLOW, assemble(glow, GLOW))
+    cavelib.commit(d, GLOW, assemble(glow, GLOW) + assemble(filt, FILT) + assemble(after, AFTER))
+    # ---- the filter at its own place
+    F_GATE, F_CALL, F_OLD = 0x5E6248, 0x5E6284, 0x5E52AC
+    HELP, HELP_END, IR_CALL = 0x5E4058, 0x5E44AC, 0x5E65D4
+    assert word(F_GATE) == 0x48000040 and word(F_CALL) == bl(F_CALL, F_OLD), "Render's ColourFilter is not skipped as patch_postfx_render.py leaves it"
+    assert word(HELP) >> 16 == 0xF821 and word(IR_CALL) != bl(IR_CALL, HELP), "InfraredVision is still called: --no-goggles is missing"
+    # SAVE / RESTORE (r3 = room for ten words): the render states the effects use, set as ImmediateModeRenderStatesSet does
+    loop = " stdu 1, -144(1)\n mflr 0\n std 0, 160(1)\n std 29, 112(1)\n std 30, 120(1)\n std 31, 128(1)\n mr 31, 3\n lis 29, {TABLE_HI}\n addi 29, 29, {TABLE_LO}\n li 30, 10\n%s:\n"
+    done = " addi 29, 29, 2\n addi 31, 31, 4\n addic. 30, 30, -1\n bgt %s\n ld 0, 160(1)\n mtlr 0\n ld 29, 112(1)\n ld 30, 120(1)\n ld 31, 128(1)\n addi 1, 1, 144\n blr\n"
+    save = loop % "SLOOP" + " lbz 3, 0(29)\n mr 4, 31\n bl {RS_GET}\n nop\n lbz 3, 0(29)\n lbz 4, 1(29)\n bl {RS_SET}\n nop\n" + done % "SLOOP"
+    restore = loop % "RLOOP" + " lbz 3, 0(29)\n lwz 4, 0(31)\n bl {RS_SET}\n nop\n" + done % "RLOOP"
+    # QFULL (r3 r4 r5 colour, r6 raster or 0): a quad over the whole screen; QFULLA: r7 = alpha too
+    # Only while a camera is open: the 2d draw (0x218b0) turns pixels into screen units only then. The raster and vertex alpha are set before the quad, so what
+    # an earlier effect or the copy left does not matter.
+    qfull = " li 7, 255\n"
+    keep = " stdu 1, -176(1)\n mflr 0\n std 0, 192(1)\n" + "".join(" std %d, %d(1)\n" % (r, 128 + 8 * (r - 3)) for r in range(3, 8))
+    qfulla = keep + " li 3, 1\n lis 4, %d\n lwz 4, %d(4)\n bl {RS_SET}\n nop\n li 3, 1\n ld 4, 152(1)\n bl {RS_SET}\n nop\n" % (hi(FRONT), lo(FRONT)) + rs(12, 1)
+    qfulla += " ld 7, 128(1)\n ld 8, 136(1)\n ld 9, 144(1)\n ld 6, 152(1)\n ld 10, 160(1)\n clrldi 6, 6, 32\n std 6, 112(1)\n lis 11, %d\n addi 11, 11, %d\n" % (hi(RSGLOBAL), lo(RSGLOBAL))
+    qfulla += " lwa 12, 4(11)\n std 12, 120(1)\n lfd 3, 120(1)\n fcfid 3, 3\n frsp 3, 3\n lwa 12, 8(11)\n std 12, 120(1)\n lfd 4, 120(1)\n fcfid 4, 4\n frsp 4, 4\n"
+    qfulla += " fsub 1, 3, 3\n fmr 2, 1\n bl {DRAW_QUAD}\n nop\n ld 0, 192(1)\n mtlr 0\n addi 1, 1, 176\n blr\n"
+    now = " stdu 1, -%d(1)\n mflr 0\n std 0, %d(1)\n std 30, %d(1)\n addi 3, 1, %d\n bl {SAVE}\n" % (FRAME, FRAME + 16, GPRS, SAVE)
+    now += " bl {FILTER}\n nop\n cmpwi 3, 0\n beq NOTNOW\n" + rs(10, 9) + rs(11, 3) + " lwz 3, %d(1)\n lwz 4, %d(1)\n lwz 5, %d(1)\n li 6, 0\n bl {QFULL}\n" % (KQ, KQ + 4, KQ + 8)
+    now += " bl {COPY}\n nop\nNOTNOW:\n addi 3, 1, %d\n bl {RESTORE}\n ld 30, %d(1)\n ld 0, %d(1)\n mtlr 0\n addi 1, 1, %d\n blr\n" % (SAVE, GPRS, FRAME + 16, FRAME)
+    parts, pos = {}, HELP
+    for name, text_ in (("SAVE", save), ("RESTORE", restore), ("QFULL", qfull), ("QFULLA", qfulla), ("NOW", now)):
+        parts[name] = (pos, text_)
+        targets[name] = pos
+        pos += size(text_)
+    TABLE = pos
+    help_ = b"".join(assemble(t.replace("{TABLE_HI}", str(hi(TABLE))).replace("{TABLE_LO}", str(lo(TABLE))), a) for a, t in parts.values())
+    help_ += bytes(x for q in STATES for x in q)
+    assert HELP + len(help_) <= HELP_END, "the helpers do not fit"
+    help_ += b"\0" * (-len(help_) % 4)
+    d[HELP - BASE:HELP - BASE + len(help_)] = help_
+    struct.pack_into(">I", d, F_GATE - BASE, 0x41820040)
+    struct.pack_into(">I", d, F_CALL - BASE, bl(F_CALL, targets["NOW"]))
+    for name in ("SAVE", "RESTORE", "QFULL", "QFULLA"):
+        cavelib.define("pfx_" + name.lower(), targets[name])
+    assert word(MOBILE_END) == bl(MOBILE_END, SET_MULT), "MobileRender's last call moved"
+    struct.pack_into(">I", d, MOBILE_END - BASE, bl(MOBILE_END, AFTER))
 assert len(blob) <= END_OLD - RADIOSITY, "does not fit (%d bytes)" % len(blob)
 blob += struct.pack(">I", 0x7FE00008) * ((END_OLD - RADIOSITY - len(blob)) // 4)       # trap in the rest
 d[RADIOSITY - BASE:END_OLD - BASE] = blob

@@ -708,19 +708,31 @@ def _png(path):
         size, tag = struct.unpack(">I4s", d[at:at + 8])
         z += d[at + 8:at + 8 + size] if tag == b"IDAT" else b""
         at += 12 + size
-    raw, out, up = zlib.decompress(z), bytearray(), bytearray(w * n)
+    raw, out, up, long = zlib.decompress(z), bytearray(), bytes(w * n), w * n
+    low, high = int.from_bytes(b"\x7f" * long, "big"), int.from_bytes(b"\x80" * long, "big")
     for y in range(h):
-        f, row = raw[y * (w * n + 1)], bytearray(raw[y * (w * n + 1) + 1:(y + 1) * (w * n + 1)])
-        for i in range(w * n if f else 0):
-            l, u, c = row[i - n] if i >= n else 0, up[i], up[i - n] if i >= n else 0
-            if f == 4:
-                pl, pu, pc = abs(u - c), abs(l - c), abs(l + u - 2 * c)
-                add = l if pl <= pu and pl <= pc else u if pu <= pc else c
-            else:
-                add = (l, u, l + u >> 1)[f - 1]
-            row[i] = row[i] + add & 255
+        f, row = raw[y * (long + 1)], raw[y * (long + 1) + 1:(y + 1) * (long + 1)]
+        if f == 2:                                       # plus the row above: the whole row at once, no carry from byte to byte
+            p, q = int.from_bytes(row, "big"), int.from_bytes(up, "big")
+            row = (((p & low) + (q & low)) ^ ((p ^ q) & high)).to_bytes(long, "big")
+        elif f:
+            row = bytearray(row)
+            for i in range(n):
+                l = c = 0                                # left, above left
+                got = []
+                for v, u in zip(row[i::n], up[i::n]):
+                    if f == 1:
+                        l = v + l & 255
+                    elif f == 3:
+                        l = v + (l + u >> 1) & 255
+                    else:
+                        pl, pu, pc = abs(u - c), abs(l - c), abs(l + u - 2 * c)
+                        l = v + (l if pl <= pu and pl <= pc else u if pu <= pc else c) & 255
+                    c = u
+                    got.append(l)
+                row[i::n] = bytes(got)
         out += row
-        up = row
+        up = bytes(row)
     if n == 3:
         rgba = bytearray(b"\xff") * (w * h * 4)
         for i in range(3):

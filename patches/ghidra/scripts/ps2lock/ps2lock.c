@@ -25,6 +25,7 @@ enum { CANAIM = 1, REACH_ALL = 2, ONLYFREEAIM = 8 };
 enum { VEHICLE = 2, PED = 3, OBJECT = 4, DIE = 0x36, DEAD = 0x37, MISSION = 2 };
 #define PI 3.14159265f
 #define FREE_AIM 0x10000000u
+#define CLASSIC (GLOBAL(int, 0x7e5810) == 1)                                /* the control scheme of the menu */
 
 #define MATRIX(e) AT(char *, e, 0x14)
 #define POS(e) ((float *)(MATRIX(e) ? MATRIX(e) + 0x30 : (char *)(e) + 4))
@@ -186,8 +187,11 @@ void lock_on(void *player, void *pad, char *info, char *task)
     if (aims && !is_free) {
         if (!TARGET(player)) {
             /* only when aim goes down (0x24a540). Not on the PS2: with a jetpack, or without the controls patch, fire
-               alone brings CJ here too, and then fire going down counts */
-            if ((on && (pressed_now(AIM) || (!pressed(AIM, 0) && pressed_now(FIRE)))) || AT(u32, task, 0x24) < GLOBAL(u32, 0xa77e28) - 1)
+               alone brings CJ here too, and then fire going down counts.
+               Definitive: aim held is enough (phoonsz 2026-12-30: always lock on, only the stick makes it free). Aim is a trigger there:
+               "went down" is worked out once a frame (0xdf6b0), "held" is read live from what another thread polls every 5 ms (0x18490),
+               so a pull in the middle of a frame was held without having gone down, and nobody was looked for */
+            if ((on && (pressed_now(AIM) || (!CLASSIC && pressed(AIM, 0)) || (!pressed(AIM, 0) && pressed_now(FIRE)))) || AT(u32, task, 0x24) < GLOBAL(u32, 0xa77e28) - 1)
                 find_target(player, pad, info);
             if (!TARGET(player)) AIMFLAGS(player) |= FREE_AIM;
             return;

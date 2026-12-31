@@ -9,7 +9,8 @@ doubled), with no second layer. So Render only has to mix the shifted layer in b
 and the final blit then gives exactly the PS2 sum. Done as: copy scene -> front buffer; scene *= w1 (DESTCOLOR/ZERO);
 add the shifted front buffer * w2 (ONE/ONE).
 Hook: Render's call of ColourFilter(col1, col2) (0x5e6284; r3, r4 = RGBA words), skipped until now by
-patch_postfx_render.py (gate 0x5e6248 'b +64' back to 'beq +64'). The routine goes after the text segment."""
+patch_postfx_render.py (gate 0x5e6248 'b +64' back to 'beq +64'). The routine goes after the text segment.
+1.1.0 (2026-12-30): when patch_radiosity.py (1.3.0) already draws the filter from that call, this one mixes the second layer in and goes on to it."""
 import os, struct, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cavelib
@@ -27,8 +28,10 @@ RS_SET, RS_GET, DRAW_QUAD = 0x73D2C, 0x73DAC, 0x5E11DC
 RASTER_EXT = 0x7CDAE0                # offset of the RQ texture pointer in a raster
 QUAD = 0xBD466C + 136
 RSGLOBAL = 0xB8927C                  # width +4 / height +8
-assert word(GATE) == 0x48000040, "Render's colour filter is not skipped as patch_postfx_render.py leaves it"
-assert word(CALL) == bl(CALL, FILTER), "not bl ColourFilter"
+CHAIN = word(GATE) == 0x41820040                                # patch_radiosity.py has its filter there
+assert CHAIN or word(GATE) == 0x48000040, "Render's colour filter is not skipped as patch_postfx_render.py leaves it"
+assert word(CALL) >> 26 == 18 and (word(CALL) == bl(CALL, FILTER)) != CHAIN, "not bl ColourFilter"
+NEXT = CALL + ((word(CALL) & 0x03FFFFFC) ^ 0x02000000) - 0x02000000
 assert word(0x5E5B00) == bl(0x5E5B00, COPY), "copy routine not at 0x74f360 (needs --gpu-copy)"
 assert word(DRAW_QUAD) == 0xF821FF51
 
@@ -118,7 +121,8 @@ for i, (state, value) in enumerate(STATES):
     code += " li 3, %d\n addi 4, 1, %d\n bl {RS_GET}\n nop\n" % (state, SAVE + 4 * i) + rs(state, value)
 code += " bl {COPY}\n nop\n"
 # scene *= w1
-code += rs(10, 9) + rs(11, 1) + quad(None, W1)
+# the raster first, so that what the copy or an earlier effect left does not matter
+code += " li 3, 1\n clrldi 4, 26, 32\n bl {RS_SET}\n nop\n" + rs(10, 9) + rs(11, 1) + quad(None, W1)
 # + shifted front buffer * w2: du = 1/1280 (8 * (W/640) / 16 px of W), dv = W / (1280 * H)
 code += " li 11, 1\n" + tofloat(11, 1) + " li 11, 1280\n" + tofloat(11, 13) + " fdivs 1, 1, 13\n"
 code += tofloat(27, 2) + " mulli 11, 28, 1280\n" + tofloat(11, 13) + " fdivs 2, 2, 13\n"
@@ -136,10 +140,10 @@ code += """
  ld 0, %d(1)
  mtlr 0
  addi 1, 1, %d
- blr
-""" % (FRAME + 16, FRAME)
+ %s
+""" % (FRAME + 16, FRAME, "b {NEXT}" if CHAIN else "blr")
 
-targets = dict(RS_SET=RS_SET, RS_GET=RS_GET, DRAW_QUAD=DRAW_QUAD, COPY=COPY)
+targets = dict(RS_SET=RS_SET, RS_GET=RS_GET, DRAW_QUAD=DRAW_QUAD, COPY=COPY, NEXT=NEXT)
 
 
 def assemble(text_, at):

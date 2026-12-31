@@ -41,8 +41,11 @@ entries (digital ones are all tried; an analog entry answers at once, so analog 
    CHID::IsJustPressed(SPRINT), GetSprint = CHID::IsPressed(SPRINT) for every type, the two exclusions and bSprint gone.
    CPlayerPed::ControlButtonSprint (0x46e780) and PLAYER_SPRINT_SET (0x7c5f2c) are the PS2 ones, so each tap adds to
    the counter again (foot sprint, bicycle pedalling, fast swimming) and holding gives only the held rate.
-7. Jetpack (owner 2026-12-23): context 4 = on foot with a jetpack task (0x459e50). Definitive fires on X, Square and
-   Circle there and R2 only climbs; the aim-lock fire button (section 5) is off in this context (hook at 0xdf47c).
+7. Jetpack: context 4 = on foot with a jetpack task (0x459e50). Definitive (3.6.0, phoonsz 2026-12-30): as Classic, X up and Square down; L2
+   aims, R2 / Circle fire (firing aims too, as before), L1 + R1 together stay in the air (Classic: L2 + R2, there also the two weapon buttons).
+   The aim-lock fire button (section 5) is off in this context (hook at 0xdf47c).
+   Triggers (3.6.0): L2 / R2 were pressed from 25 % on (IsPressed: more than 0 after the dead zone) but "just pressed" only when they passed 50 %
+   (0xdf6b0). The lock-on looks for a target when aim is just pressed, so a slow pull aimed without looking for anybody. Same limit for both now.
 8. A tap is a tap (PS2). CPad::GetWeapon (PS2 0x249b60) = the fire button is held, nothing else: the mobile build also
    wanted targeting to be active, and CPad::GetEnterTargeting answered "yes" to the fire button, so a tap switched the
    aim on and shot only while the button stayed down. Now GetWeapon (0x34bf80) = IsPressed(ATTACK) (classic: also L1
@@ -223,14 +226,15 @@ SCHEMES = {
             (SQ, v(CAR, LOOK_LEFT)), (O, v(CAR, LOOK_RIGHT)),
             (X, v(BMX, ACCEL)), (SQ, v(BMX, BRAKE)), (O, v(BMX, ATTACK)),
             (L2, v(BMX, LOOK_LEFT)), (R2, v(BMX, LOOK_RIGHT)),
-            (X, v(JET, ATTACK)), (SQ, v(JET, ATTACK)), (O, v(JET, ATTACK)),
+            (X, v(JET, ACCEL)), (SQ, v(JET, BRAKE)),               # jetpack: up / down as in Classic; L2 aims, R2 / Circle fire as on foot
+            (L1, v(JET, LOOK_LEFT)), (R1, v(JET, LOOK_RIGHT)),     # both weapon buttons together: stay in the air (Classic / PS2: L2 + R2)
             (DU, ANS_YES), (DD, ANS_NO),
             (SQ, v(HYDRA, AIM)),                                   # Hydra: missile lock-on (section 12)
         ],
         split={CAR: [ATTACK, NEXT_WEAPON, PREV_WEAPON, LOOK_LEFT, LOOK_RIGHT],
                AIR: [ATTACK, NEXT_WEAPON, PREV_WEAPON],         # aircraft fire with FLIGHT_PRIMARY/SECONDARY
                BMX: [ATTACK, BRAKE, ACCEL, NEXT_WEAPON, PREV_WEAPON, LOOK_LEFT, LOOK_RIGHT],
-               JET: [ATTACK], HYDRA: [ATTACK, NEXT_WEAPON, PREV_WEAPON, AIM]},
+               JET: [ACCEL, BRAKE, LOOK_LEFT, LOOK_RIGHT], HYDRA: [ATTACK, NEXT_WEAPON, PREV_WEAPON, AIM]},
         HACK=[(0xDF400, 0x44, 0x45), (0xDFFC4, 0x44, 0x45), (0xE08AC, 0x44, 0x45)]),
     "classic": dict(           # classic table (setting 1, already the PS2 layout) -> owner's Classic layout
         CTOR=0xE4E80, EPI=0xE5678, ICON=0xE56B0,
@@ -443,7 +447,6 @@ a(lis(3, 0xA6)); a.j("b", 0x34C15C)
 a.L("enter")                                    # GetEnterTargeting 0x34d334: r30 ped; aim not held, or on the jetpack
 a(lwz(3, 0x43C, 30)); a.j("bl", GET_JETPACK); a(cmpwi(3, 0)); a.j("beq", "enter_0")
 pressed(ATTACK); a.j("bne", "enter_1")
-classic(); a.j("bne", "enter_0")                # Definitive: the aim button (L2) is "down" there
 pressed(0x24); a.j("beq", "enter_0")
 a.L("enter_1")
 a.j("b", 0x34D358)
@@ -453,7 +456,6 @@ a.j("b", 0x34D4C8)
 a.L("exit")                                     # GetExitTargeting 0x34d71c: r31 ped
 a(lwz(3, 0x43C, 31)); a.j("bl", GET_JETPACK); a(cmpwi(3, 0)); a.j("beq", "exit_aim")
 pressed(ATTACK); a.j("bne", "exit_0")
-classic(); a.j("bne", "exit_1")
 a.L("exit_aim")
 pressed(0x24); a.j("beq", "exit_1")
 a.L("exit_0")
@@ -519,6 +521,16 @@ a(li(3, 0x9F)); a.j("b", 0x34C8F8)
 a.L("stats_no")
 a.j("b", 0x34C914)
 
+a.L("half")                                     # L2 / R2 count as "just pressed" at the value where they count as pressed
+a(0x3F000000)
+a.L("least")
+a(0x3B800000)
+a.L("edge")                                     # 0xdf76c: r3 = the button of an axis entry, r5 = the entry, f31 = the limit
+a(stb(30, 8, 5), cmpwi(3, L2)); a.la(3, "half"); a(D(48, 31, 3, 0)); a.j("blt", "edge_go")
+a(D(48, 31, 3, 4))
+a.L("edge_go")
+a.j("b", 0xDF770)
+
 # labels given as (label, offset)
 for i, (idx, kind, t) in enumerate(a.fix):
     if isinstance(t, tuple):
@@ -562,6 +574,8 @@ for va, lab, old in ((0xDF47C, "lock", lis(3, 0x79)), (0x34C158, "weapon", lis(3
     put(va, bto(va, a.labels[lab]), old)
 for va, lab, old in ((0x2368AC, "ring", 0xFB214), (0x2368E4, "talk", 0x1029C0), (0x34BD90, "car", 0x102220)):
     put(va, bto(va, a.labels[lab], True), bto(va, old, True))
+assert get(0xDF6F8) == D(48, 31, 4, 0) and get(0xDF6A8) == 0x3F000000
+put(0xDF76C, bto(0xDF76C, a.labels["edge"]), stb(30, 8, 5))
 put(0x34C140, bto(0x34C140, TOUCHED, True), bto(0x34C140, RELEASED, True))      # GetWeapon: detonator, goggles held
 for va, old in ((0x34C6A4, TOUCHED), (0x34C6D0, RELEASED), (0x34CBD8, TOUCHED)):  # WeaponJustDown x2, MeleeAttackJustDown
     put(va, bto(va, IS_JUST_PRESSED, True), bto(va, old, True))
@@ -578,7 +592,7 @@ put(0xFCB9C, li(8, ANS_NO), li(8, 0x2B))               # answer widgets
 put(0xFCBF0, li(8, ANS_YES), li(8, 0x2A))
 
 open(dst, "wb").write(d)
-print("controls 3.5.0: definitive + classic by the menu; %s; sprint taps; %d bytes at %x"
+print("controls 3.6.0: definitive + classic by the menu; %s; sprint taps; %d bytes at %x"
       % (", ".join("%s %d edits %d extra %d split" % (n, len(SCHEMES[n]["edits"]), len(SCHEMES[n]["extra"]),
                                                      sum(map(len, SCHEMES[n]["split"].values()))) for n in ORDER),
          len(blob), at))

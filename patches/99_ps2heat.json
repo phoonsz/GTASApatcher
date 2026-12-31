@@ -1,0 +1,44 @@
+{
+  "id": "ps2heat",
+  "name": "PS2 heat shimmer",
+  "group": "Post effects",
+  "order": 99,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_ps2heat.py"
+  ],
+  "needs": [
+    "postfx",
+    "grain",
+    "ps2colour",
+    "radiosity"
+  ],
+  "summary": "Heat shimmers only around the jet pack, jets and fire, as on the PS2.",
+  "details": "Until now the whole picture shimmered as soon as a jet pack, a Hydra, a flamethrower, nitro or a fire was near. The PS2 marks a rectangle around each piece of hot air and only shimmers there. This does the same with the picture's alpha, without the mask that made the screen white on the PS3. As on the PS2 there are 120 moving pieces instead of 180, and they rise as fast as there for the size of the picture.\n1.0.0 (2026-12-30): first version, not seen in the game yet.\n1.0.1 (2026-12-30): 1.0.0 drew a white quarter of the screen and shimmered everywhere; the mask works in the simulator now.\n1.0.2 (2026-12-30): 1.0.1 still shimmered over the whole picture, also in a fast car. The mask was drawn while the game's camera was closed and reached only a quarter of the screen; it is drawn with the camera open now, as on the PS2.",
+  "rank": 1332,
+  "version": "1.0.2",
+  "good": [
+    "Shimmer only around the heat, with the PS2's shape, strength and speed."
+  ],
+  "bad": [
+    "Tested: phoonsz played this version in RPCS3 and approved it.",
+    "Not tested: on a real PS3."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Calor do PS2",
+    "summary": "O ar só treme em volta do jetpack, dos jatos e do fogo, como no PS2.",
+    "good": [
+      "O ar treme só em volta do calor, com a forma, a força e a velocidade do PS2."
+    ],
+    "bad": [
+      "Testado: o phoonsz jogou esta versão no RPCS3 e aprovou.",
+      "Não testado: num PS3 de verdade."
+    ],
+    "contribute": []
+  },
+  "tab": "image",
+  "required": false
+}

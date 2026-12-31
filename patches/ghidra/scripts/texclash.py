@@ -19,7 +19,7 @@ For gta3 and gta_int (PS3 database + PS3 IMG from the .obb archives, model -> TX
     when it is the same picture as the PS2 one (PS2 vs PC difference under 20: the HD one), else the PS2 texture;
   - each model of that TXD is renamed (GTASAtool dff rename) where it uses the name.
 Writes OUTDIR/texdb/<db>.img and OUTDIR/texdb/<db>/<db>.* (only the changed files) and OUTDIR/texclash.csv."""
-import collections, concurrent.futures, csv, hashlib, json, mmap, os, re, shutil, struct, subprocess, sys, zipfile, zlib
+import collections, concurrent.futures, csv, hashlib, itertools, json, mmap, os, re, shutil, struct, subprocess, sys, zipfile, zlib
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 tool = None
@@ -114,25 +114,33 @@ def png(path):
             idat += body
         pos += 12 + n
     raw, stride = zlib.decompress(idat), w * 4
-    out, prev = bytearray(), bytearray(stride)
+    out, prev = bytearray(), bytes(stride)
+    low, high = int.from_bytes(b"\x7f" * stride, "big"), int.from_bytes(b"\x80" * stride, "big")
     for y in range(h):
-        f = raw[y * (stride + 1)]
-        line = bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
-        for i in range(stride):
-            a = line[i - 4] if i >= 4 else 0
-            b, c = prev[i], prev[i - 4] if i >= 4 else 0
-            if f == 1:
-                line[i] = (line[i] + a) & 255
-            elif f == 2:
-                line[i] = (line[i] + b) & 255
-            elif f == 3:
-                line[i] = (line[i] + (a + b) // 2) & 255
-            elif f == 4:
-                p = a + b - c
-                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
-                line[i] = (line[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        f, line = raw[y * (stride + 1)], raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)]
+        if f == 1:                                       # each byte after the one 4 before it: a running sum of each channel
+            line = bytearray(line)
+            for c in range(4):
+                line[c::4] = bytes(v & 255 for v in itertools.accumulate(line[c::4]))
+        elif f == 2:                                     # plus the row above: the whole row at once, no carry from byte to byte
+            p, q = int.from_bytes(line, "big"), int.from_bytes(prev, "big")
+            line = (((p & low) + (q & low)) ^ ((p ^ q) & high)).to_bytes(stride, "big")
+        elif f:
+            line = bytearray(line)
+            for c in range(4):
+                a = d = 0                                # left, above left
+                got = []
+                for v, b in zip(line[c::4], prev[c::4]):
+                    if f == 3:
+                        a = (v + (a + b) // 2) & 255
+                    else:
+                        pa, pb, pc = abs(b - d), abs(a - d), abs(a + b - 2 * d)
+                        a = (v + (a if pa <= pb and pa <= pc else b if pb <= pc else d)) & 255
+                    d = b
+                    got.append(a)
+                line[c::4] = bytes(got)
         out += line
-        prev = line
+        prev = bytes(line)
     return w, h, bytes(out)
 
 
@@ -304,8 +312,15 @@ for db, ps2_rel, pc_rel in DBS:
         if not src:
             continue
         dest = os.path.join(work, "pic", db, side)
-        for i in range(0, len(txds), 200):
-            gt("txd", "export", src, dest, *txds[i:i + 200])
+        if "OUTDIR [TXD...] [--rows" in gt(ok=(0, 1, 2)).stdout:                 # GTASAtool 1.4.4: only these textures
+            lst = os.path.join(work, db + "_export.txt")
+            with open(lst, "w", encoding="utf-8", newline="\n") as f:
+                f.writelines("%s\t%s\n" % q for q in sorted({(t, x) for x, t in losers}))
+            if losers:
+                gt("txd", "export", src, dest, "--rows", lst)
+        else:
+            for i in range(0, len(txds), 200):
+                gt("txd", "export", src, dest, *txds[i:i + 200])
         for t in txds:
             folder = find(dest, t) or ""
             for f in (os.listdir(folder) if os.path.isdir(folder) else []):

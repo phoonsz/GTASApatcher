@@ -234,5 +234,13 @@
  "patch_sunareas.py": [
   13205504,
   1024
+ ],
+ "patch_ps2goggles.py": [
+  13206528,
+  1024
+ ],
+ "patch_ps2heat.py": [
+  13207552,
+  1024
  ]
 }

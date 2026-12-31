@@ -1,0 +1,44 @@
+{
+  "id": "ps2goggles",
+  "name": "PS2 goggles",
+  "group": "Post effects",
+  "order": 98,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_ps2goggles.py"
+  ],
+  "needs": [
+    "postfx",
+    "grain",
+    "ps2colour",
+    "radiosity"
+  ],
+  "summary": "Night vision and thermal goggles look as on the PS2.",
+  "details": "The PS3 tints the finished picture. The PS2 draws both effects right after the colour filter: night vision keeps only the green of the picture, thermal vision adds four shifted copies and colours the result red and blue, each with its own grain. The PS3's tint is left out.\n1.0.0 (2026-12-30): first version, not seen in the game yet.\n1.0.1 (2026-12-30): thermal vision was far too strong (everything pink) and so was the flash of night vision: now the PS2's strength.\n1.0.2 (2026-12-30): thermal vision was blurred: its four copies of the picture moved by parts of a pixel. They move by whole pixels now and stay sharp, as on the PS2.",
+  "rank": 1331,
+  "version": "1.0.2",
+  "good": [
+    "Night vision and thermal goggles with the PS2's colours, warm-up and grain."
+  ],
+  "bad": [
+    "Tested: phoonsz played this version in RPCS3 and approved it.",
+    "Not tested: on a real PS3."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Óculos do PS2",
+    "summary": "Visão noturna e térmica como no PS2.",
+    "good": [
+      "Visão noturna e térmica com as cores, o clarão ao ligar e o granulado do PS2."
+    ],
+    "bad": [
+      "Testado: o phoonsz jogou esta versão no RPCS3 e aprovou.",
+      "Não testado: num PS3 de verdade."
+    ],
+    "contribute": []
+  },
+  "tab": "image",
+  "required": false
+}

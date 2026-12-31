@@ -14,7 +14,7 @@ This file holds names only; every position and picture is read from the user's o
   WRONG, OWN, MODELS, FITTED, BRIGHTNESS  see each list. With a PC game also: enhmap_pictures.txt (GTASAtool texdb take, img uv).
   SHARPER  rows of which the PC or the PS2 has the same picture, larger. Checked again here: same picture, larger, else left alone.
 Writes OUTDIR/texdb/..., OUTDIR/data/maps/... (only changed files) and OUTDIR/enhmap.csv."""
-import collections, csv, os, re, shutil, struct, subprocess, sys, zipfile, zlib
+import collections, csv, itertools, os, re, shutil, struct, subprocess, sys, zipfile, zlib
 
 OBJECTS = ("trdlamp01 trdpillar01 vgsedragon cj_metal_crate vgsn_constrbeam vgsn_constrbeam2 visagesign04").split()
 LODS = ("lodagesign04 lodlypllr01_lvs lodmcprkin").split()
@@ -70,6 +70,14 @@ WRONG = [
     ("gta_int", "ab_tileWall", "gta_int", "ab_abbatoir01", "ab_tilewall"),      # the wall with the same tiles
     ("gta_int", "nt_phone1", "gta_int", "estateprops", "nt_phone1"),                              # a telephone, darker and smaller since the PC
     ("gta_int", "shadow_wuzi_blak", "gta_int", "ab_wooziesshad", "shadow_wuzi_blak")]                            # blank on the phone and the PS3
+# plants the phone version drew again, larger but in other colours. phoonsz looked at each one (2026-12-30): the large drawing stays and gets the colours of the
+# original (the PC's picture, the same as the PS2's). Locustbra, oakleaf1 and oakleaf2 stay as they are on the PS3.
+# Row, where the original is (TXD, texture), how: "match" for the same drawing (its colours point by point), "colour" for another one (the average of each channel),
+# "leaves" the same for the leaves only: the wood has the original's colour already and would turn pink (phoonsz 2026-12-30).
+PLANTS = {"gta3": [tuple(q.split()) for q in ("planta256_cityhall_tr_lan gta_tree_palm planta256 match", "trunk3 gta_tree_palm trunk3 match", "deadpalm01 lawnbush deadpalm01 match",
+    "kbtree4_test kbplantssmz2 kbtree4_test colour", "cedar1 gtatreeshi7 cedar1 leaves", "weeelm tree2prc weeelm colour", "Elm_treegrn tree1prc elm_treegrn colour",
+    "elmtreered tree1prc elmtreered colour", "sm_des_bush1 desn2_minestuff sm_des_bush1 colour", "sm_Agave_1 gta_procdesert sm_agave_1 colour",
+    "sm_Agave_2 gta_deserttrees sm_agave_2 colour", "dead_agave lawnbush dead_agave colour")], "gta_int": []}
 # rows whose picture is another row's of the game itself: the PC swapped the two walls; a railing got the solid metal
 OWN = [("gta3", "hc_brickwall1", "hc_brickwall2"), ("gta3", "hc_brickwall2", "hc_brickwall1"), ("gta3", "des_facmetal_sfn_office", "des_facmetal")]
 # models the PC joined two textures in: the PS2 one has the same triangles and keeps them apart
@@ -270,6 +278,32 @@ def gt(*a, ok=(0, 1)):
     if r.returncode not in ok:
         raise SystemExit("GTASAtool %s failed:\n%s" % (" ".join(a[:2]), (r.stdout + r.stderr)[-1500:]))
     return r
+
+
+ONLY = "OUTDIR [TXD...] [--rows" in gt(ok=(0, 1, 2)).stdout                 # GTASAtool 1.4.4: txd export of single textures
+
+
+def same(src, dest):
+    """dest = src without writing it again where the disk can do that; neither is written to afterwards, only put in the place of another"""
+    if os.path.exists(dest):
+        os.remove(dest)
+    try:
+        os.link(src, dest)
+    except OSError:
+        shutil.copy(src, dest)
+
+
+def equal(a, b):
+    """the same bytes in both files?"""
+    if os.path.getsize(a) != os.path.getsize(b):
+        return False
+    with open(a, "rb") as f, open(b, "rb") as g:
+        while True:
+            p, q = f.read(1 << 22), g.read(1 << 22)
+            if p != q:
+                return False
+            if not p:
+                return True
 
 
 class Game:
@@ -703,24 +737,33 @@ def png(path):
             idat += body
         pos += 12 + n
     raw, stride = zlib.decompress(idat), w * 4
-    res, prev = bytearray(), bytearray(stride)
+    res, prev = bytearray(), bytes(stride)
+    low, high = int.from_bytes(b"\x7f" * stride, "big"), int.from_bytes(b"\x80" * stride, "big")
     for y in range(h):
-        f = raw[y * (stride + 1)]
-        line = bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
-        for i in range(stride):
-            a, b, c = line[i - 4] if i >= 4 else 0, prev[i], prev[i - 4] if i >= 4 else 0
-            if f == 1:
-                line[i] = (line[i] + a) & 255
-            elif f == 2:
-                line[i] = (line[i] + b) & 255
-            elif f == 3:
-                line[i] = (line[i] + (a + b) // 2) & 255
-            elif f == 4:
-                p = a + b - c
-                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
-                line[i] = (line[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        f, line = raw[y * (stride + 1)], raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)]
+        if f == 1:                                       # each byte after the one 4 before it: a running sum of each channel
+            line = bytearray(line)
+            for c in range(4):
+                line[c::4] = bytes(v & 255 for v in itertools.accumulate(line[c::4]))
+        elif f == 2:                                     # plus the row above: the whole row at once, no carry from byte to byte
+            p, q = int.from_bytes(line, "big"), int.from_bytes(prev, "big")
+            line = (((p & low) + (q & low)) ^ ((p ^ q) & high)).to_bytes(stride, "big")
+        elif f:
+            line = bytearray(line)
+            for c in range(4):
+                a = d = 0                                # left, above left
+                got = []
+                for v, b in zip(line[c::4], prev[c::4]):
+                    if f == 3:
+                        a = (v + (a + b) // 2) & 255
+                    else:
+                        pa, pb, pc = abs(b - d), abs(a - d), abs(a + b - 2 * d)
+                        a = (v + (a if pa <= pb and pa <= pc else b if pb <= pc else d)) & 255
+                    d = b
+                    got.append(a)
+                line[c::4] = bytes(got)
         res += line
-        prev = line
+        prev = bytes(line)
     return w, h, bytes(res)
 
 
@@ -786,6 +829,43 @@ def fitted(drawing, colours, how):
     data = bytearray(drawing[2])
     for c in range(3):
         data[c::4] = data[c::4].translate(bytes(min(255, int(v * k[c] + .5)) for v in range(256)))
+    return drawing[0], drawing[1], data
+
+
+def leaves(drawing, colours):
+    """`drawing` with its leaves in the colours of the leaves of `colours`, another drawing: the same mean and the same spread (the linear map
+    between the two covariances); the wood keeps its colour. Leaf in the drawing: greener than red. In the original: neither orange nor grey."""
+    ramp = lambda v, a, b: min(max((v - a) / (b - a), 0.0), 1.0)
+    def mine(r, g, b):
+        return ramp((g - r) / max(r, g, b, 1), .02, .08)
+    def theirs(r, g, b):
+        top = max(r, g, b, 1)
+        return ramp((g - r) / top, -.12, -.06) * ramp((g - b) / top, .2, .3)
+    three = range(3)
+    def stats(p, leaf):
+        n = collections.Counter(zip(p[2][0::4], p[2][1::4], p[2][2::4], p[2][3::4]))
+        n = [(c[:3], leaf(*c[:3]) * c[3] * k) for c, k in n.items()]
+        total = sum(w for _, w in n)
+        mean = [sum(c[i] * w for c, w in n) / total for i in three]
+        return mean, [[sum((c[i] - mean[i]) * (c[j] - mean[j]) * w for c, w in n) / total for j in three] for i in three]
+    times = lambda a, b: [[sum(a[i][k] * b[k][j] for k in three) for j in three] for i in three]
+    def inverse(m):
+        c = [[m[(j + 1) % 3][(i + 1) % 3] * m[(j + 2) % 3][(i + 2) % 3] - m[(j + 1) % 3][(i + 2) % 3] * m[(j + 2) % 3][(i + 1) % 3] for j in three] for i in three]
+        d = sum(m[0][k] * c[k][0] for k in three)
+        return [[v / d for v in row] for row in c]
+    (m, s), (n, t) = stats(drawing, mine), stats(colours, theirs)
+    y, z = times(s, t), [[float(i == j) for j in three] for i in three]      # the square root of s x t (Denman and Beavers)
+    for _ in range(40):
+        iy, iz = inverse(y), inverse(z)
+        y, z = [[(y[i][j] + iz[i][j]) / 2 for j in three] for i in three], [[(z[i][j] + iy[i][j]) / 2 for j in three] for i in three]
+    k = times(inverse(s), y)
+    data, known = bytearray(drawing[2]), {}
+    for i in range(0, len(data), 4):
+        c = tuple(data[i:i + 3])
+        if c not in known:
+            w = mine(*c)
+            known[c] = bytes(int(c[a] * (1 - w) + min(max(n[a] + sum(k[a][b] * (c[b] - m[b]) for b in three), 0), 255) * w + .5) for a in three)
+        data[i:i + 3] = known[c]
     return drawing[0], drawing[1], data
 
 
@@ -911,18 +991,25 @@ def pictures(db, ipls):
     fit = [q[1:] for q in FITTED if q[0] == db]
     bright = [(r, *w.split("/", 1)) for r, w in (x.strip().rsplit("=", 1) for x in BRIGHTNESS[db].split("|") if x.strip())]
     pic = {}
-    def export(side, src, txds, folder, key):
-        dest, txds = os.path.join(work, "pic", db, folder), sorted(txds)
-        for i in range(0, len(txds), 200):
-            gt("txd", "export", src, dest, *txds[i:i + 200])
+    def export(side, src, pairs, folder, key):
+        """the pictures (TXD, texture) of a TXD archive; an older GTASAtool writes all pictures of those TXDs"""
+        dest, txds = os.path.join(work, "pic", db, folder), sorted({t for t, _ in pairs})
+        if ONLY and txds:
+            lst = os.path.join(work, db + "_export.txt")
+            with open(lst, "w", encoding="utf-8", newline="\n") as f:
+                f.writelines("%s\t%s\n" % q for q in sorted(pairs))
+            gt("txd", "export", src, dest, "--rows", lst)
+        else:
+            for i in range(0, len(txds), 200):
+                gt("txd", "export", src, dest, *txds[i:i + 200])
         for d, _, fs in os.walk(dest):
             for f in fs:
                 pic[(key, os.path.basename(d).lower(), os.path.splitext(f)[0].lower())] = os.path.join(d, f)
     for side in ("PS2", "PC"):
         if source[side]:
-            export(side, source[side], {t for t, _ in lost} | {t for _, s, t, _ in sharper if s == side} | {t for _, t, _ in bright} | {q[1] for q in fit}, side, side)
+            export(side, source[side], {q[1:3] for q in PLANTS[db]} | set(lost) | {(t, x) for _, s, t, x in sharper if s == side} | {(t, x) for _, t, x in bright} | {q[1:3] for q in fit}, side, side)
     for at in sorted({q[1] for q in wrong}):
-        export("PS2", find(ps2_root, "MODELS/%s.IMG" % at), {q[2] for q in wrong if q[1] == at}, "PS2_" + at, at)
+        export("PS2", find(ps2_root, "MODELS/%s.IMG" % at), {q[2:4] for q in wrong if q[1] == at}, "PS2_" + at, at)
     def far(src, todo):
         """{(TXD, texture, row): difference} of the pictures of a TXD archive and rows of the database; GTASAtool compares them, there are hundreds"""
         lst, res = os.path.join(work, db + "_rows.txt"), os.path.join(work, db + "_rows.csv")
@@ -959,7 +1046,7 @@ def pictures(db, ipls):
             for n in [n for n in asks if n.lower() == x]:
                 fading[shown(rows, n, spelled[txd_of[m]])].add((m, n))
     fading.pop(None, None)
-    wanted = sorted({r for g in use.values() for r in g if r} | set(fading) | {r for r, _, _, _ in sharper if r in rows}
+    wanted = sorted({q[0] for q in PLANTS[db] if q[0] in rows} | {r for g in use.values() for r in g if r} | set(fading) | {r for r, _, _, _ in sharper if r in rows}
                     | {q[0] for q in wrong + own + bright + fit if q[0] in rows} | {q[1] for q in own if q[1] in rows})
     old = os.path.join(work, "old", db)
     for i in range(0, len(wanted), 200):
@@ -1005,6 +1092,12 @@ def pictures(db, ipls):
             if area(src) > area(have[row]) and apart.get((t, x, row), 255) < SAME:
                 shutil.copy(src, os.path.join(larger, row + ".png"))
                 report.append(("sharper", row, "%dx%d -> %dx%d" % (dims(have[row]) + dims(src)), side))
+    for row, t, x, how in PLANTS[db]:
+        side = "PC" if ("PC", t, x) in pic else "PS2"
+        if row in have and (side, t, x) in pic:
+            drawing, colours = png(have[row]), png(pic[(side, t, x)])
+            save_png(os.path.join(larger, row + ".png"), *(matched(drawing, colours) if how == "match" else leaves(drawing, colours) if how == "leaves" else fitted(drawing, colours, "colour")))
+            report.append(("plant", row, "%dx%d in the colours of the original" % dims(have[row]), side))
     for at in sorted({q[1] for q in wrong}):
         todo = [q for q in wrong if q[1] == at and q[0] in have and (at, q[2], q[3]) in pic]
         apart = far(find(ps2_root, "MODELS/%s.IMG" % at), [(t, x, row) for row, _, t, x in todo])
@@ -1049,19 +1142,22 @@ def pictures(db, ipls):
         fs = [os.path.join(folder, f) for f in sorted(os.listdir(folder))]
         if fs:
             final = os.path.join(work, "db_" + verb, db)
-            for e in ext:                      # a command writes only the files it changes
-                os.makedirs(final, exist_ok=True)
-                shutil.copy(os.path.join(os.path.dirname(dbs), os.path.basename(files[e])), final)
             made = final + "_made"
-            gt("texdb", verb, dbs, made, *fs, *opt, ok=(0,))
-            for f in os.listdir(made):
-                shutil.copy(os.path.join(made, f), os.path.join(final, os.path.basename(files["txt"])[:-4] + f[f.index("."):]))
+            gt("texdb", verb, dbs, made, folder, *opt, ok=(0,))        # the folder, not its files: 270 long paths are too much for one command (Windows error 206)
+            os.makedirs(final, exist_ok=True)
+            changed = {f[f.index("."):]: os.path.join(made, f) for f in os.listdir(made)}
+            for e in ext:                      # a command writes only the files it changes
+                name = os.path.basename(files[e])
+                if "." + e in changed:
+                    os.replace(changed["." + e], os.path.join(final, name))
+                else:
+                    same(os.path.join(os.path.dirname(dbs), name), os.path.join(final, name))
             dbs = os.path.join(final, os.path.basename(files["txt"]))
     # the PC's own data for every picture that is the same one, and no layer that only makes it darker
     if source["PC"]:
         lst = os.path.join(work, db + "_take.txt")
         marks = [l.split(" ", 1)[1] for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "enhmap_pictures.txt"), encoding="utf-8").read().splitlines() if l.startswith(db + " ")]
-        ours = {q[1] for q in report[before:] if q[0] in ("original", "fitted")}
+        ours = {q[1] for q in report[before:] if q[0] in ("original", "fitted", "plant")}
         with open(lst, "w", encoding="utf-8", newline="\n") as f:
             f.writelines(m + "\n" for m in [m for m in marks if m[1:] not in ours] + sorted("-" + r for r in ours))
         made = os.path.join(work, "take", db)
@@ -1071,7 +1167,10 @@ def pictures(db, ipls):
         for e in ext:
             name = os.path.basename(files[e])
             at = os.path.join(made, name)
-            shutil.copy(at if os.path.isfile(at) else os.path.join(os.path.dirname(dbs), name), os.path.join(final, name))
+            if os.path.isfile(at):
+                os.replace(at, os.path.join(final, name))
+            else:
+                same(os.path.join(os.path.dirname(dbs), name), os.path.join(final, name))
         dbs = os.path.join(final, os.path.basename(files["txt"]))
     if not final:
         final = os.path.dirname(txt)
@@ -1088,7 +1187,14 @@ def pictures(db, ipls):
     if True:
         crlf = b"\r\n" in open(txt, "rb").read()[:400]
         for e in ext:
-            data = open(os.path.join(final, os.path.basename(files[e])), "rb").read()
+            path = os.path.join(final, os.path.basename(files[e]))
+            if e != "txt":                     # hundreds of megabytes: put there as they are
+                if path != files[e] and not equal(path, files[e]):
+                    dest = os.path.join(out, "texdb", db, "%s.%s" % (db, e))
+                    os.makedirs(os.path.dirname(dest), exist_ok=True)
+                    os.replace(path, dest)
+                continue
+            data = open(path, "rb").read()
             if e == "txt" and final_text is not None:
                 data = final_text
             if e == "txt" and not crlf:
@@ -1109,11 +1215,14 @@ def pictures(db, ipls):
         for job, line in zip(jobs, gt("dff", "rename-list", lst).stdout.splitlines()):
             if line.split("\t")[0] != "0":
                 raise SystemExit("%s: %s" % (os.path.basename(job[0]), line))
+    todo = [m for m in MODELS.get(db, []) if m + ".dff" in here]
+    for src, folder, names in ((source["PS2"], "ps2dff", {CARRY[db].get(m, (m,))[0] for m in todo}), (img, "own_dff", set(todo))):       # all at once
+        if todo:
+            gt("img", "extract", src, os.path.join(work, folder), *sorted(n + ".dff" for n in names), ok=(0,))
     for m in MODELS.get(db, []):
         if m + ".dff" in here:
             raw = os.path.join(work, "ps2dff")
             n, materials = CARRY[db].get(m, (m, ()))
-            gt("img", "extract", source["PS2"], raw, n + ".dff", ok=(0,))
             model = os.path.join(raw, next(f for f in os.listdir(raw) if f.lower() == n + ".dff"))
             if materials:                      # only these, and the effects the game's own model of that name does not have
                 whole, model = model, os.path.join(raw, m + "_part.dff")
@@ -1124,7 +1233,6 @@ def pictures(db, ipls):
             gt("dff", "convert", model, os.path.join(done, here[m + ".dff"][0]), "mobile", ok=(0,))
             # a texture the game's own model already asks for under another name (texclash.py) keeps that name
             raw = os.path.join(work, "own_dff")
-            gt("img", "extract", img, raw, m + ".dff", ok=(0,))
             def asked(path):
                 body = open(path, "rb").read()
                 return {body[k.end():k.end() + struct.unpack("<I", k[1])[0]].split(b"\0")[0].decode("latin1") for k in TEXTURE.finditer(body)}

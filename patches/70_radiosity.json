@@ -4,7 +4,8 @@
   "group": "Post effects",
   "order": 70,
   "default": true,
-  "status": "testing",
+  "status": "tested",
+  "release": true,
   "scripts": [
     "patch_radiosity.py"
   ],
@@ -13,16 +14,16 @@
     "grain"
   ],
   "summary": "The PS2 glow on bright areas.",
-  "details": "The PS3 Radiosity was a broken mobile port. This redoes it: downsample twice, keep what is brighter than the limit, add it back over the scene. Always on, like the PS2.\n1.1.0 (2026-12-25): the PS2's strength (17/128), and the glow keeps its colour in orange light.",
+  "details": "The PS3 Radiosity was a broken mobile port. This redoes it: downsample twice, keep what is brighter than the limit, add it back over the scene. Always on, like the PS2.\n1.1.0 (2026-12-25): the PS2's strength (17/128), and the glow keeps its colour in orange light.\n1.2.0 (2026-12-30): the colour filter comes before the glow, as on the PS2. Bright places under an orange or green filter can get as white as on the PS2; before, the glow was cut off too early there.\n1.3.0 (2026-12-30): the colour filter is drawn at the PS2's place, before the speed blur too, so trails of bright lights are not too bright under a sunset filter.\n1.3.1 (2026-12-30): full-screen draws right after a copy of the screen no longer land in a quarter of it (seen as a white corner with the heat shimmer).",
   "conflicts": [],
   "rank": 1310,
-  "version": "1.1.0",
+  "version": "1.3.1",
   "good": [
     "The soft glow around bright sky, lights and walls that the PS2 had and the PS3 lost to a broken mobile port."
   ],
   "bad": [
-    "Tested: 1.0.0 (confirmed); 1.1.0 runs in RPCS3.",
-    "Not tested: this version on a real PS3.",
+    "Tested: phoonsz played this version in RPCS3 and approved it.",
+    "Not tested: on a real PS3.",
     "Known problem: in strong orange light, parts that are already white get up to a tenth less glow than on the PS2.",
     "Heavy: about six full screens of extra work each frame; can lower the frame rate."
   ],
@@ -36,8 +37,8 @@
       "O brilho suave em volta do céu, luzes e paredes claras que o PS2 tinha e o PS3 perdeu num port mobile quebrado."
     ],
     "bad": [
-      "Testado: a 1.0.0 (confirmada); a 1.1.0 roda no RPCS3.",
-      "Não testado: esta versão num PS3 de verdade.",
+      "Testado: o phoonsz jogou esta versão no RPCS3 e aprovou.",
+      "Não testado: num PS3 de verdade.",
       "Defeito conhecido: em luz laranja forte, partes que já são brancas recebem até um décimo a menos de brilho que no PS2.",
       "Pesado: cerca de seis telas inteiras de trabalho a mais por quadro; pode baixar o FPS."
     ],
