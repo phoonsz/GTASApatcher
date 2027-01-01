@@ -2,7 +2,7 @@
  "format": 1,
  "min_app": "3.12.0",
  "step_api": 1,
- "updated": "2026-12-31 23:32",
+ "updated": "2026-12-31 23:35",
  "patches": {
   "controls": "3.6.0",
   "vehcam": "1.9.0",
@@ -98,7 +98,7 @@
   "101_ps2signs.json": "b90f70e2afad80909176d5cd13902227db7bc7ad",
   "103_skipempty.json": "954b598a10fe454bfdc023ad0d52c16603823da0",
   "104_halfclouds.json": "3e988b86be76c7c4e761d0d9d3dba8b25b36ea6e",
-  "105_fastglow.json": "dc306f16dd1a189d8d242c38079e429f92de36a8",
+  "105_fastglow.json": "ffefe7cc1d4cc1931dc5cb216cef13d2f49e9129",
   "10_skin.json": "f535e8600a32f8ddb48c291c41ada90d7b4b0de6",
   "30_plants.json": "89f75ad10b4430266e1ab34d30b9557c58d51efd",
   "31_grassdraw.json": "0752b1270a7bf07737b1ca530228fceeacc45c8c",
