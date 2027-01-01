@@ -4,6 +4,7 @@
    metres, so the sum stays the same, and goes on from there: up to 2000 m from high up, hardly past the far clip from the street.
    0.2: depth test of our own (the sun's corona leaves it off), gone when the sun is up, brightness and colour as of lamps far away.
    1.0.1: no longer through walls and people while a lens flare is in the picture.
+   1.1.1: lamps that are drawn in front of the wall or floor they are behind: bare() below.
    1.1.0: no longer lost when the camera looks down (CAMERA below), no gap between the game's lamp and ours, the game's own hours. */
 typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; typedef int s32; typedef float f32;
 #define U8(a) (*(u8 *)(a))
@@ -36,6 +37,7 @@ extern const Type TYPES[];
 extern void render_state(s32 state, u32 value);
 extern void flush(void);
 extern void render_coronas(void);
+extern s32 clear(const f32 *from, const f32 *to, u32 buildings, u32 vehicles, u32 people, u32 objects, u32 dummies, u32 see_through);
 
 static inline f32 clamp(f32 a) { return a < 0.f ? 0.f : a > 1.f ? 1.f : a; }
 static inline f32 root(f32 a) { return __builtin_sqrtf(a); }
@@ -53,14 +55,40 @@ void far_clip(void) {
     if (more > 0.f) F32(0xa775bc) = far + more;
 }
 
+/* The game draws a lamp's corona nearer to the camera than the lamp is (+0x20, 0.8 m for the map's lamps, as the PS2), so that the lamp itself does not
+   cut it. In a house that is more than a floor or a wall is thick: upstairs at CJ's the kitchen's lamp shone on the carpet. Where a wall of the map
+   lies in that piece, the corona is drawn where the lamp is, and the depth test hides it. 5 cm at the lamp are left out: its own wall. */
+typedef struct { f32 at[3]; u32 id; void *texture; f32 size, turn, range, pull; u8 more[16], sight, rest[3]; u32 owner; } Corona;      /* 0x3c bytes */
+#define CORONAS ((Corona *)0xbb227c)
+static void bare(f32 *pulls) {
+    const f32 *cam = camera();
+    f32 v[3], from[3], to[3], d, near, edge;
+    s32 i, k;
+    for (i = 0; i < 64; i++) {
+        Corona *c = CORONAS + i;
+        pulls[i] = c->pull;
+        if (c->id < 3 || c->owner || c->sight & 0x80 || !(c->pull > .1f)) continue;     /* the sun and its like; lamps of cars; those that ask for a clear view anyway */
+        for (d = 0.f, k = 0; k < 3; k++) { v[k] = c->at[k] - cam[k]; d += v[k] * v[k]; }
+        if (d > 60.f * 60.f) continue;
+        d = root(d);
+        if (d <= c->pull + .1f) continue;
+        near = (d - c->pull) / d; edge = (d - .05f) / d;
+        for (k = 0; k < 3; k++) { from[k] = cam[k] + v[k] * near; to[k] = cam[k] + v[k] * edge; }
+        if (!clear(from, to, 1, 0, 0, 0, 0, 0)) c->pull = 0.f;
+    }
+}
+
 /* In place of the call of CCoronas::Render in RenderEffects. RenderScene (0x344be0) moves the camera's near clip out by 2^-14 of the far
    clip, for the whole picture (0.30 becomes 0.33 to 0.38), but the sprites' depth 0x5fd388 still goes by CDraw's 0.30: every lamp, the
    game's own too, counted as up to a quarter further away than it is. Seen from above the ground hid it; towards the horizon it showed. */
 void coronas(void) {
-    f32 near = DRAWNEAR, far = DRAWFAR;
+    f32 near = DRAWNEAR, far = DRAWFAR, pulls[64];
+    s32 i;
+    bare(pulls);
     DRAWNEAR = F32(CAMERA + 0x80); DRAWFAR = F32(CAMERA + 0x84);
     render_coronas();
     DRAWNEAR = near; DRAWFAR = far;
+    for (i = 0; i < 64; i++) CORONAS[i].pull = pulls[i];
 }
 
 void far_lights(void) {

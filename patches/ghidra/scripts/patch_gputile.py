@@ -60,11 +60,8 @@ R = lambda off: 0xFF00 + off - 0x10000                           # state word, b
 POOL = 0x7CCD60 - 0x7D0000
 BUFFERS = 6
 COUNT = 0x77E62C                                                 # table of 0x177e4: count, size, align; entry 1 = screen buffers
-HD = word(0xFA420) == 0x3BE00780                                   # patch_hd1080.py: 1920 x 1080 with lines of 0x2000 bytes, or 1280 x 720 as before
 REGION = (-(-720 // 32) * 32 * 0x1400 + 0xFFFF) & ~0xFFFF          # whole blocks of 32 rows, whole 64 KiB
 assert REGION == 0x3A0000
-BIG, BIGREGION = 1080 * 0x2000, 1088 * 0x2000                    # 1088 rows = 34 blocks, a whole number of 64 KiB too
-assert BIGREGION == 0x880000
 
 
 def branch_out(n):                                               # bne to a place filled in later
@@ -77,27 +74,19 @@ emit([0x7C0802A6, std(0, 16, 1), 0xF821FF71])                    # mflr r0; save
 call(SETUP)
 code.append(0x60000000)
 emit([lis(3, 0x7D), lwz(4, 0x7CD494 - 0x7D0000, 3), lwz(5, 0x7CD498 - 0x7D0000, 3), D(11, 0, 4, 0x1400)])
-if HD: emit([0x41820010, D(11, 0, 4, 0x2000)])                   # beq over this, the branch after it and one nop
 branch_out("end")
-if HD: code.append(0x60000000)
-emit([0x7C052000] if HD else [D(11, 0, 5, 0x1400)])              # cmpw r5,r4: both of the same size
+emit([D(11, 0, 5, 0x1400)])
 branch_out("end")
 for i in range(BUFFERS):
     emit([lis(3, 0x7D), lwz(4, POOL + 16 * (i + 1), 3), lwz(5, POOL + 16 * (i + 1) + 12, 3)])
     load(6, 0x384000)
-    if HD:                                                       # r7 = bytes of a line, r6 = the size that goes with it
-        emit([lwz(7, 0x7CD498 - 0x7D0000, 3), D(11, 0, 7, 0x1400), 0x4182000C])
-        load(6, BIG)
     emit([0x7C043040])                                           # cmplw r4,r6
     branch_out(i)
     emit([0x54A6043F])                                           # clrlwi. r6,r5,16
     branch_out(i)
     emit([0x54A5013E])                                           # clrlwi r5,r5,4: offset in video memory
     load(6, REGION)
-    if HD:
-        emit([D(11, 0, 7, 0x1400), 0x4182000C])
-        load(6, BIGREGION)
-    emit([li(3, i), li(4, 0), *([] if HD else [li(7, 0x1400)]), li(8, 0), li(9, 0), li(10, 0)])
+    emit([li(3, i), li(4, 0), li(7, 0x1400), li(8, 0), li(9, 0), li(10, 0)])
     call(SETTILE)
     emit([ld(2, 0x28, 1), lis(6, 0xC3), lwz(5, R(0x60), 6), 0x7CA51B78, stw(5, R(0x60), 6), li(3, i)])   # or r5,r5,r3
     call(BINDTILE)
@@ -113,11 +102,6 @@ ALLOC_SITE, ALLOC = 0x178D8, 0x10A90
 alloc = here()
 load(7, 0x384000)
 emit([0x7C043840, 0x4082000C, lis(4, REGION >> 16), lis(5, 1)])  # cmplw r4,r7; bne +3; room for the region, on 64 KiB
-if HD:
-    code[-3] = 0x40820010                                        # bne: the other size
-    code.append(0x48000000 | ((ALLOC - here()) & 0x03FFFFFC))
-    load(7, BIG)
-    emit([0x7C043840, 0x4082000C, lis(4, BIGREGION >> 16), lis(5, 1)])
 code.append(0x48000000 | ((ALLOC - here()) & 0x03FFFFFC))
 cavelib.commit(d, CAVE, struct.pack(">%dI" % len(code), *code))
 assert word(ALLOC_SITE) == bl(ALLOC_SITE, ALLOC), "not the buffer allocation"

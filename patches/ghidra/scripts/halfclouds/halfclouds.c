@@ -5,20 +5,6 @@ typedef struct { volatile u32 scene; u32 v[4][7]; volatile u32 own, thick, ferns
 #define P ((State *)STATE)
 #define W 640
 #define H 360
-#ifndef F                                               /* one point of the small picture is F x F of the scene. 2: 1280x720; 3: 1920x1080 (patch_hd1080.py), */
-#define F 2                                             /* so that grass, leaves and clouds cost as much as in 1280x720 */
-#endif
-#if F == 2
-#define FROM 0                                          /* the scene's point the depth is taken from, in sixteenths: 0, 0 of the four */
-#define ENOUGH(n) (n)                                   /* how much must be painted before the small picture is used */
-#define RIGHT 0x3effcccdu                               /* 639.5 / 1280, 359.5 / 720: our corner of the big picture */
-#define DOWN 0x3effa4fau
-#else
-#define FROM 0x100010                                   /* 1, 1 of the nine: the middle one */
-#define ENOUGH(n) ((n) * 4 / 9)                         /* 9 / 4 as many points as in 1280x720 */
-#define RIGHT 0x3eaa8889u                               /* 639.5 / 1920, 359.5 / 1080 */
-#define DOWN 0x3eaa6dfcu
-#endif
 #define ONE 0x3f800000u
 extern void mutex_lock(s32), mutex_unlock(s32), queue_run(u32), queue_wrap(u32), gcm_room(u32, u32);
 extern void select_target(u32, s32), rs_set(s32, u32), im2d(s32, u32, s32), draw(u32), ambient(void), no_sun(void), walk_all(void);
@@ -50,13 +36,13 @@ static u32 target(void) {
     u32 t;
     if (!SPARE) return 0;
     t = *(volatile u32 *)(SPARE + *(volatile u32 *)0x7cdae0 + 0x18);
-    return t && *(volatile u32 *)(t + 0x4c) && *(volatile u32 *)(t + 0x50) && *(volatile u32 *)(t + 0x54) == F * W && *(volatile u32 *)(t + 0x58) == F * H ? t : 0;
+    return t && *(volatile u32 *)(t + 0x4c) && *(volatile u32 *)(t + 0x50) && *(volatile u32 *)(t + 0x54) == 2 * W && *(volatile u32 *)(t + 0x58) == 2 * H ? t : 0;
 }
 /* the picture, if the scene is drawn into its own 1280x720 target now (not a mirror) */
 static u32 ready(void) {
     u32 t = target(), scene = *(volatile u32 *)0x7e4670;
     if (!t || !scene || t == scene || scene != *(volatile u32 *)0x77ec04 || *(volatile u8 *)0x7d6954) return 0;
-    return *(volatile u32 *)0x7d694c == F * W && *(volatile u32 *)0x7d6950 == F * H ? t : 0;
+    return *(volatile u32 *)0x7d694c == 2 * W && *(volatile u32 *)0x7d6950 == 2 * H ? t : 0;
 }
 /* all states of the clouds are set, nothing is drawn yet */
 void begin(void) {
@@ -82,7 +68,7 @@ static void lay(u32 after, u32 edges) {                /* edges: points beside s
     for (i = 0; i < 4; i++) {
         u32 *v = P->v[i];
         v[0] = i & 1 ? w : 0; v[1] = i & 2 ? h : 0; v[2] = *(volatile u32 *)(*(volatile u32 *)0x786fb0 + 0x18); v[3] = ONE; v[4] = 0xffffffff;
-        v[5] = i & 1 ? RIGHT : 0; v[6] = i & 2 ? DOWN : 0;
+        v[5] = i & 1 ? 0x3effcccdu : 0; v[6] = i & 2 ? 0x3effa4fau : 0;      /* 639.5 / 1280, 359.5 / 720: our corner of it */
     }
     rs_set(6, 0); rs_set(1, SPARE); rs_set(12, 1); rs_set(9, 2);
     rs_set(10, 2); rs_set(11, 5);                        /* clouds + scene * what the clouds let through */
@@ -99,7 +85,7 @@ void end(void) { if (P->scene) lay(**(u32 *volatile *)0xbb1a98, 0); }
 /* grass: its states are set, no plant is queued. Only where it is thick (plants of the last frame; two limits, so that it does not go to and fro) */
 #define PLANTS (*(volatile u32 *)0xc2ff48)
 void grass_begin(void) {
-    P->thick = PLANTS >= (P->thick ? ENOUGH(400u) : ENOUGH(600u));
+    P->thick = PLANTS >= (P->thick ? 400u : 600u);
     if (P->thick && !P->scene) begin();                  /* open already: the ferns are in it, and hide the grass behind them */
 }
 void grass_end(void) {
@@ -142,7 +128,7 @@ static u32 tree(Link *l) {
     m = *(volatile u16 *)(l->what + 0x22) - 615u;
     if (m >= sizeof TREES) return 0;
     d = quarters(l->far);
-    return TREES[m] * 128u >= ENOUGH(d * d);
+    return TREES[m] * 128u >= d * d;
 }
 static void walk(u32 list, u32 ferns) {                  /* only what goes into the small picture, or all but that; far to near, as 0x6116b4 */
     Link *l;
@@ -160,9 +146,9 @@ void fading(void) {
     for (l = TAIL(LIST); l != HEAD(LIST); l = (Link *)l->prev)
         if ((n = leaves(l))) { d = quarters(l->far); cover += n * 8192 / (d * d); P->wait = 1; }
     /* 256 = as many leaves as the whole screen (at distance d it shows 2 d * d square metres, and half of the leaves are seen edgewise) */
-    P->ferns = cover >= (P->ferns ? ENOUGH(128u) : ENOUGH(256u));
+    P->ferns = cover >= (P->ferns ? 128u : 256u);
     if (!P->ferns && !P->thick) P->wait = 0;
-    P->trees = cover >= (P->trees ? ENOUGH(2560u) : ENOUGH(4096u));      /* ten, sixteen screens of leaves: the camera stands in them */
+    P->trees = cover >= (P->trees ? 2560u : 4096u);      /* ten, sixteen screens of leaves: the camera stands in them */
 #ifdef LOG                                              /* measuring build: frames with ferns in the small picture, and their cover now */
     *(volatile u32 *)LOG = ((*(volatile u32 *)LOG >> 16) + P->wait) << 16 | (cover > 0xffff ? 0xffff : cover);
 #endif
@@ -213,7 +199,7 @@ static void edges(u32 on) {
             offset(m, &P->code);
             if (!P->code) return;
         }
-        t[0] = 0xa5010200; t[1] = 0xaae4; t[2] = F * W << 16 | F * H; t[3] = 1 << 16;      /* the scene's depth, read as the four bytes of a colour */
+        t[0] = 0xa5010200; t[1] = 0xaae4; t[2] = 2 * W << 16 | 2 * H; t[3] = 1 << 16;      /* the scene's depth, read as the four bytes of a colour */
         t[4] = *(volatile u32 *)(s + 0x40); t[5] = *(volatile u32 *)(s + 0x3c);
         texture(GCM, UNIT, (u32)t); tex_edges(GCM, UNIT, 3, 3, 3, 0, 7, 0); tex_on(GCM, UNIT, 1, 0, 0, 0); tex_filter(GCM, UNIT, 0, 1, 1, 1);
         P->edge = 1;
@@ -251,8 +237,8 @@ s32 marker(u32 *pos) {
         *c++ = 0x4630c; *c++ = *(volatile u32 *)(t + 0x3c);
         *c++ = 0x86300; *c++ = 10; *c++ = *(volatile u32 *)(t + 0x40) << 16 | *(volatile u32 *)(t + 0x40);
         *c++ = 0x24c2fc; *c++ = 1; *c++ = 3; *c++ = 3;
-        *c++ = 0; *c++ = H << 16 | W; *c++ = 0; *c++ = H << 16 | W; *c++ = F << 20; *c++ = F << 20;
-        *c++ = 0x10c400; *c++ = F * H << 16 | F * W; *c++ = *(volatile u32 *)(s + 0x40) | 0x20000; *c++ = *(volatile u32 *)(s + 0x3c); *c++ = FROM;
+        *c++ = 0; *c++ = H << 16 | W; *c++ = 0; *c++ = H << 16 | W; *c++ = 2 << 20; *c++ = 2 << 20;
+        *c++ = 0x10c400; *c++ = 2 * H << 16 | 2 * W; *c++ = *(volatile u32 *)(s + 0x40) | 0x20000; *c++ = *(volatile u32 *)(s + 0x3c); *c++ = 0;
         *c++ = 0x40110; *c++ = 0;
     }
     *(u32 *volatile *)(gcm + 8) = c;

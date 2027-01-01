@@ -54,11 +54,11 @@ STUBS = [w for n, a in GAME.items() for w in stub(n, a, toc=n == "offset")] + [
 WALK = 0x36BF90, 0x6116B4                                               # CRenderer::RenderFadingInEntities 0x36bf44: the only call of the walk (0x36bfa8 is the one for things under water)
 
 
-def compiled(by=2):
+def compiled():
     tmp = tempfile.mkdtemp(prefix="halfclouds_"); obj = os.path.join(tmp, "h.o")
     env = dict(os.environ, PATH=TOOLS + os.pathsep + os.environ["PATH"])
     subprocess.run([os.path.join(TOOLS, "clang.exe"), "--target=powerpc-unknown-none-elf", "-mcpu=970", "-mno-altivec", "-Os", "-ffreestanding",
-                    "-fno-builtin", "-fno-pic", "-fno-jump-tables", "-fno-vectorize", "-fno-slp-vectorize", "-msoft-float", "-DSTATE=%#xu" % STATE, *(["-DF=%d" % by] if by != 2 else []), *(["-DLOG=" + os.environ["HALF_LOG"]] if os.environ.get("HALF_LOG") else []),      # HALF_LOG=0xC2D080: with patch_framelog.py
+                    "-fno-builtin", "-fno-pic", "-fno-jump-tables", "-fno-vectorize", "-fno-slp-vectorize", "-msoft-float", "-DSTATE=%#xu" % STATE, *(["-DLOG=" + os.environ["HALF_LOG"]] if os.environ.get("HALF_LOG") else []),      # HALF_LOG=0xC2D080: with patch_framelog.py
                     "-c", os.path.join(HERE, "halfclouds.c"), "-o", obj], check=True, env=env, capture_output=True, text=True)
     o = open(obj, "rb").read(); shutil.rmtree(tmp, ignore_errors=True); checked(o)
     return o
@@ -80,11 +80,10 @@ def main(src, dst):
     grass = word(GRASS) == 0x48414C46
     base = cavelib.cave(d)
     stubs, at = asm(base, STUBS)
-    by = 3 if word(0xFA420) == 0x3BE00780 else 2                          # patch_hd1080.py: a third of 1920x1080
-    prog = edges.blob(by); stubs += bytes(-(base + len(stubs)) % 16)
+    prog = edges.blob(); stubs += bytes(-(base + len(stubs)) % 16)
     at |= {"EDGES": base + len(stubs), "EDGES_SIZE": base + len(stubs) + 24}      # +24: the size of the code
     stubs += prog
-    blob, c = link32(compiled(by), base + len(stubs), at)
+    blob, c = link32(compiled(), base + len(stubs), at)
     blob += bytes(-len(blob) % 4)
     code, lab = asm(base + len(stubs) + len(blob), [
         "begin:", *ENTER, ("bl", RS_SET), NOP, ("bl", c["begin"]), *LEAVE, BLR,

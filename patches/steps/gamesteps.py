@@ -33,7 +33,7 @@ TEXTS = {                # screen texts of new steps: "step_need_x": ("%s: skipp
                       "%s: não feito, este Windows não tem o codificador de MP3 (instale o Media Feature Pack dele)."),
 }
 NOWIN = grassmods.NOWIN
-ORDER = ["ps2map", "prelit", "ps2cars", "ps2cutscene", "ps2player", "texclash", "parachute", "gym", "dance", "ps2script", "helptime", "ps2lines", "loadscreens", "menutabs", "ps2sprites", "ps2radar", "grass", "ps2data", "timecyc", "drawdist", "daynight", "enhmap", "nodark", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "ps2sounds", "ps2songs", "ps2radio", "recipe", "skin", "lcssprint", "vceffects", "trainer", "ps2scenes", "cutlines", "ps2coop", "hd1080", "minfo"]
+ORDER = ["ps2map", "prelit", "ps2cars", "ps2cutscene", "ps2player", "texclash", "parachute", "gym", "dance", "ps2script", "helptime", "ps2lines", "loadscreens", "menutabs", "ps2sprites", "ps2radar", "grass", "ps2data", "timecyc", "drawdist", "daynight", "enhmap", "nodark", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "ps2sounds", "ps2songs", "ps2radio", "recipe", "skin", "lcssprint", "vceffects", "trainer", "ps2scenes", "cutlines", "ps2coop", "minfo"]
 
 # The folders / files each step needs (the _need calls below and run()): "ps2" = PS2 game folder, "pc" = PC game folder,
 # "gtatool" = GTASAtool.exe, or a folder of patches/layout.json. A patch needs the union of the needs of its steps and of its
@@ -42,7 +42,7 @@ STEP_NEEDS = {
     "ps2map": {"ps2", "gtatool"}, "prelit": {"ps2", "gtatool"}, "ps2cars": {"ps2", "gtatool"}, "ps2cutscene": {"ps2", "gtatool"}, "ps2player": {"ps2", "gtatool"}, "ps2sprites": {"ps2", "gtatool"}, "ps2radar": {"ps2", "gtatool"},
     "texclash": {"ps2", "gtatool"}, "parachute": {"ps2"}, "gym": {"ps2"}, "dance": {"ps2", "gtatool"}, "ps2script": {"ps2"}, "helptime": set(), "ps2lines": set(), "ps2radio": {"ps2", "gtatool"}, "loadscreens": {"ps2", "gtatool"},
     "menutabs": {"ps2", "gtatool"}, "grass": {"ps2", "gtatool"}, "ps2data": {"ps2", "gtatool"},
-    "timecyc": {"ps2"}, "drawdist": {"ps2"}, "daynight": set(), "enhmap": {"ps2", "gtatool"}, "nodark": set(), "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "uvcache": set(), "pedcache": set(), "lightcache": set(), "ps2sounds": {"ps2"}, "ps2songs": {"ps2"}, "recipe": set(), "skin": set(), "lcssprint": {"lcs"}, "vceffects": {"vc", "gtatool"}, "trainer": {"gtatool"}, "ps2scenes": set(), "cutlines": set(), "ps2coop": set(), "hd1080": set(), "minfo": {"gtatool"},
+    "timecyc": {"ps2"}, "drawdist": {"ps2"}, "daynight": set(), "enhmap": {"ps2", "gtatool"}, "nodark": set(), "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "uvcache": set(), "pedcache": set(), "lightcache": set(), "ps2sounds": {"ps2"}, "ps2songs": {"ps2"}, "recipe": set(), "skin": set(), "lcssprint": {"lcs"}, "vceffects": {"vc", "gtatool"}, "trainer": {"gtatool"}, "ps2scenes": set(), "cutlines": set(), "ps2coop": set(), "minfo": {"gtatool"},
 }
 
 # What the steps read from those folders, for the info buttons of the window: step -> folder -> files. A folder that is here but not
@@ -1006,33 +1006,6 @@ def drawdist(s):
             full = os.path.join(root, f)
             s.put(os.path.relpath(full, out).replace(os.sep, "/"), full)
     s.put("data/maps/leveldes/seabed.ipl", s.ps2_file("DATA/MAPS/LEVELDES/SEABED.IPL"))
-
-
-def hd1080(s):
-    """PARAM.SFO next to USRDIR: the game also runs in 1080p (RESOLUTION, bit 8). Without it the console and RPCS3 do not offer that size."""
-    path = os.path.join(os.path.dirname(os.path.abspath(s.usrdir)), "PARAM.SFO")
-    if not os.path.isfile(path):
-        s.log("  no PARAM.SFO next to USRDIR: the game stays in 720p")
-        return
-    with open(path, "rb") as f:
-        d = bytearray(f.read())
-    if d[:4] != b"\0PSF":
-        raise RuntimeError("not a PARAM.SFO: " + path)
-    keys, data, count = struct.unpack_from("<III", d, 8)
-    for i in range(count):
-        key, kind, _, _, at = struct.unpack_from("<HHIII", d, 20 + 16 * i)
-        if d[keys + key:d.index(0, keys + key)] == b"RESOLUTION" and kind == 0x404:
-            now, = struct.unpack_from("<I", d, data + at)
-            if now & 8:
-                s.log("  PARAM.SFO lists 1080p already")
-                return
-            struct.pack_into("<I", d, data + at, now | 8)
-            with open(path + ".new", "wb") as f:
-                f.write(d)
-            os.replace(path + ".new", path)
-            s.log("  PARAM.SFO: 1080p added")
-            return
-    raise RuntimeError("PARAM.SFO has no RESOLUTION: " + path)
 
 
 def daynight(s):
