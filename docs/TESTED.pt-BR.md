@@ -64,7 +64,7 @@ Escrito a partir dos próprios patches. "Funciona" e "Aprovado" querem dizer que
 | Brilho do PS2 | 1.1.0 | Aprovado | Testado: o phoonsz jogou esta versão no RPCS3 e aprovou.<br>Não testado: esta versão num PS3 de verdade.<br>O controle de brilho muda menos do que antes, como no PS2. |
 | Transparência do PS2 | 1.1.0 | Aprovado | Testado: o phoonsz jogou esta versão no RPCS3 e aprovou.<br>Não testado: esta versão num PS3 de verdade.<br>Esses objetos são desenhados duas vezes: 15 a 40% mais trabalho para o chip gráfico onde há muitas plantas. |
 | Luz de prédios do PS2 | 1.1.1 | Aprovado | Testado: o phoonsz jogou esta versão no RPCS3 e aprovou.<br>Não testado: esta versão num PS3 de verdade.<br>Pixels transparentes ainda podem diferir em um passo de cor: o hardware do PS3 arredonda ao misturar.<br>Água, neon e letreiros que rolam precisam do patch Animações UV em prédios.<br>Substitui o mods/PS3Cache.dat: outro mod que mude os shaders não pode ser usado junto. |
-| Luz dos pedestres do PS2 | 1.2.1 | Aprovado | Testado: o phoonsz jogou esta versão no RPCS3 e aprovou.<br>Não testado: esta versão num PS3 de verdade.<br>Substitui o mods/PS3Cache.dat: outro mod que mude os shaders não pode ser usado junto. |
+| Luz dos pedestres do PS2 | 1.2.2 | Aprovado | Testado: armas e objetos certos num PS3 de verdade (diechrist).<br>Substitui o mods/PS3Cache.dat: outro mod que mude os shaders não pode ser usado junto. |
 | Luz do CJ com arma na mão | 1.0.0 | Aprovado | - |
 | Armas atrás da grama | 1.0.0 | Aprovado | - |
 | Luzes pontuais do PS2 | 1.0.2 | Aprovado | Testado: o phoonsz jogou esta versão no RPCS3 e aprovou.<br>Não testado: esta versão num PS3 de verdade.<br>Substitui o mods/PS3Cache.dat: outro mod que mude os shaders não pode ser usado junto. |
@@ -89,11 +89,14 @@ Escrito a partir dos próprios patches. "Funciona" e "Aprovado" querem dizer que
 | Texturas com o mesmo nome | 1.3.1 | Aprovado | Testado: o phoonsz jogou esta versão no RPCS3 e confirmou.<br>Não testado: num PS3 de verdade.<br>Acrescenta umas 50 texturas aos arquivos de textura do jogo. |
 | Animações UV em prédios | 1.0.0 | Aprovado | Substitui o mods/PS3Cache.dat (feito junto com os outros patches de shader quando estão ligados).<br>Testado só no RPCS3, ainda não num console. |
 | Tabela de grama do PS2 | 1.1.0 | Aprovado | Sozinho não muda nada na tela. |
-| Grama do PS2 | 2.0.1 | Aprovado | Testado: a 2.0.0 no RPCS3, uma versão anterior também num PS3 (aprovada). A 2.0.1 só tira a grama do lugar de outras duas plantas; roda no RPCS3.<br>Defeito conhecido: quando há só um "sprite" de grama na sua frente e você olha na direção de outra grama distante, a distante pode parecer mais à frente do que o chão ao lado dela.<br>Custa muita GPU: use junto com a memória de vídeo em blocos (tiled).<br>Precisa dos modelos e texturas de grama em mods; o programa os faz a partir dos seus jogos usando o seu gtatool. |
+| Grama do PS2 | 2.1.0 | Aprovado | Testado num PS3 de verdade pelo diechrist (2.1.0).<br>Defeito conhecido: quando há só um "sprite" de grama na sua frente e você olha na direção de outra grama distante, a distante pode parecer mais à frente do que o chão ao lado dela.<br>Custa muita GPU: use junto com a memória de vídeo em blocos (tiled) e com Matas e nuvens mais leves.<br>Precisa dos modelos e texturas de grama em mods; o programa os faz a partir dos seus jogos usando o seu gtatool. |
 | Memória da grama | 1.0.0 | Aprovado | - |
 | Sem lentidão nas ruas cheias | 1.0.0 | Aprovado | Não faz diferença no emulador.<br>Grama muito cheia (a floresta perto de Whetstone) ainda pode cair para 23 a 27 quadros por segundo. |
 | Menos trabalho em cada desenho | 1.0.0 | Aprovado | O ganho é pequeno: sozinho quase não se sente.<br>Não faz diferença no emulador. |
 | Sem parada total na grama cheia | 1.0.0 | Aprovado | Sozinho não leva as matas mais cheias a 30 quadros por segundo: ali o limite é o próprio chip gráfico. |
+| Nada é pintado nos pontos vazios | 1.0.0 | Aprovado | Sozinho o ganho é pequeno; junto com Matas e nuvens mais leves, as matas rodam bem. |
 | Ritmo de quadros do PS2 | 1.1.0 | Aprovado | Não deixa uma cena pesada mais rápida: onde o jogo não segura 30 fps, ele ainda cai.<br>Uma imagem que fica pronta cedo espera até uma atualização a mais.<br>Testado só no RPCS3, não em um console. |
+| Matas e nuvens mais leves | 1.0.0 | Aprovado | A imagem não é idêntica até o último ponto: degraus pequenos nas bordas do que fica na frente da grama cheia e das nuvens.<br>No emulador quase não muda a velocidade. |
+| Brilho e cores com menos trabalho | 1.0.0 | Aprovado | - |
 | Memória de vídeo em blocos (tiled) | 1.4.0 | Aprovado | Usa um pouco mais de memória de vídeo. |
 | Bloquear atualizações do jogo | 1.0.0 | Aprovado | Precisa da pasta do seu jogo de PS3: muda o PARAM.SFO dela (o original é guardado). |

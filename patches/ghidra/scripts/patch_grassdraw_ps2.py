@@ -148,7 +148,7 @@ for name, n in (("JUMP_2", 2), ("JUMP_4", 4), ("JUMP_5", 5), ("JUMP_VERTEX_REST"
 spu = spubuild.build(os.path.join(here, "..", "grassdraw", "spu"), work, "grass_spu", {"spu_table.h": "\n".join(h) + "\n"})
 open(os.path.join(work, "grass_spu.bin"), "wb").write(spu["image"])
 # small routines in the stub area (after print and entry): syscall (sync first), lwsync, time base
-LWSYNC_AT, MFTB_AT, SYSCALL_AT = CAVE + 0x90, CAVE + 0xA0, CAVE + 0xB0
+LWSYNC_AT, MFTB_AT, SYSCALL_AT, HALF_AT = CAVE + 0x90, CAVE + 0xA0, CAVE + 0xB0, CAVE + 0xE0      # HALF_AT: for patch_halfclouds.py
 with open(os.path.join(work, "table.rs"), "a") as f:
     print("pub const SPU_IMAGE_LEN: usize = %d;" % len(spu["image"]), file=f)
     print("pub const SPU_BSS_START: u32 = %#x;" % spu["bss"][0], file=f)
@@ -156,6 +156,7 @@ with open(os.path.join(work, "table.rs"), "a") as f:
     print("pub const SYSCALL: u64 = %#x;" % SYSCALL_AT, file=f)
     print("pub const LWSYNC: u64 = %#x;" % LWSYNC_AT, file=f)
     print("pub const MFTB: u64 = %#x;" % MFTB_AT, file=f)
+    print("pub const HALF_AT: u32 = %#x;" % HALF_AT, file=f)
 print("spu program: %d bytes, bss %#x + %#x" % (len(spu["image"]), spu["bss"][0], spu["bss"][1]))
 
 # ---- the stub: print routine, then the entry that swaps in our TOC
@@ -192,6 +193,7 @@ def stub(code, toc):
     # "sc; blr" and returned to a garbage address on the real PS3 (2026-12-12): LR is kept in the caller's LR slot.
     out += struct.pack(">8I", mflr, std(0, 16, 1), SYNC, MR_R11_R9, sc, ld(0, 16, 1), mtlr, blr)
     assert len(out) == SYSCALL_AT + 32 - CAVE
+    out = out.ljust(HALF_AT - CAVE, b"\0") + b"HALF" + bytes(12)
     return out.ljust(STUB_SIZE, b"\0"), entry
 
 # ---- compile and link at the address
@@ -273,7 +275,18 @@ w_ = [lis(9, 0xC3), lwz_(0, LOCK, 9), cmpwi_(0, 0), 0x40820008,                 
       ori(4, 5, 0), ori(5, 7, 0), ori(6, 8, 0), lis(2, toc >> 16), ori(2, 2, toc & 0xFFFF)]
 w_ += [bl(at_(len(w_)), code), nop, ld(2, 0x28, 1), addi(1, 1, 0x90), ld(0, 16, 1), mtlr, blr]
 blob += struct.pack(">%dI" % len(w_), *w_)
+# 2026-12-31 (2.1.0): the first call that only the full scene makes (0x127308, as the grass: not in mode 3) first lets the SPUs start.
+EARLY_TO = 0x127308
+early = [va for va in range(SCENE, sites[0], 4) if word(va) == bl(va, EARLY_TO)]
+assert len(early) == 1, early
+blob += bytes(-len(blob) % 16)
+start = CAVE + len(blob)
+w_ = [mflr, std(0, 16, 1), stdu(1, -0x90, 1), std(2, 0x28, 1), li(3, 1), li(4, 0), li(5, 0), li(6, 0), lis(2, toc >> 16), ori(2, 2, toc & 0xFFFF)]
+w_ += [bl(start + 4 * len(w_), code), nop, ld(2, 0x28, 1), addi(1, 1, 0x90), ld(0, 16, 1), mtlr]
+w_ += [bl(start + 4 * len(w_), EARLY_TO) & ~1]
+blob += struct.pack(">%dI" % len(w_), *w_)
 cavelib.commit(d, CAVE, blob)
+struct.pack_into(">I", d, early[0] - BASE, bl(early[0], start))
 struct.pack_into(">I", d, opd_at, wrap)
 struct.pack_into(">I", d, DRAW_SITE - BASE, bl(DRAW_SITE, split))
 struct.pack_into(">I", d, sites[0] - BASE, bl(sites[0], entry))

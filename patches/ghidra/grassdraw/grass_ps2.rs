@@ -547,12 +547,31 @@ const CHUNK: u32 = 64; // plants per chunk
 const VSTRIDE: u32 = 24; // x, y, z, RGBA bytes, u, v
 const CHUNK_BYTES: u32 = CHUNK * 32 * VSTRIDE;
 const MAX_RECORDS: u32 = 4096;
+const RECORD_COUNT: u32 = core::mem::offset_of!(SpuRecord, count) as u32;
 // control block: header 0..128 (this code writes), produced line 128..256 (the SPU), consumed 256..384 (this code),
 // records, then the ring
 const RECORDS: u32 = 384;
 const RING_AT: u32 = RECORDS + MAX_RECORDS * 96;
 const CTRL_BYTES: u32 = RING_AT + RING * CHUNK_BYTES;
 const SPIN_LIMIT: u32 = 100_000_000;
+// 2026-12-31 (2.1.0): the records are shared out over up to WORKERS SPUs (one thread group each, the same program), and they start when the
+// scene starts (grass_render with print = 1), while this thread draws the city; the grass is drawn in its old place. Measured on a PS3 in a
+// forest: this thread waited 15 to 25 ms per frame for one SPU while the other SPUs did nothing. Worker n gets the records after those of
+// worker n - 1 and its chunks are drawn after that worker's, so the plants go out in the same order as with one SPU.
+const WORKERS: u32 = 4;
+const W_THREAD: u32 = STATE + 0x80; // per worker 8 bytes: thread, control block (worker 0's block also holds all the records)
+const ST_WORKERS: u32 = STATE + 0xA0;
+const ST_PENDING: u32 = STATE + 0xA4; // frame number the SPUs work on, 0 = none
+const ST_RECORDS: u32 = STATE + 0xA8;
+const ST_MADE: u32 = STATE + 0xAC; // webMAN: plants per worker, last frame (4 words)
+const ST_GROW: u32 = STATE + 0xBC; // frames of grass drawn by the SPUs, all ones = no more SPUs
+const GROW_FRAMES: u32 = 30;
+const _: () = assert!(!MEASURE); // its counters are in the same place
+
+#[inline(always)]
+fn ring_of(worker: u32) -> u32 {
+    if worker == 0 { RING_AT } else { RECORDS }
+}
 
 #[repr(C, align(128))]
 struct SpuImage([u8; SPU_IMAGE_LEN]);
@@ -647,11 +666,38 @@ unsafe fn wr32(a: u32, v: u32) {
 #[inline(always)]
 unsafe fn spu_start() {
     wr32(ST_STATUS, 2);
+    if spu_start_one(0) {
+        wr32(ST_WORKERS, 1);
+        wr32(ST_STATUS, 1);
+    }
+}
+
+/// One SPU more every GROW_FRAMES frames of grass, until there are WORKERS or one cannot be started.
+#[inline(always)]
+unsafe fn spu_grow() {
+    let frames = rd::<u32>(ST_GROW).wrapping_add(1);
+    if frames == 0 {
+        return; // given up
+    }
+    wr32(ST_GROW, frames);
+    let workers: u32 = rd(ST_WORKERS);
+    if workers >= WORKERS || frames < GROW_FRAMES * workers {
+        return;
+    }
+    if spu_start_one(workers) {
+        wr32(ST_WORKERS, workers + 1);
+    } else {
+        wr32(ST_GROW, u32::MAX);
+    }
+}
+
+#[inline(always)]
+unsafe fn spu_start_one(worker: u32) -> bool {
     wr32(ST_STEP, 1);
-    let raw = call4(MALLOC, GAME_TOC, (CTRL_BYTES + 128) as u64, 0, 0, 0) as u32;
+    let raw = call4(MALLOC, GAME_TOC, (ring_of(worker) + RING * CHUNK_BYTES + 128) as u64, 0, 0, 0) as u32;
     if raw == 0 {
         wr32(ST_ERROR, 1 << 24);
-        return;
+        return false;
     }
     wr32(ST_STEP, 2);
     wr32(ST_STEP + 4, raw);
@@ -661,7 +707,8 @@ unsafe fn spu_start() {
         wr32(ctrl + at, 0);
         at += 4;
     }
-    let init = sys(169, 6, 0, 0, 0, 0, 0); // sys_spu_initialize(6, 0); an error only means it was done already
+    // sys_spu_initialize(6, 0); an error only means it was done already
+    let init = if worker == 0 { sys(169, 6, 0, 0, 0, 0, 0) } else { 0 };
     wr32(ST_STEP, 3);
     wr32(ST_STEP + 8, init);
     let mut group = 0u32;
@@ -670,7 +717,7 @@ unsafe fn spu_start() {
     let err = sys(170, &mut group as *mut u32 as u64, 1, 100, gattr as *const GroupAttr as u64, 0, 0);
     if err != 0 {
         wr32(ST_ERROR, 2 << 24 | err & 0xff_ffff);
-        return;
+        return false;
     }
     wr32(ST_STEP, 4);
     wr32(ST_STEP + 12, group);
@@ -690,7 +737,7 @@ unsafe fn spu_start() {
                   tattr as *const ThreadAttr as u64, arg as *const ThreadArg as u64);
     if err != 0 {
         wr32(ST_ERROR, 3 << 24 | err & 0xff_ffff);
-        return;
+        return false;
     }
     wr32(ST_STEP, 5);
     wr32(ST_STEP + 16, thread);
@@ -698,11 +745,15 @@ unsafe fn spu_start() {
     wr32(ST_STEP, 6);
     if err != 0 {
         wr32(ST_ERROR, 4 << 24 | err & 0xff_ffff);
-        return;
+        return false;
     }
-    wr32(ST_THREAD, thread);
-    wr32(ST_CTRL, ctrl);
-    wr32(ST_STATUS, 1);
+    if worker == 0 {
+        wr32(ST_THREAD, thread);
+        wr32(ST_CTRL, ctrl);
+    }
+    wr32(W_THREAD + 8 * worker, thread);
+    wr32(W_THREAD + 8 * worker + 4, ctrl);
+    true
 }
 
 /// v22: the RSX alpha test for the grass, on (GEQUAL 1) or released. A pixel whose alpha is 0 changes nothing when
@@ -797,16 +848,11 @@ unsafe fn make_record(tri: u32, kind: u32, light_night: f32, add: &[u32; 3], win
     })
 }
 
-/// One frame on the SPU. Returns (plants drawn, records).
+/// The records of this frame, shared out, and the SPUs started on them.
 #[inline(always)]
-unsafe fn spu_frame() -> (u32, u32) {
-    let raster = atlas_raster();
-    if raster == 0 {
-        return (0, 0);
-    }
+unsafe fn spu_kick() {
     let frame_start = timebase();
     let ctrl: u32 = rd(ST_CTRL);
-    let thread: u32 = rd(ST_THREAD);
     let mut frame = rd::<u32>(ST_FRAME).wrapping_add(1);
     if frame == 0 {
         frame = 1;
@@ -817,6 +863,7 @@ unsafe fn spu_frame() -> (u32, u32) {
     let add = [ambient(0), ambient(1), ambient(2)];
     let wind = ps2_wind();
     let mut records = 0u32;
+    let mut plants = 0u32;
     'lists: for slot in 0..4u32 {
         let mut tri: u32 = rd(USED_LISTS + 4 * slot);
         let mut left = 4096;
@@ -827,6 +874,7 @@ unsafe fn spu_frame() -> (u32, u32) {
                         if records == MAX_RECORDS {
                             break 'lists;
                         }
+                        plants += r.count as u32;
                         core::ptr::write_volatile((ctrl + RECORDS + 96 * records) as usize as *mut SpuRecord, r);
                         records += 1;
                     }
@@ -836,67 +884,104 @@ unsafe fn spu_frame() -> (u32, u32) {
             left -= 1;
         }
     }
-    // header
-    for axis in 0..3u32 {
-        wr(ctrl + 4 * axis, rd::<f32>(CAMERA + 4 * axis));
-    }
-    wr(ctrl + 12, FADE_NEAR2);
-    wr(ctrl + 16, FADE_FAR2);
-    wr32(ctrl + 20, ctrl + RECORDS);
-    wr32(ctrl + 24, records);
-    wr32(ctrl + 28, frame);
-    for i in 0..RING {
-        wr32(ctrl + 32 + 4 * i, ctrl + RING_AT + i * CHUNK_BYTES);
-    }
-    wr32(ctrl + 48, ctrl + 128);
-    wr32(ctrl + 52, ctrl + 256);
-    wr32(ctrl + 56, 2 * PER_FRAME);
-    wr32(ctrl + 256, 0);
-    wr32(ctrl + 260, frame);
-    // sys_spu_thread_write_spu_mb(thread, frame): the stub's sync puts the records and header out first
-    let sent = timebase();
-    let err = sys(190, thread as u64, frame as u64, 0, 0, 0, 0);
-    if err != 0 {
-        wr32(ST_STATUS, 3);
-        wr32(ST_ERROR, 5 << 24 | err & 0xff_ffff);
-        return (0, records);
-    }
-    // the chunks as they come; the line (produced, done, frame, plants, counts) is written by the SPU in one DMA
-    let mut consumed = 0u32;
-    let mut spins = 0u32;
-    let mut draw_ticks = 0u32;
-    loop {
-        if rd::<u32>(ctrl + 128 + 8) == frame {
-            lwsync();
-            let done: u32 = rd(ctrl + 128 + 4);
-            lwsync();
-            let made: u32 = rd(ctrl + 128);
-            lwsync();
-            while consumed < made {
-                let slot = consumed & (RING - 1);
-                let d0 = timebase();
-                draw_chunk(raster, ctrl + RING_AT + slot * CHUNK_BYTES, rd(ctrl + 128 + 16 + 4 * slot));
-                draw_ticks = draw_ticks.wrapping_add(timebase().wrapping_sub(d0) as u32);
-                consumed += 1;
-                lwsync();
-                wr32(ctrl + 256, consumed);
-            }
-            if done == frame && consumed == made {
-                // webMAN: +0x4C PPU before the mailbox, +0x50 PPU drawing, +0x54 SPU busy, +0x58 SPU waiting for a slot
-                wr32(STATE + 0x4C, sent.wrapping_sub(frame_start) as u32);
-                wr32(STATE + 0x50, draw_ticks);
-                wr32(STATE + 0x54, rd(ctrl + 128 + 32));
-                wr32(STATE + 0x58, rd(ctrl + 128 + 36));
-                return (rd(ctrl + 128 + 12), records);
-            }
+    wr32(ST_RECORDS, records);
+    let workers: u32 = rd(ST_WORKERS);
+    let share = if workers == 0 { return } else { plants / workers + 1 };
+    let mut first = 0u32;
+    let mut given = 0u32;
+    for worker in 0..workers {
+        // records until this worker's part of the plants is reached; the last one takes the rest
+        let mut end = first;
+        while end < records && (worker + 1 == workers || given < share * (worker + 1)) {
+            given += rd::<u16>(ctrl + RECORDS + 96 * end + RECORD_COUNT) as u32;
+            end += 1;
         }
-        spins += 1;
-        if spins > SPIN_LIMIT {
+        let block: u32 = rd(W_THREAD + 8 * worker + 4);
+        for axis in 0..3u32 {
+            wr(block + 4 * axis, rd::<f32>(CAMERA + 4 * axis));
+        }
+        wr(block + 12, FADE_NEAR2);
+        wr(block + 16, FADE_FAR2);
+        wr32(block + 20, ctrl + RECORDS + 96 * first);
+        wr32(block + 24, end - first);
+        wr32(block + 28, frame);
+        for i in 0..RING {
+            wr32(block + 32 + 4 * i, block + ring_of(worker) + i * CHUNK_BYTES);
+        }
+        wr32(block + 48, block + 128);
+        wr32(block + 52, block + 256);
+        wr32(block + 56, 2 * PER_FRAME);
+        wr32(block + 256, 0);
+        wr32(block + 260, frame);
+        first = end;
+        // sys_spu_thread_write_spu_mb(thread, frame): the stub's sync puts the records and header out first
+        let err = sys(190, rd::<u32>(W_THREAD + 8 * worker) as u64, frame as u64, 0, 0, 0, 0);
+        if err != 0 {
             wr32(ST_STATUS, 3);
-            wr32(ST_ERROR, 6 << 24 | consumed & 0xff_ffff);
-            return (0, records);
+            wr32(ST_ERROR, 5 << 24 | err & 0xff_ffff);
+            return;
         }
     }
+    wr32(STATE + 0x4C, timebase().wrapping_sub(frame_start) as u32);
+    wr32(ST_PENDING, frame);
+}
+
+/// What the SPUs make of this frame, drawn as it comes, worker by worker (`raster` 0: only taken away). Returns the plants.
+#[inline(always)]
+unsafe fn spu_finish(raster: u32) -> u32 {
+    let frame: u32 = rd(ST_PENDING);
+    wr32(ST_PENDING, 0);
+    let workers: u32 = rd(ST_WORKERS);
+    let mut drawn = 0u32;
+    let mut draw_ticks = 0u32;
+    let mut busy = 0u32;
+    let mut waited = 0u32;
+    for worker in 0..workers {
+        let ctrl: u32 = rd(W_THREAD + 8 * worker + 4);
+        let ring = ctrl + ring_of(worker);
+        // the chunks as they come; the line (produced, done, frame, plants, counts) is written by the SPU in one DMA
+        let mut consumed = 0u32;
+        let mut spins = 0u32;
+        loop {
+            if rd::<u32>(ctrl + 128 + 8) == frame {
+                lwsync();
+                let done: u32 = rd(ctrl + 128 + 4);
+                lwsync();
+                let made: u32 = rd(ctrl + 128);
+                lwsync();
+                while consumed < made {
+                    let slot = consumed & (RING - 1);
+                    if raster != 0 {
+                        let d0 = timebase();
+                        draw_chunk(raster, ring + slot * CHUNK_BYTES, rd(ctrl + 128 + 16 + 4 * slot));
+                        draw_ticks = draw_ticks.wrapping_add(timebase().wrapping_sub(d0) as u32);
+                    }
+                    consumed += 1;
+                    lwsync();
+                    wr32(ctrl + 256, consumed);
+                }
+                if done == frame && consumed == made {
+                    let plants: u32 = rd(ctrl + 128 + 12);
+                    wr32(ST_MADE + 4 * worker, plants);
+                    drawn += plants;
+                    busy = busy.wrapping_add(rd(ctrl + 128 + 32));
+                    waited = waited.wrapping_add(rd(ctrl + 128 + 36));
+                    break;
+                }
+            }
+            spins += 1;
+            if spins > SPIN_LIMIT {
+                wr32(ST_STATUS, 3);
+                wr32(ST_ERROR, 6 << 24 | worker << 16 | consumed & 0xffff);
+                return drawn;
+            }
+        }
+    }
+    // webMAN: +0x4C the records, +0x50 PPU drawing, +0x54 SPUs busy (sum), +0x58 SPUs waiting for a slot (sum)
+    wr32(STATE + 0x50, draw_ticks);
+    wr32(STATE + 0x54, busy);
+    wr32(STATE + 0x58, waited);
+    drawn
 }
 
 // v23, render thread only: the RSX state functions (context, ...) and the game's indexed draw
@@ -1004,11 +1089,23 @@ unsafe fn draw_solid_split(count: u32, location: u64, offset: u64) {
 }
 
 /// `print`: address of a routine (text, length) that writes to the console. 0: called on the render thread for one
-/// indexed draw (count, location, offset).
+/// indexed draw (count, location, offset). 1: called at the start of the scene.
 #[no_mangle]
 pub unsafe extern "C" fn grass_render(print: u64, count: u64, location: u64, offset: u64) {
     if print == 0 {
         draw_solid_split(count as u32, location, offset);
+        return;
+    }
+    if print == 1 {
+        // the scene starts: the SPUs make the plants while this thread draws everything that comes before the grass
+        if rd::<u32>(ST_STATUS) == 1 {
+            if rd::<u32>(ST_PENDING) != 0 {
+                spu_finish(0); // a scene that never came to its grass
+            }
+            if rd::<u32>(ST_STATUS) == 1 {
+                spu_kick();
+            }
+        }
         return;
     }
     let start = timebase();
@@ -1036,9 +1133,22 @@ pub unsafe extern "C" fn grass_render(print: u64, count: u64, location: u64, off
     for (state, value) in [(8, 0), (6, 1), (12, 1), (10, 5), (11, 6), (14, 1), (29, 8), (30, 0), (20, 1)] {
         call2(SET_RENDER_STATE, GAME_TOC, state, value);
     }
+    // 2026-12-31: patch_halfclouds.py may draw thick grass into a small picture: its two places, behind the word "HALF"
+    let half: u32 = rd(HALF_AT + 8);
+    if half != 0 {
+        call2(half as u64, GAME_TOC, 0, 0);
+    }
     skip_empty_pixels(true);
     let (drawn, records) = if rd::<u32>(ST_STATUS) == 1 {
-        spu_frame()
+        // the first frame, or no early start: start them now
+        if rd::<u32>(ST_PENDING) == 0 {
+            spu_kick();
+        }
+        let made = if rd::<u32>(ST_PENDING) != 0 { spu_finish(atlas_raster()) } else { 0 };
+        if rd::<u32>(ST_STATUS) == 1 {
+            spu_grow(); // nothing is under way now
+        }
+        (made, rd::<u32>(ST_RECORDS))
     } else {
         let mut drawn = 0u32;
         let mut batch = Batch { raster: atlas_raster(), verts: 0 };
@@ -1059,6 +1169,9 @@ pub unsafe extern "C" fn grass_render(print: u64, count: u64, location: u64, off
         (drawn, 0)
     };
     skip_empty_pixels(false);
+    if half != 0 {
+        call2(rd::<u32>(HALF_AT + 12) as u64, GAME_TOC, 0, 0);
+    }
     call2(SET_RENDER_STATE, GAME_TOC, 1, 0);
     for (state, value) in [(8, 1), (29, 7), (30, 0), (20, 2)] {
         call2(SET_RENDER_STATE, GAME_TOC, state, value);

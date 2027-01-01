@@ -262,5 +262,17 @@
  "patch_ps2weapons.py": [
   13126144,
   256
+ ],
+ "patch_skipempty.py": [
+  13129216,
+  1024
+ ],
+ "patch_halfclouds.py": [
+  13099008,
+  8192
+ ],
+ "patch_fastglow.py": [
+  13130240,
+  1536
  ]
 }

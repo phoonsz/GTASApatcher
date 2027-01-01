@@ -1083,6 +1083,14 @@ def uvcache(s):
     s.put("PS3Cache.dat", out, move=True)
 
 
+def _objects(s, src):
+    """The unskinned copies (weapons, held items, pickups) with only the instruction forms the game's own programs have: a real PS3
+    drew them black (patch_objcache.py). After the last step that changes them."""
+    out = os.path.join(s.work, "objects.dat")
+    s.log("  " + s.script("patch_objcache.py", src, out).strip().splitlines()[-1])
+    return out
+
+
 def pedcache(s):
     """PS3Cache.dat with the PS2 ped light twins of the skinned lit programs (patch_ps2pedcache.py): added to the copy
     an earlier cache step wrote, else to the game's own copy."""
@@ -1094,7 +1102,7 @@ def pedcache(s):
         src = _stock_cache(s)
     out = os.path.join(s.work, "ped.dat")
     s.log("  " + s.script("patch_ps2pedcache.py", src, out).strip().splitlines()[-1])
-    s.put("PS3Cache.dat", out, move=True)
+    s.put("PS3Cache.dat", out if "lightcache" in s.steps else _objects(s, out), move=True)
 
 
 def lightcache(s):
@@ -1105,7 +1113,7 @@ def lightcache(s):
         raise RuntimeError("the PS2 point lights need the PS2 ped light and PS2 cars patches")
     out = os.path.join(s.work, "lights.dat")
     s.log("  " + s.script("patch_ps2lightcache.py", src, out).strip().splitlines()[-1])
-    s.put("PS3Cache.dat", out, move=True)
+    s.put("PS3Cache.dat", _objects(s, out) if "pedcache" in s.steps else out, move=True)
 
 
 # ---- recipes: a patch's files without new code ------------------------------------------------------------------------

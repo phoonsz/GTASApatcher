@@ -1,0 +1,82 @@
+{
+  "id": "halfclouds",
+  "name": "Lighter woods and clouds",
+  "group": "Performance",
+  "order": 104,
+  "default": true,
+  "status": "approved",
+  "release": true,
+  "scripts": [
+    "patch_halfclouds.py"
+  ],
+  "summary": "No more slowdown in the woods, in bushes and in the high clouds on a real PS3: thick grass, ferns, trees close by and high clouds are painted in half size.",
+  "details": "On a real PS3 the woods fell to 20 pictures a second and the high clouds to 15 to 25: see-through leaves and clouds cover the screen many times over at 1280x720, 3.2 times the points of the PS2. They are painted into a picture of 640x360 with its own depth and laid over the scene. Only when there is much of them: 600 plants or more, ferns that would cover the screen once, trees of the woods near by. Otherwise all is as before. The grass joins in with PS2 grass 2.1.0.\n1.0.0 (2026-12-31): first version. Tested on a real PS3.\nMade by diechrist.",
+  "rank": 1602,
+  "version": "1.0.0",
+  "good": [
+    "Woods, bushes and high clouds without the big drops of speed on a real PS3.",
+    "Only used where there is much to paint."
+  ],
+  "bad": [
+    "Not the same picture to the last point: small steps of two points at the edges in front of thick grass and clouds.",
+    "No difference in speed in most emulators."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Matas e nuvens mais leves",
+    "summary": "Sem lag nas matas, nas moitas e nas nuvens altas num PS3 de verdade: grama cheia, samambaias, árvores próximas e nuvens altas são pintadas em meio tamanho.",
+    "good": [
+      "Matas, moitas e nuvens altas sem as grandes quedas de velocidade num PS3 de verdade.",
+      "Só entra em ação onde há muita coisa para pintar."
+    ],
+    "bad": [
+      "A imagem não é idêntica até o último ponto: degraus pequenos nas bordas do que fica na frente da grama cheia e das nuvens.",
+      "No emulador quase não muda a velocidade."
+    ],
+    "contribute": []
+  },
+  "tab": "performance",
+  "required": false,
+  "needs": [
+    "alphadual",
+    "postfx",
+    "moon",
+    "weatherfx"
+  ],
+  "deps": [
+    "halfclouds/halfclouds.c"
+  ],
+  "addresses": [
+    [
+      "0x54138",
+      4
+    ],
+    [
+      "0x344E40",
+      4
+    ],
+    [
+      "0x36BF90",
+      4
+    ],
+    [
+      "0x5C8710",
+      4
+    ],
+    [
+      "0x5C8E24",
+      4
+    ],
+    [
+      "0x752A98",
+      4
+    ],
+    [
+      "0x752AC0",
+      4
+    ]
+  ],
+  "overlaps_ok": [
+    "grassdraw"
+  ]
+}

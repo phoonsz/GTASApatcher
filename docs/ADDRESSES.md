@@ -262,7 +262,7 @@ Generated from the built EBOOT (addresses in the game's own code and data).
 | noicons | `0x100428` (4 B) |
 | skin | `0x2AA8B8` (4 B), `0x2AF8A4` (4 B), `0x2AF9A8` (4 B), `0x2AFA88` (4 B), `0x2B0804` (4 B), `0x2B0FD4` (4 B), `0x3CFCB8` (4 B), `0x3E2458` (4 B), `0x3E2C40` (4 B), `0x46A960` (4 B) |
 | plants | `0x12F678` (4 B) |
-| grassdraw | `0x4E26C` (4 B), `0x12DBB0` (4 B), `0x12E008` (4 B), `0x344E40` (4 B), `0x752AC0` (4 B) |
+| grassdraw | `0x4E26C` (4 B), `0x12DBB0` (4 B), `0x12E008` (4 B), `0x344C94` (4 B), `0x344E40` (4 B), `0x752AC0` (4 B) |
 | ps2colour | `0x5E7470` (4 B), `0x5E7580` (4 B) |
 | alphadual | `0x240E8` (4 B), `0x7527F0` (12 B) |
 | modsmem | `0x13CD4` (4 B), `0x33CF28` (4 B), `0x33CF60` (4 B) |
@@ -301,6 +301,10 @@ Generated from the built EBOOT (addresses in the game's own code and data).
 | ringfence | `0x194B8` (4 B) |
 | glassdepth | `0x12AF68` (4 B), `0x12B378` (4 B), `0x12B414` (4 B) |
 | ps2weapons | `0x36B7C4` (4 B) |
+| skipempty | `0x7527F0` (4 B), `0x7527F8` (4 B) |
+| halfclouds | `0x54138` (4 B), `0x344E40` (4 B), `0x36BF90` (4 B), `0x5C8710` (4 B), `0x5C8E24` (4 B), `0x752A98` (4 B), `0x752AC0` (4 B) |
+| fastglow | `0x3536C` (4 B), `0x26D0A4` (4 B), `0x5E3660` (8 B), `0x5E3794` (4 B), `0x5E3A4C` (4 B), `0x5E3AE0` (4 B), `0x5E3C14` (4 B), `0x5E4250` (4 B), `0x5E5B00` (4 B), `0x5E62C4` (4 B), `0x5E649C` (4 B), `0x5E64A4` (4 B), `0x5E653C` (4 B), `0x5E65D4` (4 B), `0x5E6778` (4 B), `0x5E67A0` (4 B), `0x5E67C8` (4 B), `0x5E67EC` (4 B) |
+| ps2ped | `0x40CB4` (4 B), `0x40F18` (4 B), `0x4F968` (4 B), `0x4F9EC` (4 B), `0x4FAAC` (4 B), `0x4FB2C` (4 B), `0x53844` (4 B), `0xCEB88` (4 B), `0xCEC1C` (4 B), `0x36E274` (4 B), `0x36E608` (4 B), `0x36E790` (4 B), `0x36E908` (4 B) |
 | noautoclimb | `0x34DCB0` (260 B), `0x51DA88` (4 B), `0x51DA98` (8 B), `0x51DAF8` (4 B), `0x51DB08` (8 B), `0x52C74C` (4 B), `0x669464` (12 B), `0x34E088` (88 B), `0x34E0F4` (4 B), `0x34DDB8` (132 B) |
 | ps2fog | `0x5DFEDC` (4 B), `0x5E021C` (4 B), `0x5E0298` (4 B), `0x5E02DC` (4 B), `0x5E02E8` (4 B) |
 | ps2planes | `0x1C12C8` (4 B), `0x3297D0` (4 B), `0xA5FBEC` (4 B) |

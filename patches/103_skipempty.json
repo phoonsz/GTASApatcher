@@ -1,0 +1,51 @@
+{
+  "id": "skipempty",
+  "name": "Nothing is painted for empty points",
+  "group": "Performance",
+  "order": 103,
+  "default": true,
+  "status": "approved",
+  "release": true,
+  "scripts": [
+    "patch_skipempty.py"
+  ],
+  "summary": "Empty points of leaves, smoke, fire and clouds no longer cost the graphics chip any blending. The picture does not change.",
+  "details": "Up to 89 % of the points of a bush's picture are empty, but the chip read and wrote the screen for each of them. Its alpha test leaves them out now, also in the second pass of PS2 transparency. Compared on 71783 points: same colour and depth. The moon's phase, which needs its empty points, is left alone.\n1.0.0 (2026-12-31): first version. Tested on a real PS3.\nMade by diechrist.",
+  "rank": 1600,
+  "version": "1.0.0",
+  "good": [
+    "Less work for the graphics chip in woods, smoke, fire and clouds.",
+    "The picture does not change."
+  ],
+  "bad": [
+    "Alone the gain is small; together with Lighter woods and clouds the woods run well."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Nada é pintado nos pontos vazios",
+    "summary": "Os pontos vazios de folhas, fumaça, fogo e nuvens não gastam mais o chip gráfico. A imagem não muda.",
+    "good": [
+      "Menos trabalho para o chip gráfico em matas, fumaça, fogo e nuvens.",
+      "A imagem não muda."
+    ],
+    "bad": [
+      "Sozinho o ganho é pequeno; junto com Matas e nuvens mais leves, as matas rodam bem."
+    ],
+    "contribute": []
+  },
+  "tab": "performance",
+  "required": false,
+  "needs": [
+    "alphadual"
+  ],
+  "addresses": [
+    [
+      "0x7527F0",
+      4
+    ],
+    [
+      "0x7527F8",
+      4
+    ]
+  ]
+}

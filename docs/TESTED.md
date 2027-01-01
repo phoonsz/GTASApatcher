@@ -64,7 +64,7 @@ Written from the patches themselves. "Works" and "Approved" mean that a person s
 | PS2 brightness | 1.1.0 | Approved | Tested: phoonsz played this version in RPCS3 and approved it.<br>Not tested: this version on a real PS3.<br>The brightness slider changes less than before, as on the PS2. |
 | PS2 transparency | 1.1.0 | Approved | Tested: phoonsz played this version in RPCS3 and approved it.<br>Not tested: this version on a real PS3.<br>Those objects are drawn twice: 15 to 40% more work for the graphics chip where there are many plants. |
 | PS2 building light | 1.1.1 | Approved | Tested: phoonsz played this version in RPCS3 and approved it.<br>Not tested: this version on a real PS3.<br>Transparent pixels can still differ by one colour step: the PS3's hardware rounds when it blends.<br>Water, neon and scrolling signs need the patch UV animations on buildings.<br>Replaces mods/PS3Cache.dat: another mod that changes the shaders cannot be used with it. |
-| PS2 ped light | 1.2.1 | Approved | Tested: phoonsz played this version in RPCS3 and approved it.<br>Not tested: this version on a real PS3.<br>Replaces mods/PS3Cache.dat: another mod that changes the shaders cannot be used with it. |
+| PS2 ped light | 1.2.2 | Approved | Tested: weapons and objects are right on a real PS3 (diechrist).<br>Replaces mods/PS3Cache.dat: another mod that changes the shaders cannot be used with it. |
 | CJ's light with a weapon in hand | 1.0.0 | Approved | - |
 | Weapons behind grass | 1.0.0 | Approved | - |
 | PS2 point lights | 1.0.2 | Approved | Tested: phoonsz played this version in RPCS3 and approved it.<br>Not tested: this version on a real PS3.<br>Replaces mods/PS3Cache.dat: another mod that changes the shaders cannot be used with it. |
@@ -89,11 +89,14 @@ Written from the patches themselves. "Works" and "Approved" mean that a person s
 | Textures with the same name | 1.3.1 | Approved | Tested: phoonsz played this version in RPCS3 and confirmed it.<br>Not tested: on a real PS3.<br>Adds about 50 textures to the game's texture files. |
 | UV animations on buildings | 1.0.0 | Approved | Replaces mods/PS3Cache.dat (made together with the other shader patches when they are on).<br>Tested in RPCS3 only, not yet on a console. |
 | PS2 grass table | 1.1.0 | Approved | Does nothing visible alone. |
-| PS2 grass | 2.0.1 | Approved | Tested: 2.0.0 in RPCS3, an earlier version also on a PS3 (approved). 2.0.1 only takes the grass away from two other plants; it runs in RPCS3.<br>Known problem: with a single blade card in front of you, looking toward distant grass, the far grass can look as if it stood in front of the ground next to it.<br>Costs a lot of GPU: use it together with GPU tiled memory.<br>Needs grass models and textures in mods; the program makes them from your own games with your gtatool. |
+| PS2 grass | 2.1.0 | Approved | Tested on a real PS3 by diechrist (2.1.0).<br>Known problem: with a single blade card in front of you, looking toward distant grass, the far grass can look as if it stood in front of the ground next to it.<br>Costs a lot of GPU: use it together with GPU tiled memory and Lighter woods and clouds.<br>Needs grass models and textures in mods; the program makes them from your own games with your gtatool. |
 | Grass memory | 1.0.0 | Approved | - |
 | No more slowdown in busy streets | 1.0.0 | Approved | No difference in an emulator.<br>Thick grass (the woods near Whetstone) can still fall to 23-27 frames a second. |
 | Less work for every draw | 1.0.0 | Approved | A small gain: alone it is hardly felt.<br>No difference in an emulator. |
 | No full stop in thick grass | 1.0.0 | Approved | Alone it does not bring the thickest woods to 30 frames a second: the graphics chip itself is the limit there. |
+| Nothing is painted for empty points | 1.0.0 | Approved | Alone the gain is small; together with Lighter woods and clouds the woods run well. |
 | PS2 frame pacing | 1.1.0 | Approved | Does not make a slow scene faster: where the game cannot keep 30 fps it still drops.<br>A picture that is ready early waits up to one refresh more.<br>Tested in RPCS3 only, not on a console. |
+| Lighter woods and clouds | 1.0.0 | Approved | Not the same picture to the last point: small steps of two points at the edges in front of thick grass and clouds.<br>No difference in speed in most emulators. |
+| Glow and colours with less work | 1.0.0 | Approved | - |
 | GPU tiled memory | 1.4.0 | Approved | Uses somewhat more video memory. |
 | Block game updates | 1.0.0 | Approved | Needs your PS3 game folder: it changes PARAM.SFO there (the original is kept). |
