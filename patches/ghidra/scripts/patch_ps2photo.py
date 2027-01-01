@@ -54,7 +54,7 @@ def glue(c):
     for lab, fn in (("end", "frame_end"), ("read", "read_pixels"), ("stat_cb", "stat"), ("put_cb", "put_file"),
                     ("get_cb", "get_file"), ("names_cb", "names"), ("old_cb", "old_folder")):
         g += [lab + ":", *ENTER, ("bl", c[fn]), *LEAVE, BLR]
-    g += ["bind:", 0x80980004, *ENTER, 0x7F03C378, 0x7F24CB78, ("bl", c["settings_bind"]), 0x7C651B78, *LEAVE, 0x80980004, BLR]     # r24 the get, r25 the result; r4 and r5 as 0x418a34 / 38 load them
+    g += ["bind:", 0x80980004, *ENTER, 0x7F03C378, 0x7F24CB78, ("bl", c["settings_bind"]), 0x7C651B78, *LEAVE, 0x80980004, addi(3, 24, 0x40), BLR]     # r24 the get, r25 the result; r3 (0x418a28, where a new folder's names are written), r4 and r5 as the game has them
     return g
 
 
