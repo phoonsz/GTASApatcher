@@ -1,0 +1,48 @@
+{
+  "id": "boxaim",
+  "name": "Crosshair in Catalyst",
+  "group": "Player",
+  "order": 114,
+  "default": true,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_boxaim.py"
+  ],
+  "summary": "In the mission Catalyst the crosshair for throwing the boxes stays on, as on the PS2.",
+  "details": "The mission asks for a crosshair and a fixed view from the last wagon. Whatever switched that view off left CJ without the crosshair for the rest of the mission; now both come back in the next picture, for as long as the mission asks.\n1.0.0 (2027-01-01): first version.\nIn the test the crosshair was there from start to end, and the game did not lose the view by itself: the repair is there for when it does.\nMade by diechrist.",
+  "rank": 526,
+  "version": "1.0.0",
+  "good": [
+    "The boxes can be aimed in Catalyst."
+  ],
+  "bad": [
+    "Tested in RPCS3 only, not on a console.",
+    "Only Catalyst: in the other missions the crosshair comes from the weapon, and nothing changes there."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Mira na missão Catalyst",
+    "summary": "Na missão Catalyst, a mira para jogar as caixas fica na tela, como no PS2.",
+    "good": [
+      "Dá para mirar as caixas na Catalyst."
+    ],
+    "bad": [
+      "Testado só no RPCS3, não em um console.",
+      "Só a Catalyst: nas outras missões a mira vem da arma, e nada muda nelas."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [
+    [
+      "0x3A29C8",
+      4
+    ],
+    [
+      "0x3A21CC",
+      4
+    ]
+  ]
+}

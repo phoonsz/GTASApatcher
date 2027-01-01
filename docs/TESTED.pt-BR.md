@@ -44,6 +44,7 @@ Escrito a partir dos próprios patches. "Funciona" e "Aprovado" querem dizer que
 | Mais objetos do mapa prontos | 1.0.0 | Funciona | Usa um pouco mais de memória.<br>Testado só no RPCS3, não em um console. |
 | Sem objetos surgindo no voo | 1.1.0 | Funciona | Diferente do PS2, de propósito.<br>Testado no RPCS3 e num PS3 de verdade.<br>Do alto há mais coisa para desenhar que antes; os quadros por segundo num PS3 de verdade não foram medidos. |
 | Árvores vistas de longe | 1.1.0 | Funciona | Diferente do PS2, de propósito.<br>Vistas bem de cima, as árvores distantes parecem planas.<br>Testado: a 1.0.0 num PS3 de verdade; a 1.1.0 (luz e névoa) só no RPCS3. |
+| Mira na missão Catalyst | 1.0.0 | Funciona | Testado só no RPCS3, não em um console.<br>Só a Catalyst: nas outras missões a mira vem da arma, e nada muda nelas. |
 | Luzes da cidade de longe | 1.1.1 | Aprovado | O San Andreas do PS2 não faz isso.<br>Uma luz pode aparecer através de um morro ou prédio longe demais para ser desenhado.<br>Precisa da pasta do seu próprio jogo de PS2. |
 | Pasta de mods | 1.0.0 | Aprovado | Uma pasta mods grande deixa o carregamento mais lento.<br>Os arquivos são substituídos por inteiro; adicionar um modelo num .img também exige refazer o MINFO.BIN. |
 | Lista de modelos da pasta mods (MINFO) | 1.0.0 | Aprovado | Precisa do GTASAtool (escolhido em Pastas do jogo) e da pasta do jogo. |

@@ -2,7 +2,7 @@
  "format": 1,
  "min_app": "3.12.0",
  "step_api": 1,
- "updated": "2027-01-01 08:41",
+ "updated": "2027-01-01 16:04",
  "patches": {
   "controls": "3.6.0",
   "vehcam": "1.9.0",
@@ -96,7 +96,8 @@
   "sniperwalk": "1.0.0",
   "maplist": "1.0.0",
   "skyload": "1.1.0",
-  "fartrees": "1.1.0"
+  "fartrees": "1.1.0",
+  "boxaim": "1.0.0"
  },
  "files": {
   "02_noupdate.json": "abd97af01088d7043c8859ad8cb318195b30db99",
@@ -116,6 +117,7 @@
   "111_maplist.json": "d85995453d00b7670b0137bafbae4c857cfb6f99",
   "112_skyload.json": "0714d07286dd2e5c926967afa266e41008edc1f8",
   "113_fartrees.json": "1b891cf7d9cefe710b5f41c1225c3c3cdacf3f75",
+  "114_boxaim.json": "408c981daa2ff31b73d1ef7a2ca0b280439eae2f",
   "30_plants.json": "89f75ad10b4430266e1ab34d30b9557c58d51efd",
   "31_grassdraw.json": "0752b1270a7bf07737b1ca530228fceeacc45c8c",
   "40_ps2colour.json": "e79e3f2c69fd4cadab32ab919a433999fa8be933",
@@ -230,6 +232,7 @@
   "ghidra/scripts/parachute_ps2.py": "2131f3fdea78dd33043418c71072331df41ba0ec",
   "ghidra/scripts/patch_alphadual.py": "60d9c51210887e5e366c463a1fa3b3a83f1bbd32",
   "ghidra/scripts/patch_batsprint.py": "dc16fa1ff1b83320f10c040b7a860314ebf2ec5c",
+  "ghidra/scripts/patch_boxaim.py": "f05a1d82ec66976e9da82e76e8efbe39499a4c54",
   "ghidra/scripts/patch_carfxcache.py": "55c50b8247255eb323324bcbcdabc875a1fb3fc0",
   "ghidra/scripts/patch_carfxps2.py": "227cb70c1e909fda7475114fda95c6c2acd6812e",
   "ghidra/scripts/patch_carlight.py": "aea4772568c798bcdd36603a56e785a27f3fd525",
@@ -365,7 +368,7 @@
   "ghidra/scripts/trainer/places.txt": "ac3a7ae8dec8a46094d1856a25148ab9548c575d",
   "ghidra/scripts/vceffects/vceffects.c": "cb8b482aff7a29aaebfc801ea2ebe519928012ef",
   "layout.json": "edb274d961661b38194159f7b866e89761f55a70",
-  "slots.json": "01d820b159064447624b5c4190447f622fbd6315",
+  "slots.json": "283f8f00aaaf4cd29e9043666dade9bdd8d476f3",
   "steps/gamesteps.py": "6d1899cf14676edc72af553e60e3109493ef2f05",
   "steps/grassmods.py": "c9bc68a69662980184eb7544aac89b0b09187907",
   "steps/loadmods.py": "5495341ef59d7e03112d380a6aac315d97f648e0",

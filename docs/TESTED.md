@@ -44,6 +44,7 @@ Written from the patches themselves. "Works" and "Approved" mean that a person s
 | Room for more map objects | 1.0.0 | Works | Uses a little more memory.<br>Tested in RPCS3 only, not on a console. |
 | No pop-in from the air | 1.1.0 | Works | Not as on the PS2, on purpose.<br>Tested in RPCS3 and on a real PS3.<br>From the air there is more to draw than before; the frame rate on a real PS3 was not measured. |
 | Trees from far away | 1.1.0 | Works | Not as on the PS2, on purpose.<br>From straight above the far trees look flat.<br>Tested: 1.0.0 on a real PS3; 1.1.0 (light and fog) in RPCS3 only. |
+| Crosshair in Catalyst | 1.0.0 | Works | Tested in RPCS3 only, not on a console.<br>Only Catalyst: in the other missions the crosshair comes from the weapon, and nothing changes there. |
 | City lights from far away | 1.1.1 | Approved | San Andreas on the PS2 does not do this.<br>A light can show through a hill or house that is too far away to be drawn.<br>Needs your own PS2 game folder. |
 | Mods folder | 1.0.0 | Approved | A large mods folder makes loading slower.<br>Files are replaced whole; adding a model to an .img also needs a rebuilt MINFO.BIN. |
 | Model list for the mods folder (MINFO) | 1.0.0 | Approved | Needs GTASAtool (chosen in Game folders) and the game folder. |
