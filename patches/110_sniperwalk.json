@@ -1,0 +1,56 @@
+{
+  "id": "sniperwalk",
+  "name": "Walk while aiming the sniper",
+  "group": "Player",
+  "order": 110,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_sniperwalk.py"
+  ],
+  "summary": "With the sniper rifle's scope the left stick walks and the right stick aims, as on the PC. Not as on the PS2.",
+  "details": "On the PS2 and the PS3 CJ cannot walk while he looks through the scope. The PC can; its rule is used here. CJ stands still while he shoots. Rocket launchers and the camera do not change.\n1.0.0 (2027-01-01): first version.\nMade by diechrist.",
+  "rank": 526,
+  "version": "1.0.0",
+  "good": [
+    "CJ can change his place without leaving the scope."
+  ],
+  "bad": [
+    "San Andreas on the PS2 does not do this.",
+    "Tested in RPCS3 only, not on a console."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Andar mirando com a sniper",
+    "summary": "Com a luneta da sniper, o analógico esquerdo anda e o direito mira, como no PC. Não é igual ao PS2.",
+    "good": [
+      "O CJ muda de lugar sem sair da luneta."
+    ],
+    "bad": [
+      "O San Andreas do PS2 não faz isso.",
+      "Testado só no RPCS3, não em um console."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [
+    [
+      "0x316720",
+      4
+    ],
+    [
+      "0x34AE34",
+      4
+    ],
+    [
+      "0x34AF2C",
+      4
+    ],
+    [
+      "0x52C968",
+      16
+    ]
+  ]
+}

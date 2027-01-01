@@ -54,6 +54,7 @@ def glue(c):
     for lab, fn in (("end", "frame_end"), ("read", "read_pixels"), ("stat_cb", "stat"), ("put_cb", "put_file"),
                     ("get_cb", "get_file"), ("names_cb", "names"), ("old_cb", "old_folder")):
         g += [lab + ":", *ENTER, ("bl", c[fn]), *LEAVE, BLR]
+    g += ["bind:", 0x80980004, *ENTER, 0x7F03C378, 0x7F24CB78, ("bl", c["settings_bind"]), 0x7C651B78, *LEAVE, 0x80980004, BLR]     # r24 the get, r25 the result; r4 and r5 as 0x418a34 / 38 load them
     return g
 
 
@@ -73,7 +74,7 @@ def main(src, dst):
     for va, old, new in ((0x345040, call(0x345040, 0x36BFDC), call(0x345040, lab["start"])),
                          (0x34504C, NOP, call(0x34504C, lab["end"])),
                          (0x5E7990, lis(3, 0xC1), lis(3, hi(flash))), (0x5E7994, lbz(3, 0x26E9, 3), lbz(3, flash, 3)),
-                         (0x7528B8, 0x4E9E4, lab["read"]),
+                         (0x7528B8, 0x4E9E4, lab["read"]), (0x418A38, 0x80B80650, call(0x418A38, lab["bind"])),
                          *((va + k, li(r, old), li(r, new)) for va in (0x417AD0, 0x417C54)
                            for k, r, old, new in ((0, 5, 3, FILES), (4, 3, 0xA8, FILES * 0x38), (8, 6, 0xA8, FILES * 0x38)))):
         off = cavelib.fileoff(d, va)

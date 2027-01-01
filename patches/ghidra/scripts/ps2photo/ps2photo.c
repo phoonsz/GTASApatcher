@@ -12,7 +12,7 @@ typedef struct {                        /* PSTATE */
     u32 jpg;
     s32 size;
     volatile u8 ready;                  /* the copy is there: the menu may open */
-    u8 want, prev, flash, late, step, op, pad;
+    u8 want, prev, flash, late, step, op, other; /* other: the folder counts as another console's */
     u32 list, buf, name;
     s32 slot, len;
 } Photo;
@@ -385,6 +385,7 @@ void stat(s32 *result, u8 *get, u32 *set) {
     s32 fresh = *(s32 *)(get + 4), room;
     result[0] = 0; result[1] = 0;
     P->step = 0;
+    P->other = 0;
     if (P->op == P_READ) {
         set[0] = 0; set[1] = 1;
         if (fresh) result[0] = -4;
@@ -393,14 +394,15 @@ void stat(s32 *result, u8 *get, u32 *set) {
     set[0] = (u32)(get + 0x40);
     set[1] = 0;                                         /* never made anew from here: the settings are in it */
     if (P->op != P_SAVE) { if (fresh) result[0] = -4; return; }
-    if (fresh || *(u32 *)(get + 0x650)) {               /* missing, or of another console: the game makes it first */
+    if (fresh) {                                        /* missing: the game makes it first */
         P->step = NEEDS_FOLDER;
         result[0] = -4;
         return;
     }
     room = *(s32 *)get - (CAP >> 10);
     __asm__("" : "+r"(room));                           /* the PS3 compares 64 bits: the subtraction must not set the flags */
-    if (room < 0) { result[2] = room; result[0] = -1; }
+    if (room < 0) { result[2] = room; result[0] = -1; return; }
+    P->other = *(u32 *)(get + 0x650) != 0;              /* until 1.5.0 never tried; on a console where that stays so no photo was ever kept */
 }
 
 static void ask(u32 *set, s32 op, s32 slot, u32 buf, s32 size) {
@@ -432,6 +434,17 @@ void get_file(s32 *result, u32 *get, u32 *set) {
     if (!P->step) { P->step = 1; ask(set, 0, P->slot, P->buf, ((u32 *)P->list)[P->slot]); return; }
     P->len = get[0];
     result[0] = 2;
+}
+
+/* The game's own writing of the settings (0x418a38): a folder of another console or user is made anew, and that deletes what is in it.
+   Not with photos in it: then it was written to from here. r: 0 = as it is */
+u32 settings_bind(const u8 *get, const s32 *result) {
+    const u8 *f = *(const u8 *const *)(get + 0x664);
+    u32 bind = *(const u32 *)(get + 0x650);
+    s32 i, n = *(const s32 *)(get + 0x660);
+    if (!bind || result[4] != 6) return bind;
+    for (i = 0; i < n; i++, f += 0x38) if (f[0x28] == 'P' && f[0x29] == 'H' && f[0x2a] == 'O' && f[0x2b] == 'T' && f[0x2c] == 'O') return 0;
+    return bind;
 }
 
 /* the folder of 1.4.1, for cellSaveDataFixedDelete */
@@ -490,7 +503,7 @@ static s32 files(const char *folder, s32 op, s32 slot, u32 buf, u32 *list) {
 static s32 keep(s32 slot, u32 *list) {
     u32 set[10];
     s32 r = files(FOLDER, P_SAVE, slot, 0, list);
-    if (r >= 0 || P->step != NEEDS_FOLDER || !SETTINGS_DATA || !buffers(set, 0)) return r;
+    if (r >= 0 || P->step != NEEDS_FOLDER && !P->other || !SETTINGS_DATA || !buffers(set, 0)) return r;
     *(s32 *)0x7c201c = 6;                               /* the settings' folder, as the game's thread 0x417a58 writes it */
     r = auto_save(FOLDER, set, 0x76ad60, 0x76ad68, 6);
     free_(set[9]);

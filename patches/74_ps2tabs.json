@@ -15,9 +15,9 @@
     "patch_ps2tabs.py"
   ],
   "summary": "The whole PS2 menu instead of the mobile one: eight tabs, the map with zoom and blips, the save and load screens.",
-  "details": "The PS2's CMenuManager (0x233600 to 0x2424xx) in C over the PS3's stock menu, which still pauses the game.\n1.5.0 (2026-12-31): the PS button opens only the system menu (XMB): the game stands still behind it and goes on where it was, without the pause menu. Tested on a real PS3.\n1.4.5 (2026-12-30): no red wave around the targets on the map; it came from the mobile map, the PS2 has none.\n1.4.3 (2026-12-29): the PS button (system menu) pauses with the PS2 menu too; it still opened the mobile one.\n1.4.2 (2026-12-29): photos are kept in the folder of the game's settings, one for all saves as on the PS2, instead of a saved data entry of their own (\"Gallery\"); photos of 1.4.1 are moved there when the gallery opens. The game's reader and writer of the settings get room for the extra files.\n1.4.1 (2026-12-25): saving the first photo into an empty gallery no longer stops the game (1.4.0 wrote the file's name into memory it had not asked for).\n1.4.0 (2026-12-25): the gallery works as on the PS2: a photo taken with L1 held is kept as a JPEG and the menu opens on it; look through them, delete one or all, replace one. Nothing opens a window of the console any more: saving, loading and deleting stay in the menu's own screens.\n1.3.0 (2026-12-25): Triangle goes back and closes the menu and Circle sets the target on the map again, as on the PS2.\n1.2.0 (2026-12-24): without the rows Output (Audio) and Widescreen (Display), which had one choice only.\n1.1.4 (2026-12-24): Circle goes back and closes the menu, Triangle sets the target on the map (the PS2 has them the other way round).\n1.1.3 (2026-12-24): the map opens on the player, also inside buildings.\n1.1.1 (2026-12-23): the control scheme takes effect at once (the button table is built again); the names Lock On and Free Aim were swapped; Free Aim is no longer pulled to the nearest target.\n1.1.0 (2026-12-23): map and radar icons show again (the hook lost their opacity); question after a failed mission; control scheme, targeting mode and car camera height in their pages; the PS2 font of the tabs; pictures and letters keep their shape on a wide screen, larger pictures where the PC game has them.\n1.0.1 (2026-12-23): leaving the menu no longer crashes (wrong radio function).\n1.0.0 (2026-12-23): first version.\nMade by diechrist.",
+  "details": "The PS2's CMenuManager (0x233600 to 0x2424xx) in C over the PS3's stock menu, which still pauses the game.\n1.5.0 (2026-12-31): the PS button opens only the system menu (XMB): the game stands still behind it and goes on where it was, without the pause menu. Tested on a real PS3.\n1.4.5 (2026-12-30): no red wave around the targets on the map; it came from the mobile map, the PS2 has none.\n1.4.3 (2026-12-29): the PS button (system menu) pauses with the PS2 menu too; it still opened the mobile one.\n1.4.2 (2026-12-29): photos are kept in the folder of the game's settings, one for all saves as on the PS2, instead of a saved data entry of their own (\"Gallery\"); photos of 1.4.1 are moved there when the gallery opens. The game's reader and writer of the settings get room for the extra files.\n1.4.1 (2026-12-25): saving the first photo into an empty gallery no longer stops the game (1.4.0 wrote the file's name into memory it had not asked for).\n1.4.0 (2026-12-25): the gallery works as on the PS2: a photo taken with L1 held is kept as a JPEG and the menu opens on it; look through them, delete one or all, replace one. Nothing opens a window of the console any more: saving, loading and deleting stay in the menu's own screens.\n1.3.0 (2026-12-25): Triangle goes back and closes the menu and Circle sets the target on the map again, as on the PS2.\n1.2.0 (2026-12-24): without the rows Output (Audio) and Widescreen (Display), which had one choice only.\n1.1.4 (2026-12-24): Circle goes back and closes the menu, Triangle sets the target on the map (the PS2 has them the other way round).\n1.1.3 (2026-12-24): the map opens on the player, also inside buildings.\n1.1.1 (2026-12-23): the control scheme takes effect at once (the button table is built again); the names Lock On and Free Aim were swapped; Free Aim is no longer pulled to the nearest target.\n1.1.0 (2026-12-23): map and radar icons show again (the hook lost their opacity); question after a failed mission; control scheme, targeting mode and car camera height in their pages; the PS2 font of the tabs; pictures and letters keep their shape on a wide screen, larger pictures where the PC game has them.\n1.0.1 (2026-12-23): leaving the menu no longer crashes (wrong radio function).\n1.0.0 (2026-12-23): first version.\n1.5.1 (2027-01-01): a photo is also saved when the settings folder comes from another console or another user (the game refused it and the menu spoke of free space); if saving fails all the same, the message shows the number of the error.\nMade by diechrist.",
   "rank": 720,
-  "version": "1.5.0",
+  "version": "1.5.1",
   "good": [
     "Start opens the PS2's menu: Game, Brief, Map, Stats, Controller, Audio, Gallery and Display, with its pictures, colours, buttons and sounds.",
     "Triangle goes back and Circle sets the target on the map, as on the PS2. The map opens on CJ, with zoom, cursor, target, legend and blip menu; radar mode and HUD switches, as on the PS2. Control scheme and targeting mode are in Controller, the height of the car camera in Display.",
@@ -28,7 +28,8 @@
   "bad": [
     "Gallery photos cannot be copied to a PC, no picture position and no Dolby: the PS3 version does not have them.",
     "The menu and the photo gallery (1.4.1) ran on a PS3; the new place of the photos (1.4.2) ran in RPCS3 only; saving and loading without the console's windows are not confirmed there yet. Back up your saves first.",
-    "While there are photos, a game without this patch (or with 1.4.1) cannot read the settings and starts with the defaults: delete all photos in the Gallery before you turn it off. Your saves are not affected."
+    "While there are photos, a game without this patch (or with 1.4.1) cannot read the settings and starts with the defaults: delete all photos in the Gallery before you turn it off. Your saves are not affected.",
+    "The photo fix of 1.5.1 is not confirmed on a real PS3 yet."
   ],
   "contribute": [],
   "pt": {
@@ -44,7 +45,8 @@
     "bad": [
       "Não dá para copiar as fotos da galeria para um PC; sem ajuste da posição da imagem e sem Dolby: a versão de PS3 não tem isso.",
       "O menu e a galeria de fotos (1.4.1) rodaram em um PS3; o novo lugar das fotos (1.4.2), só no RPCS3; salvar e carregar sem as janelas do console ainda não foi confirmado nele. Faça uma cópia dos seus saves antes.",
-      "Enquanto houver fotos, um jogo sem este patch (ou com o 1.4.1) não consegue ler os ajustes e começa com os padrões: apague todas as fotos na Galeria antes de desligar. Os saves não são afetados."
+      "Enquanto houver fotos, um jogo sem este patch (ou com o 1.4.1) não consegue ler os ajustes e começa com os padrões: apague todas as fotos na Galeria antes de desligar. Os saves não são afetados.",
+      "A correção das fotos da 1.5.1 ainda não foi confirmada em um PS3 de verdade."
     ],
     "contribute": []
   },
@@ -154,6 +156,10 @@
     [
       "0x417C54",
       12
+    ],
+    [
+      "0x418A38",
+      4
     ],
     [
       "0x5E7990",

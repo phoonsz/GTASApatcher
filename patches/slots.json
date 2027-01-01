@@ -268,11 +268,19 @@
   1024
  ],
  "patch_halfclouds.py": [
-  13099008,
-  8192
+  13094912,
+  12288
  ],
  "patch_fastglow.py": [
   13130240,
   1536
+ ],
+ "patch_sniperwalk.py": [
+  12942336,
+  256
+ ],
+ "patch_radarahead.py": [
+  12941824,
+  512
  ]
 }

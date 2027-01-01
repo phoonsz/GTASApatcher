@@ -39,7 +39,11 @@ What the PS3 build does (all of it comes from the mobile version) and what this 
 The small helpers lie in 0x2d97b0..0x2d9828, CAESmoothFadeThread::InitialiseRequestSlots, which nothing calls
 (Initialise has its own inlined copy).
 1.2.1: the mixer of 1.2.0 crashed at the first sound that is not a 48000 Hz stream: p - c became p + (2^32 - 2c), an address
-    past 32 bits in 64-bit mode (see back() in ps2audio.c). """
+    past 32 bits in 64-bit mode (see back() in ps2audio.c).
+1.3.0: another sound now and then in place of "mission passed". PrepareStream (0x2def28) stopped the source only when it was starting, playing or
+    ending. A track that was ready but had not begun (state -2) kept its first buffer in the queue: it was heard first, and a mono buffer
+    after a stereo one (or the other way) was refused by OpenAL, so the old one was heard alone. Now that state is stopped too.
+    And no radio bass in cutscene tracks, beats and ambience: the game switches it off when they begin, but the first buffer is made before. """
 import os, shutil, struct, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cavelib
@@ -187,6 +191,7 @@ def far(base):
     # new CAEStreamingChannel, with the state behind it, all zero
     put("new", ENTER + [std(3, ARGS, 1), (0x65AA0C,), NOP, mr(31, 3), cmpwi(3, 0), (12, 2, "end"), li(4, 0),
         ld(5, ARGS, 1), (0x64E470,), NOP, "end", mr(3, 31)] + BACK + LEAVE + [BLR])
+    put("nobass", [lwz(11, 0xB88, 3), cmpwi(11, 0), (12, 2, "go"), addis(11, 11, 2), li(0, 0), stw(0, ST, 11), "go", (0x2BB924, "b")])
     put("basseq", [addis(3, 3, 2), stw(4, ST, 3), BLR])
     # a buffer of the stream: r3 = OALBuffer, r4 = data, r5 = bytes, r6 = rate, r7 = CAEStreamingChannel
     body = ENTER + args + [addis(9, 7, 2), lwz(7, 0x4038, 9), lwz(7, 0x14, 7), stw(7, 0x4060, 9), std(7, ARGS + 0x20, 1),
@@ -270,6 +275,11 @@ def build(far_at):
         0x18BB7C: ([b(0x18BB7C, 0x18B2AC, 1)], [b(0x18BB7C, far_at["mix"], 1)]),
         # 9 bass
         0x2DFE6C: ([BLR], [b(0x2DFE6C, far_at["basseq"])]),
+        0x2BEE18: ([b(0x2BEE18, 0x2BB924, 1)], [b(0x2BEE18, far_at["nobass"], 1)]),      # cutscene tracks and beats: PlayTrack
+        0x2B8DC8: ([b(0x2B8DC8, 0x2BB924, 1)], [b(0x2B8DC8, far_at["nobass"], 1)]),      # ambience
+        #   a new stream: stop the source in the states -4 .. -1, also -2, ready but not begun
+        0x2DEF8C: ([0x2F03FFFC, cmpwi(3, -3), 0x4C42D382, 0x2C83FFFF, bc(12, 2, 0x2DEF9C, 0x2DEFA4), 0x40860070],
+                   [addi(3, 3, 4), cmplwi(3, 3), bc(12, 1, 0x2DEF94, 0x2DF010), NOP, NOP, NOP]),
         # 10 channels
         0x2BA3DC: ([li(3, 0x19)], [li(3, 0x1E)]),
     }

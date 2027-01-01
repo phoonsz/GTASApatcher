@@ -1,0 +1,44 @@
+{
+  "id": "pyramid",
+  "name": "Pyramid without flicker",
+  "group": "Map",
+  "order": 108,
+  "default": true,
+  "status": "tested",
+  "scripts": [],
+  "steps": [
+    "daynight"
+  ],
+  "needs": [
+    "modsmem"
+  ],
+  "summary": "The tip of the pyramid in Las Venturas no longer flickers from far away.",
+  "details": "From 150 m on the light on the tip of the pyramid is a simpler model, one for the day and one for the night (lodorlight_dy, lodorlight_nt). The list of objects gives the two no hours, on the PS2 too, so the game draws both at once in the same place and they flicker. They now have the hours of the pyramid itself: day 5 to 22, night 22 to 5. It is the only pair of the whole map without hours.\n1.0.0 (2027-01-01): first version.\nMade by diechrist.",
+  "data": [
+    "USRDIR/mods/data/maps/vegas/vegasE.ide (from your own game)"
+  ],
+  "rank": 1420,
+  "version": "1.0.0",
+  "required": false,
+  "good": [
+    "The tip of the pyramid stays still from far away, by day and by night."
+  ],
+  "bad": [
+    "Tested in RPCS3 only, not on a console.",
+    "Other places that flicker from far away are not changed."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Pirâmide sem piscar",
+    "summary": "A ponta da pirâmide de Las Venturas não pisca mais de longe.",
+    "good": [
+      "A ponta da pirâmide fica parada de longe, de dia e de noite."
+    ],
+    "bad": [
+      "Testado só no RPCS3, não em um console.",
+      "Outros lugares que piscam de longe não mudam."
+    ],
+    "contribute": []
+  },
+  "tab": "world"
+}

@@ -537,9 +537,17 @@ def _packs(s):
     return [n for n in (raw[i:i + 16].split(b"\0")[0].decode("latin1") for i in range(0, len(raw), 16)) if n]
 
 
+def _stock_track(data):
+    """A track as this version ships it: MPEG 2, 22050 Hz (ours are MPEG 1, 48000 Hz)."""
+    at = 10 + sum((data[6 + k] & 127) << 21 - 7 * k for k in range(4)) if data[:3] == b"ID3" else 0
+    while at + 2 < len(data) and not (data[at] == 255 and data[at + 1] & 0xE0 == 0xE0):
+        at += 1
+    return at + 2 < len(data) and data[at + 1] >> 3 & 3 != 3
+
+
 def songs(s):
-    """The tracks this version lost, into the packs of mods/audio/STREAMS; everything else in them stays as it is: the
-    stock tracks, or those of a pack that is already in mods. Returns a note key if it cannot be done, or None."""
+    """The PS2's tracks into the packs of mods/audio/STREAMS: all of the radio, and the ones this version lost in the other packs. What is
+    there already stays. Returns a note key if it cannot be done, or None."""
     if not all(s.ps2_file("AUDIO/CONFIG/" + n) for n in ("TRAKLKUP.DAT", "STRMPAKS.DAT")) or \
        not all(s.ps2_file("AUDIO/STREAMS/%s.PAK" % n) for n in _packs(s)):
         return "need_ps2"
@@ -551,7 +559,16 @@ def songs(s):
             rel = "audio/STREAMS/%s.osw" % n
             target = s.game.modded(rel)
             pack = zipfile.ZipFile(target) if os.path.isfile(target) else _stock(s.game, rel)
-            cut = [int(m[1]) for i in pack.infolist() for m in [re.search(r"track_(\d+)\.mp3$", i.filename, re.I)] if m and i.file_size == CUT]
+            cut = []
+            for i in pack.infolist():
+                m = re.search(r"track_(\d+)\.mp3$", i.filename, re.I)
+                if m and i.file_size != CUT and n not in STREAMS:
+                    with pack.open(i) as f:
+                        old = _stock_track(f.read(8192))
+                    if old:
+                        cut.append(int(m[1]))
+                elif m and i.file_size == CUT:
+                    cut.append(int(m[1]))
             if cut:
                 todo.append((n, target, pack, cut))
             else:
@@ -560,7 +577,7 @@ def songs(s):
             s.log("  the songs are already there")
             return None
         os.makedirs(os.path.dirname(todo[0][1]), exist_ok=True)
-        if min(shutil.disk_usage(d).free for d in (os.path.dirname(todo[0][1]), s.work)) < SPACE // 2:
+        if min(shutil.disk_usage(d).free for d in (os.path.dirname(todo[0][1]), s.work)) < SPACE:
             return "need_space"
         exe, gauss, ctx = _build(s.work), _gauss(s.scripts), getattr(s, "ctx", None)
         stopped = lambda: bool(ctx and getattr(ctx, "cancelled", None) and ctx.cancelled())
@@ -577,7 +594,7 @@ def songs(s):
             finally:
                 out.drop()
             shutil.rmtree(os.path.join(s.work, n))
-            s.log("  %s: %d lost tracks back from the PS2" % (n, len(cut)))
+            s.log("  %s: %d tracks from the PS2" % (n, len(cut)))
     except NoEncoder:
         return "need_mp3"
     except InterruptedError:

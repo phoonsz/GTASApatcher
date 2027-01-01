@@ -10,7 +10,7 @@ in TEXTS, and "steps": ["name"] in the patch JSON. When fetching, GTASAtool and 
 
 prelit uses the PS2 models (no PC game needed). ps2songs runs right after ps2sounds, ps2radio after it.
 Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2cars -> texclash -> parachute -> gym -> dance -> ps2script -> helptime -> ps2lines -> loadscreens
--> menutabs -> grass -> ps2data -> timecyc -> drawdist -> enhmap -> stream -> carfxcache -> bldcache -> uvcache -> pedcache -> lightcache
+-> menutabs -> grass -> ps2data -> timecyc -> drawdist -> daynight -> enhmap -> stream -> carfxcache -> bldcache -> uvcache -> pedcache -> lightcache
 -> ps2sounds -> recipe -> skin -> lcssprint -> vceffects -> trainer (an empty script of its own) -> ps2scenes, cutlines, ps2coop (one script, always the last to write the mission script) -> minfo."""
 import filecmp, hashlib, json, math, os, re, shutil, struct, subprocess, zipfile, zlib
 
@@ -33,7 +33,7 @@ TEXTS = {                # screen texts of new steps: "step_need_x": ("%s: skipp
                       "%s: não feito, este Windows não tem o codificador de MP3 (instale o Media Feature Pack dele)."),
 }
 NOWIN = grassmods.NOWIN
-ORDER = ["ps2map", "prelit", "ps2cars", "ps2cutscene", "ps2player", "texclash", "parachute", "gym", "dance", "ps2script", "helptime", "ps2lines", "loadscreens", "menutabs", "ps2sprites", "ps2radar", "grass", "ps2data", "timecyc", "drawdist", "enhmap", "nodark", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "ps2sounds", "ps2songs", "ps2radio", "recipe", "skin", "lcssprint", "vceffects", "trainer", "ps2scenes", "cutlines", "ps2coop", "minfo"]
+ORDER = ["ps2map", "prelit", "ps2cars", "ps2cutscene", "ps2player", "texclash", "parachute", "gym", "dance", "ps2script", "helptime", "ps2lines", "loadscreens", "menutabs", "ps2sprites", "ps2radar", "grass", "ps2data", "timecyc", "drawdist", "daynight", "enhmap", "nodark", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "ps2sounds", "ps2songs", "ps2radio", "recipe", "skin", "lcssprint", "vceffects", "trainer", "ps2scenes", "cutlines", "ps2coop", "minfo"]
 
 # The folders / files each step needs (the _need calls below and run()): "ps2" = PS2 game folder, "pc" = PC game folder,
 # "gtatool" = GTASAtool.exe, or a folder of patches/layout.json. A patch needs the union of the needs of its steps and of its
@@ -42,7 +42,7 @@ STEP_NEEDS = {
     "ps2map": {"ps2", "gtatool"}, "prelit": {"ps2", "gtatool"}, "ps2cars": {"ps2", "gtatool"}, "ps2cutscene": {"ps2", "gtatool"}, "ps2player": {"ps2", "gtatool"}, "ps2sprites": {"ps2", "gtatool"}, "ps2radar": {"ps2", "gtatool"},
     "texclash": {"ps2", "gtatool"}, "parachute": {"ps2"}, "gym": {"ps2"}, "dance": {"ps2", "gtatool"}, "ps2script": {"ps2"}, "helptime": set(), "ps2lines": set(), "ps2radio": {"ps2", "gtatool"}, "loadscreens": {"ps2", "gtatool"},
     "menutabs": {"ps2", "gtatool"}, "grass": {"ps2", "gtatool"}, "ps2data": {"ps2", "gtatool"},
-    "timecyc": {"ps2"}, "drawdist": {"ps2"}, "enhmap": {"ps2", "gtatool"}, "nodark": set(), "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "uvcache": set(), "pedcache": set(), "lightcache": set(), "ps2sounds": {"ps2"}, "ps2songs": {"ps2"}, "recipe": set(), "skin": set(), "lcssprint": {"lcs"}, "vceffects": {"vc", "gtatool"}, "trainer": {"gtatool"}, "ps2scenes": set(), "cutlines": set(), "ps2coop": set(), "minfo": {"gtatool"},
+    "timecyc": {"ps2"}, "drawdist": {"ps2"}, "daynight": set(), "enhmap": {"ps2", "gtatool"}, "nodark": set(), "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "uvcache": set(), "pedcache": set(), "lightcache": set(), "ps2sounds": {"ps2"}, "ps2songs": {"ps2"}, "recipe": set(), "skin": set(), "lcssprint": {"lcs"}, "vceffects": {"vc", "gtatool"}, "trainer": {"gtatool"}, "ps2scenes": set(), "cutlines": set(), "ps2coop": set(), "minfo": {"gtatool"},
 }
 
 # What the steps read from those folders, for the info buttons of the window: step -> folder -> files. A folder that is here but not
@@ -1006,6 +1006,28 @@ def drawdist(s):
             full = os.path.join(root, f)
             s.put(os.path.relpath(full, out).replace(os.sep, "/"), full)
     s.put("data/maps/leveldes/seabed.ipl", s.ps2_file("DATA/MAPS/LEVELDES/SEABED.IPL"))
+
+
+def daynight(s):
+    """The light on the tip of the pyramid in Las Venturas: its far models for the day and the night stand in the same place, but the list of
+    objects gives them no hours, so both are drawn at once and flicker. They get the hours of the pyramid itself (lodpyrmd_dy, lodpyrmd_nt)."""
+    rel = "data/maps/vegas/vegasE.ide"
+    lines = open(s.fetch(rel), "rb").read().decode("latin1").split("\n")
+    bare = lambda l: [x.strip() for x in l.split("#")[0].split(",")]
+    head = lambda name: next(i for i, l in enumerate(lines) if l.strip().lower() == name)
+    hours = {c[1].lower()[-3:]: c[-2:] for c in map(bare, lines) if len(c) == 7 and c[1].lower() in ("lodpyrmd_dy", "lodpyrmd_nt")}
+    moved = [(i, c) for i, c in enumerate(map(bare, lines)) if len(c) == 5 and c[1].lower() in ("lodorlight_dy", "lodorlight_nt")]
+    if not moved:
+        s.log("  the pyramid's light has its hours already")
+        return
+    if len(moved) != 2 or len(hours) != 2:
+        raise RuntimeError("%s: the pyramid's models are not as expected" % rel)
+    end = "\r" if lines[0].endswith("\r") else ""
+    for i, _ in reversed(moved):
+        del lines[i]
+    at = head("tobj") + 1
+    lines[at:at] = [", ".join(c + hours[c[1].lower()[-3:]]) + end for _, c in moved]
+    s.put(rel, data="\n".join(lines).encode("latin1"))
 
 
 def stream(s):

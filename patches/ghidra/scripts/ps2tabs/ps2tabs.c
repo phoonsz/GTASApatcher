@@ -266,7 +266,11 @@ static const u16 *own(const char *key, u16 *to) {       /* texts that the PS3 ve
         : "To take a photo with a camera press ~v~ OR you can hold ~k~ and press ~v~ and it will be added to your Gallery.", to);
     if (!strcmp_(key, "FEG_DL1")) return A("Are you sure you wish to delete all photographs in your Gallery?", to);
     if (!strcmp_(key, "FEG_PRS")) return A("Photo removed successfully. Empty Gallery space will be used for future photos. Select OK to continue.", to);
-    if (!strcmp_(key, "FES_CMP") && M->keep) return A("Save failed! Check the free space of the system storage and please try again.", to);
+    if (!strcmp_(key, "FES_CMP") && M->keep) {          /* any failure ends here: the number tells which */
+        char line[128];
+        sprintf_(line, "Save failed! (%08X) Check the free space of the system storage and please try again.", S->result);
+        return A(line, to);
+    }
     if (!strcmp_(key, "FE_HLPP")) return A("~K~ Skip back", to);
     if (!strcmp_(key, "FE_HLPQ")) return A("~J~ Skip forward", to);
     return T(key);

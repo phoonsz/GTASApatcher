@@ -1,0 +1,54 @@
+{
+  "id": "batsprint",
+  "name": "Sprint with a bat",
+  "group": "Player",
+  "order": 107,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_batsprint.py"
+  ],
+  "summary": "CJ can sprint with a bat, golf club, night stick, shovel or pool cue in his hands. Not as on the PS2.",
+  "details": "The game lets the player sprint only when the weapon's animations for running and sprinting are different. For the bat group both were the same; the sprint is now the one of empty hands (also for a fat or muscular CJ).\n1.0.0 (2027-01-01): first version.\nMade by diechrist.",
+  "rank": 524,
+  "version": "1.0.0",
+  "good": [
+    "CJ no longer slows down with a bat in his hands.",
+    "No extra files."
+  ],
+  "bad": [
+    "San Andreas on the PS2 does not do this.",
+    "Tested in RPCS3 only, not on a console."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Correr com o taco",
+    "summary": "O CJ pode correr rápido com taco, bastão, cassetete, pá ou taco de sinuca na mão. Não é igual ao PS2.",
+    "good": [
+      "O CJ não fica mais lento com um taco na mão.",
+      "Não precisa de arquivos extras."
+    ],
+    "bad": [
+      "O San Andreas do PS2 não faz isso.",
+      "Testado só no RPCS3, não em um console."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [
+    [
+      "0x7989BC",
+      4
+    ],
+    [
+      "0x7989D4",
+      4
+    ],
+    [
+      "0x7989EC",
+      4
+    ]
+  ]
+}

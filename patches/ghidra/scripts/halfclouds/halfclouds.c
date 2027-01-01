@@ -1,6 +1,6 @@
 /* The clouds high up (CClouds::VolumetricCloudsRender, 0x5c8490) and thick grass in half the width and height; see patch_halfclouds.py */
 typedef unsigned int u32; typedef unsigned short u16; typedef unsigned char u8; typedef int s32;
-typedef struct { volatile u32 scene; u32 v[4][7]; volatile u32 own, thick, ferns, wait; u32 then[8], now[8], trees; } State;
+typedef struct { volatile u32 scene; u32 v[4][7]; volatile u32 own, thick, ferns, wait; u32 then[8], now[8], trees, edge, code; } State;
 /* own: render thread, the small picture is drawn on; ferns: they go into it; wait: some are not drawn yet; trees: big trees near by go with them; states of the list's time and of the grass */
 #define P ((State *)STATE)
 #define W 640
@@ -9,6 +9,11 @@ typedef struct { volatile u32 scene; u32 v[4][7]; volatile u32 own, thick, ferns
 extern void mutex_lock(s32), mutex_unlock(s32), queue_run(u32), queue_wrap(u32), gcm_room(u32, u32);
 extern void select_target(u32, s32), rs_set(s32, u32), im2d(s32, u32, s32), draw(u32), ambient(void), no_sun(void), walk_all(void);
 extern s32 rs_get(s32, u32 *);
+/* the game's: video memory, its offset for the chip, copying, a fragment program, a texture with its edges, levels and filter */
+extern u32 video(u32, u32, u32, u32), copy(u32, u32, u32); extern s32 offset(u32, u32 *);
+extern void program(u32, u32, u32), texture(u32, u32, u32), tex_edges(u32, u32, u32, u32, u32, u32, u32, u32), tex_on(u32, u32, u32, u32, u32, u32), tex_filter(u32, u32, u32, u32, u32, u32);
+extern u8 EDGES[];                                      /* the program of edges.py, as the game's own are kept */
+extern u32 EDGES_SIZE[];
 
 static void push(u32 v) {
     u32 q = *(volatile u32 *)0x77ef5c;
@@ -53,7 +58,7 @@ void begin(void) {
 }
 static u32 bits(u32 n) { u32 e = 31 - __builtin_clz(n); return (127 + e) << 23 | (n << (23 - e) & 0x7fffff); }
 /* the last one is drawn: the small picture goes over the scene */
-static void lay(u32 after) {
+static void lay(u32 after, u32 edges) {                /* edges: points beside something near take the grass of their own side only */
     u32 i, w, h, flags;
     if (!P->scene) return;
     command(0x28); push(0x111); push(0); commit();       /* ours: the picture is read as a texture now */
@@ -69,12 +74,14 @@ static void lay(u32 after) {
     rs_set(10, 2); rs_set(11, 5);                        /* clouds + scene * what the clouds let through */
     flags = *(volatile u32 *)0x7d9938;                   /* bit 0 = alpha test: it would cut the dense middle of a cloud (alpha 0) */
     *(volatile u32 *)0x7d9938 = flags & ~1u;
+    if (edges) { command(0x28); push(0x113); push(0); commit(); }
     im2d(4, (u32)P->v, 4);
+    if (edges) { command(0x28); push(0x114); push(0); commit(); }
     *(volatile u32 *)0x7d9938 = (*(volatile u32 *)0x7d9938 & ~1u) | (flags & 1);
     rs_set(1, after);
 }
 /* the clouds' states are not given back yet; their picture stays set, as before */
-void end(void) { if (P->scene) lay(**(u32 *volatile *)0xbb1a98); }
+void end(void) { if (P->scene) lay(**(u32 *volatile *)0xbb1a98, 0); }
 /* grass: its states are set, no plant is queued. Only where it is thick (plants of the last frame; two limits, so that it does not go to and fro) */
 #define PLANTS (*(volatile u32 *)0xc2ff48)
 void grass_begin(void) {
@@ -86,7 +93,7 @@ void grass_end(void) {
     if (!P->scene) return;
     rs_get(9, &filter); rs_get(14, &fog);
     rs_set(14, 0);
-    lay(0);
+    lay(0, 1);
     rs_set(6, 1); rs_set(9, filter); rs_set(10, 5); rs_set(11, 6); rs_set(14, fog);
 }
 /* Ferns and bushes of procobj.dat. Leaves (both sides) in 8 square metres, models 800 to 895 (881 on: small trees that grow among them); 0 = something else (rubble, dead trees) */
@@ -178,11 +185,35 @@ void blending(u32 gcm, u32 on) {
     }
     *(u32 *volatile *)(gcm + 8) = c;
 }
+#define UNIT 7u                                         /* no program of the game reads it */
+#define GCM (*(volatile u32 *)0xc255a8)
+/* the render thread, in place of the call at 0x4f170: the quad's own program is chosen after our command, so ours goes in there */
+void chosen(u32 gcm, u32 head, u32 at) { if (P->edge) { head = (u32)EDGES; at = P->code; } program(gcm, head, at); }
+static void edges(u32 on) {
+    u32 s = *(volatile u32 *)0x77ec04, m, t[6];
+    if (on) {
+        if (!P->code) {                                  /* once: the program's code goes into video memory, as 0x53230 does it */
+            m = video(0x7ca844, *EDGES_SIZE, 0x40, 3);
+            if (!m) return;                              /* none left: laid over smoothly, as before */
+            copy(m, (u32)EDGES + 0x40, *EDGES_SIZE);
+            offset(m, &P->code);
+            if (!P->code) return;
+        }
+        t[0] = 0xa5010200; t[1] = 0xaae4; t[2] = 2 * W << 16 | 2 * H; t[3] = 1 << 16;      /* the scene's depth, read as the four bytes of a colour */
+        t[4] = *(volatile u32 *)(s + 0x40); t[5] = *(volatile u32 *)(s + 0x3c);
+        texture(GCM, UNIT, (u32)t); tex_edges(GCM, UNIT, 3, 3, 3, 0, 7, 0); tex_on(GCM, UNIT, 1, 0, 0, 0); tex_filter(GCM, UNIT, 0, 1, 1, 1);
+        P->edge = 1;
+    } else if (!P->edge) return;
+    else { P->edge = 0; tex_on(GCM, UNIT, 0, 0, 0, 0); }
+    s = *(volatile u32 *)0x77ee08;                       /* what is chosen now: ours in its place at once, its own again afterwards */
+    if (s && (s = *(volatile u32 *)(s + 0x28))) chosen(GCM, *(volatile u32 *)(s + 4), *(volatile u32 *)(s + 0xc));
+}
 /* the render thread, in place of the alpha test command: 1 = it was ours */
 s32 marker(u32 *pos) {
     u32 *a = *(u32 **)pos, f = a[0], t = a[1], s, gcm, *c;
-    if (f - 0x110 > 2) return 0;
+    if (f - 0x110 > 4) return 0;
     *pos += 8;
+    if (f > 0x112) { edges(f == 0x113); return 1; }
     P->own = f != 0x111;
     *(volatile u8 *)0x7e44f8 = 0xff;                     /* blending: sent last = unknown, so the next draw sends it for the picture that is drawn on now */
     *(volatile u8 *)0x77ee1c = 1;

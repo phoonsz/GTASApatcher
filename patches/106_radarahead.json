@@ -1,0 +1,48 @@
+{
+  "id": "radarahead",
+  "name": "Sharp radar at speed",
+  "group": "Start, menus and HUD",
+  "order": 106,
+  "default": true,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_radarahead.py"
+  ],
+  "summary": "The map in the radar no longer turns blurred when you drive or fly fast.",
+  "details": "The radar's map is 144 pictures, read from the disc when the player comes near. They waited in the same list as the city's textures, and at speed the small stand-in was shown. Now they are asked for 500 m earlier and read first.\n1.0.1 (2027-01-01): the first version left holes in the map beside the part where CJ is.\n1.0.0 (2027-01-01): first version, never published.\nMade by diechrist.",
+  "rank": 640,
+  "version": "1.0.1",
+  "good": [
+    "The radar stays sharp in fast cars and planes.",
+    "No extra memory: the game keeps these pictures anyway."
+  ],
+  "bad": [
+    "Tested in RPCS3 only, not on a console."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Radar nítido em alta velocidade",
+    "summary": "O mapa do radar não fica mais borrado quando você dirige ou voa rápido.",
+    "good": [
+      "O radar continua nítido em carros rápidos e aviões.",
+      "Não gasta mais memória: o jogo já guarda essas imagens."
+    ],
+    "bad": [
+      "Testado só no RPCS3, não em um console."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [
+    [
+      "0x3A95F4",
+      4
+    ],
+    [
+      "0x3AAE40",
+      32
+    ]
+  ]
+}

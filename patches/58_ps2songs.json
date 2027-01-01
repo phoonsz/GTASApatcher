@@ -9,31 +9,31 @@
   "scripts": [
     "patch_ps2songs.py"
   ],
-  "summary": "The radio plays all the songs of the PS2 again, also the 15 this version lost: they come from your own PS2 game.",
-  "details": "This version refuses the 122 radio tracks of 15 songs whose licences ended (IsRemovedTrack, 0x2ce6d8) and ships them as silence. The PS2 has no such test: the function now says no for every track.\n1.0.0 (2026-12-23): first version.\n1.1.0 (2026-12-24): the step ps2songs puts the lost tracks in by itself, from the PS2 disc (48000 Hz stereo MP3, 320 kbps); every other radio track stays as it is.\nMade by diechrist.",
+  "summary": "The radio plays the PS2's own recordings, in stereo and full quality, also the 15 songs this version lost: they come from your own PS2 game.",
+  "details": "This version refuses the 122 radio tracks of 15 songs whose licences ended (IsRemovedTrack, 0x2ce6d8) and ships them as silence. The PS2 has no such test: the function now says no for every track.\n1.0.0 (2026-12-23): first version.\n1.1.0 (2026-12-24): the step ps2songs puts the lost tracks in by itself, from the PS2 disc (48000 Hz stereo MP3, 320 kbps); every other radio track stays as it is.\n1.2.0 (2027-01-01): the whole radio comes from the PS2 disc, not only the lost songs: this version keeps its tracks at 22050 Hz mono, the PS2 has them in 48000 Hz stereo.\nMade by diechrist.",
   "rank": 610,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "good": [
     "Brings back the songs taken out of the radio, with their intros and endings, from your own PS2 disc.",
-    "Only the lost tracks are made; the rest of the radio is not touched."
+    "All stations, adverts and presenters in 48000 Hz stereo, as on the PS2, instead of 22050 Hz mono."
   ],
   "bad": [
     "Tested in RPCS3 only, not on a console.",
-    "Needs your PS2 game folder: without it the radio plays silence in place of these songs.",
-    "The songs that come back are in stereo, the others keep this version's mono sound."
+    "Needs your PS2 game folder: without it the radio stays as in this version, with silence in place of the lost songs.",
+    "Takes about 2 GB more in the game folder, and 4 GB free while it is made."
   ],
   "contribute": [],
   "pt": {
     "name": "Músicas do rádio do PS2",
-    "summary": "O rádio toca de novo todas as músicas do PS2, inclusive as 15 que esta versão perdeu: elas vêm do seu próprio jogo de PS2.",
+    "summary": "O rádio toca as gravações do próprio PS2, em estéreo e com qualidade total, inclusive as 15 músicas que esta versão perdeu: elas vêm do seu próprio jogo de PS2.",
     "good": [
       "Devolve ao rádio as músicas retiradas, com suas aberturas e finais, do seu próprio disco de PS2.",
-      "Só as faixas perdidas são feitas; o resto do rádio não é mexido."
+      "Todas as estações, anúncios e locutores em 48000 Hz estéreo, como no PS2, em vez de 22050 Hz mono."
     ],
     "bad": [
       "Testado só no RPCS3, não em um console.",
-      "Precisa da pasta do seu jogo de PS2: sem ela, o rádio fica mudo no lugar dessas músicas.",
-      "As músicas que voltam são em estéreo; as outras continuam com o som mono desta versão."
+      "Precisa da pasta do seu jogo de PS2: sem ela, o rádio fica como nesta versão, mudo no lugar das músicas perdidas.",
+      "Ocupa cerca de 2 GB a mais na pasta do jogo, e 4 GB livres enquanto é feito."
     ],
     "contribute": []
   },
@@ -52,6 +52,6 @@
     "ps2songs"
   ],
   "data": [
-    "USRDIR/mods: audio/STREAMS, the packs with lost songs (made from your PS2 game)"
+    "USRDIR/mods: audio/STREAMS, the packs of the radio (made from your PS2 game)"
   ]
 }

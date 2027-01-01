@@ -27,9 +27,15 @@ Ferns and bushes (2026-12-31): measured on a PS3 in the woods, 22.8 of 37.7 ms o
 Trees (2026-12-31, second part): with the camera in a bush a PS3 still fell to 20 pictures a second. 10 ms went into leaves in full size: the small trees of procobj.dat
  (881 to 895) and the big trees near by (731, 735: 5600 to 6700 square metres of leaves, at 13 m ten screens full, each drawn in two passes). The small ones now go with the ferns; the
  big ones too, but only while the ferns would cover the screen 16 times (until under 10) and the tree itself once.
+Outlines (2027-01-01): people in the grass had a bare outline, two points wide: the smooth laying over mixes points of the small picture that lie on the person, where
+ there is no grass, into the points beside them. The grass is laid over by a program of ours (halfclouds/edges.py), that lets each of the four small points count by how near its
+ depth is to the point's own. Its code goes into video memory once (928 bytes, the game's way, 0x53230); the scene's depth is read as a texture (unit 7).
+ 0x4f170: the fragment program is chosen; ours takes the place of the quad's between our commands 0x113 and 0x114. The clouds are laid over as before.
 Without that picture, or when the scene is not in its own 1280x720 target, the clouds are drawn as before."""
 import os, shutil, struct, subprocess, sys, tempfile
 import cavelib
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "halfclouds"))
+import edges
 from patch_ps2tabs import NOP, BLR, MFLR, MTLR, BR, ENTER, LEAVE, TOOLS, addi, asm, checked, cmpwi, ld, link32, lwz, std, stdu, stub
 
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "halfclouds")
@@ -38,8 +44,9 @@ RS_SET, STATES_BACK, ALPHA_OPD, BLEND_OPD = 0x73D2C, 0x5E1110, 0x752AC0, 0x752A9
 OWN = STATE + 116                                                       # State.own
 GRASS = 0xC33BE0                                                        # grass patch: "HALF", 0, then the two places it calls (0 = none)
 GAME = {"mutex_lock": 0x1AEE4, "mutex_unlock": 0x1AF10, "queue_run": 0x56EEC, "queue_wrap": 0x57A70,
-        "select_target": 0x5685C, "rs_set": RS_SET, "rs_get": 0x73DAC, "im2d": 0x60BF50, "ambient": 0x60D048, "no_sun": 0x60CF00, "walk_all": 0x6116B4}
-STUBS = [w for n, a in GAME.items() for w in stub(n, a)] + [
+        "select_target": 0x5685C, "rs_set": RS_SET, "rs_get": 0x73DAC, "im2d": 0x60BF50, "ambient": 0x60D048, "no_sun": 0x60CF00, "walk_all": 0x6116B4,
+        "video": 0x10A90, "copy": 0x643874, "offset": 0x6FD1EC, "program": 0x630A14, "texture": 0x630DD4, "tex_edges": 0x6387D8, "tex_on": 0x6388C8, "tex_filter": 0x638708}
+STUBS = [w for n, a in GAME.items() for w in stub(n, a, toc=n == "offset")] + [
     "gcm_room:", stdu(1, -0x90, 1), MFLR, std(0, 0x80, 1), std(2, 0x28, 1), lwz(9, 0xC, 3), lwz(0, 0, 9), 0x7C0903A6, lwz(2, 4, 9),
     0x4E800421, ld(2, 0x28, 1), ld(0, 0x80, 1), MTLR, addi(1, 1, 0x90), BLR,
     "draw:", stdu(1, -0x90, 1), MFLR, std(0, 0x80, 1), std(2, 0x28, 1), lwz(9, 4, 3), 0xC0230008, lwz(0, 0, 9), 0x7C0903A6, lwz(2, 4, 9), lwz(3, 0, 3),   # as 0x6116dc
@@ -73,16 +80,20 @@ def main(src, dst):
     grass = word(GRASS) == 0x48414C46
     base = cavelib.cave(d)
     stubs, at = asm(base, STUBS)
+    prog = edges.blob(); stubs += bytes(-(base + len(stubs)) % 16)
+    at |= {"EDGES": base + len(stubs), "EDGES_SIZE": base + len(stubs) + 24}      # +24: the size of the code
+    stubs += prog
     blob, c = link32(compiled(), base + len(stubs), at)
     blob += bytes(-len(blob) % 4)
     code, lab = asm(base + len(stubs) + len(blob), [
         "begin:", *ENTER, ("bl", RS_SET), NOP, ("bl", c["begin"]), *LEAVE, BLR,
         "end:", *ENTER, ("bl", c["end"]), ("bl", STATES_BACK), NOP, *LEAVE, BLR,
-        "alpha:", lwz(9, 0, 3), lwz(9, 0, 9), cmpwi(9, 0x110), ("beq", "ours"), cmpwi(9, 0x111), ("beq", "ours"), cmpwi(9, 0x112), ("beq", "ours"), ("b", old),
+        "alpha:", lwz(9, 0, 3), lwz(9, 0, 9), *[w for f in range(0x110, 0x115) for w in (cmpwi(9, f), ("beq", "ours"))], ("b", old),
         "ours:", *ENTER, ("bl", c["marker"]), *LEAVE, BLR,
         "blend:", 0x3D200000 | OWN + 0x8000 >> 16, lwz(0, OWN & 0xFFFF, 9), cmpwi(0, 0), ("beq", "plain"), lwz(9, 0, 3), lwz(0, 0, 9), cmpwi(0, 4), ("bne", "plain"),
         lwz(0, 4, 9), cmpwi(0, 5), ("bne", "plain"), 0x3C000006, 0x60000104, 0x90090000, "plain:", ("b", blend),
         "grass0:", *ENTER, ("bl", c["grass_begin"]), *LEAVE, BLR, "grass1:", *ENTER, ("bl", c["grass_end"]), *LEAVE, BLR,
+        "chosen:", *ENTER, ("bl", c["chosen"]), *LEAVE, BLR,
         "fading:", *ENTER, ("bl", c["fading"]), *LEAVE, BLR,
         "blending:", *ENTER, ("bl", c["blending"]), *LEAVE, BLR,
         "lawn:", *ENTER, ("bl", c["ferns_begin"]), ("bl", to(lawn[0]) if lawn else 0x12F27C), NOP, ("bl", c["ferns_end"]), *LEAVE, BLR])
@@ -90,6 +101,8 @@ def main(src, dst):
     cavelib.commit(d, base, blob)
     for va, to in ((0x5C8710, "begin"), (0x5C8E24, "end")): struct.pack_into(">I", d, cavelib.fileoff(d, va), call(va, lab[to]))
     struct.pack_into(">I", d, cavelib.fileoff(d, ALPHA_OPD), lab["alpha"])
+    assert word(0x4F170) == call(0x4F170, 0x630A14), "fragment program chosen"
+    struct.pack_into(">I", d, cavelib.fileoff(d, 0x4F170), call(0x4F170, lab["chosen"]))
     if grass:
         struct.pack_into(">I", d, cavelib.fileoff(d, BLEND_OPD), lab["blend"])
         assert word(0x54138) == call(0x54138, 0x637EC4), "blending on or off"

@@ -1,0 +1,52 @@
+{
+  "id": "maplist",
+  "name": "Room for more map objects",
+  "group": "Map",
+  "order": 111,
+  "default": true,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_maplist.py"
+  ],
+  "summary": "The game keeps up to 2700 objects of the map ready instead of 1500, so fewer of them are taken away and made again.",
+  "details": "The list was full in busy places. When it is full, the game takes an object apart for each new one.\n1.0.0 (2027-01-01): first version.\nMade by diechrist.",
+  "rank": 1421,
+  "version": "1.0.0",
+  "good": [
+    "Fewer objects vanish and come back when you turn the camera."
+  ],
+  "bad": [
+    "Uses a little more memory.",
+    "Tested in RPCS3 only, not on a console."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Mais objetos do mapa prontos",
+    "summary": "O jogo mantém até 2700 objetos do mapa prontos, em vez de 1500, e desmonta e remonta menos deles.",
+    "good": [
+      "Menos objetos somem e voltam quando você vira a câmera."
+    ],
+    "bad": [
+      "Usa um pouco mais de memória.",
+      "Testado só no RPCS3, não em um console."
+    ],
+    "contribute": []
+  },
+  "tab": "world",
+  "required": false,
+  "addresses": [
+    [
+      "0x3EBA64",
+      4
+    ],
+    [
+      "0x3EBA78",
+      4
+    ],
+    [
+      "0x3EBA94",
+      4
+    ]
+  ]
+}

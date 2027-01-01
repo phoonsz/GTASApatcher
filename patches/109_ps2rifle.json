@@ -1,0 +1,46 @@
+{
+  "id": "ps2rifle",
+  "name": "Rifle over the shoulder",
+  "group": "Player",
+  "order": 109,
+  "default": true,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_ps2rifle.py"
+  ],
+  "summary": "The country rifle is aimed over CJ's shoulder, as on the PS2, and no longer in first person.",
+  "details": "The mobile version, which the PS3 game comes from, treats the country rifle as a first-person weapon. The PS2 does not; the rule is gone.\n1.0.0 (2027-01-01): first version.\nMade by diechrist.",
+  "rank": 525,
+  "version": "1.0.0",
+  "good": [
+    "The same view and zoom as on the PS2."
+  ],
+  "bad": [
+    "Tested in RPCS3 only, not on a console."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Rifle com mira no ombro",
+    "summary": "O rifle é mirado por cima do ombro do CJ, como no PS2, e não mais em primeira pessoa.",
+    "good": [
+      "A mesma câmera e o mesmo zoom do PS2."
+    ],
+    "bad": [
+      "Testado só no RPCS3, não em um console."
+    ],
+    "contribute": []
+  },
+  "tab": "gameplay",
+  "required": false,
+  "addresses": [
+    [
+      "0x529AE0",
+      4
+    ],
+    [
+      "0x52B020",
+      4
+    ]
+  ]
+}
