@@ -246,5 +246,21 @@
  "patch_weaponlight.py": [
   12941568,
   256
+ ],
+ "patch_fastdraw.py": [
+  13123584,
+  2048
+ ],
+ "patch_ringfence.py": [
+  13127680,
+  1536
+ ],
+ "patch_glassdepth.py": [
+  13125632,
+  512
+ ],
+ "patch_ps2weapons.py": [
+  13126144,
+  256
  ]
 }

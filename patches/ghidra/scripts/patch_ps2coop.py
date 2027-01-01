@@ -8,6 +8,8 @@ In place, no code cave. Runs after patch_ps2chute.py; goes with ps2coop.py (the 
 2. CPickups, case PICKUP_2P (0x208e84, Android pickups.cpp:920): starts only when the second pad was touched in the last 500 ms. NOT as on
    the PS2: at a rampage (model 1313) the first player's d-pad Right (the PS2's button for "yes") starts it too. The script's variable
    $616, the number of the second player, says which: 0 = alone, 1 = two players (CREATE_PLAYER writes the same 1 there).
+3. CDarkel::FailKillFrenzy 0x1e2ce4 (command 09C2) ends the game for two only in a rampage (status 4). Now whenever a second player is there, so
+   that the way out of ps2coop.py works in free roam, too. In a rampage it is the same: its status is 4 exactly when there are two.
    The room comes from FindPlayerCoors writing to its place at once."""
 import struct, sys
 from cavelib import fileoff
@@ -88,6 +90,7 @@ def main(src, dst):
     n = put(START, OLD, PICKUP)
     put(0x249EFC, OLD_PAD, PAD)
     put(0x24A0B8, ["38600000"], [lwz(3, 0x70, 1)])          # ps2chute had pad 0 here
+    put(0x1E2CF0, "3c60008b a063d7e8 2c030004 40820020".split(), [lis(3, 0xA8), lwz(3, 0xA7886C - 0xA80000, 3), cmpwi(3, 0), (BEQ, 0x1E2D1C)])
     open(dst, "wb").write(d)
     print("ps2coop: the second pad in the script (0x249efc, 0x24a0b8), rampages alone (0x208e84, %d of %d words)" % (n, len(OLD)))
 

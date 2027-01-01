@@ -395,6 +395,38 @@ void mission_timers(u32 widget) {                       /* CWidgetMissionTimers:
     font_edge(0);
 }
 
+/* ---- a rampage's clock and kills (CDarkel::DrawMessages, 0x2d14d0..0x2d16f8): the letters of the mission clock, no names ---- */
+#define RAMPAGE_KILLS S32(0x8ad800)
+#define RAMPAGE_TIME S32(0x8ad804)
+#define RAMPAGE_START U32(0x8ad80c)
+void rampage(void) {
+    s32 f = FOCUS, n = RAMPAGE_KILLS;
+    f32 low = U32(PLAYER(1)) ? 72.f : 0.f, y = up(1, 12.f, up(f, 12.f, 138.13333f)) + low, y2 = up(1, 12.f, up(f, 12.f, 156.8f)) + low;
+    u32 left; char s[16];
+    font_flush();                                       /* the game's shader flag (x 1.5) is on here */
+    gamma_set(0);
+    font_prop(1);
+    font_back(0, 0);
+    scale(.5f, 1.f);
+    font_orient(2);
+    font_rjwrap(0.f);
+    font_style(2);
+    font_wrap(SCREEN_W);
+    font_edge(2);
+    black(255);
+    colour(GREY, 255);
+    if (RAMPAGE_TIME >= 0) {
+        left = RAMPAGE_TIME - (NOW - RAMPAGE_START);
+        sprintf_(s, "%d:%02d", left / 60000, left % 60000 / 1000);
+        if (left > 4000 || U32(0xa77e28) & 1) line(608.f, y, s, 0);      /* the last four seconds: every second picture */
+    }
+    sprintf_(s, "%d", n < 0 ? 0 : n);
+    line(608.f, y2, s, 0);
+    font_edge(0);
+    font_flush();
+    gamma_set(1);
+}
+
 /* ---- the box with CJ's stats (0x2abb00): it stands in the radar's place ---- */
 /* CPad::GetDisplayVitalStats 0x24a8c0: at once, but not while CJ aims (task 1017, the first of the second kind) or 1022 */
 s32 stats_on(u32 pad, u32 ped) {

@@ -1,0 +1,47 @@
+{
+  "id": "ringfence",
+  "name": "No full stop in thick grass",
+  "group": "Performance",
+  "order": 87,
+  "default": true,
+  "status": "approved",
+  "release": true,
+  "scripts": [
+    "patch_ringfence.py"
+  ],
+  "summary": "In thick grass the game no longer waits until the graphics chip has finished everything.",
+  "details": "What is made anew for every frame (grass, effects, 2D) goes into a ring of 3 MB. After every 1.5 MB the game waited until the graphics chip had finished all it had been given (0x194b8); about 3500 plants in one frame reach that. Now it marks every 256 KB and waits only for the part it writes next.\n1.0.0 (2026-12-31): first version. Tested on a real PS3.\nMade by diechrist.",
+  "rank": 1594,
+  "version": "1.0.0",
+  "good": [
+    "No stop of the graphics chip in frames with much grass.",
+    "The picture does not change."
+  ],
+  "bad": [
+    "Alone it does not bring the thickest woods to 30 frames a second: the graphics chip itself is the limit there."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Sem parada total na grama cheia",
+    "summary": "Na grama muito cheia, o jogo não espera mais o chip gráfico terminar tudo.",
+    "good": [
+      "O chip gráfico não para mais nos quadros com muita grama.",
+      "A imagem não muda."
+    ],
+    "bad": [
+      "Sozinho não leva as matas mais cheias a 30 quadros por segundo: ali o limite é o próprio chip gráfico."
+    ],
+    "contribute": []
+  },
+  "tab": "performance",
+  "required": false,
+  "deps": [
+    "ringfence/ringfence.c"
+  ],
+  "addresses": [
+    [
+      "0x194B8",
+      4
+    ]
+  ]
+}

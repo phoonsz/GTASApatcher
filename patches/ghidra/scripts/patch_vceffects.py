@@ -32,7 +32,7 @@ def compiled(*options):
     obj = os.path.join(tempfile.mkdtemp(prefix="vceffects_"), "vceffects.o")
     env = dict(os.environ, PATH=TOOLS + os.pathsep + os.environ["PATH"])
     subprocess.run([os.path.join(TOOLS, "clang.exe"), "--target=powerpc-unknown-none-elf", "-mcpu=970", "-mno-altivec",
-                    "-Oz", "-fno-inline-functions", "-ffreestanding", "-fno-builtin", "-fno-math-errno", "-ffp-contract=off", "-fno-pic",
+                    "-O2", "-ffreestanding", "-fno-builtin", "-fno-math-errno", "-ffp-contract=off", "-fno-pic",
                     "-fno-jump-tables", "-fno-vectorize", "-fno-slp-vectorize", *options, "-c",
                     os.path.join(HERE, "vceffects.c"), "-o", obj], check=True, env=env, capture_output=True, text=True)
     o = open(obj, "rb").read()
@@ -42,7 +42,7 @@ def compiled(*options):
 
 
 STUBS = [
-    *stub("on_screen", 0x5FD3F8), *stub("render_state", 0x73D2C), *stub("flush", FLUSH), *stub("sine", 0x62E2BC, [mr(4, 3)]),
+    *stub("render_state", 0x73D2C), *stub("flush", FLUSH), *stub("sine", 0x62E2BC, [mr(4, 3)]),
     *stub("atan2_", 0x62BFA4)]
 
 

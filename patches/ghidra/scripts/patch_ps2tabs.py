@@ -175,8 +175,11 @@ RADAR = stdu(1, -0x170, 1)
 def glue(c):
     g = ["update:", *flag(ACTIVE), ("bne", "ours"), ("b", 0x1B288), "ours:", *ENTER, ("bl", c["update"]), *LEAVE, ("b", 0xF5228),
          "draw:", *flag(ACTIVE), ("bne", "draws"), stdu(1, -0x100, 1), ("b", 0xF3BEC), "draws:", *ENTER, ("bl", c["draw"]), *LEAVE, BLR,
-         # the PS button (system menu, 0x62981c sets 0xc24cec): as Start, but not over a menu that came first
-         "pause:", lwz(11, 0x24, 3), cmpwi(11, 0), ("bne", "back"), lwz(11, 0x2C, 3), cmpwi(11, 0), ("bne", "back"),
+         # 0xc24cec asked for the menu when the XMB opened (1.4.3). Since 1.5.0 (diechrist, 2026-12-31) the PS button opens no menu: the game already stands still behind the XMB
+         # (0x62981c: UserPause on event 8, off on event 9), and 0xc24cec only says that the XMB is open, set by event 8, cleared here by event 9
+         "closed:", lis(11, 0xC2), li(0, 0), D(38, 0, 11, 0x4CEC), ("b", 0x1912C),
+         # the HUD is left out while the game is paused (0xa77e2c), but not behind the XMB: the picture stays as it was
+         "hud:", lis(3, 0xA7), lbz(3, 0x7E2C, 3), cmpwi(3, 0), ("beq", "back"), lis(3, 0xC2), lbz(3, 0x4CEC, 3), D(26, 3, 3, 1), BLR,
          "open:", *ENTER, ("bl", 0xF3398), NOP, li(3, 0), ("bl", c["open_"]), *LEAVE, BLR,
          "save:", *ENTER, ("bl", 0xF3398), NOP, li(3, 1), ("bl", c["open_"]), *LEAVE, BLR,
          "retry:", *ENTER, ("bl", 0xF3398), NOP, li(3, 2), ("bl", c["open_"]), *LEAVE, BLR,
@@ -245,7 +248,12 @@ def main(src, dst):
     put(0xF48A4, call(0xF48A4, 0x1B288), "bl", lab["update"])
     put(0xF3BE8, stdu(1, -0x100, 1), "b", lab["draw"])
     put(0xF489C, call(0xF489C, 0xF3398), "bl", lab["open"])
-    put(0x3457B8, call(0x3457B8, 0xF3398), "bl", lab["pause"])
+    put(0x3457AC, BR["beq"] | 0x20, "b", 0x3457CC)      # the PS button: no menu
+    put(0x629918, call(0x629918, 0x1912C), "bl", lab["closed"])
+    put(0x3A38EC, lis(3, 0xA7), "bl", lab["hud"])
+    off = cavelib.fileoff(d, 0x3A38F0)
+    assert struct.unpack_from(">I", d, off)[0] == lbz(3, 0x7E2C, 3)
+    struct.pack_into(">I", d, off, 0x60000000)
     put(0x244F14, call(0x244F14, 0xF36B4), "bl", lab["save"])
     put(0xF5E64, call(0xF5E64, 0xF3AE8), "bl", lab["retry"])
     put(0xF486C, li(3, 0), "b", lab["idle"])

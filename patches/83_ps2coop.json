@@ -10,17 +10,19 @@
     "patch_ps2coop.py"
   ],
   "summary": "The second player can choose a character again, as on the PS2. The five rampages can also be played alone (not as on the PS2).",
-  "details": "The PS3 gives the script nothing from the second pad, so the second player could not change the character. Now it can, and d-pad Right on a rampage's icon starts it alone; alone the best times of two players are not written.\n1.0.0 (2026-12-29): first version. Tested in RPCS3.\nMade by diechrist.",
+  "details": "The PS3 gives the script nothing from the second pad, so the second player could not change the character. Now it can, and d-pad Right on a rampage's icon starts it alone; alone the best times of two players are not written.\n1.0.0 (2026-12-29): first version. Tested in RPCS3.\n1.1.0 (2026-12-31): a way out: the first player holds Select, d-pad Right ends the rampage or the free roam (d-pad Left or 8 seconds go on); the second player chooses the character in the rampages, too. Tested on a real PS3.\nMade by diechrist.",
   "rank": 524,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "good": [
     "The second player changes the character with the stick or the d-pad.",
-    "A rampage starts alone with d-pad Right on its icon."
+    "A rampage starts alone with d-pad Right on its icon.",
+    "The second player also chooses the character in the rampages; Cross starts.",
+    "Hold Select, then d-pad Right: leave the rampage or the game for two."
   ],
   "bad": [
-    "Tested in RPCS3 only, not on a console.",
-    "The PS2 has no rampage for one player.",
-    "The EBOOT.BIN and the mods folder belong together: copy both to the console."
+    "Not on the PS2: rampages for one player, the choice of the character in them, the way out with Select.",
+    "The EBOOT.BIN and the mods folder belong together: copy both to the console.",
+    "The new texts are in English only."
   ],
   "contribute": [],
   "pt": {
@@ -28,12 +30,14 @@
     "summary": "O segundo jogador volta a escolher o personagem, como no PS2. Os cinco Rampages também podem ser jogados sozinho (não é igual ao PS2).",
     "good": [
       "O segundo jogador troca de personagem com o analógico ou as setas.",
-      "O Rampage começa sozinho com a seta para a direita em cima do ícone."
+      "O Rampage começa sozinho com a seta para a direita em cima do ícone.",
+      "O segundo jogador também escolhe o personagem nos Rampages; o X começa.",
+      "Segure Select e aperte a seta para a direita: sai do Rampage ou do jogo de dois."
     ],
     "bad": [
-      "Testado só no RPCS3, não em um console.",
-      "O PS2 não tem Rampage para um jogador.",
-      "O EBOOT.BIN e a pasta mods andam juntos: copie os dois para o console."
+      "O PS2 não tem: Rampage para um jogador, escolha do personagem nele, saída com o Select.",
+      "O EBOOT.BIN e a pasta mods andam juntos: copie os dois para o console.",
+      "Os textos novos estão só em inglês."
     ],
     "contribute": []
   },
@@ -41,8 +45,12 @@
   "required": false,
   "addresses": [
     [
-      "0x208E84",
-      196
+      "0x1E2CF0",
+      16
+    ],
+    [
+      "0x208E8C",
+      188
     ],
     [
       "0x249EFC",

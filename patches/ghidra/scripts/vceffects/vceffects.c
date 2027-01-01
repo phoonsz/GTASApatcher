@@ -16,17 +16,19 @@ typedef unsigned char u8; typedef unsigned short u16; typedef short s16; typedef
 #define CORONA_TEX(t) U32(0x7c8f10 + (t) * 4)           /* gpCoronaTexture */
 enum { CLOUDHILIT = 7, N = 90, LOW = 24 };
 
-extern s32 on_screen(const f32 *pos, f32 *screen, f32 *w, f32 *h, s32 far_clip, s32 near_clip);
 extern void render_state(s32 state, u32 value);
 extern void flush(void);
 extern f32 sine(f32, s32 quarter), atan2_(f32 y, f32 x);
 
 static f32 max(f32 a, f32 b) { return a > b ? a : b; }
-static f32 part(f32 a) { s32 n = (s32)a; f32 b = a - (f32)n; return b < 0.f ? b + 1.f : b; }
+/* the whole part, as (f32)(s32)a. The PS3's processor stops for some 50 cycles when it reads back what it has just written, as every
+   conversion through memory does: these stay in the float registers (2026-12-31, the clouds took 2.5 ms of each frame on a real PS3) */
+static inline f32 whole(f32 a) { double d; __asm__("fctidz %0,%1\n\tfcfid %0,%0" : "=f"(d) : "f"((double)a)); return (f32)d; }
+static f32 part(f32 a) { f32 b = a - whole(a); return b < 0.f ? b + 1.f : b; }
 static f32 clamp(f32 a) { return a < 0.f ? 0.f : a > 1.f ? 1.f : a; }
 #define CAMERA ((const f32 *)(U32(0xa5ead4) ? U32(0xa5ead4) + 0x30 : 0xa5eac4))
 #define FIELD 20000.f
-#define WIND ((f32)(U32(0xa77df0) % 10000000) * 1e-7f)  /* 0 to 1 in 10000 seconds; whole multiples of it close the square again */
+#define WIND_NOW ((f32)(U32(0xa77df0) % 10000000) * 1e-7f)  /* 0 to 1 in 10000 seconds; whole multiples of it close the square again */
 typedef struct { f32 x, y, z, size, turn, fade; } Cloud;
 
 #ifndef LOW_CLOUDS
@@ -61,8 +63,8 @@ static f32 colours(f32 *c) {
    wind (0.3 * 60 * 9.6e-5 a frame, 25 frames a second), and the picture sways (piece). Every period ends where it began. Size and height for
    somebody on the ground are Vice City's angles. They fade out far away, before the square repeats, and when somebody gets near their height */
 /* the place seen from the camera, in metres */
-static void cloud(s32 i, const f32 *cam, Cloud *p) {
-    f32 k = (f32)i, x, y, d;
+static void cloud(s32 i, f32 k, const f32 *cam, f32 WIND, f32 turned, Cloud *p) {
+    f32 x, y, d;
     x = part(k * .7548777f + WIND * (f32)(9 + i % 4) - cam[0] * (1.f / FIELD));
     y = part(k * .5698403f + WIND * (f32)(4 + i % 3) - cam[1] * (1.f / FIELD));
     p->x = x = (x - .5f) * FIELD;
@@ -71,15 +73,15 @@ static void cloud(s32 i, const f32 *cam, Cloud *p) {
     d = __builtin_sqrtf(x * x + y * y);
     p->fade = clamp((9700.f - d) * (1.f / 2200.f)) * clamp((p->z - 500.f) * (1.f / 500.f));
     p->size = 1200.f * (.7f + .3f * part(k * .4142136f));
-    p->turn = k * 2.4f + (f32)(U32(0xa77df0) % 140000) * (6.2831853f / 140000.f);
+    p->turn = k * 2.4f + turned;
 }
 #else
 /* San Andreas's own low clouds (texture cloud1, added to the sky). The game keeps 12 of them in a ring 800 m round the camera, 40 to 142 m
    high, drawn at their real depth: the PS3 drops them whenever the far clip (400 to 800 m by the hour) is nearer than they stand before the
    camera, so they blink as it turns, and somebody in a plane sees them under the horizon through gaps of the far land. Ours lie fixed over the
    map too, 9 to 19 km away and 1500 to 2000 m high: the same 2 to 12 degrees over the horizon and the same shape, 8 to 1 */
-static void low_cloud(s32 i, const f32 *cam, Cloud *p) {
-    f32 k = (f32)i, d;
+static void low_cloud(s32 i, f32 k, const f32 *cam, f32 WIND, Cloud *p) {
+    f32 d;
     p->x = (part(k * .7548777f + WIND * (f32)(5 + i % 2) - cam[0] * (.5f / FIELD)) - .5f) * (2.f * FIELD);
     p->y = (part(k * .5698403f + WIND * (f32)(2 + i % 2) - cam[1] * (.5f / FIELD)) - .5f) * (2.f * FIELD);
     p->z = 1500.f + 500.f * part(k * .618034f) - cam[2];
@@ -98,65 +100,120 @@ static void low_cloud(s32 i, const f32 *cam, Cloud *p) {
    when the wind takes it over somebody's head. Up to 60 degrees high its light side is as before, from there to the zenith the two sides mix */
 #define CELLS 5
 #define DEPTH 189.f                                     /* 200 m as the sprites count it (z * 0.95 - 1): inside every far clip */
+#define VIEW ((const f32 *)0xa5f44c)                    /* the matrix of CalcScreenCoors 0x5fd3f8: x / z and y / z are 0 to 1 over the screen */
+
+/* 0 when no part of the cloud can be on the screen: a ball round it against the near plane and the four sides (2026-12-31) */
+static s32 seen(const Cloud *p, const f32 *cam, f32 size, f32 flat, f32 sway) {
+    const f32 *m = VIEW;
+    f32 at[3], v[3], r = size * (1.f + sway) * __builtin_sqrtf(1.f + flat * flat) * 1.01f, n;
+    s32 i, j;
+    for (i = 0; i < 3; i++) at[i] = cam[i] + (i == 0 ? p->x : i == 1 ? p->y : p->z);
+    for (i = 0; i < 3; i++) v[i] = m[i] * at[0] + m[4 + i] * at[1] + m[8 + i] * at[2] + m[12 + i];
+    n = __builtin_sqrtf(m[2] * m[2] + m[6] * m[6] + m[10] * m[10]);
+    if (v[2] + r * n <= F32(0xbb3190) + 1.f) return 0;
+    for (i = 0; i < 2; i++) {
+        f32 a = 0.f, b = 0.f;
+        for (j = 0; j < 12; j += 4) {
+            a += m[i + j] * m[i + j];
+            b += (m[2 + j] - m[i + j]) * (m[2 + j] - m[i + j]);
+        }
+        if (v[i] + r * __builtin_sqrtf(a) < 0.f || v[2] - v[i] + r * __builtin_sqrtf(b) < 0.f) return 0;
+    }
+    return 1;
+}
+
+static const f32 PLACE[CELLS + 1] = {0.f, 1.f * (1.f / CELLS), 2.f * (1.f / CELLS), 3.f * (1.f / CELLS), 4.f * (1.f / CELLS), 5.f * (1.f / CELLS)};
+
 static void piece(const Cloud *p, const f32 *cam, f32 size, f32 flat, f32 turn, const f32 *c, s32 alpha, f32 sway, f32 phase) {
-    f32 s = sine(turn, 0), k = sine(turn, 1), d = __builtin_sqrtf(p->x * p->x + p->y * p->y), e = __builtin_sqrtf(d * d + p->z * p->z);
-    f32 right[3], up[3], at[3], w, h, far = F32(0xbb3194), near = F32(0xbb3190), depth, shade;
-    f32 see[(CELLS + 1) * (CELLS + 1)][4];              /* x, y, z on the screen, how far above in the cloud */
-    f32 along[CELLS + 1], across[CELLS + 1];
-    s32 i, j, n;
-    for (i = 0; i <= CELLS; i++) {
-        along[i] = sway * sine(phase + (f32)i * 1.1f + (f32)(U32(0xa77df0) % 31000) * (6.2831853f / 31000.f), 0);
-        across[i] = sway * sine(phase * 1.7f + (f32)i * 1.3f + (f32)(U32(0xa77df0) % 37000) * (6.2831853f / 37000.f), 0);
+    const f32 *m = VIEW;
+    f32 s, k, d = __builtin_sqrtf(p->x * p->x + p->y * p->y), e = __builtin_sqrtf(d * d + p->z * p->z);
+    f32 right[3], up[3], w, h, far = F32(0xbb3194), near = F32(0xbb3190), depth, shade, x, y, u, v, a, b;
+    f32 mid[3], over_x[3], over_y[3];                   /* the middle, right and up as the view matrix gives them: a corner is a sum of these */
+    f32 see[(CELLS + 1) * (CELLS + 1)][3];              /* x, y on the screen, z */
+    s32 rgb[(CELLS + 1) * (CELLS + 1)][3];
+    f32 along[CELLS + 1], across[CELLS + 1], wave, wave2;
+    s32 i, j, n, row, column, sprites;
+    u32 to;
+    if (!seen(p, cam, size, flat, sway)) return;
+    s = sine(turn, 0);
+    k = sine(turn, 1);
+    wave = (f32)(U32(0xa77df0) % 31000) * (6.2831853f / 31000.f);
+    wave2 = (f32)(U32(0xa77df0) % 37000) * (6.2831853f / 37000.f);
+    for (i = 0, x = 0.f; i <= CELLS; i++, x += 1.f) {
+        along[i] = across[i] = 0.f;
+        if (!(sway > 0.f)) continue;
+        along[i] = sway * sine(phase + x * 1.1f + wave, 0);
+        across[i] = sway * sine(phase * 1.7f + x * 1.3f + wave2, 0);
     }
     if (d < 1.f) d = 1.f;
     right[0] = p->y / d; right[1] = -p->x / d; right[2] = 0.f;
     up[0] = -p->x * p->z / (d * e); up[1] = -p->y * p->z / (d * e); up[2] = d / e;
     shade = 1.f;
     if (sway > 0.f) {
-        f32 x = p->x / e, y = p->y / e, q = 1.f / (1.f + p->z / e);
+        f32 q = 1.f / (1.f + p->z / e);
+        x = p->x / e; y = p->y / e;
         right[0] = 1.f - x * x * q; right[1] = -x * y * q; right[2] = -x;
         up[0] = -x * y * q; up[1] = 1.f - y * y * q; up[2] = -y;
         shade = 1.f / max(d / e, .5f);
     }
     depth = (far + near - 2.f * far * near / DEPTH) / (far - near);
-    for (n = 0; n < (CELLS + 1) * (CELLS + 1); n++) {
-        f32 u = (f32)(n % (CELLS + 1)) * (2.f / CELLS) - 1.f + along[n / (CELLS + 1)];
-        f32 v = 1.f - (f32)(n / (CELLS + 1)) * (2.f / CELLS) + across[n % (CELLS + 1)], a = u * k - v * s, b = u * s + v * k;
-        see[n][3] = sway > 0.f ? (right[2] * a + up[2] * b) * shade : b;
-        a *= size;
-        b *= size * flat;
-        at[0] = cam[0] + p->x + right[0] * a + up[0] * b;
-        at[1] = cam[1] + p->y + right[1] * a + up[1] * b;
-        at[2] = cam[2] + p->z + right[2] * a + up[2] * b;
-        if (!on_screen(at, see[n], &w, &h, 0, 1)) see[n][2] = 0.f;
-    }
     w = (f32)S32(0xb89280);                          /* the same numbers CalcScreenCoors multiplies by */
     h = (f32)S32(0xb89284);
-    for (n = 0; n < CELLS * CELLS; n++) {
-        static const u8 U[4] = {0, 0, 1, 1}, V[4] = {0, 1, 1, 0}, INDEX[6] = {0, 1, 2, 3, 0, 2};
-        const f32 *q[4];
-        u32 to = 0xbe6868 + 0x12000 + SPRITES * 112, index = 0xc06868 + SPRITES * 12;
-        s32 left = 1, over = 1, beyond = 1, under = 1, column = n % CELLS, row = n / CELLS;
-        for (i = 0; i < 4; i++) {
-            q[i] = see[(row + V[i]) * (CELLS + 1) + column + U[i]];
-            if (!(q[i][2] > 0.f)) break;                /* behind the camera: far outside the picture */
-            left &= q[i][0] < 0.f; beyond &= q[i][0] > w; over &= q[i][1] < 0.f; under &= q[i][1] > h;
-        }
-        if (i < 4 || left | beyond | over | under) continue;
-        for (i = 0; i < 4; i++, to += 28) {
-            f32 a = clamp(q[i][3] * .5f + .5f);
-            F32(to) = q[i][0];
-            F32(to + 4) = q[i][1];
-            F32(to + 8) = depth;
-            F32(to + 12) = 1.f / 200.f;
-            for (j = 0; j < 3; j++) U8(to + 16 + j) = (u8)(s32)(a * c[j] + (1.f - a) * c[3 + j]);
-            U8(to + 19) = (u8)alpha;
-            F32(to + 20) = (f32)(column + U[i]) * (1.f / CELLS);
-            F32(to + 24) = (f32)(row + V[i]) * (1.f / CELLS);
-        }
-        for (i = 0; i < 6; i++) U16(index + i * 2) = (u16)(SPRITES * 4 + INDEX[i]);
-        if (++SPRITES >= 500) flush();                  /* the buffer holds 512 */
+    for (i = 0; i < 3; i++) {
+        mid[i] = m[i] * (cam[0] + p->x) + m[4 + i] * (cam[1] + p->y) + m[8 + i] * (cam[2] + p->z) + m[12 + i];
+        over_x[i] = (m[i] * right[0] + m[4 + i] * right[1] + m[8 + i] * right[2]) * size;
+        over_y[i] = (m[i] * up[0] + m[4 + i] * up[1] + m[8 + i] * up[2]) * size * flat;
     }
+    for (n = 0, row = 0, y = 1.f; row <= CELLS; row++, y -= 2.f / CELLS)
+        for (column = 0, x = -1.f; column <= CELLS; column++, n++, x += 2.f / CELLS) {
+            f32 z, q;
+            u = x + along[row];
+            v = y + across[column];
+            a = u * k - v * s;
+            b = u * s + v * k;
+            q = clamp((sway > 0.f ? (right[2] * a + up[2] * b) * shade : b) * .5f + .5f);
+            for (j = 0; j < 3; j++) __asm__("fctiwz %0,%1\n\tstfiwx %0,0,%2" : "=&f"(z) : "f"(q * c[j] + (1.f - q) * c[3 + j]), "r"(&rgb[n][j]) : "memory");
+            z = mid[2] + over_x[2] * a + over_y[2] * b;
+            see[n][2] = 0.f;
+            if (!(z > near + 1.f)) continue;
+            q = 1.f / z;
+            see[n][0] = q * w * (mid[0] + over_x[0] * a + over_y[0] * b);
+            see[n][1] = q * h * (mid[1] + over_x[1] * a + over_y[1] * b);
+            see[n][2] = z;
+        }
+    sprites = SPRITES;
+    for (n = 0, row = 0; row < CELLS; row++, n++)
+        for (column = 0; column < CELLS; column++, n++) {
+            static const u8 NEXT[4] = {0, CELLS + 1, CELLS + 2, 1}, INDEX[6] = {0, 1, 2, 3, 0, 2};
+            s32 left = 1, over = 1, beyond = 1, under = 1;
+            u32 index;
+            for (i = 0; i < 4; i++) {
+                const f32 *q = see[n + NEXT[i]];
+                if (!(q[2] > 0.f)) break;               /* behind the camera: far outside the picture */
+                left &= q[0] < 0.f; beyond &= q[0] > w; over &= q[1] < 0.f; under &= q[1] > h;
+            }
+            if (i < 4 || left | beyond | over | under) continue;
+            to = 0xbe6868 + 0x12000 + sprites * 112;
+            index = 0xc06868 + sprites * 12;
+            for (i = 0; i < 4; i++, to += 28) {
+                const f32 *q = see[n + NEXT[i]];
+                const s32 *l = rgb[n + NEXT[i]];
+                F32(to) = q[0];
+                F32(to + 4) = q[1];
+                F32(to + 8) = depth;
+                F32(to + 12) = 1.f / 200.f;
+                U32(to + 16) = (u32)(l[0] & 255) << 24 | (l[1] & 255) << 16 | (l[2] & 255) << 8 | (alpha & 255);
+                F32(to + 20) = PLACE[column + (i >> 1)];
+                F32(to + 24) = PLACE[row + (i == 1 || i == 2)];
+            }
+            for (i = 0; i < 6; i++) U16(index + i * 2) = (u16)(sprites * 4 + INDEX[i]);
+            if (++sprites >= 500) {                     /* the buffer holds 512 */
+                SPRITES = sprites;
+                flush();
+                sprites = SPRITES;
+            }
+        }
+    SPRITES = sprites;
 }
 
 #ifdef LOW_CLOUDS
@@ -167,14 +224,15 @@ void clouds(s32 r, s32 g, s32 b) {
     s32 i;
     u32 keep = SHADER_FLAGS & 1;
     Cloud p;
+    f32 k, wind = WIND_NOW, rgb[3] = {(f32)r, (f32)g, (f32)b};
     if (!(r | g | b)) return;
     SHADER_FLAGS &= ~1u;                                /* the PS2 blends every texel */
-    for (i = 0; i < LOW; i++) {
-        low_cloud(i, cam, &p);
+    for (i = 0, k = 0.f; i < LOW; i++, k += 1.f) {
+        low_cloud(i, k, cam, wind, &p);
         if (!(p.fade > 0.f)) continue;
-        c[0] = c[3] = (f32)r * p.fade;
-        c[1] = c[4] = (f32)g * p.fade;
-        c[2] = c[5] = (f32)b * p.fade;
+        c[0] = c[3] = rgb[0] * p.fade;
+        c[1] = c[4] = rgb[1] * p.fade;
+        c[2] = c[5] = rgb[2] * p.fade;
         piece(&p, cam, p.size, .125f, 0.f, c, 255, 0.f, 0.f);
     }
     flush();
@@ -185,7 +243,7 @@ void clouds(void) {
     static const f32 GLOW[3] = {255.f, 190.f, 190.f};
     const f32 *cam = CAMERA;
     const f32 *sun = (const f32 *)(0xa77b50 + S32(0xa77b4c) * 12);                  /* CTimeCycle::m_VectorToSun */
-    f32 base[6], col[6], light, clear, far;
+    f32 base[6], col[6], light, clear, far, k, wind = WIND_NOW, turned = (f32)(U32(0xa77df0) % 140000) * (6.2831853f / 140000.f);
     f32 red[N];                                         /* the reddish light of each cloud: Vice City takes the last visible cloud's for all */
     s32 i, j, alpha;
     u32 keep;
@@ -201,9 +259,9 @@ void clouds(void) {
     render_state(10, 5);
     render_state(11, 6);
     render_state(1, U32(U32(0xbb0544)));
-    for (i = 0; i < N; i++) {
+    for (i = 0, k = 0.f; i < N; i++, k += 1.f) {
         red[i] = 0.f;
-        cloud(i, cam, &p);
+        cloud(i, k, cam, wind, turned, &p);
         alpha = (s32)(160.f * clear * p.fade);
         if (alpha <= 0) continue;
         for (j = 0; j < 6; j++) col[j] = base[j];
@@ -214,12 +272,12 @@ void clouds(void) {
             far = 457.f * __builtin_sqrtf(max(across, 0.f)) / far;
             if (far < 480.f) {
                 near = (1.f - far * (1.f / 480.f)) * (1.f - max(COVERAGE, FOGGYNESS));
-                for (j = 0; j < 6; j++) col[j] = (f32)(s32)(base[j] * (1.f - near) + GLOW[j % 3] * light * near);
+                for (j = 0; j < 6; j++) col[j] = whole(base[j] * (1.f - near) + GLOW[j % 3] * light * near);
                 if (far < 64.f && p.fade > .5f) U8(0xbb2270) = 1;               /* SunBlockedByClouds */
                 if (far < 213.f) red[i] = 200.f * near * light * p.fade;
             }
         }
-        piece(&p, cam, p.size, 1.f, p.turn, col, alpha, .07f, (f32)i);
+        piece(&p, cam, p.size, 1.f, p.turn, col, alpha, .07f, k);
     }
     flush();
     SHADER_FLAGS |= keep;
@@ -228,9 +286,9 @@ void clouds(void) {
     render_state(11, 2);
     if (!CORONA_TEX(CLOUDHILIT)) return;
     render_state(1, U32(CORONA_TEX(CLOUDHILIT)));
-    for (i = 0; i < N; i++) {
+    for (i = 0, k = 0.f; i < N; i++, k += 1.f) {
         if (!(red[i] >= 1.f)) continue;
-        cloud(i, cam, &p);
+        cloud(i, k, cam, wind, turned, &p);
         /* turned towards the sun, as Vice City does on the screen */
         far = __builtin_sqrtf(p.x * p.x + p.y * p.y) + 1e-3f;
         light = __builtin_sqrtf(far * far + p.z * p.z);

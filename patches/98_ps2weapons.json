@@ -1,0 +1,41 @@
+{
+  "id": "ps2weapons",
+  "name": "Weapons behind grass",
+  "group": "Cars and people",
+  "order": 98,
+  "default": true,
+  "status": "approved",
+  "release": true,
+  "scripts": [
+    "patch_ps2weapons.py"
+  ],
+  "summary": "The weapon in the hand and the parachute on the back are drawn with their owner, so grass and water cover them too, as on the PS2.",
+  "details": "The PS2 draws a weapon together with the person who holds it (0x19b990). The PS3 drew all weapons after the whole scene (0x613958), so a rifle or the parachute stood out clearly in front of the wheat that covered CJ. Now they are drawn with their owner (0x36b7c4).\n1.0.0 (2026-12-31): first version. Tested on a real PS3.\nMade by diechrist.",
+  "rank": 1016,
+  "version": "1.0.0",
+  "good": [
+    "Rifle and parachute no longer show through the grass in front of CJ."
+  ],
+  "bad": [],
+  "contribute": [],
+  "pt": {
+    "name": "Armas atrás da grama",
+    "summary": "A arma na mão e o paraquedas nas costas são desenhados junto com o dono, então a grama e a água também os cobrem, como no PS2.",
+    "good": [
+      "O rifle e o paraquedas não aparecem mais por cima da grama que está na frente do CJ."
+    ],
+    "bad": [],
+    "contribute": []
+  },
+  "tab": "image",
+  "required": false,
+  "needs": [
+    "weaponlight"
+  ],
+  "addresses": [
+    [
+      "0x36B7C4",
+      4
+    ]
+  ]
+}

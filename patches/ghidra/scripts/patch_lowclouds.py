@@ -14,7 +14,7 @@ from patch_ps2hud import BLR, ENTER, LEAVE, asm, link32, mr, stub
 from patch_vceffects import FLUSH, compiled
 
 LOOP = 0x5C5C78                                          # up to 0x5c5d44; r19 (the camera), which the rainbow needs, is ready here
-STUBS = [*stub("on_screen", 0x5FD3F8), *stub("flush", FLUSH), *stub("sine", 0x62E2BC, [mr(4, 3)])]
+STUBS = [*stub("flush", FLUSH), *stub("sine", 0x62E2BC, [mr(4, 3)])]
 
 
 def main(src, dst):

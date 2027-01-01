@@ -158,6 +158,7 @@ def glue(c):
             "vehicle:", *ENTER, mr(3, 5), ("bl", c["vehicle_name"]), *LEAVE, BLR,
             "area:", *ENTER, mr(3, 5), ("bl", c["area_name"]), *LEAVE, BLR,
             "timers:", *ENTER, ("bl", c["mission_timers"]), *LEAVE, BLR,
+            "rampage:", *ENTER, ("bl", c["rampage"]), *LEAVE, BLR,
             "stats:", *ENTER, ("bl", c["vital_stats"]), *LEAVE, BLR,
             "stats_on:", *ENTER, ("bl", c["stats_on"]), *LEAVE, BLR,
             "radar:", D(15, 3, 0, 0xAA), D(34, 3, 3, -0x173C), D(11, 0, 3, 0), ("beq", "map"), BLR, "map:", ("b", 0x3A0ED8),
@@ -197,6 +198,8 @@ def main(src, dst):
     put(0x3A1BD4, call(0x3A1BD4, 0x5D66F0), "bl", lab["vehicle"])
     put(0x3A3860, call(0x3A3860, 0x5D66F0), "bl", lab["area"])
     put(0x1120B8, stdu(1, -0x1640, 1), "b", lab["timers"])
+    put(0x1E18BC, D(15, 3, 0, 0x79), "bl", lab["rampage"])               # CDarkel::DrawMessages: the box TIME / KILLS of the phones
+    put(0x1E18C0, D(12, 29, 3, -0x6BD8), "b", 0x1E1DA8)
     put(0x3A29EC, 0x40820060, None, 0)                                   # bne 0x3a2a4c: stats open, no counters
     put(0x112D44, D(11, 0, 3, 0), "b", 0x112DB0)                         # Update: the same, and a touch widget in the way
     put(0x1248F0, stdu(1, -0x1C0, 1), "b", lab["stats"])
