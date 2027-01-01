@@ -58,7 +58,7 @@ Written from the patches themselves. "Works" and "Approved" mean that a person s
 | PS2 cinematic camera | 1.1.0 | Approved | Tested in RPCS3 only, not on a console.<br>Russian and Japanese keep the game's own help text, which names the camera button. |
 | PS2 vehicle handling: gears and boats | 1.2.0 | Approved | Tested in RPCS3 only, not on a console. |
 | Player skin | 1.1.0 | Approved | While a skin is set, CJ's clothes and body changes are not shown. |
-| PS2 parachute animations | 1.1.1 | Approved | Tested in RPCS3 only, not on a console.<br>Needs your PS2 game and puts a copy of gta3.img (270 MB) in mods. |
+| PS2 parachute animations | 1.2.0 | Approved | Tested in RPCS3 only, not on a console.<br>Needs your PS2 game and puts a copy of gta3.img (270 MB) in mods. |
 | PS2 gym effort | 1.0.0 | Approved | Needs your PS2 game.<br>Not tested on a console. |
 | Drowned CJ keeps his pose | 1.0.0 | Approved | The PS2 game does not do this; leave it off for the game exactly as it was. |
 | PS2 sound | 1.3.0 | Approved | 1.1.0 ran on a PS3, with clicks and gaps; the fix (1.2.1) is checked by calculation, not heard on a PS3 yet.<br>The stock sound files are mono: for stereo add the patches PS2 sound files and PS2 radio songs.<br>1.3.0 is tested in RPCS3 only. |
@@ -79,7 +79,7 @@ Written from the patches themselves. "Works" and "Approved" mean that a person s
 | PS2 point lights | 1.0.2 | Approved | Tested: phoonsz played this version in RPCS3 and approved it.<br>Not tested: this version on a real PS3.<br>Replaces mods/PS3Cache.dat: another mod that changes the shaders cannot be used with it. |
 | PS2 shadows | 1.0.3 | Approved | Tested in RPCS3 only, not on a console. |
 | PS2 cars | 2.8.1 | Approved | Tested: phoonsz played this version in RPCS3 and confirmed it.<br>Not tested: the light of scaled wheels and the tuning parts in the game; and this version on a real PS3.<br>Known problem: the police car of the first cutscene still differs a little: a dark V in the headlight and a thin bright frame around it.<br>In fog, reflections can differ from the PS2 by a tiny amount.<br>Replaces mods/PS3Cache.dat: another mod that changes the shaders cannot be used with it. |
-| Glass of vehicles from every side | 1.0.0 | Approved | - |
+| Glass of vehicles from every side | 1.1.0 | Approved | 1.1.0 is tested in RPCS3 only. |
 | PS2 faces and bodies | 1.2.0 | Approved | Tested in RPCS3 only, not on a console. |
 | PS2 sun: glare and dimming | 1.3.0 | Approved | Tested: phoonsz played this version in RPCS3 and confirmed it.<br>Not tested: on a real PS3.<br>If you know the PC version, a glow drawn over objects may look odd.<br>The picture gets darker when the sun is in view (as intended). |
 | PS2 moon phases | 1.0.0 | Approved | Not yet confirmed on a console. |

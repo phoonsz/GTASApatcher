@@ -7,7 +7,11 @@ the parachute away), flag 3. The mobile version removed these six commands. They
 the button number is 35, the pad's Triangle, which patch_ps2chute.py adds to the EBOOT (without it: never pressed).
 Jumps past that place move by 36. The game reads as many bytes of a streamed script as the table in the main script says,
 so that number (a 32 bit value) grows by 36 too; nothing else changes in main.scm. The WAITs, where a saved script stops, are all
-before the new commands: saved games stay right."""
+before the new commands: saved games stay right.
+
+Landing (2027-01-01; the PS2's script does the same, on purpose not as the PS2): the normal fall under the canopy is 5 m/s, and from 4 m/s on the script
+plays FALL_FRONT: CJ lies flat in the air for 0.7 s, then gets up. PARA_LAND (parachute.ifp: knees bend, he takes the harness off, stands) was made for
+it and no script plays it. Here it takes the place of those five commands, in the same bytes. Slow landings (stick back) still run, over 10 m/s still kills."""
 import struct, sys
 
 NAME, AT, SIZE = b"player_parachute.scm", 4322, 5599
@@ -36,6 +40,18 @@ def new_script(s):
     return bytes(s[:AT] + block + s[AT:]), moved
 
 
+def landing(s):
+    """FALL_FRONT + GETUP_FRONT -> PARA_LAND; the size stays."""
+    if s.count(b"\x0e\x09PARA_LAND\x0e\x09PARACHUTE"): return s, False
+    a = s.index(b"\x0e\x0aFALL_FRONT") - 9                         # OPEN_SEQUENCE_TASK 14@, TASK_PLAY_ANIM_NON_INTERRUPTABLE -1
+    e = s.index(b"\x1b\x06\x03\x0e\x00", a) + 5                   # CLEAR_SEQUENCE_TASK 14@, then the GOTO past the slow landing
+    assert s[a:a + 5] == bytes.fromhex("1506030e00"), "the landing"
+    assert s[e:e + 3] == bytes.fromhex("020001") and e - a == 97, "the landing's end"
+    new = struct.pack("<HBH", 0x812, 2, PLAYER) + b"\x0e\x09PARA_LAND\x0e\x09PARACHUTE" + b"\x06" + struct.pack("<f", 8)
+    new += bytes.fromhex("0400" * 4 + "04fe") + s[e:e + 7]          # once, no lock, to its end; GOTO
+    return s[:a] + new + bytes(e - a - len(new)) + s[e:], True
+
+
 def main(img, img_out, scm, scm_out):
     d, m = bytearray(open(img, "rb").read()), bytearray(open(scm, "rb").read())
     n = u("<I", d, 4)[0]
@@ -45,14 +61,16 @@ def main(img, img_out, scm, scm_out):
     o, sectors, _ = u("<IHH", d, 8 + 32 * hit[0])
     size = u("<I", m, row + 24)[0]
     if size == SIZE + 36:
-        print("already done")
+        s = bytes(d[o * 2048:o * 2048 + size])
     else:
         assert size == SIZE, size
         s, moved = new_script(bytes(d[o * 2048:o * 2048 + SIZE]))
         assert len(s) <= sectors * 2048
-        d[o * 2048:o * 2048 + len(s)] = s
         struct.pack_into("<I", m, row + 24, len(s))
         print("player_parachute.scm: Triangle back, %d jumps moved, %d -> %d bytes" % (moved, SIZE, len(s)))
+    s, done = landing(s)
+    d[o * 2048:o * 2048 + len(s)] = s
+    print("landing: %s" % ("PARA_LAND" if done else "already done"))
     open(img_out, "wb").write(d)
     open(scm_out, "wb").write(m)
 

@@ -58,7 +58,7 @@ Escrito a partir dos próprios patches. "Funciona" e "Aprovado" querem dizer que
 | Câmera cinematográfica do PS2 | 1.1.0 | Aprovado | Testado só no RPCS3, não em um console.<br>Em russo e japonês a ajuda na tela continua a do jogo, que fala do botão de câmera. |
 | Direção do PS2: marchas e barcos | 1.2.0 | Aprovado | Testado só no RPCS3, não em um console. |
 | Skin do jogador | 1.1.0 | Aprovado | Com uma skin escolhida, as roupas e mudanças de corpo do CJ não aparecem. |
-| Animações do paraquedas do PS2 | 1.1.1 | Aprovado | Testado só no RPCS3, não em um console.<br>Precisa do seu jogo de PS2 e põe uma cópia do gta3.img (270 MB) em mods. |
+| Animações do paraquedas do PS2 | 1.2.0 | Aprovado | Testado só no RPCS3, não em um console.<br>Precisa do seu jogo de PS2 e põe uma cópia do gta3.img (270 MB) em mods. |
 | Esforço da academia do PS2 | 1.0.0 | Aprovado | Precisa do seu jogo de PS2.<br>Não testado em um console. |
 | CJ afogado mantém a pose | 1.0.0 | Aprovado | O jogo do PS2 não faz isso; deixe desligado para ter o jogo exatamente como era. |
 | Som do PS2 | 1.3.0 | Aprovado | A 1.1.0 rodou em um PS3, com estouros e picotes; a correção (1.2.1) foi conferida por cálculo, ainda não ouvida em um PS3.<br>Os arquivos de som originais são mono: para o estéreo ligue também os patches Arquivos de som do PS2 e Músicas do rádio do PS2.<br>A 1.3.0 foi testada só no RPCS3. |
@@ -79,7 +79,7 @@ Escrito a partir dos próprios patches. "Funciona" e "Aprovado" querem dizer que
 | Luzes pontuais do PS2 | 1.0.2 | Aprovado | Testado: o phoonsz jogou esta versão no RPCS3 e aprovou.<br>Não testado: esta versão num PS3 de verdade.<br>Substitui o mods/PS3Cache.dat: outro mod que mude os shaders não pode ser usado junto. |
 | Sombras do PS2 | 1.0.3 | Aprovado | Testado só no RPCS3, não em um PS3. |
 | Carros do PS2 | 2.8.1 | Aprovado | Testado: o phoonsz jogou esta versão no RPCS3 e confirmou.<br>Não testado: a luz das rodas de outro tamanho e as peças de tuning no jogo; e esta versão num PS3 de verdade.<br>Defeito conhecido: o carro de polícia da primeira cutscene ainda está um pouco diferente: um V escuro no farol e um contorno claro fino em volta.<br>Na neblina, o reflexo pode ter uma diferença mínima em relação ao PS2.<br>Substitui o mods/PS3Cache.dat: outro mod que mude os shaders não pode ser usado junto. |
-| Vidro dos veículos por todos os lados | 1.0.0 | Aprovado | - |
+| Vidro dos veículos por todos os lados | 1.1.0 | Aprovado | A 1.1.0 foi testada só no RPCS3. |
 | Rostos e corpos do PS2 | 1.2.0 | Aprovado | Testado só no RPCS3, não em um PS3. |
 | Sol do PS2: ofuscamento e escurecimento | 1.3.0 | Aprovado | Testado: o phoonsz jogou esta versão no RPCS3 e confirmou.<br>Não testado: num PS3 de verdade.<br>Quem conhece a versão de PC pode estranhar o brilho por cima dos objetos.<br>A imagem fica mais escura com o sol na tela (é o esperado). |
 | Fases da lua do PS2 | 1.0.0 | Aprovado | Ainda não confirmado num console. |

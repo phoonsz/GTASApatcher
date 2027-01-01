@@ -10,13 +10,15 @@
     "patch_glassdepth.py"
   ],
   "summary": "The glass of planes, cars and bikes no longer vanishes at some angles.",
-  "details": "On the PS2 a point with little alpha (under 64 of 128) is drawn but hides nothing behind it; the glass of vehicles is such. The PS3 let it hide the glass behind it, so from some sides the canopy of the Hydra and other panes were missing. Now glass hides nothing (0x12af68, 0x12b378, 0x12b414).\n1.0.0 (2026-12-31): first version. Tested on a real PS3.\nMade by diechrist.",
+  "details": "On the PS2 a point with little alpha (under 64 of 128) is drawn but hides nothing behind it; the glass of vehicles is such. The PS3 let it hide the glass behind it, so from some sides the canopy of the Hydra and other panes were missing. Now glass hides nothing (0x12af68, 0x12b378, 0x12b414).\n1.0.0 (2026-12-31): first version. Tested on a real PS3.\n1.1.0 (2027-01-01): with the headlights on, glass showed from one side only (the pane of an open door was gone from inside): the light beam left culling on (0x5a94c0).\nMade by diechrist.",
   "rank": 1105,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "good": [
     "The canopy of the Hydra and the panes of other vehicles show from every side."
   ],
-  "bad": [],
+  "bad": [
+    "1.1.0 is tested in RPCS3 only."
+  ],
   "contribute": [],
   "pt": {
     "name": "Vidro dos veículos por todos os lados",
@@ -24,7 +26,9 @@
     "good": [
       "A cabine do Hydra e os vidros dos outros veículos aparecem de todos os lados."
     ],
-    "bad": [],
+    "bad": [
+      "A 1.1.0 foi testada só no RPCS3."
+    ],
     "contribute": []
   },
   "tab": "image",
@@ -40,6 +44,10 @@
     ],
     [
       "0x12B414",
+      4
+    ],
+    [
+      "0x5A94C0",
       4
     ]
   ]

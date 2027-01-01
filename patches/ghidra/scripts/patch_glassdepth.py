@@ -7,7 +7,11 @@ PS3: the car pipeline 0x12acc0 has no test for these textures, all glass writes 
 from some sides the canopy of the Hydra (door, drawn after the body with its own glass), other panes, what is drawn later in the scene.
  0x12af68 (material alpha on, r30 = its colour): alpha under 128 -> depth write off, if it was on.
  0x12b378, 0x12b414 (material alpha off, after the draw or without one): on again.
-Both passes of patch_carfxps2.py's glass lie between the two."""
+Both passes of patch_carfxps2.py's glass lie between the two.
+With the headlights on, glass showed from one side only (1.1.0, 2027-01-01): CVehicle::SetupRender 0x599968 draws vehicles from both sides, but the
+light beam CVehicle::DoHeadLightBeam 0x5a8f68, drawn by CAutomobile / CBike::Render, ends with culling on (0x5a94c0). What has glass comes after it
+(CVisibilityPlugins::RenderAlphaAtomics), and its glass is one layer that faces outwards: an open door's pane was gone from inside.
+ 0x5a94c0: state 0x14 (culling) = 1 (none), as before the beam; ResetAfterRender 0x599a88 turns it on again after the vehicle."""
 import os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cavelib
@@ -48,6 +52,8 @@ def main(src, dst):
     bl = lambda a, t: 0x48000001 | (t - a) & 0x3FFFFFC
     for a, t in SITES.items(): assert word(a) == bl(a, t) and word(a + 4) == NOP, hex(a)
     assert word(0x12B3E4) == lbz(3, 3, 30) and word(0x12B410) == 0x4182000C, "r30 = colour, r27 = alpha"
+    assert word(0x5A94BC) == li(3, 0x14) and word(0x5A94C0) == li(4, 2) and word(0x5A94C4) == bl(0x5A94C4, RSSET), "end of DoHeadLightBeam"
+    struct.pack_into(">I", d, cavelib.fileoff(d, 0x5A94C0), li(4, 1))
     at = cavelib.cave(d); a = asm(at, BEGIN); b = asm(at + 4 * len(a), END)
     cavelib.commit(d, at, struct.pack(">%dI" % len(a + b), *a + b))
     for s, t in SITES.items(): struct.pack_into(">I", d, cavelib.fileoff(d, s), bl(s, at if t == ON else at + 4 * len(a)))
