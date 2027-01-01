@@ -36,12 +36,13 @@
     {"id": "Performance", "en": "Performance", "pt": "Desempenho"}
    ]},
   {"id": "experimental", "en": "Experimental", "pt": "Experimental", "icon": "EA86",
-   "note_en": "Things that are not part of San Andreas: from other GTA games, and a cheat menu. All optional.",
-   "note_pt": "Coisas que não fazem parte do San Andreas: de outros jogos GTA, e um menu de trapaças. Tudo opcional.",
+   "note_en": "Things that are not part of San Andreas: from other GTA games, a cheat menu and a try at 1920x1080. All optional.",
+   "note_pt": "Coisas que não fazem parte do San Andreas: de outros jogos GTA, um menu de trapaças e um teste em 1920x1080. Tudo opcional.",
    "groups": [
     {"id": "LCS", "en": "GTA Liberty City Stories", "pt": "GTA Liberty City Stories"},
     {"id": "VC", "en": "GTA Vice City", "pt": "GTA Vice City"},
-    {"id": "Cheats", "en": "Cheat menu", "pt": "Menu de trapaças"}
+    {"id": "Cheats", "en": "Cheat menu", "pt": "Menu de trapaças"},
+    {"id": "Resolution", "en": "Resolution", "pt": "Resolução"}
    ]}
  ],
  "folders": [

@@ -10,9 +10,9 @@
     "patch_halfclouds.py"
   ],
   "summary": "No more slowdown in the woods, in bushes and in the high clouds on a real PS3: thick grass, ferns, trees close by and high clouds are painted in half size.",
-  "details": "On a real PS3 the woods fell to 20 pictures a second and the high clouds to 15 to 25: see-through leaves and clouds cover the screen many times over at 1280x720, 3.2 times the points of the PS2. They are painted into a picture of 640x360 with its own depth and laid over the scene. Only when there is much of them: 600 plants or more, ferns that would cover the screen once, trees of the woods near by. Otherwise all is as before. The grass joins in with PS2 grass 2.1.0.\n1.0.0 (2026-12-31): first version. Tested on a real PS3.\n1.1.0 (2027-01-01): no more bare outline around people and things that stand in thick grass: the grass is laid over by a program of its own that looks at the depth of each point.\nMade by diechrist.",
+  "details": "On a real PS3 the woods fell to 20 pictures a second and the high clouds to 15 to 25: see-through leaves and clouds cover the screen many times over at 1280x720, 3.2 times the points of the PS2. They are painted into a picture of 640x360 with its own depth and laid over the scene. Only when there is much of them: 600 plants or more, ferns that would cover the screen once, trees of the woods near by. Otherwise all is as before. The grass joins in with PS2 grass 2.1.0.\n1.0.0 (2026-12-31): first version. Tested on a real PS3.\n1.1.0 (2027-01-01): no more bare outline around people and things that stand in thick grass: the grass is laid over by a program of its own that looks at the depth of each point.\n1.2.0 (2027-01-01): with the experimental patch 1920x1080 the small picture is a third of the screen, still 640x360. Without that patch nothing changed.\nMade by diechrist.",
   "rank": 1602,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "good": [
     "Woods, bushes and high clouds without the big drops of speed on a real PS3.",
     "Only used where there is much to paint."

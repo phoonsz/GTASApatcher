@@ -1,0 +1,94 @@
+{
+  "id": "hd1080",
+  "name": "1920x1080 (test)",
+  "group": "Resolution",
+  "order": 97,
+  "default": false,
+  "status": "testing",
+  "release": true,
+  "scripts": [
+    "patch_hd1080.py"
+  ],
+  "summary": "The game runs in 1920x1080 instead of 1280x720, when the television or RPCS3 is set to 1080p. To find out how fast it is.",
+  "details": "The PS3 version asks for 720p and nothing higher. With this patch it asks for 1080p first and draws the 3D picture in that size too: 2.25 times as many points. On a television without 1080p nothing changes.\nAlso made for it: the screen's memory in tiles at this size (GPU tiled memory), no screen memory taken twice, and grass, leaves and high clouds painted in a third of the size (Lighter woods and clouds), so that they cost about as much as in 720p.\nAn older try without all that gave 15 to 18 pictures a second with all effects on a real PS3.\nIt changes PARAM.SFO next to USRDIR: copy that file to the console too. Turned off again, the game goes back to 720p; PARAM.SFO may stay as it is.\n1.0.0 (2027-01-01): first version.\nMade by diechrist, after a first try by phoonsz.",
+  "rank": 2000,
+  "version": "1.0.0",
+  "good": [
+    "A sharper picture: 1920x1080 points, also for the map, texts and menus."
+  ],
+  "bad": [
+    "Nobody has seen it running yet: only checked outside the game.",
+    "Being tested: the speed on a real PS3 is not known yet. Expect less than 30 pictures a second in heavy places.",
+    "Needs about 34 MB more video memory.",
+    "Grass, leaves and high clouds are softer than the rest of the picture."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "1920x1080 (teste)",
+    "summary": "O jogo roda em 1920x1080 em vez de 1280x720, quando a TV ou o RPCS3 está em 1080p. Serve para descobrir se fica rápido o bastante.",
+    "good": [
+      "Imagem mais nítida: 1920x1080 pontos, também no mapa, nos textos e nos menus."
+    ],
+    "bad": [
+      "Ninguém viu rodando ainda: só conferido fora do jogo.",
+      "Ainda em fase de testes: a velocidade em um PS3 de verdade não é conhecida. Espere menos de 30 quadros por segundo em lugares pesados.",
+      "Precisa de cerca de 34 MB a mais de memória de vídeo.",
+      "Grama, folhas e nuvens altas ficam mais suaves que o resto da imagem."
+    ],
+    "contribute": []
+  },
+  "tab": "experimental",
+  "required": false,
+  "addresses": [
+    [
+      "0x17828",
+      4
+    ],
+    [
+      "0x17834",
+      4
+    ],
+    [
+      "0x17A84",
+      4
+    ],
+    [
+      "0x556D4",
+      4
+    ],
+    [
+      "0x557AC",
+      4
+    ],
+    [
+      "0x557FC",
+      4
+    ],
+    [
+      "0x55854",
+      4
+    ],
+    [
+      "0xFA420",
+      4
+    ],
+    [
+      "0xFA42C",
+      4
+    ]
+  ],
+  "steps": [
+    "hd1080"
+  ],
+  "needs": [
+    "gputile"
+  ],
+  "recommends": [
+    "halfclouds",
+    "skipempty",
+    "fastglow"
+  ],
+  "data": [
+    "PARAM.SFO next to USRDIR: 1080p added to RESOLUTION"
+  ]
+}

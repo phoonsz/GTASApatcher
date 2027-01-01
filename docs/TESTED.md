@@ -42,6 +42,7 @@ Written from the patches themselves. "Works" and "Approved" mean that a person s
 | Rifle over the shoulder | 1.0.0 | Works | Tested in RPCS3 only, not on a console. |
 | Walk while aiming the sniper | 1.0.0 | Works | San Andreas on the PS2 does not do this.<br>Tested in RPCS3 only, not on a console. |
 | Room for more map objects | 1.0.0 | Works | Uses a little more memory.<br>Tested in RPCS3 only, not on a console. |
+| 1920x1080 (test) | 1.0.0 | Being tested | Nobody has seen it running yet: only checked outside the game.<br>Being tested: the speed on a real PS3 is not known yet. Expect less than 30 pictures a second in heavy places.<br>Needs about 34 MB more video memory.<br>Grass, leaves and high clouds are softer than the rest of the picture. |
 | City lights from far away | 1.1.0 | Approved | San Andreas on the PS2 does not do this.<br>Not tested on a real PS3 yet: from high up at night it may be slower.<br>A light can show through a hill or house that is too far away to be drawn.<br>Needs your own PS2 game folder. |
 | Mods folder | 1.0.0 | Approved | A large mods folder makes loading slower.<br>Files are replaced whole; adding a model to an .img also needs a rebuilt MINFO.BIN. |
 | Model list for the mods folder (MINFO) | 1.0.0 | Approved | Needs GTASAtool (chosen in Game folders) and the game folder. |
@@ -102,7 +103,7 @@ Written from the patches themselves. "Works" and "Approved" mean that a person s
 | No full stop in thick grass | 1.0.0 | Approved | Alone it does not bring the thickest woods to 30 frames a second: the graphics chip itself is the limit there. |
 | Nothing is painted for empty points | 1.0.0 | Approved | Alone the gain is small; together with Lighter woods and clouds the woods run well. |
 | PS2 frame pacing | 1.1.0 | Approved | Does not make a slow scene faster: where the game cannot keep 30 fps it still drops.<br>A picture that is ready early waits up to one refresh more.<br>Tested in RPCS3 only, not on a console. |
-| Lighter woods and clouds | 1.1.0 | Approved | Not the same picture to the last point: small steps of two points at the edges in front of high clouds.<br>No difference in speed in most emulators.<br>1.1.0 (no outline around people in thick grass) is tested in RPCS3 only; it may cost the graphics chip about 2 ms in the woods. |
+| Lighter woods and clouds | 1.2.0 | Approved | Not the same picture to the last point: small steps of two points at the edges in front of high clouds.<br>No difference in speed in most emulators.<br>1.1.0 (no outline around people in thick grass) is tested in RPCS3 only; it may cost the graphics chip about 2 ms in the woods. |
 | Glow and colours with less work | 1.0.0 | Approved | - |
-| GPU tiled memory | 1.4.0 | Approved | Uses somewhat more video memory. |
+| GPU tiled memory | 1.5.0 | Approved | Uses somewhat more video memory. |
 | Block game updates | 1.0.0 | Approved | Needs your PS3 game folder: it changes PARAM.SFO there (the original is kept). |
