@@ -42,6 +42,8 @@ Escrito a partir dos próprios patches. "Funciona" e "Aprovado" querem dizer que
 | Rifle com mira no ombro | 1.0.0 | Funciona | Testado só no RPCS3, não em um console. |
 | Andar mirando com a sniper | 1.0.0 | Funciona | O San Andreas do PS2 não faz isso.<br>Testado só no RPCS3, não em um console. |
 | Mais objetos do mapa prontos | 1.0.0 | Funciona | Usa um pouco mais de memória.<br>Testado só no RPCS3, não em um console. |
+| Sem objetos surgindo no voo | 1.1.0 | Funciona | Diferente do PS2, de propósito.<br>Testado no RPCS3 e num PS3 de verdade.<br>Do alto há mais coisa para desenhar que antes; os quadros por segundo num PS3 de verdade não foram medidos. |
+| Árvores vistas de longe | 1.1.0 | Funciona | Diferente do PS2, de propósito.<br>Vistas bem de cima, as árvores distantes parecem planas.<br>Testado: a 1.0.0 num PS3 de verdade; a 1.1.0 (luz e névoa) só no RPCS3. |
 | Luzes da cidade de longe | 1.1.1 | Aprovado | O San Andreas do PS2 não faz isso.<br>Uma luz pode aparecer através de um morro ou prédio longe demais para ser desenhado.<br>Precisa da pasta do seu próprio jogo de PS2. |
 | Pasta de mods | 1.0.0 | Aprovado | Uma pasta mods grande deixa o carregamento mais lento.<br>Os arquivos são substituídos por inteiro; adicionar um modelo num .img também exige refazer o MINFO.BIN. |
 | Lista de modelos da pasta mods (MINFO) | 1.0.0 | Aprovado | Precisa do GTASAtool (escolhido em Pastas do jogo) e da pasta do jogo. |
@@ -89,7 +91,7 @@ Escrito a partir dos próprios patches. "Funciona" e "Aprovado" querem dizer que
 | Granulado do PS2 | 1.1.0 | Aprovado | - |
 | Óculos do PS2 | 1.0.2 | Aprovado | Testado: o phoonsz jogou esta versão no RPCS3 e aprovou.<br>Não testado: num PS3 de verdade. |
 | Calor do PS2 | 1.0.2 | Aprovado | Testado: o phoonsz jogou esta versão no RPCS3 e aprovou.<br>Não testado: num PS3 de verdade. |
-| Distância de visão do PS2 | 1.1.0 | Aprovado | Testado: a 1.0.0 (confirmada); a 1.1.0 roda no RPCS3 junto com o mapa do PS2.<br>Não testado: esta versão num PS3 de verdade.<br>Defeito conhecido: objetos isolados ainda podem aparecer um pouco mais perto ou mais longe que no PS2: o PS3 conta a distância deles com outros números.<br>Só fica igual ao PS2 com o seu timecyc.dat de PS2 em mods. |
+| Distância de visão do PS2 | 1.2.0 | Aprovado | Testado: a 1.0.0 (confirmada); a 1.1.0 roda no RPCS3 junto com o mapa do PS2; a 1.2.0 (prédios altos) no RPCS3.<br>Não testado: esta versão num PS3 de verdade.<br>Defeito conhecido: objetos isolados ainda podem aparecer um pouco mais perto ou mais longe que no PS2: o PS3 conta a distância deles com outros números.<br>Só fica igual ao PS2 com o seu timecyc.dat de PS2 em mods. |
 | Cor e linhas dos textos das placas | 1.1.0 | Aprovado | Testado: o phoonsz jogou esta versão no RPCS3 e confirmou.<br>Não testado: num PS3 de verdade. |
 | Luz dos prédios do PS2 | 1.3.0 | Aprovado | Testado: o phoonsz jogou esta versão no RPCS3 e aprovou.<br>Não testado: esta versão num PS3 de verdade.<br>Precisa da pasta do jogo de PS2 e do GTASAtool 1.4.2 ou mais novo em Pastas do jogo. |
 | Texturas com o mesmo nome | 1.3.1 | Aprovado | Testado: o phoonsz jogou esta versão no RPCS3 e confirmou.<br>Não testado: num PS3 de verdade.<br>Acrescenta umas 50 texturas aos arquivos de textura do jogo. |

@@ -328,3 +328,5 @@ Generated from the built EBOOT (addresses in the game's own code and data).
 | ps2rifle | `0x529AE0` (4 B), `0x52B020` (4 B) |
 | sniperwalk | `0x316720` (4 B), `0x34AE34` (4 B), `0x34AF2C` (4 B), `0x52C968` (16 B) |
 | maplist | `0x3EBA64` (4 B), `0x3EBA78` (4 B), `0x3EBA94` (4 B) |
+| skyload | `0x36D72C` (4 B), `0x36AE48` (4 B), `0x19CA48` (4 B), `0x80514` (4 B), `0x68ECDC` (4 B) |
+| fartrees | `0x344D40` (4 B), `0x37EBFC` (4 B), `0x7C9008` (8 B) |

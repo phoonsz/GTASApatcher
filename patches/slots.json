@@ -282,5 +282,13 @@
  "patch_radarahead.py": [
   12941824,
   512
+ ],
+ "patch_skyload.py": [
+  12942592,
+  1024
+ ],
+ "patch_fartrees.py": [
+  13238272,
+  65536
  ]
 }

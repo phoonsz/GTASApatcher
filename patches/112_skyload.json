@@ -1,0 +1,67 @@
+{
+  "id": "skyload",
+  "name": "No pop-in from the air",
+  "group": "Map",
+  "order": 112,
+  "default": true,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_skyload.py"
+  ],
+  "summary": "Trees, buildings and textures are there before a plane arrives, instead of appearing in front of it.",
+  "details": "Above 50 m in a vehicle the game stops loading every object that has no far copy, all trees among them, and brings them all at once when you come down. That rule is from the PS2 with its 13 MB for models; the PS3 version has 32 MB. Now they load at any height. Files that lie near each other on the disk are read in one go, textures become sharp up to five times as fast while no object is waiting, and in planes and helicopters the draw distance no longer shrinks with speed.\n1.1.0 (2027-01-01): models are asked for earlier, on the ground too.\n1.0.0 (2027-01-01): new.",
+  "rank": 1422,
+  "version": "1.1.0",
+  "good": [
+    "Trees and buildings no longer appear right in front of a plane or helicopter.",
+    "Textures become sharp sooner, also when driving fast.",
+    "Uses memory the game already sets aside; nothing changes on foot but the faster loading."
+  ],
+  "bad": [
+    "Not as on the PS2, on purpose.",
+    "Tested in RPCS3 and on a real PS3.",
+    "From the air there is more to draw than before; the frame rate on a real PS3 was not measured."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Sem objetos surgindo no voo",
+    "summary": "Árvores, prédios e texturas já estão lá antes do avião chegar, em vez de surgirem na sua frente.",
+    "good": [
+      "Árvores e prédios não surgem mais na cara do avião ou helicóptero.",
+      "As texturas ficam nítidas mais cedo, também dirigindo rápido.",
+      "Usa a memória que o jogo já reserva; a pé só muda o carregamento, mais rápido."
+    ],
+    "bad": [
+      "Diferente do PS2, de propósito.",
+      "Testado no RPCS3 e num PS3 de verdade.",
+      "Do alto há mais coisa para desenhar que antes; os quadros por segundo num PS3 de verdade não foram medidos."
+    ],
+    "contribute": []
+  },
+  "tab": "world",
+  "required": false,
+  "needs": [],
+  "addresses": [
+    [
+      "0x36D72C",
+      4
+    ],
+    [
+      "0x36AE48",
+      4
+    ],
+    [
+      "0x19CA48",
+      4
+    ],
+    [
+      "0x80514",
+      4
+    ],
+    [
+      "0x68ECDC",
+      4
+    ]
+  ]
+}

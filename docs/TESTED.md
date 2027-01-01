@@ -42,6 +42,8 @@ Written from the patches themselves. "Works" and "Approved" mean that a person s
 | Rifle over the shoulder | 1.0.0 | Works | Tested in RPCS3 only, not on a console. |
 | Walk while aiming the sniper | 1.0.0 | Works | San Andreas on the PS2 does not do this.<br>Tested in RPCS3 only, not on a console. |
 | Room for more map objects | 1.0.0 | Works | Uses a little more memory.<br>Tested in RPCS3 only, not on a console. |
+| No pop-in from the air | 1.1.0 | Works | Not as on the PS2, on purpose.<br>Tested in RPCS3 and on a real PS3.<br>From the air there is more to draw than before; the frame rate on a real PS3 was not measured. |
+| Trees from far away | 1.1.0 | Works | Not as on the PS2, on purpose.<br>From straight above the far trees look flat.<br>Tested: 1.0.0 on a real PS3; 1.1.0 (light and fog) in RPCS3 only. |
 | City lights from far away | 1.1.1 | Approved | San Andreas on the PS2 does not do this.<br>A light can show through a hill or house that is too far away to be drawn.<br>Needs your own PS2 game folder. |
 | Mods folder | 1.0.0 | Approved | A large mods folder makes loading slower.<br>Files are replaced whole; adding a model to an .img also needs a rebuilt MINFO.BIN. |
 | Model list for the mods folder (MINFO) | 1.0.0 | Approved | Needs GTASAtool (chosen in Game folders) and the game folder. |
@@ -89,7 +91,7 @@ Written from the patches themselves. "Works" and "Approved" mean that a person s
 | PS2 grain | 1.1.0 | Approved | - |
 | PS2 goggles | 1.0.2 | Approved | Tested: phoonsz played this version in RPCS3 and approved it.<br>Not tested: on a real PS3. |
 | PS2 heat shimmer | 1.0.2 | Approved | Tested: phoonsz played this version in RPCS3 and approved it.<br>Not tested: on a real PS3. |
-| PS2 draw distance | 1.1.0 | Approved | Tested: 1.0.0 (confirmed); 1.1.0 runs in RPCS3 together with the PS2 map.<br>Not tested: this version on a real PS3.<br>Known problem: single objects can still appear a little nearer or farther than on the PS2: the PS3 counts their distance with other numbers.<br>It only matches the PS2 with your PS2 timecyc.dat in mods. |
+| PS2 draw distance | 1.2.0 | Approved | Tested: 1.0.0 (confirmed); 1.1.0 runs in RPCS3 together with the PS2 map; 1.2.0 (tall buildings) in RPCS3.<br>Not tested: this version on a real PS3.<br>Known problem: single objects can still appear a little nearer or farther than on the PS2: the PS3 counts their distance with other numbers.<br>It only matches the PS2 with your PS2 timecyc.dat in mods. |
 | Colour and lines of sign texts | 1.1.0 | Approved | Tested: phoonsz played this version in RPCS3 and confirmed it.<br>Not tested: on a real PS3. |
 | PS2 light on buildings | 1.3.0 | Approved | Tested: phoonsz played this version in RPCS3 and approved it.<br>Not tested: this version on a real PS3.<br>Needs your PS2 game folder and GTASAtool 1.4.2 or newer in Game folders. |
 | Textures with the same name | 1.3.1 | Approved | Tested: phoonsz played this version in RPCS3 and confirmed it.<br>Not tested: on a real PS3.<br>Adds about 50 textures to the game's texture files. |

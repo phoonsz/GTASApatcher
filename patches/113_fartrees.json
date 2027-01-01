@@ -1,0 +1,86 @@
+{
+  "id": "fartrees",
+  "name": "Trees from far away",
+  "group": "Map",
+  "order": 113,
+  "default": false,
+  "status": "tested",
+  "release": true,
+  "scripts": [
+    "patch_fartrees.py"
+  ],
+  "summary": "The trees of the whole map can be seen from far away, up to the end of the view, at almost no cost.",
+  "details": "The game draws most trees only up to 150 m: from a tower or a plane the hills are bare and trees come up in front of you. Now each of 6,700 trees has a flat picture from there on, made on your PC from your own game's models: nothing comes from other mods. Its light follows the hour and the weather, and it fades into the fog, as the game's own objects do. A tree whose model is still on its way from the disk shows its picture too. In the air the trees of the game end at 170 m and the pictures take over, which spares the processor and the disk; by day the view goes up to 200 m further from high up.\n1.1.0 (2027-01-01): light by the hour and fog as the game's own objects; no dark edges.\n1.0.0 (2027-01-01): new.\nMade by diechrist.",
+  "rank": 1423,
+  "version": "1.1.0",
+  "good": [
+    "Hills and streets with trees as far as you can see.",
+    "No gap where a tree is still loading.",
+    "A few draws for all trees; fewer heavy trees while flying."
+  ],
+  "bad": [
+    "Not as on the PS2, on purpose.",
+    "From straight above the far trees look flat.",
+    "Tested: 1.0.0 on a real PS3; 1.1.0 (light and fog) in RPCS3 only."
+  ],
+  "contribute": [],
+  "pt": {
+    "name": "Árvores vistas de longe",
+    "summary": "As árvores do mapa inteiro aparecem de longe, até o fim da visão, quase sem peso.",
+    "good": [
+      "Morros e ruas com árvores até onde a vista alcança.",
+      "Sem buraco onde uma árvore ainda está carregando.",
+      "Poucos desenhos para todas as árvores; menos árvores pesadas durante o voo."
+    ],
+    "bad": [
+      "Diferente do PS2, de propósito.",
+      "Vistas bem de cima, as árvores distantes parecem planas.",
+      "Testado: a 1.0.0 num PS3 de verdade; a 1.1.0 (luz e névoa) só no RPCS3."
+    ],
+    "contribute": []
+  },
+  "tab": "world",
+  "required": false,
+  "needs": [
+    "modsmem"
+  ],
+  "addresses": [
+    [
+      "0x344D40",
+      4
+    ],
+    [
+      "0x37EBFC",
+      4
+    ],
+    [
+      "0x7C9008",
+      8
+    ]
+  ],
+  "overlaps_ok": [
+    "farlights"
+  ],
+  "deps": [
+    "patch_ps2hud.py",
+    "maplights.py",
+    "fartrees/fartrees.c",
+    "fartrees/trees.txt"
+  ],
+  "folders": [
+    "ps2"
+  ],
+  "files": {
+    "ps2": [
+      "DATA/GTA.DAT",
+      "DATA/MAPS",
+      "MODELS/GTA3.IMG"
+    ]
+  },
+  "args": [
+    "@USER:ps2/DATA/GTA.DAT"
+  ],
+  "steps": [
+    "fartrees"
+  ]
+}

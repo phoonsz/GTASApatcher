@@ -9,7 +9,7 @@
     "patch_farclip.py"
   ],
   "summary": "The world is drawn at the same distance as on the PS2.",
-  "details": "The draw distance is the timecyc.dat value, as on the PS2 (with the PS2 timecyc.dat in mods).\n1.1.0 (2026-12-25): can be used together with the PS2 map, which already brings the PS2 distances of the objects.",
+  "details": "The draw distance is the timecyc.dat value, as on the PS2 (with the PS2 timecyc.dat in mods).\n1.1.0 (2026-12-25): can be used together with the PS2 map, which already brings the PS2 distances of the objects.\n1.2.0 (2027-01-01): the tall buildings of Los Santos no longer appear out of nothing. Ten towers downtown keep the PS3's own distance (the PS2 shows one model of the whole centre behind them, which the PS3's files do not have), and the other tall buildings, with their lit windows, are seen from 800 m instead of 350 to 650 m. This part is not as the PS2, on purpose.",
   "data": [
     "mods/data/timecyc.dat (PS2)",
     "seabed.ipl, .ide draw distances (optional)"
@@ -18,12 +18,13 @@
   "needs": [
     "modsmem"
   ],
-  "version": "1.1.0",
+  "version": "1.2.0",
   "good": [
-    "The draw distance comes from timecyc.dat, as on the PS2."
+    "The draw distance comes from timecyc.dat, as on the PS2.",
+    "The tall buildings of Los Santos are there from far away."
   ],
   "bad": [
-    "Tested: 1.0.0 (confirmed); 1.1.0 runs in RPCS3 together with the PS2 map.",
+    "Tested: 1.0.0 (confirmed); 1.1.0 runs in RPCS3 together with the PS2 map; 1.2.0 (tall buildings) in RPCS3.",
     "Not tested: this version on a real PS3.",
     "Known problem: single objects can still appear a little nearer or farther than on the PS2: the PS3 counts their distance with other numbers.",
     "It only matches the PS2 with your PS2 timecyc.dat in mods."
@@ -35,10 +36,11 @@
     "name": "Distância de visão do PS2",
     "summary": "O mundo é desenhado na mesma distância do PS2.",
     "good": [
-      "A distância de visão vem do timecyc.dat, como no PS2."
+      "A distância de visão vem do timecyc.dat, como no PS2.",
+      "Os prédios altos de Los Santos aparecem de longe."
     ],
     "bad": [
-      "Testado: a 1.0.0 (confirmada); a 1.1.0 roda no RPCS3 junto com o mapa do PS2.",
+      "Testado: a 1.0.0 (confirmada); a 1.1.0 roda no RPCS3 junto com o mapa do PS2; a 1.2.0 (prédios altos) no RPCS3.",
       "Não testado: esta versão num PS3 de verdade.",
       "Defeito conhecido: objetos isolados ainda podem aparecer um pouco mais perto ou mais longe que no PS2: o PS3 conta a distância deles com outros números.",
       "Só fica igual ao PS2 com o seu timecyc.dat de PS2 em mods."
