@@ -21,6 +21,7 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; 
 #define DRAWFAR F32(0xbb3194)
 #define DAY 0x80000000u                                 /* in Type.blink: lit by day too */
 #define CYCLE 0x40000000u                               /* 10 seconds' cycle, its start in the low bits */
+#define TOWER 0x20000000u                               /* high on a building: not without the building */
 #define AREA U32(0xa66068)
 #define CELLS 48                                        /* 48 x 48 cells of 128 m from -3072 */
 #define CELL 128.f
@@ -164,6 +165,7 @@ void far_lights(void) {
             if (pz < t->range) light *= (pz - t->range * .5f) / (t->range * .5f);
             d = root(d);
             if (d > end * .5f) light *= (end - d) / (end * .5f);
+            if (t->blink & TOWER) light *= clamp((far + 100.f - d) * .005f);     /* the map's end: behind it they stood alone in the sky */
             r = 1.f / pz;
             half = t->size * scale * r;
             tall = root(half * half + small * small);

@@ -14,6 +14,10 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; 
 #define NIGHT F32(0x78f8a4)                             /* GetDayNightBalance: 0 by day, 1 by night */
 #define FOGGYNESS F32(0xc09748)
 #define CAMERA U32(0xb892bc)
+/* The PS3 draws the scene twice for each picture: first, small, what cars and water mirror (0x5fc4e8, which also looks for what is in view again, 0x36ab50, with a
+   far clip of its own), or a mirror in a room (0x5fc334); then the real one. Nothing that is kept from picture to picture may move on in the first. */
+#define ASIDE U8(0xbe6800)                              /* 1 during both of them */
+#define REFLECTION (ASIDE && U32(0xbe67f8) == 3)
 #define FARCLIP F32(0xa775bc)
 #define FOGSTART F32(0xa775c0)
 #define AMBIENT ((const f32 *)0xa7756c)                 /* CTimeCycle::m_fAmbientRed, green, blue */
@@ -29,8 +33,9 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; 
 #define CELLS 48
 #define CELL 128.f
 #define CLOSE 45.f
+#define FAR F32(0xa6d5a8)                              /* CRenderer::ms_fFarClipPlane */
 
-typedef struct { f32 wide, low, top, day[3], night[3], draw; u16 id, cell; } Type;      /* half the width, lowest and highest point, the vertex colours' mean */
+typedef struct { f32 wide, low, top, draw; u16 id, cell; u8 gain[2], mean[2]; } Type;   /* half the width, lowest and highest point; how bright its two pictures are (by day, by night), the vertex colours' mean */
 extern const u16 FIRST[];                               /* the first tree of each cell, and the end */
 extern const u32 TREES[];                               /* x 8, y 8 (half metres in the cell), z 9 (0.75 m from -32), type 7 */
 extern const Type TYPES[];
@@ -38,6 +43,69 @@ extern const u8 KINDS[];                               /* how many types: the ad
 #define FOG ((const f32 *)0x77ec40)                     /* the shaders' fog: start, end, 1 / (end - start); then its colour (patch_fogcache.py: up to 1) */
 extern void render_state(s32 state, u32 value);
 extern void flush(void);
+extern void fading_in(void);                            /* CRenderer::RenderFadingInEntities */
+extern const u32 GROUP_DRAW[];                          /* descriptor of draw_group() */
+extern const u32 LEAF_DRAW[];                           /* the same of draw_leaf() */
+extern void draw_entity(u32 e, f32 d);                  /* CVisibilityPlugins::RenderEntity */
+extern const u16 SHRUBS[];                              /* model, draw distance; ends with 0 */
+extern const u8 KIND[];                                 /* two bits a model: see kind() */
+extern u32 visible(u32 e, u32 m, u32 x, u32 stream, f32 d);     /* CRenderer::SetupMapEntityVisibility */
+extern u32 plain(u32 m, u32 e, f32 d);                  /* CVisibilityPlugins::CalculateFadingAtomicAlpha */
+/* Kept from picture to picture, behind the 600 links of the see-through list (patch_fartrees.py asks for 64 KB there): the number of the picture, for each
+   tree when its model was in view last, how much of its flat picture is there and when that was drawn, then the blocks of far towers (Hold). */
+#define KEPT (U32(0xc10558) + 12000)
+#define NOW U8(KEPT)
+#define TREES_ALL ((u32)FIRST[CELLS * CELLS])
+#define SEEN(n) U8(KEPT + 4 + (n))
+#define THERE(n) U8(KEPT + 4 + TREES_ALL + (n))
+#define DRAWN(n) U8(KEPT + 4 + 2 * TREES_ALL + (n))
+#define KIDS 12
+typedef struct { u32 block, kid[KIDS]; u8 in[KIDS], when, wanted, ready, gone; } Hold;
+#define HOLDS ((Hold *)(KEPT + 16384 * 2))
+#define HOLD 24
+/* While a tree is large enough on the screen it is the game's own model, drawn through an entity of our own; only below LIMIT points of height it is a picture. */
+extern const u32 TURNS[];                               /* how each tree stands: x, y, z of a quaternion x 127; x 2, y 2, z 3 bits more of its place */
+extern u32 building(u32 atomic);                        /* CCustomBuildingRenderer::IsCBPCPipelineAttached */
+extern void request(s32 model, u32 flags);              /* CStreaming::RequestModel: what is loaded already becomes the last to be thrown out */
+#define OWN (KEPT + 36000)                              /* the entity, 0x38 bytes */
+#define LIMIT F32(KEPT + 36064)
+#define REALS U32(KEPT + 36068)                         /* how many models in this picture, without those whose picture is already on its way: LIMIT would swing */
+#define DIRTY U32(KEPT + 36072)                         /* the states for our sprites have to be set again */
+#define OLD_FLAG U32(KEPT + 36076)
+#define OLD_THROUGH U32(KEPT + 36080)
+/* The same for the rest of the map: a far copy that is large on the screen gives way to the game's own model with its own textures, through an entity of ours
+   (better()). FULL: how many more things than now the chip may be given for that; slow pictures make it less. */
+typedef struct { u32 far; u8 have, when, cost, pad; u32 e[14]; } Slot;
+#define SLOTS ((Slot *)(KEPT + 36096))
+#define SLOT 64
+#define MAGIC U32(KEPT + 36084)
+#define METRE F32(KEPT + 36088)                         /* points across for 1 m at 1 m, of the last picture */
+#define SPENT U32(KEPT + 40192)
+#define LARGE F32(KEPT + 40196)                         /* points: smaller ones stay far copies */
+#define PACE F32(KEPT + 40200)                          /* the mean length of a picture, in 1/50 s */
+#define HELD U32(KEPT + 40204)                          /* places taken */
+#define WAS(k) U16(KEPT + 40208 + 2 * (k))              /* which far copies stood in the last picture: 1024 places, number and picture */
+#define FULL 150
+extern const u32 PAIRS[];                               /* far copy << 17 | model << 2 | cost: 1, 4, 8, 16 more draws */
+extern const u8 PAIRS_ALL[];                            /* how many: the address is the number */
+extern void create(u32 e);                              /* CEntity::CreateRwObject */
+extern u32 effect(u32 model, u32 i);                    /* CBaseModelInfo::Get2dEffect */
+extern void destroy(u32 e);                             /* CEntity::DeleteRwObject */
+extern void add(u32 e, f32 d);                          /* CRenderer::AddEntityToRenderList */
+#define SMALLEST 56.f
+#define BUDGET 45
+static u32 kind(u32 e);
+static f32 far_limit(u32 e, u32 m);
+
+typedef struct { u32 what, how; f32 far; u32 prev, next; } Link;       /* the game's list of what fades or is see-through, drawn from the tail: far to near */
+#define LIST 0xc10508u
+#define TAIL (LIST + 0x14)
+#define ENTITY_DRAW 0x77ad88u                           /* descriptor of CVisibilityPlugins::RenderEntity */
+#define GROUPS 64
+#define MOST 2000
+typedef struct Frame Frame;
+typedef struct { const Frame *frame; u32 from, to; } Group;
+struct Frame { const f32 *cam, *m; f32 k[9], light[4]; u32 count; Group group[GROUPS]; Link link[GROUPS]; u32 key[MOST]; };       /* key: metres x 32, number of the tree */
 
 static inline f32 clamp(f32 a) { return a < 0.f ? 0.f : a > 1.f ? 1.f : a; }
 static inline f32 root(f32 a) { return __builtin_sqrtf(a); }
@@ -51,16 +119,61 @@ void far_day(void) {
     if (more > 1000.f - far) more = 1000.f - far;
     more *= up * (1.f - dark);
     if (more > 0.f) FARCLIP = far + more;
+    /* By night timecyc.dat ends the map at 400 m, by day at 800: from the air the city's towers were not there, only their lamps (patch_farlights.py).
+       From 30 to 80 m up the night's goes out to 900 m, no further than 2.25 times. */
+    far = FARCLIP; more = far * 1.25f;
+    if (more > 900.f - far) more = 900.f - far;
+    more *= clamp((camera()[2] - 30.f) * .02f) * clamp(1.f - FOGGYNESS) * dark;
+    if (more > 0.f) FARCLIP = far + more;
 }
 
-static void tree(u32 v, f32 ox, f32 oy, const f32 *cam, const f32 *m, const f32 *k, const f32 *light) {
+static void states(u32 depth) {
+    render_state(30, 0);
+    SHADER_FLAGS &= ~1u; THROUGH = 0;
+    render_state(6, 1); render_state(8, 0); render_state(12, 1); render_state(14, 0); render_state(20, 1);
+    render_state(10, 2); render_state(11, 6);           /* ONE, 1 - alpha */
+    render_state(1, U32(TEXTURE));
+    if (depth) { render_state(8, 1); render_state(10, 1); render_state(11, 2); SHADER_FLAGS |= 1; }
+    DIRTY = 0;
+}
+static void states_back(void) {
+    render_state(11, 6);
+    SHADER_FLAGS = (SHADER_FLAGS & ~1u) | OLD_FLAG; THROUGH = OLD_THROUGH;
+    render_state(1, 0); render_state(8, 1); render_state(10, 5); render_state(14, 1); render_state(20, 2);
+}
+
+/* the game's own model of a tree, where and as it stands on the map (CFileLoader::LoadObjectInstance: the quaternion turns the other way round) */
+static void model(u32 number, const Type *t, f32 x, f32 y, f32 z, f32 d) {
+    u32 e = OWN, m = U32(0xa2a344 + 4 * t->id), atomic = U32(m + 0x34), frame = U32(atomic + 4), v = TURNS[number], i;
+    f32 a = (f32)((s32)v >> 24) * (1.f / 127.f), b = (f32)((s32)(v << 8) >> 24) * (1.f / 127.f), c = (f32)((s32)(v << 16) >> 24) * (1.f / 127.f), w, r[12];
+    if (!DIRTY) { flush(); states_back(); DIRTY = 1; }
+    w = 1.f - a * a - b * b - c * c; w = w > 0.f ? -root(w) : 0.f;
+    x += (f32)(s32)(v >> 5 & 3) * .125f - .1875f; y += (f32)(s32)(v >> 3 & 3) * .125f - .1875f; z += (f32)(s32)(v & 7) * .09375f - .328125f;
+    r[0] = 1.f - 2.f * (b * b + c * c); r[1] = 2.f * (a * b + c * w); r[2] = 2.f * (a * c - b * w);
+    r[3] = 2.f * (a * b - c * w); r[4] = 1.f - 2.f * (a * a + c * c); r[5] = 2.f * (b * c + a * w);
+    r[6] = 2.f * (a * c + b * w); r[7] = 2.f * (b * c - a * w); r[8] = 1.f - 2.f * (a * a + b * b);
+    r[9] = x; r[10] = y; r[11] = z;
+    for (i = 0; i < 12; i++) { u32 o = i / 3 * 16 + i % 3 * 4; F32(frame + 0x10 + o) = F32(frame + 0x50 + o) = r[i]; }
+    U32(frame + 0x1c) = U32(frame + 0x5c) = 3;          /* orthonormal, not the identity */
+    for (i = 0; i < 0x38; i += 4) U32(e + i) = 0;
+    U32(e) = 0x740ec0;                                  /* CEntity's functions */
+    F32(e + 4) = x; F32(e + 8) = y; F32(e + 0xc) = z;
+    U32(e + 0x18) = atomic;
+    U32(e + 0x1c) = (U16(m + 0x28) & 0x40 ? 0x10 : 0) | (building(atomic) ? 0 : 8);
+    U16(e + 0x22) = t->id; U8(e + 0x36) = 1 << 5;
+    draw_entity(e, d);
+    U8(m + 0x22) = 255;                                 /* and whole at once when the game's tree takes over */
+}
+
+static void tree(u32 number, u32 v, f32 ox, f32 oy, const f32 *cam, const f32 *m, const f32 *k, const f32 *light, u32 depth) {
     /* k: width, height, pixels for a metre at 1 m, far, -, -, depth a, depth b, 1 / width */
     const Type *t = TYPES + (v & 127);
     f32 x = ox + (f32)(s32)(v >> 24) * .5f + .25f, y = oy + (f32)(s32)(v >> 16 & 255) * .5f + .25f, z = (f32)(s32)(v >> 7 & 511) * .75f - 32.f;
-    f32 dx, dy, dz, d, a, draw, x0, y0, z0, x1, y1, z1, lo = z + t->low, hi = z + t->top, half, half1, deep, deep1, u, w;
-    u32 to, index, c, pass;
+    f32 dx, dy, dz, d, a, draw, x0, y0, z0, x1, y1, z1, lo = z + t->low, hi = z + t->top, half, half1, deep, deep1, u, w, pull, part[2];
+    u32 to, index, c, pass, first, shape[2], leaves[2][2];
     s32 i;
     f32 fog;
+    u32 real = 0;
     dx = x - cam[0]; dy = y - cam[1]; dz = z - cam[2];
     d = dx * dx + dy * dy + dz * dz;
     if (d <= CLOSE * CLOSE || d >= k[3] * k[3]) return;
@@ -72,40 +185,74 @@ static void tree(u32 v, f32 ox, f32 oy, const f32 *cam, const f32 *m, const f32 
     w = half * k[8];
     if ((x0 < -w && x1 < -w) || (x0 > z0 + w && x1 > z1 + w)) return;
     d = root(d);
-    a = 1.f;
     draw = (t->draw < 300.f ? DRAW(t->id) : t->draw) * MULT;
     if (draw > 300.f && t->draw < 300.f) draw = 300.f;
-    if (d < draw) {
-        if (LOADED(t->id)) a = (d - draw + 18.f) * (1.f / 16.f);
-        else a = (d - CLOSE) * .1f;                     /* still on its way from the disk */
+    {   u32 old = (u8)(NOW - DRAWN(number));
+        /* The model comes whole behind the picture, and then the picture goes, in about a second. Only what has really been put into the scene counts
+           (comes_near): with the model loaded but that part of the map still on its way from the disk, the tree was missing and then jumped up. */
+        u32 want = 255, have = THERE(number), same = old <= 1;
+        if (d < draw - 12.f && (SEEN(number) == NOW || d > DRAW(t->id) * MULT || (LOADED(t->id) && d < draw * .55f))) want = 0;
+        else {
+            f32 high = (t->top - t->low) * k[2], least = LIMIT * d;
+            if (high > least * .8f && d < k[3] * (same && have < 128 ? .6f : .57f)) {      /* further out, in the fog, the picture: only that can come up slowly */
+                if (!ASIDE && !depth && (!LOADED(t->id) || !(NOW & 15))) request(t->id, 0);
+                u32 atomic = LOADED(t->id) ? U32(U32(0xa2a344 + 4 * t->id) + 0x34) : 0;
+                if (atomic && U32(atomic + 4)) {
+                    if (high > (same && have < 128 ? least * .9f : least)) want = 0;
+                    real = !want ? 2 : same && have < 255;      /* until the picture is whole */
+                }
+            }
+        }
+        if (old > 1) have = want;                       /* just come into the picture: as it should be */
+        else if (old && !ASIDE) { if (have < want) have = have > 245 ? 255 : have + 10; else if (have > want) have = have < 10 ? 0 : have - 10; }
+        if (!ASIDE) { THERE(number) = (u8)have; DRAWN(number) = NOW; }
+        a = (f32)(s32)have * (1.f / 255.f) * clamp((d - CLOSE) * .1f);
     }
-    if (a <= 0.f) return;
-    if (a > 1.f) a = 1.f;
+    if (a <= 0.f && !real) return;
+    if (depth && a < .5f) return;
+    pull = (d < draw + 15.f || real) && !depth ? t->wide * 1.3f : 0.f;      /* in front of the leaves of its own model */
     if (d > k[3] * .9f) a *= (k[3] - d) / (k[3] * .1f);
-    if (a < .02f) return;
+    if (a < .02f && (!real || depth)) return;
     y0 = m[1] * x + m[5] * y + m[9] * lo + m[13]; y1 = m[1] * x + m[5] * y + m[9] * hi + m[13];
     u = 1.f / z0; w = 1.f / z1;
     x0 *= u * k[0]; y0 *= u * k[1]; x1 *= w * k[0]; y1 *= w * k[1];
     half1 = half * w; half *= u;
     if (y0 - y1 < 1.5f && y1 - y0 < 1.5f && half < .75f) return;
     if ((y0 < 0.f && y1 < 0.f) || (y0 > k[1] && y1 > k[1])) return;
+    if (real && !depth) { REALS += real >> 1; model(number, t, x, y, z, d); if (a < .02f) return; }
     if (y0 - y1 < half && y0 > y1) { dy = (half - (y0 - y1)) * .5f; y0 += dy; y1 -= dy; }       /* from straight above: the crown, not a line */
-    deep = k[7] - k[6] * u; deep1 = k[7] - k[6] * w;
-    c = 0;
-    for (i = 0; i < 3; i++) {
-        dz = t->day[i] + (t->night[i] - t->day[i]) * light[3] + light[i];
-        c = c << 8 | (u32)(s32)(dz < 0.f ? 0.f : dz < 255.f ? dz : 255.f);
+    deep = k[7] - k[6] / (z0 - pull); deep1 = k[7] - k[6] / (z1 - pull);
+    fog = clamp((d - FOG[0]) * FOG[2]);                 /* the fog of the game's shaders: colour = lerp(colour, fog colour, fog) */
+    part[1] = light[3]; part[0] = 1.f - part[1];
+    first = part[0] > .01f ? 1 : 2;
+    for (i = 0; i < 2; i++) {                           /* the upper and the lower end */
+        /* Behind the land below the eye there is land in the same fog; above the eye there is sky, with clouds the fog's colour knows nothing of:
+           there the fog's part goes over to what really stands behind, as the fog thickens. Shares: tree 1 - fog, fog fog - behind, rest behind. */
+        f32 behind = fog * fog * clamp(((i ? lo : hi) - cam[2]) / d * 20.f), plain = a * (1.f - fog) , mist = a * (fog - behind);
+        u32 n, f = 0, o;
+        for (n = 0; n < 3; n++) f = f << 8 | (u32)(s32)(clamp(FOG[3 + n]) * 255.f * mist + .5f);
+        /* two pictures, painted in the light of day and of night with an ambient light of 10 and 21; what the hour's own is off goes by the mean */
+        for (o = 0; o < 2; o++) {
+            f32 own = (f32)(s32)t->mean[o] * .50235f, usual = o ? 21.f : 10.f;
+            u32 l = 0;
+            for (n = 0; n < 3; n++) {
+                f32 s = (f32)(s32)t->gain[o] * (own + light[n]) / (own + usual);
+                l = l << 8 | (u32)(s32)((s < 255.f ? s : 255.f) * plain * part[o] + .5f);
+            }
+            leaves[i][o] = l << 8;
+        }
+        c = (u32)(s32)(a * (1.f - behind) * 255.f + .5f);
+        shape[i] = f << 8 | c; leaves[i][first - 1] |= fog < .02f ? c : 0;
     }
-    c = c << 8 | (u32)(s32)(a * 255.f);
-    u = (f32)(s32)(t->cell & 15) * (1.f / 16.f) + .5f / 1024.f; w = (f32)(s32)(t->cell >> 4 & 3) * .125f + .5f / 1024.f;
-    /* the fog of the game's shaders, colour = lerp(colour, fog colour, fog): the tree, then its white shape from the lower half in the fog's colour */
-    fog = clamp((d - FOG[0]) * FOG[2]);
-    for (pass = fog > .97f; pass < 2; pass++) {
-    if (pass) {
-        if (fog < .02f) break;
-        for (c = 0, i = 3; i < 6; i++) c = c << 8 | (u32)(s32)(clamp(FOG[i]) * 255.f);
-        c = c << 8 | (u32)(s32)(fog * a * 255.f); w += .5f;
-    }
+    if ((shape[0] & 255) < 5 && (shape[1] & 255) < 5) return;
+    u = (f32)(s32)(t->cell & 31) * (1.f / 32.f) + .5f / 512.f; w = (f32)(s32)(t->cell >> 5 & 7) * .03125f + .5f / 1024.f;
+    dx = t->cell >> 10 ? 63.f / 512.f : t->cell >> 9 ? 15.f / 512.f : 31.f / 512.f;  /* rare and small ones have a quarter of a cell, the widest two */
+    /* The pictures hold colour x alpha and are blended with ONE, 1 - alpha. First the white shape from below: it covers what is behind and
+       puts the fog there; then the tree on top with alpha 0, which only adds. Together exactly the three shares, at the soft edges too. */
+    if (depth) { shape[0] = shape[1] = 153; fog = 1.f; }    /* x 0.6: the shader drops what is under 0.2, a third of the leaf */
+    if (DIRTY) states(depth);
+    for (pass = fog < .02f; pass < 3; pass++) {
+    if (pass && (fog > .97f || part[pass - 1] <= .01f)) continue;
     to = 0xbe6868 + 0x12000 + SPRITES * 112; index = 0xc06868 + SPRITES * 12;
     for (i = 0; i < 4; i++, to += 28) {                 /* above left, below left, below right, above right */
         u32 below = i == 1 || i == 2;
@@ -114,9 +261,10 @@ static void tree(u32 v, f32 ox, f32 oy, const f32 *cam, const f32 *m, const f32 
         F32(to + 4) = below ? y0 : y1;
         F32(to + 8) = below ? deep : deep1;
         F32(to + 12) = 1.f / 200.f;
-        U32(to + 16) = c;
-        F32(to + 20) = i < 2 ? u : u + 63.f / 1024.f;
-        F32(to + 24) = below ? w + 127.f / 1024.f : w;
+        U32(to + 16) = pass ? leaves[below][pass - 1] : shape[below];
+        h = (f32)(s32)(pass ? pass - 1 : 2);            /* by day, by night, white: below each other, those of the widest side by side */
+        F32(to + 20) = (i < 2 ? u : u + dx) + (t->cell >> 10 ? h * .125f : 0.f);
+        F32(to + 24) = (below ? w + (t->cell >> 10 ? 63.f / 1024.f : dx + .5f / 512.f) : w) + (t->cell >> 10 ? .75f : h * .25f);
     }
     i = (s32)SPRITES * 4;
     U16(index) = (u16)i; U16(index + 2) = (u16)(i + 1); U16(index + 4) = (u16)(i + 2);
@@ -132,7 +280,7 @@ static void nearer(void) {
     f32 sky = SKY / MULT;
     for (; t < stop; t++) {
         f32 want = t->draw, now;
-        if (t->cell >> 8 || want >= 300.f || !U32(0xa2a344 + 4 * t->id)) continue;
+        if (t->cell >> 8 & 1 || want >= 300.f || !U32(0xa2a344 + 4 * t->id)) continue;
         if (IN_THE_SKY && want > sky) want = sky;
         now = DRAW(t->id);
         if (now > want + .5f) now -= .5f; else if (now < want - .5f) now += .5f; else now = want;
@@ -140,53 +288,534 @@ static void nearer(void) {
     }
 }
 
-void far_trees(void) {
-    const f32 *cam = camera();
-    const f32 *m = (const f32 *)0xa5f44c;               /* the view matrix: x and y from 0 to z inside the picture */
-    f32 k[9], light[4], near = F32(CAMERA + 0x80), far = F32(CAMERA + 0x84), gx, gy, s;
-    s32 cx, cy, x0, y0, r, i, rings;
-    u32 keep, through;
-    if (AREA || !TEXTURE || !U32(TEXTURE)) return;
-    nearer();
-    k[0] = (f32)S32(0xb89280); k[1] = (f32)S32(0xb89284);
-    k[3] = far * .98f;
-    k[6] = 2.f * far * near / (far - near); k[7] = (far + near) / (far - near);
-    s = (m[0] - .5f * m[2]) * (m[0] - .5f * m[2]) + (m[4] - .5f * m[6]) * (m[4] - .5f * m[6]) + (m[8] - .5f * m[10]) * (m[8] - .5f * m[10]);
-    k[8] = 1.f / k[0]; k[2] = root(s) * k[0];           /* pixels across for 1 m at 1 m */
-    for (i = 0; i < 3; i++) {
-        s = AMBIENT[i] * RIOTS * 255.f;
-        light[i] = (s < 255.f ? s : 255.f) * 2.f;       /* PS2 building light: (vertex colour + ambient) x 2; the vertex colours come doubled */
-    }
-    light[3] = clamp(NIGHT);
+/* the trees in view, as keys */
+static u32 gather(Frame *s) {
+    const f32 *m = s->m, *cam = s->cam, *k = s->k;
+    f32 gx, gy;
+    s32 cx, cy, x0, y0, r, rings;
+    u32 n = 0;
     gx = 200.f * root(m[0] * m[0] + m[4] * m[4] + m[8] * m[8]);
     gy = 200.f * root((m[0] - m[2]) * (m[0] - m[2]) + (m[4] - m[6]) * (m[4] - m[6]) + (m[8] - m[10]) * (m[8] - m[10]));
-    flush();
-    keep = SHADER_FLAGS & 1; through = THROUGH;
-    SHADER_FLAGS &= ~1u; THROUGH = 0;
-    render_state(6, 1); render_state(8, 0); render_state(12, 1); render_state(14, 0); render_state(20, 1);
-    render_state(10, 5); render_state(11, 6);
-    render_state(1, U32(TEXTURE));
     x0 = (s32)((cam[0] + 3072.f) * (1.f / CELL)); y0 = (s32)((cam[1] + 3072.f) * (1.f / CELL));
-    rings = (s32)(far * (1.f / CELL)) + 1;
-    for (r = rings; r >= 0; r--) {                      /* the far ones first: they are blended and leave no depth */
+    rings = (s32)(k[3] * (1.f / CELL)) + 1;
+    for (r = 0; r <= rings; r++) {
         for (cy = y0 - r; cy <= y0 + r; cy++) {
             s32 step = cy == y0 - r || cy == y0 + r || !r ? 1 : 2 * r;
             if (cy < 0 || cy >= CELLS) continue;
             for (cx = x0 - r; cx <= x0 + r; cx += step) {
-                const u32 *l, *stop;
+                u32 l, stop;
                 f32 ox, oy, px, pz;
                 if (cx < 0 || cx >= CELLS) continue;
-                l = TREES + FIRST[cy * CELLS + cx]; stop = TREES + FIRST[cy * CELLS + cx + 1];
+                l = FIRST[cy * CELLS + cx]; stop = FIRST[cy * CELLS + cx + 1];
                 if (l == stop) continue;
                 ox = (f32)cx * CELL - 3072.f; oy = (f32)cy * CELL - 3072.f;
                 px = m[0] * (ox + 64.f) + m[4] * (oy + 64.f) + m[8] * 150.f + m[12];
                 pz = m[2] * (ox + 64.f) + m[6] * (oy + 64.f) + m[10] * 150.f + m[14];
                 if (pz < -200.f || px < -gx || px - pz > gy) continue;
-                for (; l < stop; l++) tree(*l, ox, oy, cam, m, k, light);
+                for (; l < stop; l++) {
+                    u32 v = TREES[l];
+                    const Type *t = TYPES + (v & 127);
+                    f32 x = ox + (f32)(s32)(v >> 24) * .5f + .25f, y = oy + (f32)(s32)(v >> 16 & 255) * .5f + .25f, z = (f32)(s32)(v >> 7 & 511) * .75f - 32.f;
+                    f32 dx = x - cam[0], dy = y - cam[1], dz = z - cam[2], d = dx * dx + dy * dy + dz * dz, w = (t->wide + t->top) * k[2] * k[8] * 1.5f;
+                    if (d <= CLOSE * CLOSE || d >= k[3] * k[3]) continue;
+                    px = m[0] * x + m[4] * y + m[8] * z + m[12]; pz = m[2] * x + m[6] * y + m[10] * z + m[14];
+                    if (px < -w || px > pz + w) continue;
+                    if (n == MOST) return n;
+                    d = root(d);
+                    if (d < 400.f) { d -= t->wide * 1.5f; if (d < 1.f) d = 1.f; }      /* after its own model */
+                    s->key[n++] = (u32)(s32)(d * 32.f) << 16 | l;
+                }
             }
         }
     }
+    return n;
+}
+
+/* far to near */
+static void sort(u32 *key, u32 n) {
+    u32 gap, i, j;
+    for (gap = 701; gap; gap = gap == 701 ? 301 : gap == 301 ? 132 : gap == 132 ? 57 : gap == 57 ? 23 : gap == 23 ? 10 : gap == 10 ? 4 : gap == 4 ? 1 : 0)
+        for (i = gap; i < n; i++) {
+            u32 v = key[i];
+            for (j = i; j >= gap && key[j - gap] < v; j -= gap) key[j] = key[j - gap];
+            key[j] = v;
+        }
+}
+
+static void draw(const Group *g, u32 depth) {
+    const Frame *s = g->frame;
+    u32 i;
     flush();
-    SHADER_FLAGS |= keep; THROUGH = through;
-    render_state(8, 1);
+    OLD_FLAG = SHADER_FLAGS & 1; OLD_THROUGH = THROUGH;
+    states(depth);
+    for (i = g->from; i < g->to; i++) {
+        u32 n = s->key[i] & 0xffff, lo = 0, hi = CELLS * CELLS;
+        while (hi - lo > 1) { u32 mid = (lo + hi) >> 1; if (FIRST[mid] <= n) lo = mid; else hi = mid; }       /* its cell */
+        tree(n, TREES[n], (f32)(s32)(lo % CELLS) * CELL - 3072.f, (f32)(s32)(lo / CELLS) * CELL - 3072.f, s->cam, s->m, s->k, s->light, depth);
+    }
+    if (DIRTY) return;                                  /* models last: nothing of ours is left */
+    flush();
+    states_back();
+}
+
+/* called by the game's own walk through its list, at the right distance */
+void draw_group(u32 what) { draw((const Group *)what, 0); }
+
+/* Leaves and fences that are only partly there: without depth. The game writes it for the clear parts of their pictures too, and cut squares out of the
+   lamps and the water that are drawn after them. */
+void draw_leaf(u32 e, f32 d) { render_state(8, 0); draw_entity(e, d); render_state(8, 1); }
+
+/* A wall, a hill, a house that fades in: no leaves, much larger than its place tells. They go to the far end of the list: they write depth, so
+   that they cover what is behind them and nothing in front. Drawn after the pictures, which leave no depth, a cliff painted over the trees before it. */
+static u32 solid(const Link *l) {
+    u32 e = l->what, f, model, shape;
+    if (l->how != ENTITY_DRAW || !e) return 0;
+    f = U32(e + 0x1c);
+    if ((f & 0x30000) != 0x10000 || kind(e)) return 0;  /* bDistanceFade, not bDrawLast */
+    if (U32(e + 0x30) || U8(e + 0x34)) return 1;        /* has a far copy, or is one */
+    model = U32(0xa2a344 + 4 * U16(e + 0x22)); shape = model ? U32(model + 0x2c) : 0;
+    return shape && F32(shape + 0x24) > 20.f;
+}
+
+static void put(Link *l, u32 before) {                  /* before: towards the tail, drawn before it */
+    u32 after = ((Link *)before)->prev;
+    l->prev = after; l->next = before; ((Link *)after)->next = (u32)l; ((Link *)before)->prev = (u32)l;
+}
+static void take(Link *l) { ((Link *)l->prev)->next = l->next; ((Link *)l->next)->prev = l->prev; }
+
+/* The far copy before the model that takes its place: both stand at the same distance, and a model that is hardly there yet writes depth too. Drawn first
+   it shut its own far copy out: a tree blinked, and in haze a whole tower was gone for half a second, only its lit windows stood in the sky. */
+static u32 copies_first(u32 end) {
+    u32 l, c, next;
+    for (l = ((Link *)TAIL)->prev; l != LIST; l = next) {
+        u32 e = ((Link *)l)->what, copy;
+        next = ((Link *)l)->prev;
+        if (((Link *)l)->how != ENTITY_DRAW || !e || !(copy = U32(e + 0x30))) continue;
+        for (c = next; c != LIST; c = ((Link *)c)->prev) {      /* only what is drawn later */
+            if (((Link *)c)->what != copy || ((Link *)c)->how != ENTITY_DRAW) continue;
+            if (c == next) next = ((Link *)c)->prev;
+            if (c == end) end = ((Link *)c)->next;
+            take((Link *)c); put((Link *)c, ((Link *)l)->next);
+            break;
+        }
+    }
+    return end;
+}
+
+/* in place of RenderFadingInEntities in RenderScene: the pictures go into the game's list, each group between the things behind and before it */
+static void pictures(void) {
+    Frame s;
+    f32 near = F32(CAMERA + 0x80), far = F32(CAMERA + 0x84), a, last = 1e9f;
+    const f32 *m = (const f32 *)0xa5f44c;               /* the view matrix: x and y from 0 to z inside the picture */
+    u32 i, j, l, next, end, groups = 0;
+    const u16 *w;
+    for (w = SHRUBS; *w; w += 2) if (U32(0xa2a344 + 4 * w[0]) && DRAW(w[0]) < (f32)(s32)w[1]) DRAW(w[0]) = (f32)(s32)w[1];
+    if (AREA || !TEXTURE || !U32(TEXTURE)) { fading_in(); return; }
+    nearer();
+    s.cam = camera(); s.m = m;
+    s.k[0] = (f32)S32(0xb89280); s.k[1] = (f32)S32(0xb89284);
+    s.k[3] = far * .98f; s.k[4] = s.k[5] = 0.f;
+    s.k[6] = 2.f * far * near / (far - near); s.k[7] = (far + near) / (far - near);
+    a = (m[0] - .5f * m[2]) * (m[0] - .5f * m[2]) + (m[4] - .5f * m[6]) * (m[4] - .5f * m[6]) + (m[8] - .5f * m[10]) * (m[8] - .5f * m[10]);
+    s.k[8] = 1.f / s.k[0]; s.k[2] = root(a) * s.k[0];   /* pixels across for 1 m at 1 m */
+    for (i = 0; i < 3; i++) {
+        a = AMBIENT[i] * RIOTS * 255.f;
+        s.light[i] = a < 255.f ? a : 255.f;             /* PS2 building light: (vertex colour + ambient) x 2 */
+    }
+    s.light[3] = clamp(NIGHT);
+    METRE = s.k[2];
+    s.count = gather(&s);
+    if (!s.count) { fading_in(); return; }
+    sort(s.key, s.count);
+    end = TAIL;                                         /* solid ones to the far end, in their own order: walked from there, put before the last one put */
+    for (l = ((Link *)TAIL)->prev; l != LIST; l = next) {
+        next = ((Link *)l)->prev;
+        if (solid((Link *)l)) { take((Link *)l); put((Link *)l, end); end = l; }
+    }
+    end = copies_first(end);
+    for (i = 0, l = ((Link *)end)->prev; groups < GROUPS; l = ((Link *)l)->prev) {
+        f32 d = l == LIST ? 0.f : ((Link *)l)->far;
+        if (l != LIST && (groups == GROUPS - 1 || last - d < (d > 133.f ? d * .03f : 4.f))) continue;      /* few draws: no new group for a few metres */
+        for (j = i; j < s.count && (f32)(s32)(s.key[j] >> 16) * (1.f / 32.f) > d; j++) ;
+        if (j > i) {
+            Link *g = s.link + groups; Group *o = s.group + groups++;
+            o->frame = &s; o->from = i; o->to = j; i = j;
+            g->what = (u32)o; g->how = (u32)GROUP_DRAW; g->far = d;
+            put(g, ((Link *)l)->next);
+            last = d;
+        }
+        if (l == LIST) break;
+    }
+    for (l = ((Link *)TAIL)->prev; l != LIST; l = ((Link *)l)->prev) {
+        u32 e = ((Link *)l)->what;
+        if (((Link *)l)->how == ENTITY_DRAW && e && U32(e + 0x1c) & 0x10000 && (U32(e + 0x1c) & 0x20000 || kind(e) == 2)) ((Link *)l)->how = (u32)LEAF_DRAW;
+    }
+    fading_in();
+    for (i = 0; i < groups; i++) take(s.link + i);
+    /* Now their depth, all at once: the lamps, the water and the smoke are drawn later, and those behind a tree shone through its leaves. */
+    s.group[0].frame = &s; s.group[0].from = 0; s.group[0].to = s.count;
+    draw(s.group, 1);
+}
+/* once a picture: what is no longer in view gives its model back after two seconds, and the limits follow what was spent */
+static void settle(void) {
+    u32 i;
+    Slot *s = SLOTS;
+    f32 step = F32(0xa77e1c);                           /* CTimer::ms_fTimeStep: 1.67 at 30 pictures a second */
+    for (i = 0; HELD && i < SLOT; i++, s++) {
+        s->e[12] = 0;                                   /* the far copy is ours to name only within a picture */
+        if (s->far && (u8)(NOW - s->when) > 60) { destroy((u32)s->e); s->far = 0; HELD--; }
+    }
+    if (step > 0.f && step < 10.f) PACE += (step - PACE) * .02f;
+    if ((SPENT > FULL || PACE > 2.f) && LARGE < 600.f) LARGE *= 1.02f;
+    else if (SPENT < FULL - 30 && PACE < 1.85f && LARGE > 64.f) LARGE *= .99f;
+    SPENT = 0;
+}
+
+void far_trees(void) {
+    if (!ASIDE && MAGIC != 0x6d617032) {
+        u32 a;
+        for (a = KEPT + 36084; a < KEPT + 42256; a += 4) U32(a) = 0;
+        LARGE = 120.f; PACE = 1.67f; MAGIC = 0x6d617032;
+    }
+    if (REFLECTION) { fading_in(); return; }
+    if (!(LIMIT >= SMALLEST)) LIMIT = SMALLEST;         /* also what is no number */
+    REALS = 0;
+    pictures();
+    if (ASIDE) return;
+    /* never many more than BUDGET models: with more in view only the larger ones */
+    if (REALS > BUDGET && LIMIT < 400.f) LIMIT *= 1.03f; else if (REALS < BUDGET - 8 && LIMIT > SMALLEST) LIMIT *= .985f;
+    settle();
+    NOW++;
+}
+
+/* How things come into view. The game blends them in over 22 m at the edge of their draw distance (a quarter of a second in a fast plane), only up to
+   0.8, and then shows them whole at once; patch_fartrees.py makes that 1.0 (0x611160). */
+static f32 limit(u32 m) { f32 a = F32(m + 0x30) * MULT, b = FAR + F32(U32(m + 0x2c) + 0x24); return a < b ? a : b; }
+static f32 later(void) { return 22.f * F32(0x7bcf74); }
+static u32 kind(u32 e) {                                /* 1 a tree with a picture, 2 a small plant, 0 all else, also what has a far copy or is one */
+    u32 id = U16(e + 0x22);
+    if (U32(e + 0x30) || U8(e + 0x34)) return 0;
+    if (U32(e + 0x1c) & 0x20) return 2;                 /* bIsProcObject */
+    return id < 20000 ? KIND[id >> 2] >> 2 * (id & 3) & 3 : 0;
+}
+
+/* Small plants: over up to 40 m more, and what the game makes around the player (CPlantMgr, ProcObjects: at less than 80 m) in a little more than a second.
+   made: patch_fartrees.py, 0x3ce810, leaves the time in the entity's random number. */
+static f32 plant(u32 e, u32 m, f32 d) {
+    f32 lim = limit(m), in = lim * .35f, out = later(), a;
+    if (in > 40.f) in = 40.f;
+    a = clamp((lim + out - d) / (out + in));
+    if (U32(e + 0x1c) & 0x20 && U16(e + 0x20) & 0x8000) {
+        u32 age = (U32(0xa77df0) >> 5) - U16(e + 0x20) & 0x7fff;       /* in 32 ms */
+        if (age >= 36) U16(e + 0x20) = (u16)(e >> 4 & 0x7fff);         /* a random number again */
+        else a *= (f32)(s32)(age + 1) * (1.f / 37.f);
+    }
+    return a;
+}
+
+/* A tower far away has the plain fog colour, and behind its upper floors stands the sky, which is not that colour: it came up as a dark shape within 30 m
+   of the far clip. Its share goes over to what is behind it as the fog thickens, as with the trees. */
+static f32 tower(u32 e, u32 m, f32 d) {
+    u32 box = U32(m + 0x2c), at = U32(e + 0x14);
+    f32 fog = clamp((d - FOG[0]) * FOG[2]), high, x, y, up, lim, a, b;
+    if (fog < .3f || !box) return 1.f;
+    high = F32(box + 0x14) - F32(box + 8); x = F32(box + 0xc) - F32(box); y = F32(box + 0x10) - F32(box + 4);
+    if (high < 40.f || high < (x > y ? x : y) * .6f) return 1.f;
+    up = clamp((((at ? F32(at + 0x38) : F32(e + 0xc)) + F32(box + 0x14) - camera()[2]) / d - .03f) * 12.f);
+    at = U32(e + 0x30);                                /* a tower of a block: with the block, or it would be missing when that goes */
+    lim = at && U8(at + 0x34) > 1 ? far_limit(at, U32(0xa2a344 + 4 * U16(at + 0x22))) : far_limit(e, m);
+    a = 1.f - fog * fog * fog * fog; b = clamp((lim - d) / (lim * .3f));
+    return 1.f - up * (1.f - (a < b ? a : b));
+}
+
+/* Everything else of the map comes into view in time, not in metres: in about a second, however fast the camera is. How far it has come stands in the
+   last byte of the entity (0x37: padding, the game never touches it; the objects that the game makes from a dummy near the player use the dummy's).
+   Something with a far copy of its own goes in two halves: first the model comes over its far copy, then the far copy goes; the game dropped it at once,
+   with every balcony and window that only the near model has. What is well inside its distance is whole: turning the camera must not make anything fade. */
+static u8 *state(u32 e) {
+    u32 type = U8(e + 0x36) >> 5;                       /* 1 building, 4 object, 5 dummy */
+    if (type == 4) { e = U32(e + 0x174); return e ? (u8 *)(e + 0x37) : 0; }
+    return type == 1 || type == 5 ? (u8 *)(e + 0x37) : 0;
+}
+static f32 far_limit(u32 e, u32 m) {                    /* large things without a far copy: further from high up (ms_lowLodDistScale) */
+    f32 a = limit(m), b = FAR + F32(U32(m + 0x2c) + 0x24);
+    if (!U32(e + 0x30)) a *= F32(0x7bcf80);
+    return a < b ? a : b;
+}
+static s32 number_of(u32 e) {                           /* the tree of our table that this entity is, or -1 */
+    const f32 *p = (const f32 *)(U32(e + 0x14) ? U32(e + 0x14) + 0x30 : e + 4);
+    s32 x = (s32)((p[0] + 3072.f) * 2.f), y = (s32)((p[1] + 3072.f) * 2.f), z = (s32)((p[2] + 32.f) * (1.f / .75f) + .5f), a, b;
+    u32 l, stop, id = U16(e + 0x22);
+    if (x < 2 || y < 2 || x >= CELLS * 256 - 2 || y >= CELLS * 256 - 2) return -1;
+    a = y >> 8; b = x >> 8;
+    for (l = FIRST[a * CELLS + b], stop = FIRST[a * CELLS + b + 1]; l < stop; l++) {
+        u32 v = TREES[l];
+        s32 p0 = (s32)(v >> 24) - (x & 255), p1 = (s32)(v >> 16 & 255) - (y & 255), p2 = (s32)(v >> 7 & 511) - z;
+        if (p0 < 3 && p0 > -3 && p1 < 3 && p1 > -3 && p2 < 3 && p2 > -3 && TYPES[v & 127].id == id) return (s32)l;
+    }
+    return -1;
+}
+
+/* Several models for one far copy: a dozen places of the PS3's map, and the centre of Los Santos on the PS2's (ps2map), one block from far away
+   (superlodlan2a and b) for up to nine towers, each of which has its own far copy. The game takes the
+   block away when the FIRST of them is there, and the others came out of nothing: for half a second only their lit windows, other models, stood in the
+   sky. Here the block stays until every one of its towers is whole, and then goes slowly behind them. */
+static Hold *hold(u32 block, u32 make) {
+    Hold *h = HOLDS, *use = 0;
+    u32 i;
+    for (i = 0; i < HOLD; i++, h++) {
+        u32 old = (u8)(NOW - h->when);
+        if (h->block == block) {
+            if (old > 1) { if (!make) return 0; use = h; break; }
+            if (old && make) {
+                if (h->wanted) { if (h->wanted == h->ready) h->gone = h->gone > 239 ? 255 : h->gone + 16; else h->gone = h->gone < 16 ? 0 : h->gone - 16; }
+                h->wanted = h->ready = 0; h->when = NOW;
+            }
+            return h;
+        }
+        if (old > 1) use = h;
+    }
+    if (!make || !use) return 0;
+    for (i = 0; i < KIDS; i++) { use->kid[i] = 0; use->in[i] = 0; }
+    use->block = block; use->when = NOW; use->wanted = use->ready = use->gone = 0;
+    return use;
+}
+static u8 *kid_state(Hold *h, u32 e, u32 make) {
+    u32 i;
+    for (i = 0; i < KIDS; i++) {
+        if (h->kid[i] == e) return h->in + i;
+        if (!h->kid[i]) { if (!make) return 0; h->kid[i] = e; return h->in + i; }
+    }
+    return 0;
+}
+static u32 one_of(u32 e, u32 m, u32 x, u32 stream, f32 d, u32 near) {       /* a model whose far copy it shares with others */
+    Hold *h = near ? 0 : hold(U32(e + 0x30), 1);
+    u8 *s = near ? state(e) : h ? kid_state(h, e, 1) : 0;
+    f32 lim, in;
+    u32 v, r, full, least, hide;
+    if (!s) { if ((s = state(e)) && !U8(e + 0x34)) *s = 255; return visible(e, m, x, stream, d); }
+    lim = near ? limit(m) : far_limit(e, m);
+    if (!near && d < lim + 150.f) h->wanted++;
+    if (d >= lim + later() || !U32(m + 0x34)) { *s = 0; return visible(e, m, x, stream, d); }
+    in = lim * .5f; if (in > 100.f) in = 100.f;
+    least = (u32)(s32)(clamp((lim - d) / in) * 255.f);
+    v = *s + 12; if (v < least) v = least;
+    if (v > 255) v = 255;
+    *s = (u8)v;
+    full = U8(m + 0x22);
+    if (!near && v == 255 && full == 255 && d < lim) h->ready++;
+    hide = (near ? v < 255 : h->gone < 255) && full == 255;
+    if (hide) U8(m + 0x22) = 254;                       /* so the game does not count it as shown, and keeps the block */
+    r = visible(e, m, x, stream, d);
+    if (hide && U8(m + 0x22) == 254) U8(m + 0x22) = 255;
+    if (r == 2) { *s = 255; return r; }
+    if (v < 255) U32(e + 0x1c) |= 0x10000u; else if (full == 255 && d < lim) U32(e + 0x1c) &= ~0x10000u;
+    return r;
+}
+
+static u32 comes(u32 e, u32 m, u32 x, u32 stream, f32 d, u32 near) {
+    u32 lod = U32(e + 0x30), r, v, has, full;
+    u8 *s = state(e), *copy = lod ? (u8 *)(lod + 0x37) : 0;
+    f32 lim, in, least;
+    if (lod && U8(lod + 0x34) > 1) return one_of(e, m, x, stream, d, near);
+    if (!s || (lod && !U8(lod + 0x34))) return visible(e, m, x, stream, d);
+    lim = near ? limit(m) : far_limit(e, m);
+    if (near && lim > 300.f && d <= 300.f) lim = 300.f; /* SetupEntityVisibility ends them there */
+    if (copy) *copy = 0;                                /* of the far copy: how much of it has gone */
+    if (d >= lim + later() || !U32(m + 0x34)) { *s = 0; return visible(e, m, x, stream, d); }
+    in = lim * .5f; if (in > 100.f) in = 100.f;
+    least = clamp((lim - d) / in) * 255.f;
+    v = *s + (copy ? 8 : 9); if (v < (u32)(s32)least) v = (u32)(s32)least;
+    if (v > 255) v = 255;
+    full = U8(m + 0x22);                                /* m_nAlpha: under 255 while the model is fresh from the disk */
+    if (copy && v > 127 && (d >= lim || full < 255)) v = *s > 127 && full == 255 ? *s : 127;
+    *s = (u8)v;
+    if (v == 255 || d >= lim) return visible(e, m, x, stream, d);
+    if (copy && full == 255) U8(m + 0x22) = 254;        /* so the game does not count it as shown, and keeps the far copy */
+    r = visible(e, m, x, stream, d);
+    has = U8(m + 0x22);
+    if (copy && full == 255 && has == 254) U8(m + 0x22) = 255;
+    if (r == 2) { *s = 255; return r; }                 /* beside the picture: whole when the camera turns there */
+    if (r != 1) return r;
+    if (copy && v > 127) { U32(e + 0x1c) &= ~0x10000u; *copy = (u8)((v - 128) * 2); }
+    else U32(e + 0x1c) |= 0x10000u;
+    return r;
+}
+static f32 share(u32 e) {
+    u32 lod = U32(e + 0x30), n = U8(e + 0x34), many = lod && U8(lod + 0x34) > 1;
+    u8 *s = state(e);
+    f32 a = 1.f;
+    if (many) {
+        Hold *h = hold(lod, 0);
+        u8 *in = h ? kid_state(h, e, 0) : 0;
+        if (in) { a = (f32)(s32)*in * (1.f / 255.f); if (!n) return a; }
+    }
+    if (n) return a * (1.f - (f32)(s32)U8(e + 0x37) * (1.f / 255.f));
+    if (!s) return 1.f;
+    return lod && !many ? clamp((f32)(s32)*s * (1.f / 127.f)) : (f32)(s32)*s * (1.f / 255.f);
+}
+
+/* in place of SetupMapEntityVisibility for what is no far copy (0x36cee4): 1 = draw it */
+u32 comes_near(u32 e, u32 m, u32 x, u32 stream, f32 d) {
+    u32 k = AREA ? 0 : kind(e), r;
+    s32 tree;
+    u8 *s;
+    f32 lim;
+    if (AREA || ASIDE || !U32(m + 0x2c)) return visible(e, m, x, stream, d);
+    lim = limit(m);
+    if (k == 1 && TEXTURE && U32(TEXTURE) && (tree = number_of(e)) >= 0) {
+        /* The tree comes whole behind its picture, and then the picture goes: no tree that is half there. Those wrote depth between their leaves too
+           and cut holes into what was drawn after them, another one each picture. */
+        s = state(e); if (s) *s = 255;
+        if (F32(m + 0x30) * MULT > FAR) return visible(e, m, x, stream, d);
+        if (d >= lim) { f32 out = lim + later() + .1f; return visible(e, m, x, stream, d > out ? d : out); }
+        r = visible(e, m, x, stream, d > lim - 12.f ? lim - 12.f : d);
+        if (r == 1) U32(e + 0x1c) &= ~0x10000u;
+        if ((r == 1 && U8(m + 0x22) == 255) || r == 2) SEEN(tree) = NOW;
+        return r;
+    }
+    if (!(U32(e + 0x1c) & 0x20)) return U8(e + 0x34) ? visible(e, m, x, stream, d) : comes(e, m, x, stream, d, 1);
+    if (d >= lim + later() || plant(e, m, d) >= 1.f) return visible(e, m, x, stream, d);
+    r = visible(e, m, x, stream, d > lim - 12.f ? lim - 12.f : d);
+    if (r == 1) U32(e + 0x1c) |= 0x10000u;
+    return r;
+}
+
+/* far copies come out of the fog over up to 70 m more */
+static f32 copy_in(u32 e, u32 m, f32 d) {
+    f32 lim = far_limit(e, m), in = lim * .12f, out = later();
+    if (in > 70.f) in = 70.f;
+    return clamp((lim + out - d) / (out + in));
+}
+
+/* A far copy is one only while the part of the map with its near models is in memory (CIplStore::LoadIpl 0xd5ae0 counts +0x34 up, the destructor down). Without
+   them its last byte says how much of it is THERE, as with every building; with them how much has GONE. Read the wrong way at that moment, a whole tower, hill or
+   street was away at once and came back in half a second, and one saw through the ground. Odd: how much is there; even: how much has gone; 1: new, or too far. */
+static void turned(u32 e, u32 n, u32 lod, u32 many) {
+    u32 v = U8(e + 0x37);
+    if (n && v & 1) {
+        if (lod && !many) v = v > 127 ? 255 : v * 2 + 1;       /* the half of comes() in which it comes */
+        v = v == 1 ? 0 : 255 - v;
+    } else if (!n && many) v = 255;                     /* its share is kept in the Hold */
+    else if (!n && !(v & 1)) v = 255 - v;
+    U8(e + 0x37) = (u8)v;
+}
+
+/* The map's far copies near the eye: as with the trees, what is large on the screen is the game's own model, so that nothing changes when that part of the map
+   comes into memory, and nothing much when the camera nears. The far copy goes as it goes behind its real model (comes()): first the model over it, then it. The entity is ours, made by the
+   game's functions, so its model counts as used. gone: how much of the far copy its real model has taken. Returns 0 when the far copy need not be drawn. */
+static u32 near_model(u32 id) {
+    u32 lo = 0, hi = (u32)PAIRS_ALL;
+    while (hi - lo > 1) { u32 mid = (lo + hi) >> 1; if (PAIRS[mid] >> 17 <= id) lo = mid; else hi = mid; }
+    return PAIRS[lo] >> 17 == id ? PAIRS[lo] : 0;
+}
+static u32 alike(u32 a, u32 b) {                        /* another map, where these numbers mean other things: the boxes tell */
+    f32 r = F32(a + 0x24) * .3f + 2.f;
+    u32 i;
+    for (i = 0; i < 24; i += 4) { f32 v = F32(a + i) - F32(b + i); if (v > r || v < -r) return 0; }
+    return 1;
+}
+/* 2d effects an entity makes and takes away with itself: smoke, attractors, doors, road signs, escalators. A road sign belongs to the model: our entity going took the signs of the real one
+   with it, and drawing them crashed. Asked of the loaded model, since the player's own files may have signs where the game's have none. */
+static u32 effects(u32 n) {
+    u32 i;
+    for (i = 0; i < U8(n + 0x23); i++) { u32 k = U8(effect(n, i) + 0xc); if (k < 11 && (0x4ca >> k & 1)) return 1; }
+    return 0;
+}
+static Slot *slot_of(u32 e) {
+    Slot *s = SLOTS;
+    u32 i;
+    if (HELD) for (i = 0; i < SLOT; i++, s++) if (s->far == e) return s;
+    return 0;
+}
+static u32 better(u32 e, u32 m, f32 d, u32 gone) {
+    u32 pair, id, n, old, want, i, have, k = e / 0x38, was;
+    f32 high;
+    Slot *s;
+    if (MAGIC != 0x6d617032 || gone > 249) return 1;    /* its real model is there */
+    i = WAS(k & 1023); was = i >> 8 == (k >> 10 & 255) && (u8)(NOW - i) <= 1; WAS(k & 1023) = (u16)((k >> 10 & 255) << 8 | NOW);
+    high = F32(U32(m + 0x2c) + 0x24) * 2.f * METRE;
+    if (high < LARGE * .5f * d || !(pair = near_model(U16(e + 0x22)))) return 1;
+    id = pair >> 2 & 0x7fff; n = U32(0xa2a344 + 4 * id);
+    if (!n || !U32(n + 0x2c) || !alike(U32(m + 0x2c), U32(n + 0x2c))) return 1;
+    s = slot_of(e);
+    if (s && (U16((u32)s->e + 0x22) != id || (U32((u32)s->e + 0x18) && (s->e[1] != U32(e + 4) || s->e[2] != U32(e + 8) || s->e[5] != U32(e + 0x14))))) {    /* another game was loaded: another thing at that address */
+        destroy((u32)s->e); s->far = 0; HELD--; s = 0;
+    }
+    old = s ? (u8)(NOW - s->when) : 255; have = s && old <= 1 ? s->have : 0;
+    want = high > (have ? LARGE * .8f : LARGE) * d && d < FAR * (have ? .6f : .57f);
+    if (want && (!LOADED(id) || !(NOW & 15))) request((s32)id, 0);
+    if (!LOADED(id) || !U32(n + 0x34)) { if (s) s->have = 0; return 1; }
+    if (!want && !have) return 1;
+    if ((!s || !U32((u32)s->e + 0x18)) && effects(n)) return 1;
+    if (!s) {                                           /* a free place, or one not seen in the last pictures */
+        Slot *f = SLOTS;
+        for (i = 0; i < SLOT && !s; i++, f++) if (!f->far) s = f;
+        for (i = 0, f = SLOTS; i < SLOT && !s; i++, f++) if ((u8)(NOW - f->when) > 1) s = f;
+        if (!s) return 1;
+        if (s->far) destroy((u32)s->e); else HELD++;
+        for (i = 0; i < 14; i++) s->e[i] = 0;
+        s->far = e; s->cost = (u8)(pair & 3);
+        s->e[0] = 0x740ec0;
+        U16((u32)s->e + 0x22) = (u16)id; U8((u32)s->e + 0x36) = 1 << 5;
+    }
+    i = (u32)s->e;
+    if (!U32(i + 0x18)) {                               /* new, or the game took it apart for the memory */
+        U32(i + 4) = U32(e + 4); U32(i + 8) = U32(e + 8); U32(i + 0xc) = U32(e + 0xc); U32(i + 0x10) = U32(e + 0x10); U32(i + 0x14) = U32(e + 0x14);
+        U32(i + 0x1c) = 0x01000000 | (U16(n + 0x28) & 0x40 ? 0x10 : 0);
+        create(i);
+        U32(i + 0x1c) &= ~0x400u;                       /* its lamps are no affair of ours */
+        if (!U32(i + 0x18)) { s->have = 0; return 1; }
+    }
+    /* just come into the picture, or its real model, which was there alone, is going: as it should be, at once */
+    if (old > 1 && !was) have = want ? 255 : 0; else if (old) { if (want) have = have > 246 ? 255 : have + 8; else have = have < 9 ? 0 : have - 8; }
+    s->have = (u8)have; s->when = NOW;
+    if (!have) return 1;
+    SPENT += s->cost ? 2u << s->cost : 1;
+    U8(n + 0x22) = 255;
+    U32(i + 0x30) = e;                                  /* copies_first() and solid() */
+    if (have < 128) U32(i + 0x1c) |= 0x10000u; else U32(i + 0x1c) &= ~0x10000u;
+    add(i, d);
+    if (have == 255) return 0;
+    if (have > 127) U32(e + 0x1c) |= 0x10000u;
+    return 1;
+}
+
+/* the same for what is large or a far copy (0x36d200) */
+u32 comes_far(u32 e, u32 m, u32 x, u32 stream, f32 d) {
+    u32 r, whole, n = U8(e + 0x34), going = 0, lod = U32(e + 0x30), many = lod && U8(lod + 0x34) > 1;
+    if (AREA || ASIDE || !U32(m + 0x2c)) return visible(e, m, x, stream, d);
+    whole = U8(e + 0x36) >> 5 == 1;
+    if (whole) turned(e, n, lod, many);
+    if (!n) { r = comes(e, m, x, stream, d, 0); if (whole) U8(e + 0x37) |= 1; }
+    else {
+        r = many ? one_of(e, m, x, stream, d, 0) : visible(e, m, x, stream, d);
+        if (n > 1) { Hold *h = hold(e, 0); U8(e + 0x37) = h ? h->gone & 254 : 0; going = U8(e + 0x37); }
+        else {
+            s32 v = U8(e + 0x37);
+            going = (u32)v; v -= 8; U8(e + 0x37) = (u8)(v < 0 ? 0 : v);    /* its near model sets it again in each picture; should that stop, it comes back */
+        }
+        if (d < far_limit(e, m) && copy_in(e, m, d) < .99f) going = 1;
+    }
+    if ((r == 1 || ((many || n > 1) && !r)) && (going || tower(e, m, d) < .97f)) U32(e + 0x1c) |= 0x10000u;
+    if (r == 1 && n < 2 && whole && !many && copy_in(e, m, d) >= .99f && tower(e, m, d) >= .97f && (n || U8(e + 0x37) == 255)) return better(e, m, d, n ? going : 0);
+    return r;
+}
+
+/* in place of CalculateFadingAtomicAlpha in RenderEntity (0x6112ec) */
+u32 how_much(u32 m, u32 e, f32 d) {
+    f32 a;
+    if (AREA || REFLECTION || !U32(m + 0x2c)) return plain(m, e, d);
+    if (e - (u32)SLOTS < SLOT * sizeof(Slot)) {         /* a model of better() */
+        u32 v = ((Slot *)((u32)SLOTS + (e - (u32)SLOTS) / sizeof(Slot) * sizeof(Slot)))->have;
+        return v > 127 ? 255 : v * 2;
+    }
+    if (U32(e + 0x1c) & 0x20 && kind(e) == 2) a = plant(e, m, d) * (f32)(s32)U8(m + 0x22);
+    else if (U8(e + 0x34)) a = copy_in(e, m, d) * (f32)(s32)U8(m + 0x22) * tower(e, m, d) * share(e);
+    else a = (f32)(s32)plain(m, e, d) * tower(e, m, d) * share(e);
+    if (HELD && U8(e + 0x34) < 2) {
+        Slot *s = slot_of(e);
+        if (s && s->when == NOW && s->have > 127) a *= (f32)(s32)(255 - s->have) * (1.f / 128.f);
+    }
+    return (u32)(s32)a & 255;
 }

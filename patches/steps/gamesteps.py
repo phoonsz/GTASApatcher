@@ -1337,17 +1337,18 @@ def vceffects(s):
 
 
 def fartrees(s):
-    """The pictures of the trees seen from far away, "fartrees" in the database "txd" for patch_fartrees.py: painted here from the models and the
+    """The pictures of the trees seen from far away, "fartree7" in the database "txd" for patch_fartrees.py: painted here from the models and the
     textures of the player's own game (treemods.py). No alphamode: their edges are blended, not cut."""
     _need(s.tool, "need_gtatool")
     txt = s.fetch("texdb/txd/txd.txt", os.path.join("trees_txd", "txd.txt"))
-    if b'"fartrees" width=1024 height=1024' in open(txt, "rb").read():
+    if b'"fartree7" width=512 height=1024' in open(txt, "rb").read():
         s.log("  the picture is already there")
         return
     for rel in grassmods.TXD[1:]:
         s.fetch(rel, os.path.join("trees_txd", rel.rsplit("/", 1)[1]))
+    loose = s.game.modded("texdb/gta3.img")                 # the models the game will show: step prelit and others change their colours
     z, n = s.game.names["texdb/gta3.img"]
-    with z.open(n) as f:
+    with open(loose, "rb") if os.path.isfile(loose) else z.open(n) as f:
         meshes = treemods.models(f, s.scripts)
     for rel in _database("gta3"):
         s.fetch(rel, os.path.join("gta3", rel.rsplit("/", 1)[1]))
@@ -1357,18 +1358,22 @@ def fartrees(s):
     out = os.path.join(s.work, "tree_png")
     s.run("texdb", "export", db, out, *(rows[w] for w in wanted))
     textures = {os.path.splitext(f)[0].lower(): _png(os.path.join(d, f)) for d, _, fs in os.walk(out) for f in fs}
-    png = os.path.join(s.work, "fartrees.png")
-    _write_png(png, 1024, 1024, treemods.picture(meshes, textures, s.scripts))
+    png = os.path.join(s.work, "fartree7.png")
+    _write_png(png, 512, 1024, treemods.picture(meshes, textures, s.scripts))
+    for old in ("fartrees", "fartree2", "fartree3", "fartree4", "fartree5", "fartree6"):        # the pictures of 1.0.0 to 1.8.1
+        if b'"%s"' % old.encode() in open(txt, "rb").read():
+            s.run("texdb", "delete", txt, os.path.join(s.work, "trees_txd_" + old), old)
+            txt = os.path.join(s.work, "trees_txd_" + old, "txd.txt")
     done = os.path.join(s.work, "trees_txd_new")
-    s.run("texdb", "replace" if b'"fartrees"' in open(txt, "rb").read() else "add", txt, done, png)
+    s.run("texdb", "replace" if b'"fartree7"' in open(txt, "rb").read() else "add", txt, done, png)
     new = os.path.join(done, "txd.txt")
     data = open(new, "rb").read()
-    open(new, "wb").write(re.sub(rb'(?m)^(\s*"fartrees"[^\r\n]*?) alphamode=\d+', rb"\1", data))
+    open(new, "wb").write(re.sub(rb'(?m)^(\s*"fartree7"[^\r\n]*?) alphamode=\d+', rb"\1", data))
     for rel in grassmods.TXD:
         name = rel.rsplit("/", 1)[1]
         if os.path.exists(os.path.join(done, name)):
             s.put(rel, os.path.join(done, name))
-    s.log("  64 trees painted")
+    s.log("  113 trees painted")
 
 
 # ---- the steps of beta_script.py: always the last to write the mission script. What was there before them is kept, so that every build, with

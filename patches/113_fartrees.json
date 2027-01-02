@@ -9,10 +9,10 @@
   "scripts": [
     "patch_fartrees.py"
   ],
-  "summary": "The trees of the whole map can be seen from far away, up to the end of the view, at almost no cost.",
-  "details": "The game draws most trees only up to 150 m: from a tower or a plane the hills are bare and trees come up in front of you. Now each of 6,700 trees has a flat picture from there on, made on your PC from your own game's models: nothing comes from other mods. Its light follows the hour and the weather, and it fades into the fog, as the game's own objects do. A tree whose model is still on its way from the disk shows its picture too. In the air the trees of the game end at 170 m and the pictures take over, which spares the processor and the disk; by day the view goes up to 200 m further from high up.\n1.1.0 (2027-01-01): light by the hour and fog as the game's own objects; no dark edges.\n1.0.0 (2027-01-01): new.\nMade by diechrist.",
+  "summary": "Trees are seen up to the end of the view, and streets and buildings far away have their normal models and textures.",
+  "details": "The game draws most trees only up to 150 m: from a tower or a plane the hills are bare and trees come up in front of you. Now each of 9,800 trees has a flat picture from there on, made on your PC from your own game's models: nothing comes from other mods. Its light follows the hour and the weather, and it fades into the fog, as the game's own objects do. A tree whose model is still on its way from the disk shows its picture too. In the air the trees of the game end at 170 m and the pictures take over, which spares the processor and the disk; by day the view goes up to 200 m further from high up.\n1.6.0 (2027-01-01): trees no longer change colour when the model takes over (pictures for day and night); 825 trees that only the PS3's map has; far towers no longer vanish for half a second with only their lit windows left; at night, from the air, the map is drawn to 900 m, not 400, so the centre of Los Santos can be seen.\n1.5.0 (2027-01-01): the map comes in over about a second and far copies fade out.\n1.4.0 (2027-01-01): no more blinking trees: a tree comes whole behind its picture and the picture then goes, also when its model has just come from the disk; the slow growing in of small plants of 1.3.0 never worked, now it does; whatever comes into view does so to the end, without the jump from 80 to 100 %; far towers come out of the haze over hundreds of metres.\n1.3.0 (2027-01-01): a hill or house that is just appearing no longer covers the trees in front of it; the small plants around the player grow in over a second instead of standing there at once; bushes and cacti of the map are seen from further away.\n1.2.0 (2027-01-01): against the sky the trees dissolve in the haze instead of standing there in the fog's colour; clean edges in the fog.\n1.1.0 (2027-01-01): light by the hour and fog as the game's own objects; no dark edges.\n1.0.0 (2027-01-01): new.\nMade by diechrist.\n1.7.0 (2027-01-01): trees, buildings and other parts of the map no longer blink: the PS3 draws the scene a first time for the mirrors on cars, and that put every slow fade of 1.3.0 to 1.6.0 back to its start, in each picture. The pictures have the light of the models (they were up to 1.5 times too bright at night), and street lamps behind a tree no longer shine through its leaves.\n1.8.0 (2027-01-01): the pictures are painted from the models the game really shows (the folder mods), not from those of the phone version, which are brighter: the far trees were pale at night and changed colour when the camera came near. The eight widest trees have twice the points.\n1.8.1 (2027-01-01): buildings, hills and streets seen from far away no longer vanish for a moment when the game loads that part of the map (one saw through the ground).\n1.9.0 (2027-01-01): while a tree is more than about 56 points high on the screen it is the game's own model with its own textures, also far beyond the distance at which the game stops drawing it, so nothing changes as you come near; the flat picture is only for trees a few dozen points high, and its texture takes a quarter of the memory. At most about 45 such trees in view.\n1.10.0 (2027-01-01): the same for the rest of the map, streets and ground too: a far copy that is large on the screen gives way, over about a second, to the game's own model with its own textures (2,630 places; at most some 150 more things to draw, fewer when the game runs slowly). Small ones stay far copies.\n1.10.1 (2027-01-01): models with road signs, smoke, doors or escalators of their own stay far copies: with the road signs 1.10.0 (never published) crashed.",
   "rank": 1423,
-  "version": "1.1.0",
+  "version": "1.10.1",
   "good": [
     "Hills and streets with trees as far as you can see.",
     "No gap where a tree is still loading.",
@@ -21,12 +21,14 @@
   "bad": [
     "Not as on the PS2, on purpose.",
     "From straight above the far trees look flat.",
-    "Tested: 1.0.0 on a real PS3; 1.1.0 (light and fog) in RPCS3 only."
+    "1.0.0 was tested on a real PS3, 1.10.1 in RPCS3 only.",
+    "More trees are drawn whole, and at night from the air more of the map: the frame rate on a real PS3 is not measured.",
+    "Needs your own PS2 and PS3 game folders."
   ],
   "contribute": [],
   "pt": {
     "name": "Árvores vistas de longe",
-    "summary": "As árvores do mapa inteiro aparecem de longe, até o fim da visão, quase sem peso.",
+    "summary": "As árvores aparecem até o fim da visão, e ruas e prédios distantes têm os modelos e as texturas normais.",
     "good": [
       "Morros e ruas com árvores até onde a vista alcança.",
       "Sem buraco onde uma árvore ainda está carregando.",
@@ -35,7 +37,9 @@
     "bad": [
       "Diferente do PS2, de propósito.",
       "Vistas bem de cima, as árvores distantes parecem planas.",
-      "Testado: a 1.0.0 num PS3 de verdade; a 1.1.0 (luz e névoa) só no RPCS3."
+      "A 1.0.0 foi testada num PS3 de verdade; a 1.10.1, só no RPCS3.",
+      "Mais árvores são desenhadas inteiras, e à noite, do alto, mais mapa: os quadros por segundo num PS3 de verdade não foram medidos.",
+      "Precisa das pastas dos seus próprios jogos de PS2 e de PS3."
     ],
     "contribute": []
   },
@@ -50,12 +54,44 @@
       4
     ],
     [
+      "0x36CEE4",
+      4
+    ],
+    [
+      "0x36D200",
+      4
+    ],
+    [
+      "0x6112EC",
+      4
+    ],
+    [
+      "0x611160",
+      4
+    ],
+    [
+      "0x3CE810",
+      4
+    ],
+    [
       "0x37EBFC",
       4
     ],
     [
       "0x7C9008",
       8
+    ],
+    [
+      "0x610A54",
+      4
+    ],
+    [
+      "0x610A74",
+      4
+    ],
+    [
+      "0x610A90",
+      4
     ]
   ],
   "overlaps_ok": [
@@ -78,7 +114,8 @@
     ]
   },
   "args": [
-    "@USER:ps2/DATA/GTA.DAT"
+    "@USER:ps2/DATA/GTA.DAT",
+    "@USER:game/PS3Data.obb"
   ],
   "steps": [
     "fartrees"

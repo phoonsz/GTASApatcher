@@ -14,7 +14,11 @@ What the game does (found 2027-01-01 by reading the code and a simulated flight 
     foot, from 25 m above the ground, in full at 50 m: the call at 0x36ae48 in ConstructRenderList.
 5. A model is asked for only 54 m before it comes into view, half a second in a fast plane: SetupMapEntityVisibility 0x68e910, the 10 m added at 0x68ecdc are
     40 now, in the air (ms_bInTheSky) 70. In the simulated flights the buildings that came late fell from 6, 25 and 5 of 100 to 0, 14 and 0; 15 of 32 MB used.
-On foot and in cars only 2, 3 and 5 act. Runs after patch_widescreen.py (reads its constant). Our own code."""
+6. Holes in the ground, far away, after a turn: under 50 m above what is below the camera (a roof counts) the game asks for far copies only within 40 degrees of the view's middle
+    (0x36e050), and our wide picture shows more; above 50 m it asks for all around (AddLodsToRequestList 0x19e8f0), but not while a near thing in view is still on its way (0xa6f898), which
+    in the air only happens since 1. Now: all around in the air, whatever is on its way, and on the ground while fewer than 20 files wait (0x19f268, in place of the call at 0x19f2f8); no 40
+    degrees (0x36e1d8); and a far copy in view goes before everything else at the disk (flag 0x10, 0x36e1f0). Simulated flight: 37 missing at worst before, 1 now (tools/flysim/ground.py).
+On foot and in cars only 2, 3, 5 and 6 act. Runs after patch_widescreen.py (reads its constant). Our own code."""
 import os, struct, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -23,7 +27,7 @@ import patch_ps2tabs
 from patch_ps2tabs import asm, stdu, std, ld, li, lis, addi, cmpwi, mr, MFLR, MTLR, BLR, NOP
 
 patch_ps2tabs.BR.update(blt=0x41800000, bge=0x40800000, bgt=0x41810000, bdnz=0x42000000)
-HOLE, HOPS, WAITING, FAST = 40, 16, 12, 2500000
+HOLE, HOPS, WAITING, FAST, IDLE = 40, 16, 12, 2500000, 20
 AHEAD, AHEAD_SKY = 40.0, 70.0
 D = lambda op, r, a, v: op << 26 | r << 21 | a << 16 | v & 0xFFFF
 lwz, lbz, lhz, lfs, stfs = (lambda r, o, a, op=op: D(op, r, a, o) for op in (32, 34, 40, 48, 52))
@@ -36,6 +40,7 @@ cmplwi = lambda a, v: 10 << 26 | a << 16 | v
 mtctr = lambda r: 31 << 26 | r << 21 | 9 << 16 | 467 << 1
 fl = lambda d, a, b, c, x: 59 << 26 | d << 21 | a << 16 | b << 11 | c << 6 | x << 1
 fsubs, fmuls, fmadds = (lambda d, a, b: fl(d, a, b, 0, 20)), (lambda d, a, c: fl(d, a, 0, c, 25)), (lambda d, a, c, b: fl(d, a, b, c, 29))
+fcmpu = lambda a, b: 63 << 26 | a << 16 | b << 11
 fsel = lambda d, a, c, b: 63 << 26 | d << 21 | a << 16 | b << 11 | c << 6 | 23 << 1   # a >= 0 ? c : b
 
 
@@ -65,12 +70,21 @@ def main(src, dst):
         "texels:", lbz(4, 0xD, 30), lis(3, 0x8A), lwz(3, -0x10C4, 3), lis(30, 7), D(24, 30, 30, 0xD000), cmpwi(3, WAITING), ("bge", "slow"),
         lis(30, FAST >> 16), D(24, 30, 30, FAST), "slow:", ("b", 0x80520),
         # f1 = metres before a model is asked for; r3 and cr0 are written again behind
-        "ahead:", lis(3, 0xA7), lbz(3, -0x767, 3), cmpwi(3, 0), lis(3, hi), addi(3, 3, lo), lfs(1, 20, 3), ("bne", "far"), lfs(1, 16, 3), "far:", ("b", 0x68ECE0)])
+        "ahead:", lis(3, 0xA7), lbz(3, -0x767, 3), cmpwi(3, 0), lis(3, hi), addi(3, 3, lo), lfs(1, 20, 3), ("bne", "far"), lfs(1, 16, 3), "far:", ("b", 0x68ECE0),
+        # CStreaming::Update: r29 the camera's place, r31 TheCamera, f31 metres over what is below; r4 is read again behind
+        "around:", lis(3, 0xA6), lwz(3, 0x6068, 3), cmpwi(3, 0), ("bne", "done"), lis(3, hi), addi(3, 3, lo), lfs(1, 4, 3), fcmpu(31, 1), ("bge", "ask"),
+        lis(3, 0x8A), lwz(3, -0x10C4, 3), cmpwi(3, IDLE), ("bge", "done"),
+        "ask:", mr(3, 29), lwz(4, 0x14, 31), cmpwi(4, 0), ("beq", "call"), addi(3, 4, 0x30), low(3), "call:", li(4, 0), ("bl", 0x19E8F0),
+        "done:", lwz(4, 0x14, 31), lis(3, 0xA7), ("b", 0x19F26C)])
     cavelib.commit(d, base, consts + code)
     put = lambda va, old, new: (_ for _ in ()).throw(AssertionError(hex(va))) if word(va) != old else struct.pack_into(">I", d, cavelib.fileoff(d, va), new)
     jump = lambda va, to, link=0: 0x48000000 | (to - va) & 0x3FFFFFC | link
     put(0x36D72C, 0x408201E0, NOP)
     put(0x36AE48, jump(0x36AE48, 0x2FFD28, 1), jump(0x36AE48, lab["sky"], 1))
+    assert [word(a) for a in (0x19F258, 0x19F26C, 0x19F314)] == [0xEFFF0828, 0x8863F898, 0x809F0014], "CStreaming::Update has changed"
+    put(0x19F268, 0x3C6000A7, jump(0x19F268, lab["around"]))
+    put(0x19F2F8, jump(0x19F2F8, 0x19E8F0, 1), NOP)
+    put(0x36E1D8, 0x2C9E0000, 0x2C9EFFFF); put(0x36E1F0, 0x38800000, 0x38800010)
     put(0x19CA48, 0x7F9C0734, jump(0x19CA48, lab["hole"]))
     assert [word(a) for a in (0x80518, 0x8051C, 0x80520)] == [0x889E000D, 0x607ED000, 0x2C040000], "the texture rate has changed"
     put(0x68ECDC, 0xC028000C, jump(0x68ECDC, lab["ahead"]))

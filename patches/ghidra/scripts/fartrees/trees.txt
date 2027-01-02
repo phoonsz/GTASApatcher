@@ -1,66 +1,116 @@
-# patch_fartrees.py and steps/treemods.py: the trees that get a picture, measured on the game's own models. One line, one cell of 64 x 128
-# of the picture (16 in a row). model, half the width, lowest and highest point (m), vertex colour by day and by night (0..255) that gives the picture the mean colour of the lit model
-veg_palm04 8.70 -0.07 37.42  9 6 7  7 6 6
-sm_bevhiltree 4.02 -0.05 13.58  82 82 82  27 27 28
-sm_veg_tree6 2.81 -0.52 16.83  89 89 89  32 32 32
-pinetree04 4.58 -0.13 27.26  1 1 1  4 5 6
-sm_veg_tree4 7.12 -0.32 16.79  56 56 56  16 18 18
-vbg_fir_copse 33.69 -0.34 114.48  28 28 27  -0 -0 -0
-veg_bevtree3 9.43 -8.34 8.37  93 93 92  19 19 19
-sjmpalmbig 4.33 -0.09 18.00  36 36 34  20 22 22
-veg_palm02 8.28 0.09 30.76  60 61 60  2 1 7
-pinetree08 6.23 -0.20 21.98  0 0 0  0 0 0
-aw_streettree1 2.94 -0.42 6.57  91 91 92  24 25 24
-vgs_palm03 7.21 -9.60 10.58  96 96 96  37 42 47
-veg_palmbig14 8.30 -0.09 18.23  17 14 15  7 6 7
-sm_veg_tree7vbig 24.46 -0.27 37.18  68 68 68  28 28 28
-vgs_palm01 8.81 -15.59 16.53  96 95 96  32 38 41
-sm_fir_tallgroup 18.07 -5.84 60.02  25 25 25  4 3 3
-sm_veg_tree5 7.45 -0.95 12.46  72 72 71  29 29 28
-sm_veg_tree4_big 9.43 -0.45 22.20  79 79 79  28 28 28
-elmtreegrn2_hi 18.51 -4.89 26.48  99 100 98  68 68 72
-sm_redwoodgrp 22.12 -5.98 78.95  25 24 24  27 32 36
-aw_streettree3 5.64 -0.42 11.73  90 90 90  38 38 38
-veg_tree3 8.67 0.01 25.88  63 63 62  12 13 14
-sm_bushytree 4.40 -0.23 7.66  56 56 55  13 13 14
-tree_hipoly04 6.75 -0.81 24.40  80 80 80  6 6 6
-sm_veg_tree4_vbig 16.90 -0.31 39.79  61 61 61  38 38 38
-sm_bevhiltreepv 4.02 -0.23 13.58  89 89 89  51 52 49
-veg_treea3 4.58 -0.33 13.36  67 68 67  8 9 9
-veg_treea1 8.74 0.01 35.30  53 53 53  13 14 15
-tree_hipoly06 3.77 -1.00 4.47  45 46 45  8 11 7
-sm_des_josh_lrg2 2.06 0.00 5.83  7 7 5  37 37 36
-sm_veg_tree7_big 11.53 -0.40 17.52  79 80 80  30 30 31
-sm_fir_scabg 7.85 -0.32 23.63  30 30 29  34 39 47
-sjmpalmbigpv 4.33 -0.20 18.00  93 93 93  20 22 23
-veg_treeb1 6.09 0.01 17.49  72 72 72  5 6 6
-elmwee_hism 2.88 0.00 7.46  100 101 100  61 61 64
-veg_bevtree1 24.46 -0.12 37.18  78 78 78  42 42 40
-sm_firtbshg 13.49 -6.23 43.87  8 8 7  22 26 29
-elmsparse_hism 11.50 -0.81 11.34  99 99 99  57 57 59
-sm_vegvbbig 23.90 -0.53 43.51  59 59 59  17 17 17
-cedar1_hi 4.49 -0.00 21.64  101 101 101  80 80 84
-sm_vegvbbigbrn 38.19 -0.47 57.89  49 49 48  11 12 13
-elmdead_hi 13.39 0.00 22.37  99 99 99  78 78 81
-tree_hipoly09 13.84 -0.01 49.84  62 61 60  9 10 10
-tree_hipoly07 7.28 0.01 21.30  56 56 55  7 8 7
-sm_redwood_ 11.64 -5.87 75.06  22 21 21  29 35 39
-pinetree07 6.05 -0.09 18.65  1 1 1  12 14 15
-elmsparse_hi 24.54 -1.73 24.21  99 99 99  56 57 59
-pinetree01 2.43 -0.19 14.45  1 1 1  11 13 14
-pinetree05 9.12 -0.18 24.75  0 0 0  0 0 0
-elmtreegrn_hism 7.46 0.00 11.34  91 92 91  60 60 63
-tree_hipoly11 15.82 -2.53 33.16  52 51 50  8 8 9
-sm_fir_scabt 11.14 -5.50 53.25  30 30 29  41 48 53
-sm_des_josh_lrg1 1.79 -0.03 6.09  20 19 19  11 12 8
-pinebg_hi 6.71 0.00 16.80  98 99 98  70 70 72
-ceasertree01_lvs 2.92 -11.20 11.20  76 76 76  29 29 29
-tree_hipoly08 5.77 -0.01 26.52  42 42 42  11 13 8
-elmred_hism 9.31 -1.58 13.87  101 100 101  70 70 73
-veg_bevtree2 29.94 -0.36 47.37  77 78 78  13 13 14
-locust_hi 13.21 0.00 19.27  101 101 101  88 88 91
-tree_hipoly19 14.55 0.00 33.28  71 71 70  14 15 15
-elmwee_hi 6.15 0.00 15.92  101 101 100  61 61 64
-elmtreegrn_hi 15.92 0.00 24.21  91 92 91  60 60 62
-sm_fir_copse2 13.99 -0.14 47.51  24 24 22  23 28 31
-vgs_palm04 4.47 0.05 12.71  86 88 86  36 40 44
+# patch_fartrees.py and steps/treemods.py: the trees that get a picture, measured on the game's own models. One line, one cell of 64 x 128 of each picture (16 in a row).
+# model, half the width, lowest and highest point (m), brightness of its picture by day and by night, mean vertex colour by day and by night (0..255; treemods.light)
+# The first 47 lines have a whole cell, the others (rare or small) a quarter of one: 32 x 64 (FULL in patch_fartrees.py and steps/treemods.py)
+veg_palm04 8.70 -0.07 37.42 56 42 11 6
+sm_bevhiltree 4.02 -0.05 13.58 82 54 91 27
+sm_veg_tree6 2.81 -0.52 16.83 67 55 88 31
+pinetree04 4.58 -0.13 27.26 14 28 1 5
+sm_veg_tree4 7.12 -0.32 16.79 66 65 57 18
+vbg_fir_copse 33.69 -0.34 114.48 36 25 27 1
+veg_bevtree3 9.43 -8.34 8.37 77 44 98 18
+sjmpalmbig 4.33 -0.09 18.00 90 50 40 21
+veg_palm02 8.28 0.09 30.76 60 30 57 2
+pinetree08 6.23 -0.20 21.98 12 23 1 1
+aw_streettree1 2.94 -0.42 6.57 81 41 104 24
+vgs_palm03 7.21 -9.60 10.58 92 60 109 40
+veg_palmbig14 8.30 -0.09 18.23 68 52 19 9
+sm_veg_tree7vbig 24.46 -0.27 37.18 97 49 82 29
+vgs_palm01 8.81 -15.59 16.53 89 58 107 35
+sm_fir_tallgroup 18.07 -5.84 60.02 51 37 26 3
+sm_veg_tree5 7.45 -0.95 12.46 79 60 77 29
+sm_veg_tree4_big 9.43 -0.45 22.20 80 51 85 28
+elmtreegrn2_hi 18.51 -4.89 26.48 91 63 143 69
+sm_redwoodgrp 22.12 -5.98 78.95 46 54 25 31
+aw_streettree3 5.64 -0.42 11.73 81 55 104 38
+veg_tree3 8.67 0.01 25.88 59 47 64 13
+sm_bushytree 4.40 -0.23 7.66 77 50 85 28
+tree_hipoly04 6.75 -0.81 24.40 50 21 92 6
+sm_veg_tree4_vbig 16.90 -0.31 39.79 93 56 71 39
+sm_bevhiltreepv 4.02 -0.23 13.58 81 66 101 50
+veg_treea3 4.58 -0.33 13.36 78 42 73 10
+veg_treea1 8.74 0.01 35.30 89 51 71 15
+tree_hipoly06 3.77 -1.00 4.47 89 55 45 8
+sm_des_josh_lrg2 2.06 0.00 5.83 60 106 6 36
+sm_veg_tree7_big 11.53 -0.40 17.52 84 53 88 31
+sm_fir_scabg 7.85 -0.32 23.63 54 61 31 40
+sjmpalmbigpv 4.33 -0.20 18.00 102 51 105 21
+veg_treeb1 6.09 0.01 17.49 75 38 77 6
+elmwee_hism 2.88 0.00 7.46 96 73 136 63
+veg_bevtree1 24.46 -0.12 37.18 102 56 98 43
+sm_firtbshg 13.49 -6.23 43.87 52 59 8 24
+elmsparse_hism 11.50 -0.81 11.34 44 31 128 58
+sm_vegvbbig 23.90 -0.53 43.51 88 51 67 18
+sm_vegvbbigbrn 38.19 -0.47 57.89 117 51 106 29
+elmdead_hi 13.39 0.00 22.37 102 74 158 82
+tree_hipoly09 13.84 -0.01 49.84 76 54 69 10
+sm_redwood_ 11.64 -5.87 75.06 55 59 22 33
+pinetree07 6.05 -0.09 18.65 15 40 1 13
+elmsparse_hi 24.54 -1.73 24.21 89 60 128 59
+pinetree01 2.43 -0.19 14.45 15 43 1 12
+pinetree05 9.12 -0.18 24.75 12 23 1 1
+vgsn_nitree_r01 7.58 0.01 25.64 103 171 60 39
+sm_fir_scabt 11.14 -5.50 53.25 50 57 30 46
+sm_des_josh_lrg1 1.79 -0.03 6.09 65 61 19 8
+pinebg_hi 6.71 0.00 16.80 65 47 143 73
+ceasertree01_lvs 2.92 -11.20 11.20 55 51 76 29
+tree_hipoly08 5.77 -0.01 26.52 47 31 42 11
+elmtreegrn_hism 7.46 0.00 11.34 50 35 128 61
+elmred_hism 9.31 -1.58 13.87 51 35 148 72
+cedar1_hi 4.49 -0.00 21.64 59 42 159 81
+locust_hi 13.21 0.00 19.27 101 72 165 90
+elmtreegrn_hi 15.92 0.00 24.21 50 35 128 61
+sm_fir_copse2 13.99 -0.14 47.51 58 54 23 26
+tree_hipoly07 7.28 0.01 21.30 75 58 54 7
+elmwee_hi 6.15 0.00 15.92 66 49 137 63
+tree_hipoly11 15.82 -2.53 33.16 69 40 51 8
+veg_bevtree2 29.94 -0.36 47.37 84 37 90 14
+vgs_palm04 4.47 0.05 12.71 74 53 88 38
+tree_hipoly19 14.55 0.00 33.28 71 50 79 15
+new_bushsm 2.50 -1.83 1.85 49 48 50 28
+sand_combush02 2.44 -0.43 1.87 68 38 76 14
+new_bushtest 8.19 -6.02 6.04 54 38 60 16
+sand_combush03 2.43 -0.27 1.81 69 36 68 12
+genveg_bush07 4.32 -3.64 3.65 48 48 41 20
+veg_palmkbb11 4.54 -0.02 9.16 48 82 8 11
+veg_palmkb2 1.37 -2.05 2.06 88 30 12 1
+veg_palmkb13 2.83 2.17 10.95 56 25 10 1
+sm_des_josh_sm2 1.38 -0.01 3.43 90 111 24 26
+veg_palmkb1 4.54 -0.89 4.61 68 33 14 1
+sm_des_josh_sml1 1.52 0.00 3.45 99 72 22 7
+veg_palm03 15.90 -0.20 37.03 63 61 29 57
+sjmpalm 1.28 -0.07 5.26 74 74 38 50
+vgsn_nitree_y01 4.85 0.01 18.43 116 168 114 55
+sm_fir_copse1 12.40 -0.47 45.63 60 51 31 19
+veg_palmkb7 2.27 -0.45 2.30 68 31 14 1
+pinetree06 4.55 -0.19 12.95 11 21 1 1
+pinebg_hism 3.15 0.00 7.87 67 47 143 73
+elmred_hi 19.85 -3.37 29.60 51 34 148 72
+cedar3_hi 5.77 -0.01 25.73 67 48 174 95
+vgsn_nitree_b01 6.87 0.01 20.75 127 138 156 54
+cedar2_hi 2.87 0.00 7.46 60 42 176 93
+pinetree03 2.43 -0.11 13.45 13 42 1 10
+sm_fir_tall 11.14 -5.43 60.36 57 55 11 31
+hazeltall_hi 11.68 0.00 33.08 91 62 131 61
+veg_largefurs03 22.92 0.29 95.17 40 21 11 1
+sm_fir_ 4.96 -0.02 26.89 49 56 9 29
+veg_palwee02 5.97 0.64 27.85 38 49 9 6
+veg_palmkb4 1.56 -1.99 2.01 58 25 21 1
+tree_hipoly09b 23.17 0.72 49.18 51 39 58 14
+vgs_palmvtall 14.55 -0.60 79.07 70 46 109 37
+veg_palmkb5 4.54 -0.01 4.60 44 31 10 1
+veg_palmkb3 1.15 -1.80 1.81 94 77 10 5
+veg_largefurs02 30.16 1.44 151.63 54 23 27 1
+tree_hipoly14 17.29 -0.00 33.76 56 40 48 14
+sm_bushvbig 21.04 -0.26 36.65 80 42 106 32
+sm_firtallded 3.98 -5.35 53.25 78 54 36 27
+pinetree02 3.52 -0.18 9.42 11 21 1 1
+vgs_palm02 4.47 -5.98 6.58 76 53 110 36
+veg_largefurs01 6.16 -3.16 84.93 67 25 40 1
+sjmpalmtall 9.99 -0.38 73.82 70 42 40 21
+hazelweetree_hi 9.65 -0.17 18.85 59 40 138 65
+veg_palm01 28.92 -0.02 40.03 29 66 11 68
+aw_streettree2 3.79 -0.42 9.28 80 66 109 48
+vgsn_nitree_y02 5.04 0.00 13.85 95 177 65 54
+veg_largefurs05 7.93 -0.58 106.33 72 26 42 1
+tree_hipoly10 5.96 0.01 20.65 43 30 36 15
+sprucetree_hi 6.36 -0.00 33.40 88 64 121 56

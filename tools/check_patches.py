@@ -63,7 +63,7 @@ def field_problems(j, folders):
     for a in j.get("args", []):
         good = a in engine.SUBST or a == "@WORK" or a.startswith("@OPT:") and a[5:] in options or \
             a.startswith("@PATCHES/") and os.path.isfile(os.path.join(P, *a[9:].split("/"))) or \
-            a.startswith("@USER:") and a[6:].split("/")[0] in j.get("folders", []) and engine.safe_rel(a[6:])
+            a.startswith("@USER:") and a[6:].split("/")[0] in j.get("folders", []) + ["game"] and engine.safe_rel(a[6:])
         if a.startswith("@") and not good:
             yield "the argument %s is not known" % a
     for f in j.get("folders", []):

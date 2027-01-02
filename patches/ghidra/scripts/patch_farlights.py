@@ -15,6 +15,7 @@ loop draws them in the game's own sprite buffer at the end of CCoronas::Render (
   - A lamp's range is at most the draw distance of its model: the game lights it only while the model is drawn, so 1012 lamps (the railway
     bridge of San Fierro: range 800, drawn to 200) were dark between that and half their range.
 1.1.1: a lamp behind a wall or under a floor no longer shines through it (bare() in farlights.c); CWorld::GetIsLineOfSightClear 0x382ef0.
+1.1.2: the lamps of tall towers fade out where the drawn map ends: they stood in the sky without their tower.
 The far clip: the call of CTimeCycle::CalcColoursForPoint in Update (0x37ebfc) goes through far_clip: at night and above 40 m up to 200 m more.
 patch_farclip.py changes another place (0x37c894, the cap inside it), and by day or in the street its value is not touched.
 The game's coronas, their 64 places and the point lights stay as they are. The C code is PPC32 (clang)."""
@@ -35,6 +36,7 @@ def blink(l):
     """see DAY and CYCLE in farlights.c; the cycle starts by the place of the model, as in CEntity::ProcessLightsForEntity"""
     if l["mode"] > 10: b = 1 << 30 | int((l["mode"] - 11) * 3333 + l["base"][0] * 20 + l["base"][1] * 10) % 10000
     else: b = BLINK.get(l["mode"], 0)
+    if l["pos"][2] - l["base"][2] > 25 and l["pos"][2] > 60: b |= 1 << 29       # TOWER
     return b | (l["flags"] & 0x20) << 26
 
 
