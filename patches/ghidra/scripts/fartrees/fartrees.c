@@ -37,12 +37,15 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; 
 
 typedef struct { f32 wide, low, top, draw; u16 id, cell; u8 gain[2], mean[2]; } Type;   /* half the width, lowest and highest point; how bright its two pictures are (by day, by night), the vertex colours' mean */
 extern const u16 FIRST[];                               /* the first tree of each cell, and the end */
+extern const u16 CELL_OF[];                             /* the cell of every 16th tree */
 extern const u32 TREES[];                               /* x 8, y 8 (half metres in the cell), z 9 (0.75 m from -32), type 7 */
 extern const Type TYPES[];
 extern const u8 KINDS[];                               /* how many types: the address is the number */
 #define FOG ((const f32 *)0x77ec40)                     /* the shaders' fog: start, end, 1 / (end - start); then its colour (patch_fogcache.py: up to 1) */
+#define BYDEPTH (U32(0xc98d00) == 0x44455054)           /* patch_depthfog.py: that fog goes by the depth, as on the PS2, not by the straight distance */
 extern void render_state(s32 state, u32 value);
 extern void flush(void);
+extern void under(void);                                /* CRenderer::RenderFadingInUnderwaterEntities */
 extern void fading_in(void);                            /* CRenderer::RenderFadingInEntities */
 extern const u32 GROUP_DRAW[];                          /* descriptor of draw_group() */
 extern const u32 LEAF_DRAW[];                           /* the same of draw_leaf() */
@@ -76,8 +79,8 @@ extern void request(s32 model, u32 flags);              /* CStreaming::RequestMo
 /* The same for the rest of the map: a far copy that is large on the screen gives way to the game's own model with its own textures, through an entity of ours
    (better()). FULL: how many more things than now the chip may be given for that; slow pictures make it less. */
 typedef struct { u32 far; u8 have, when, cost, pad; u32 e[14]; } Slot;
-#define SLOTS ((Slot *)(KEPT + 36096))
-#define SLOT 64
+#define SLOTS ((Slot *)(KEPT + 42272))                  /* patch_fartrees.py knows where: our entities make no effects */
+#define SLOT 128
 #define MAGIC U32(KEPT + 36084)
 #define METRE F32(KEPT + 36088)                         /* points across for 1 m at 1 m, of the last picture */
 #define SPENT U32(KEPT + 40192)
@@ -85,17 +88,31 @@ typedef struct { u32 far; u8 have, when, cost, pad; u32 e[14]; } Slot;
 #define PACE F32(KEPT + 40200)                          /* the mean length of a picture, in 1/50 s */
 #define HELD U32(KEPT + 40204)                          /* places taken */
 #define WAS(k) U16(KEPT + 40208 + 2 * (k))              /* which far copies stood in the last picture: 1024 places, number and picture */
-#define FULL 150
+#define FULL 140
+#define MARKED(e) U8(KEPT + 50464 + ((e) >> 6 & 31))    /* which far copies may have a place in SLOTS: a bit each, set anew in every picture. Most have none */
+#define REST U32(KEPT + 50496)                          /* pictures until more may be drawn again after the game ran slowly */
+#define CUT F32(KEPT + 50500)                           /* how much of the longer view is taken back while the game is slow: 0 none, 1 all */
+#define WHERE ((f32 *)(KEPT + 50504))                   /* where it was slow: three floats */
+#define WROTE F32(KEPT + 50516)                         /* the draw distance as shorter() left it */
+#define SLOW 1.74f                                      /* of PACE: some pictures took a third longer than 1/30 s */
+#define QUICK 1.70f
 extern const u32 PAIRS[];                               /* far copy << 17 | model << 2 | cost: 1, 4, 8, 16 more draws */
 extern const u8 PAIRS_ALL[];                            /* how many: the address is the number */
+/* far copies that share their number with others, or whose model is turned another way: by where they stand. at: x and y in 1/4 m; turn: 1/65536 of a round */
+typedef struct { u32 at; u16 far, model, turn, cost; } Place;
+extern const Place PLACES[];
+extern const u8 PLACES_ALL[];
 extern void create(u32 e);                              /* CEntity::CreateRwObject */
-extern u32 effect(u32 model, u32 i);                    /* CBaseModelInfo::Get2dEffect */
 extern void destroy(u32 e);                             /* CEntity::DeleteRwObject */
 extern void add(u32 e, f32 d);                          /* CRenderer::AddEntityToRenderList */
 #define SMALLEST 56.f
 #define BUDGET 45
 static u32 kind(u32 e);
+static u8 *state(u32 e);
 static f32 far_limit(u32 e, u32 m);
+static Hold *hold(u32 block, u32 make);
+static u8 *kid_state(Hold *h, u32 e, u32 make);
+static Slot *slot_of(u32 e);
 
 typedef struct { u32 what, how; f32 far; u32 prev, next; } Link;       /* the game's list of what fades or is see-through, drawn from the tail: far to near */
 #define LIST 0xc10508u
@@ -125,6 +142,17 @@ void far_day(void) {
     if (more > 900.f - far) more = 900.f - far;
     more *= clamp((camera()[2] - 30.f) * .02f) * clamp(1.f - FOGGYNESS) * dark;
     if (more > 0.f) FARCLIP = far + more;
+    /* Slow: back to 800 m by day, the game's own, and 650 by night. Measured from 450 m over Los Santos at 25 pictures a second: 378 of 1215 draws lay past 800 m. */
+    far = 800.f - 150.f * dark;
+    if (U32(0xc10558) && MAGIC == 0x6d617033 && FARCLIP > far) FARCLIP -= (FARCLIP - far) * clamp(CUT);
+}
+
+/* In ConstructRenderList, before it looks at the map: while the game is slow the draw distance goes from the setting of the menu (0.875 to 1.75) to the PS2's 1.2.
+   CCamera::Process makes the number new for every picture; WROTE is for pictures where it does not. */
+void shorter(void) {
+    f32 now = F32(0xa5ebac), set = F32(0x7bcf7c);
+    if (!U32(0xc10558) || MAGIC != 0x6d617033 || AREA || CUT <= 0.f || set <= 1.2f || now == WROTE) return;
+    WROTE = F32(0xa5ebac) = now * (1.f - clamp(CUT) * (1.f - 1.2f / set));
 }
 
 static void states(u32 depth) {
@@ -222,7 +250,7 @@ static void tree(u32 number, u32 v, f32 ox, f32 oy, const f32 *cam, const f32 *m
     if (real && !depth) { REALS += real >> 1; model(number, t, x, y, z, d); if (a < .02f) return; }
     if (y0 - y1 < half && y0 > y1) { dy = (half - (y0 - y1)) * .5f; y0 += dy; y1 -= dy; }       /* from straight above: the crown, not a line */
     deep = k[7] - k[6] / (z0 - pull); deep1 = k[7] - k[6] / (z1 - pull);
-    fog = clamp((d - FOG[0]) * FOG[2]);                 /* the fog of the game's shaders: colour = lerp(colour, fog colour, fog) */
+    fog = clamp(((BYDEPTH ? (z0 + z1) * .5f : d) - FOG[0]) * FOG[2]);       /* the fog of the game's shaders: colour = lerp(colour, fog colour, fog) */
     part[1] = light[3]; part[0] = 1.f - part[1];
     first = part[0] > .01f ? 1 : 2;
     for (i = 0; i < 2; i++) {                           /* the upper and the lower end */
@@ -349,8 +377,8 @@ static void draw(const Group *g, u32 depth) {
     OLD_FLAG = SHADER_FLAGS & 1; OLD_THROUGH = THROUGH;
     states(depth);
     for (i = g->from; i < g->to; i++) {
-        u32 n = s->key[i] & 0xffff, lo = 0, hi = CELLS * CELLS;
-        while (hi - lo > 1) { u32 mid = (lo + hi) >> 1; if (FIRST[mid] <= n) lo = mid; else hi = mid; }       /* its cell */
+        u32 n = s->key[i] & 0xffff, lo = CELL_OF[n >> 4];
+        while (FIRST[lo + 1] <= n) lo++;                /* its cell */
         tree(n, TREES[n], (f32)(s32)(lo % CELLS) * CELL - 3072.f, (f32)(s32)(lo / CELLS) * CELL - 3072.f, s->cam, s->m, s->k, s->light, depth);
     }
     if (DIRTY) return;                                  /* models last: nothing of ours is left */
@@ -385,13 +413,13 @@ static void take(Link *l) { ((Link *)l->prev)->next = l->next; ((Link *)l->next)
 
 /* The far copy before the model that takes its place: both stand at the same distance, and a model that is hardly there yet writes depth too. Drawn first
    it shut its own far copy out: a tree blinked, and in haze a whole tower was gone for half a second, only its lit windows stood in the sky. */
-static u32 copies_first(u32 end) {
+static u32 copies_first(u32 end, u32 list) {
     u32 l, c, next;
-    for (l = ((Link *)TAIL)->prev; l != LIST; l = next) {
+    for (l = ((Link *)(list + 0x14))->prev; l != list; l = next) {
         u32 e = ((Link *)l)->what, copy;
         next = ((Link *)l)->prev;
         if (((Link *)l)->how != ENTITY_DRAW || !e || !(copy = U32(e + 0x30))) continue;
-        for (c = next; c != LIST; c = ((Link *)c)->prev) {      /* only what is drawn later */
+        for (c = next; c != list; c = ((Link *)c)->prev) {      /* only what is drawn later */
             if (((Link *)c)->what != copy || ((Link *)c)->how != ENTITY_DRAW) continue;
             if (c == next) next = ((Link *)c)->prev;
             if (c == end) end = ((Link *)c)->next;
@@ -402,12 +430,191 @@ static u32 copies_first(u32 end) {
     return end;
 }
 
+/* Of a model and its far copy (and ours between them) one is always whole. The other, on its way in or out, leaves no depth: wherever it stands in the list, it can no
+   longer shut the whole one out. That made holes down to the sky, in one picture or in ten: a hill that came (1 % of it there, drawn first) hid its own far copy, and the last of a far
+   copy hid a model that is drawn among the see-through things (bDrawLast). */
+static u32 thin(u32 e) {
+    u32 lod = U32(e + 0x30), n = U8(e + 0x34);
+    Slot *s;
+    if (e - (u32)SLOTS < SLOT * sizeof(Slot)) return ((Slot *)((u32)SLOTS + (e - (u32)SLOTS) / sizeof(Slot) * sizeof(Slot)))->have < 128;
+    if (lod && U8(lod + 0x34) == 1 && !n) { u8 *in = state(e); return in && *in < 128; }
+    if (lod && U8(lod + 0x34) > 1) {
+        Hold *h = hold(lod, 0);
+        u8 *in = h ? kid_state(h, e, 0) : 0;
+        if (in && *in < 255 && !h->gone) return 1;
+    }
+    if (n && U8(e + 0x37)) return 1;                    /* its model is whole: comes(), one_of() */
+    return n < 2 && (s = slot_of(e)) && s->when == NOW && s->have > 127;
+}
+/* One of the game's two lists of what fades or is see-through: LIST, and the one of what has the mark "under water" (0xc1055c, drawn before the water): also every hill and quay that
+   reaches below the sea. Returns behind what the solid ones end. */
+static u32 in_order(u32 list) {
+    u32 l, next, tail = list + 0x14, end = tail;        /* solid ones to the far end, in their own order: walked from there, put before the last one put */
+    for (l = ((Link *)tail)->prev; l != list; l = next) {
+        next = ((Link *)l)->prev;
+        if (solid((Link *)l)) { take((Link *)l); put((Link *)l, end); end = l; }
+    }
+    end = copies_first(end, list);
+    for (l = ((Link *)tail)->prev; l != list; l = ((Link *)l)->prev) {
+        u32 e = ((Link *)l)->what;
+        if (((Link *)l)->how == ENTITY_DRAW && e && U32(e + 0x1c) & 0x10000 && (U32(e + 0x1c) & 0x20000 || kind(e) == 2 || thin(e))) ((Link *)l)->how = (u32)LEAF_DRAW;
+    }
+    return end;
+}
+
+/* The water leaves no depth (neither on the PS2), and what fades in is drawn after it: the bottom of the sea lay on top of the water, in pale patches, for as
+   long as a coast came or went. Before the list is drawn the water's own depth is put down, a little below its surface, only where something that fades
+   reaches under it. Nothing is painted; foam, wakes and boats stay above it. */
+#define WATER_LOW .3f
+#define WATERS 320
+#define TRIANGLES U32(0xba3fd0)
+#define QUADS U32(0xba3fd4)
+typedef struct { short x, y; f32 z, big, small; u8 flow[4]; } Shore;    /* CWaterVertex */
+#define SHORES ((const Shore *)0xba4bd0)
+typedef struct { const f32 *cam, *m; f32 wide, high, a, b, far; u32 open; } Sea;
+static void sea_piece(Sea *s, const f32 *at, u32 n) {       /* corners x, y, z in the world: cut to what is in the picture, then drawn */
+    f32 p[2][14][3];
+    u32 i, j, k, now = 0;
+    for (i = 0; i < n; i++) for (j = 0; j < 3; j++) p[0][i][j] = s->m[j] * at[3 * i] + s->m[4 + j] * at[3 * i + 1] + s->m[8 + j] * at[3 * i + 2] + s->m[12 + j];
+    for (k = 0; k < 6; k++) {
+        u32 out = 0;
+        for (i = 0; i < n; i++) {
+            const f32 *q = p[now][i], *r = p[now][i + 1 < n ? i + 1 : 0];
+            f32 u = k == 0 ? q[2] - 1.f : k == 1 ? s->far - q[2] : k == 2 ? q[0] : k == 3 ? q[2] - q[0] : k == 4 ? q[1] : q[2] - q[1];
+            f32 v = k == 0 ? r[2] - 1.f : k == 1 ? s->far - r[2] : k == 2 ? r[0] : k == 3 ? r[2] - r[0] : k == 4 ? r[1] : r[2] - r[1];
+            if (u >= 0.f) { for (j = 0; j < 3; j++) p[now ^ 1][out][j] = q[j]; out++; }
+            if ((u >= 0.f) != (v >= 0.f)) { f32 t = u / (u - v); for (j = 0; j < 3; j++) p[now ^ 1][out][j] = q[j] + (r[j] - q[j]) * t; out++; }
+        }
+        n = out; now ^= 1;
+        if (n < 3) return;
+    }
+    if (!s->open) {
+        flush(); OLD_FLAG = SHADER_FLAGS & 1; OLD_THROUGH = THROUGH;
+        SHADER_FLAGS &= ~1u; THROUGH = 0;
+        render_state(30, 0); render_state(6, 1); render_state(8, 1); render_state(12, 1); render_state(14, 0); render_state(20, 1);
+        render_state(10, 1); render_state(11, 2); render_state(1, 0); s->open = 1;     /* ZERO, ONE: depth alone */
+    }
+    for (k = 1; k + 1 < n; k += 2) {                        /* a fan, two triangles at a time */
+        u32 to = 0xbe6868 + 0x12000 + SPRITES * 112, index = 0xc06868 + SPRITES * 12;
+        for (i = 0; i < 4; i++, to += 28) {
+            const f32 *q = p[now][!i ? 0 : k + i - 1 < n ? k + i - 1 : n - 1];
+            f32 w = 1.f / q[2];
+            F32(to) = q[0] * w * s->wide; F32(to + 4) = q[1] * w * s->high; F32(to + 8) = s->b - s->a * w; F32(to + 12) = 1.f / 200.f;
+            U32(to + 16) = ~0u; F32(to + 20) = F32(to + 24) = 0.f;
+        }
+        i = SPRITES * 4;
+        U16(index) = (u16)i; U16(index + 2) = (u16)(i + 1); U16(index + 4) = (u16)(i + 2);
+        U16(index + 6) = (u16)(i + 3); U16(index + 8) = (u16)i; U16(index + 10) = (u16)(i + 2);
+        if (++SPRITES >= 500) flush();
+    }
+}
+static void sea_flat(Sea *s, f32 x0, f32 y0, f32 x1, f32 y1, const f32 *z) {  /* z: at x0 y0, x1 y0, x0 y1, x1 y1 */
+    f32 at[12];
+    at[0] = at[9] = x0; at[3] = at[6] = x1; at[1] = at[4] = y0; at[7] = at[10] = y1; at[2] = z[0]; at[5] = z[1]; at[8] = z[3]; at[11] = z[2];
+    sea_piece(s, at, 4);
+}
+/* What lies deep is seen through the water nearer to the eye: the box x0, y0, x1, y1 and what of the surface (top) stands before it. 0: the eye is under it */
+static u32 before(const f32 *cam, const f32 *box, f32 low, f32 top, f32 *to) {
+    f32 up = cam[2] - top, part;
+    u32 i;
+    if (up <= 0.f || top <= low) return 0;
+    part = up / (cam[2] - low);
+    for (i = 0; i < 4; i++) {
+        f32 v = cam[i & 1] + (box[i] - cam[i & 1]) * part;
+        to[i] = (i < 2 ? v < box[i] : v > box[i]) ? v : box[i];
+    }
+    return 1;
+}
+static void sea(void) {
+    Sea s;
+    struct { f32 x0, y0, x1, y1, top; } all[WATERS];        /* the water pieces as boxes, made when the first thing asks for them */
+    f32 near = F32(CAMERA + 0x80), zero[4], highest = 0.f;
+    u32 l, i, j, count = QUADS < WATERS ? QUADS : WATERS, ready = 0;
+    if (AREA || F32(0xc09754) > 0.f) return;                /* the camera is under water: the game draws the water last */
+    s.cam = camera(); s.m = (const f32 *)0xa5f44c; s.far = F32(CAMERA + 0x84) * .999f; s.open = 0;
+    s.wide = (f32)S32(0xb89280); s.high = (f32)S32(0xb89284);
+    s.a = 2.f * F32(CAMERA + 0x84) * near / (F32(CAMERA + 0x84) - near); s.b = (F32(CAMERA + 0x84) + near) / (F32(CAMERA + 0x84) - near);
+    zero[0] = zero[1] = zero[2] = zero[3] = -WATER_LOW;
+    for (l = ((Link *)TAIL)->prev; l != LIST; l = ((Link *)l)->prev) {
+        u32 e = ((Link *)l)->what, m, c, o;
+        f32 x, y, z, r, low, x0, y0, x1, y1, box[4], k[4], last = -1e9f;
+        u32 open = 0;
+        if (((Link *)l)->how != ENTITY_DRAW || !e || !(U32(e + 0x1c) & 0x10000) || kind(e) == 2) continue;
+        m = U32(0xa2a344 + 4 * U16(e + 0x22)); c = m ? U32(m + 0x2c) : 0;
+        if (!c) continue;
+        r = F32(c + 0x24); o = U32(e + 0x14);
+        if (o) {                                            /* turned: its ball */
+            x = F32(c + 0x18); y = F32(c + 0x1c); z = F32(c + 0x20);
+            low = F32(o + 8) * x + F32(o + 0x18) * y + F32(o + 0x28) * z + F32(o + 0x38) - r;
+            if (F32(o + 0x28) > .999f) low = F32(o + 0x38) + F32(c + 8);
+            x0 = F32(o) * x + F32(o + 0x10) * y + F32(o + 0x20) * z + F32(o + 0x30); y0 = F32(o + 4) * x + F32(o + 0x14) * y + F32(o + 0x24) * z + F32(o + 0x34);
+        } else {                                            /* only a heading: its ball, as wide as its middle can lie off */
+            x = F32(c + 0x18); y = F32(c + 0x1c); r += root(x * x + y * y);
+            x0 = F32(e + 4); y0 = F32(e + 8); low = F32(e + 0xc) + F32(c + 8);
+        }
+        box[0] = x0 - r; box[1] = y0 - r; box[2] = x0 + r; box[3] = y0 + r;
+        if (!ready) {
+            for (ready = 1, i = 0; i < count; i++) {
+                const u16 *q = (const u16 *)(0xba400c + 10 * i);
+                const Shore *a = SHORES + q[0], *b = SHORES + q[1], *v = SHORES + q[2], *w = SHORES + q[3];
+                f32 top = a->z > b->z ? a->z : b->z;
+                if (v->z > top) top = v->z;
+                if (w->z > top) top = w->z;
+                all[i].x0 = (f32)(s32)a->x; all[i].y0 = (f32)(s32)a->y; all[i].x1 = (f32)(s32)b->x; all[i].y1 = (f32)(s32)v->y;
+                all[i].top = q[4] & 0x4000 ? -1e6f : top - WATER_LOW;
+                if (all[i].top > highest) highest = all[i].top;
+            }
+        }
+        if (low >= highest) continue;
+        for (i = 0; i < count; i++) {
+            if (all[i].top <= low) continue;
+            if (all[i].top != last) { last = all[i].top; open = before(s.cam, box, low, last, k); }
+            if (!open || all[i].x0 >= k[2] || all[i].x1 <= k[0] || all[i].y0 >= k[3] || all[i].y1 <= k[1]) continue;
+            {
+            const u16 *q = (const u16 *)(0xba400c + 10 * i);
+            const Shore *a = SHORES + q[0], *b = SHORES + q[1], *v = SHORES + q[2], *w = SHORES + q[3];
+            f32 ax = all[i].x0, bx = all[i].x1, ay = all[i].y0, by = all[i].y1, g[4], h[4];
+            x0 = k[0]; y0 = k[1]; x1 = k[2]; y1 = k[3];
+            g[0] = ax > x0 ? ax : x0; g[1] = ay > y0 ? ay : y0; g[2] = bx < x1 ? bx : x1; g[3] = by < y1 ? by : y1;
+            for (j = 0; j < 4; j++) {
+                f32 tx = (g[j & 1 ? 2 : 0] - ax) / (bx - ax), ty = (g[j & 2 ? 3 : 1] - ay) / (by - ay);
+                h[j] = (a->z + (b->z - a->z) * tx) * (1.f - ty) + (v->z + (w->z - v->z) * tx) * ty - WATER_LOW;
+            }
+            sea_flat(&s, g[0], g[1], g[2], g[3], h);
+            }
+        }
+        for (i = 0; i < TRIANGLES; i++) {
+            const u16 *q = (const u16 *)(0xba3fdc + 8 * i);
+            f32 at[9];
+            u32 on[4] = {0, 0, 0, 0};
+            f32 top = SHORES[q[0]].z;
+            for (j = 1; j < 3; j++) if (SHORES[q[j]].z > top) top = SHORES[q[j]].z;
+            if (q[3] & 0x4000 || !before(s.cam, box, low, top - WATER_LOW, k)) continue;
+            x0 = k[0]; y0 = k[1]; x1 = k[2]; y1 = k[3];
+            for (j = 0; j < 3; j++) {
+                const Shore *v = SHORES + q[j];
+                at[3 * j] = (f32)(s32)v->x; at[3 * j + 1] = (f32)(s32)v->y; at[3 * j + 2] = v->z - WATER_LOW;
+                on[0] += at[3 * j] < x1; on[1] += at[3 * j] > x0; on[2] += at[3 * j + 1] < y1; on[3] += at[3 * j + 1] > y0;
+            }
+            if (on[0] && on[1] && on[2] && on[3]) sea_piece(&s, at, 3);
+        }
+        if (before(s.cam, box, low, -WATER_LOW, k)) {                                    /* the open sea around the map has no pieces of its own */
+            x0 = k[0]; y0 = k[1]; x1 = k[2]; y1 = k[3];
+            if (x0 < -3000.f) sea_flat(&s, x0, y0, x1 < -3000.f ? x1 : -3000.f, y1, zero);
+            if (x1 > 3000.f) sea_flat(&s, x0 > 3000.f ? x0 : 3000.f, y0, x1, y1, zero);
+            if (y0 < -3000.f) sea_flat(&s, x0, y0, x1, y1 < -3000.f ? y1 : -3000.f, zero);
+            if (y1 > 3000.f) sea_flat(&s, x0, y0 > 3000.f ? y0 : 3000.f, x1, y1, zero);
+        }
+    }
+    if (s.open) { flush(); states_back(); }
+}
+
 /* in place of RenderFadingInEntities in RenderScene: the pictures go into the game's list, each group between the things behind and before it */
 static void pictures(void) {
     Frame s;
     f32 near = F32(CAMERA + 0x80), far = F32(CAMERA + 0x84), a, last = 1e9f;
     const f32 *m = (const f32 *)0xa5f44c;               /* the view matrix: x and y from 0 to z inside the picture */
-    u32 i, j, l, next, end, groups = 0;
+    u32 i, j, l, groups = 0, end = in_order(LIST);
     const u16 *w;
     for (w = SHRUBS; *w; w += 2) if (U32(0xa2a344 + 4 * w[0]) && DRAW(w[0]) < (f32)(s32)w[1]) DRAW(w[0]) = (f32)(s32)w[1];
     if (AREA || !TEXTURE || !U32(TEXTURE)) { fading_in(); return; }
@@ -427,12 +634,6 @@ static void pictures(void) {
     s.count = gather(&s);
     if (!s.count) { fading_in(); return; }
     sort(s.key, s.count);
-    end = TAIL;                                         /* solid ones to the far end, in their own order: walked from there, put before the last one put */
-    for (l = ((Link *)TAIL)->prev; l != LIST; l = next) {
-        next = ((Link *)l)->prev;
-        if (solid((Link *)l)) { take((Link *)l); put((Link *)l, end); end = l; }
-    }
-    end = copies_first(end);
     for (i = 0, l = ((Link *)end)->prev; groups < GROUPS; l = ((Link *)l)->prev) {
         f32 d = l == LIST ? 0.f : ((Link *)l)->far;
         if (l != LIST && (groups == GROUPS - 1 || last - d < (d > 133.f ? d * .03f : 4.f))) continue;      /* few draws: no new group for a few metres */
@@ -446,10 +647,6 @@ static void pictures(void) {
         }
         if (l == LIST) break;
     }
-    for (l = ((Link *)TAIL)->prev; l != LIST; l = ((Link *)l)->prev) {
-        u32 e = ((Link *)l)->what;
-        if (((Link *)l)->how == ENTITY_DRAW && e && U32(e + 0x1c) & 0x10000 && (U32(e + 0x1c) & 0x20000 || kind(e) == 2)) ((Link *)l)->how = (u32)LEAF_DRAW;
-    }
     fading_in();
     for (i = 0; i < groups; i++) take(s.link + i);
     /* Now their depth, all at once: the lamps, the water and the smoke are drawn later, and those behind a tree shone through its leaves. */
@@ -461,29 +658,47 @@ static void settle(void) {
     u32 i;
     Slot *s = SLOTS;
     f32 step = F32(0xa77e1c);                           /* CTimer::ms_fTimeStep: 1.67 at 30 pictures a second */
+    for (i = 0; i < 32; i += 4) U32(KEPT + 50464 + i) = 0;
     for (i = 0; HELD && i < SLOT; i++, s++) {
         s->e[12] = 0;                                   /* the far copy is ours to name only within a picture */
         if (s->far && (u8)(NOW - s->when) > 60) { destroy((u32)s->e); s->far = 0; HELD--; }
+        if (s->far) MARKED(s->far) |= 1 << (s->far >> 3 & 7);
     }
     if (step > 0.f && step < 10.f) PACE += (step - PACE) * .02f;
-    if ((SPENT > FULL || PACE > 2.f) && LARGE < 600.f) LARGE *= 1.02f;
-    else if (SPENT < FULL - 30 && PACE < 1.85f && LARGE > 64.f) LARGE *= .99f;
+    /* Slow: fewer things at once, and for 20 seconds no more again. On a tower over Los Santos it stayed at 25 pictures a second: it took back nothing before that. */
+    if (PACE > SLOW) {
+        REST = 600; CUT = clamp(CUT + .012f);           /* 3 seconds; the haze hides it */
+        for (i = 0; i < 3; i++) WHERE[i] = camera()[i];
+    } else if (REST) REST--;
+    else if (CUT > 0.f) {                               /* back over 48 seconds, but only 200 m away from there: else it would come and go for ever */
+        f32 x = camera()[0] - WHERE[0], y = camera()[1] - WHERE[1], z = camera()[2] - WHERE[2];
+        if (x * x + y * y + z * z > 40000.f) CUT = clamp(CUT - .0007f);
+    }
+    if ((SPENT > FULL || PACE > SLOW) && LARGE < 600.f) LARGE *= SPENT > FULL * 3 / 2 ? 1.06f : 1.02f;
+    else if (SPENT < FULL - 30 && PACE < QUICK && !REST && LARGE > 64.f) LARGE *= .99f;
     SPENT = 0;
 }
 
+/* in place of RenderFadingInUnderwaterEntities in RenderScene (0x344cd4) */
+void far_under(void) {
+    if (!REFLECTION && !AREA && MAGIC == 0x6d617033) in_order(0xc1055c);
+    under();
+}
+
 void far_trees(void) {
-    if (!ASIDE && MAGIC != 0x6d617032) {
+    if (!ASIDE && MAGIC != 0x6d617033) {
         u32 a;
-        for (a = KEPT + 36084; a < KEPT + 42256; a += 4) U32(a) = 0;
-        LARGE = 120.f; PACE = 1.67f; MAGIC = 0x6d617032;
+        for (a = KEPT + 36084; a < (u32)(SLOTS + SLOT) + 56; a += 4) U32(a) = 0;
+        LARGE = 120.f; PACE = 1.67f; MAGIC = 0x6d617033;
     }
     if (REFLECTION) { fading_in(); return; }
     if (!(LIMIT >= SMALLEST)) LIMIT = SMALLEST;         /* also what is no number */
     REALS = 0;
+    sea();
     pictures();
     if (ASIDE) return;
     /* never many more than BUDGET models: with more in view only the larger ones */
-    if (REALS > BUDGET && LIMIT < 400.f) LIMIT *= 1.03f; else if (REALS < BUDGET - 8 && LIMIT > SMALLEST) LIMIT *= .985f;
+    if ((REALS > BUDGET && LIMIT < 400.f) || (PACE > SLOW && LIMIT < 160.f)) LIMIT *= 1.03f; else if (REALS < BUDGET - 8 && PACE < QUICK && !REST && LIMIT > SMALLEST) LIMIT *= .985f;
     settle();
     NOW++;
 }
@@ -517,7 +732,8 @@ static f32 plant(u32 e, u32 m, f32 d) {
    of the far clip. Its share goes over to what is behind it as the fog thickens, as with the trees. */
 static f32 tower(u32 e, u32 m, f32 d) {
     u32 box = U32(m + 0x2c), at = U32(e + 0x14);
-    f32 fog = clamp((d - FOG[0]) * FOG[2]), high, x, y, up, lim, a, b;
+    const f32 *view = (const f32 *)0xa5f44c, *p = (const f32 *)(at ? at + 0x30 : e + 4);
+    f32 fog = clamp(((BYDEPTH ? view[2] * p[0] + view[6] * p[1] + view[10] * p[2] + view[14] : d) - FOG[0]) * FOG[2]), high, x, y, up, lim, a, b;
     if (fog < .3f || !box) return 1.f;
     high = F32(box + 0x14) - F32(box + 8); x = F32(box + 0xc) - F32(box); y = F32(box + 0x10) - F32(box + 4);
     if (high < 40.f || high < (x > y ? x : y) * .6f) return 1.f;
@@ -605,6 +821,7 @@ static u32 one_of(u32 e, u32 m, u32 x, u32 stream, f32 d, u32 near) {       /* a
     full = U8(m + 0x22);
     if (!near && v == 255 && full == 255 && d < lim) h->ready++;
     hide = (near ? v < 255 : h->gone < 255) && full == 255;
+    if (hide && !near) U8(U32(e + 0x30) + 0x35) = 0;    /* see comes() */
     if (hide) U8(m + 0x22) = 254;                       /* so the game does not count it as shown, and keeps the block */
     r = visible(e, m, x, stream, d);
     if (hide && U8(m + 0x22) == 254) U8(m + 0x22) = 255;
@@ -625,6 +842,10 @@ static u32 comes(u32 e, u32 m, u32 x, u32 stream, f32 d, u32 near) {
     if (d >= lim + later() || !U32(m + 0x34)) { *s = 0; return visible(e, m, x, stream, d); }
     in = lim * .5f; if (in > 100.f) in = 100.f;
     least = clamp((lim - d) / in) * 255.f;
+    if (copy && *s < 128 && d > CLOSE) {                /* its far copy stands there whole: always slowly over that, also when this part of the map came late. Ours is the same model: at once */
+        Slot *o = slot_of(lod);
+        least = o && (u8)(NOW - o->when) <= 1 && o->have == 255 ? 255.f : 0.f;
+    }
     v = *s + (copy ? 8 : 9); if (v < (u32)(s32)least) v = (u32)(s32)least;
     if (v > 255) v = 255;
     full = U8(m + 0x22);                                /* m_nAlpha: under 255 while the model is fresh from the disk */
@@ -632,6 +853,7 @@ static u32 comes(u32 e, u32 m, u32 x, u32 stream, f32 d, u32 near) {
     *s = (u8)v;
     if (v == 255 || d >= lim) return visible(e, m, x, stream, d);
     if (copy && full == 255) U8(m + 0x22) = 254;        /* so the game does not count it as shown, and keeps the far copy */
+    if (copy) U8(lod + 0x35) = 0;                       /* the scene for the mirrors on cars counted it: the far copy, not in that scene, would stay away */
     r = visible(e, m, x, stream, d);
     has = U8(m + 0x22);
     if (copy && full == 255 && has == 254) U8(m + 0x22) = 255;
@@ -709,45 +931,56 @@ static u32 near_model(u32 id) {
     while (hi - lo > 1) { u32 mid = (lo + hi) >> 1; if (PAIRS[mid] >> 17 <= id) lo = mid; else hi = mid; }
     return PAIRS[lo] >> 17 == id ? PAIRS[lo] : 0;
 }
-static u32 alike(u32 a, u32 b) {                        /* another map, where these numbers mean other things: the boxes tell */
+static const Place *place_of(u32 e, u32 id) {
+    const f32 *at = (const f32 *)(U32(e + 0x14) ? U32(e + 0x14) + 0x30 : e + 4);
+    s32 x = (s32)((at[0] + 3072.f) * 4.f), y = (s32)((at[1] + 3072.f) * 4.f);
+    u32 lo = 0, hi = (u32)PLACES_ALL;
+    while (lo < hi) { u32 mid = (lo + hi) >> 1; if ((s32)(PLACES[mid].at >> 16) < x - 1) lo = mid + 1; else hi = mid; }
+    for (; lo < (u32)PLACES_ALL && (s32)(PLACES[lo].at >> 16) <= x + 1; lo++) {
+        s32 dy = (s32)(PLACES[lo].at & 0xffff) - y;
+        if (PLACES[lo].far == id && dy >= -1 && dy <= 1) return PLACES + lo;
+    }
+    return 0;
+}
+static u32 alike(u32 a, u32 b, u32 turned_) {                        /* another map, where these numbers mean other things: the boxes tell */
     f32 r = F32(a + 0x24) * .3f + 2.f;
     u32 i;
+    if (turned_) { f32 v = F32(a + 0x24) - F32(b + 0x24); return v < r && v > -r; }
     for (i = 0; i < 24; i += 4) { f32 v = F32(a + i) - F32(b + i); if (v > r || v < -r) return 0; }
     return 1;
 }
-/* 2d effects an entity makes and takes away with itself: smoke, attractors, doors, road signs, escalators. A road sign belongs to the model: our entity going took the signs of the real one
-   with it, and drawing them crashed. Asked of the loaded model, since the player's own files may have signs where the game's have none. */
-static u32 effects(u32 n) {
-    u32 i;
-    for (i = 0; i < U8(n + 0x23); i++) { u32 k = U8(effect(n, i) + 0xc); if (k < 11 && (0x4ca >> k & 1)) return 1; }
-    return 0;
-}
+/* Effects that an entity makes and takes away with itself, smoke, doors, road signs, escalators: ours neither makes nor takes any (patch_fartrees.py, QUIET). It took
+   the real one's signs with it, and drawing them crashed (1.10.0). */
 static Slot *slot_of(u32 e) {
     Slot *s = SLOTS;
     u32 i;
-    if (HELD) for (i = 0; i < SLOT; i++, s++) if (s->far == e) return s;
+    if (HELD && MARKED(e) >> (e >> 3 & 7) & 1) for (i = 0; i < SLOT; i++, s++) if (s->far == e) return s;
     return 0;
 }
 static u32 better(u32 e, u32 m, f32 d, u32 gone) {
     u32 pair, id, n, old, want, i, have, k = e / 0x38, was;
     f32 high;
     Slot *s;
-    if (MAGIC != 0x6d617032 || gone > 249) return 1;    /* its real model is there */
+    const Place *at = 0;
+    if (MAGIC != 0x6d617033 || gone > 249) return 1;    /* its real model is there */
     i = WAS(k & 1023); was = i >> 8 == (k >> 10 & 255) && (u8)(NOW - i) <= 1; WAS(k & 1023) = (u16)((k >> 10 & 255) << 8 | NOW);
     high = F32(U32(m + 0x2c) + 0x24) * 2.f * METRE;
-    if (high < LARGE * .5f * d || !(pair = near_model(U16(e + 0x22)))) return 1;
+    if (high < LARGE * .5f * d) return 1;
+    if (!(pair = near_model(U16(e + 0x22)))) {
+        if (!(at = place_of(e, U16(e + 0x22)))) return 1;
+        pair = (u32)at->model << 2 | at->cost;
+    }
     id = pair >> 2 & 0x7fff; n = U32(0xa2a344 + 4 * id);
-    if (!n || !U32(n + 0x2c) || !alike(U32(m + 0x2c), U32(n + 0x2c))) return 1;
+    if (!n || !U32(n + 0x2c) || !alike(U32(m + 0x2c), U32(n + 0x2c), at != 0)) return 1;
     s = slot_of(e);
-    if (s && (U16((u32)s->e + 0x22) != id || (U32((u32)s->e + 0x18) && (s->e[1] != U32(e + 4) || s->e[2] != U32(e + 8) || s->e[5] != U32(e + 0x14))))) {    /* another game was loaded: another thing at that address */
+    if (s && (U16((u32)s->e + 0x22) != id || (U32((u32)s->e + 0x18) && (s->e[1] != U32(e + 4) || s->e[2] != U32(e + 8) || s->e[5] != (at ? 0 : U32(e + 0x14)))))) {    /* another game was loaded: another thing at that address */
         destroy((u32)s->e); s->far = 0; HELD--; s = 0;
     }
     old = s ? (u8)(NOW - s->when) : 255; have = s && old <= 1 ? s->have : 0;
-    want = high > (have ? LARGE * .8f : LARGE) * d && d < FAR * (have ? .6f : .57f);
+    want = high > (have ? LARGE * .8f : LARGE) * d && d < FAR * (have ? .92f : .88f);     /* not before the fog has all but covered it */
     if (want && (!LOADED(id) || !(NOW & 15))) request((s32)id, 0);
     if (!LOADED(id) || !U32(n + 0x34)) { if (s) s->have = 0; return 1; }
-    if (!want && !have) return 1;
-    if ((!s || !U32((u32)s->e + 0x18)) && effects(n)) return 1;
+    if (!have && (!want || SPENT > FULL + 30)) { if (s) s->have = 0; return 1; }       /* the camera turned: 700 more things at once */
     if (!s) {                                           /* a free place, or one not seen in the last pictures */
         Slot *f = SLOTS;
         for (i = 0; i < SLOT && !s; i++, f++) if (!f->far) s = f;
@@ -755,14 +988,15 @@ static u32 better(u32 e, u32 m, f32 d, u32 gone) {
         if (!s) return 1;
         if (s->far) destroy((u32)s->e); else HELD++;
         for (i = 0; i < 14; i++) s->e[i] = 0;
-        s->far = e; s->cost = (u8)(pair & 3);
+        s->far = e; s->cost = (u8)(pair & 3); MARKED(e) |= 1 << (e >> 3 & 7);
         s->e[0] = 0x740ec0;
         U16((u32)s->e + 0x22) = (u16)id; U8((u32)s->e + 0x36) = 1 << 5;
     }
     i = (u32)s->e;
     if (!U32(i + 0x18)) {                               /* new, or the game took it apart for the memory */
         U32(i + 4) = U32(e + 4); U32(i + 8) = U32(e + 8); U32(i + 0xc) = U32(e + 0xc); U32(i + 0x10) = U32(e + 0x10); U32(i + 0x14) = U32(e + 0x14);
-        U32(i + 0x1c) = 0x01000000 | (U16(n + 0x28) & 0x40 ? 0x10 : 0);
+        if (at) { U32(i + 0x14) = 0; F32(i + 0x10) = (f32)at->turn * (6.2831853f / 65536.f); }
+        U32(i + 0x1c) = 0x01000000 | (U16(n + 0x28) & 0x40 ? 0x10 : 0) | (U16(n + 0x28) & 2 ? 0x20000 : 0) | (U32(e + 0x1c) & 0x800);      /* as CEntity::SetModelIndexNoCreate */
         create(i);
         U32(i + 0x1c) &= ~0x400u;                       /* its lamps are no affair of ours */
         if (!U32(i + 0x18)) { s->have = 0; return 1; }

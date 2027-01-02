@@ -263,7 +263,7 @@ Generated from the built EBOOT (addresses in the game's own code and data).
 | skin | `0x2AA8B8` (4 B), `0x2AF8A4` (4 B), `0x2AF9A8` (4 B), `0x2AFA88` (4 B), `0x2B0804` (4 B), `0x2B0FD4` (4 B), `0x3CFCB8` (4 B), `0x3E2458` (4 B), `0x3E2C40` (4 B), `0x46A960` (4 B) |
 | plants | `0x12F678` (4 B) |
 | grassdraw | `0x4E26C` (4 B), `0x12DBB0` (4 B), `0x12E008` (4 B), `0x344C94` (4 B), `0x344E40` (4 B), `0x752AC0` (4 B) |
-| ps2colour | `0x5E7470` (4 B), `0x5E7580` (4 B) |
+| ps2colour | `0x3F4F54` (4 B), `0x5E7470` (8 B), `0x5E7580` (4 B) |
 | alphadual | `0x240E8` (4 B), `0x7527F0` (12 B) |
 | modsmem | `0x13CD4` (4 B), `0x33CF28` (4 B), `0x33CF60` (4 B) |
 | ps2brightness | `0x5E78F4` (4 B) |
@@ -329,5 +329,7 @@ Generated from the built EBOOT (addresses in the game's own code and data).
 | sniperwalk | `0x316720` (4 B), `0x34AE34` (4 B), `0x34AF2C` (4 B), `0x52C968` (16 B) |
 | maplist | `0x3EBA64` (4 B), `0x3EBA78` (4 B), `0x3EBA94` (4 B) |
 | skyload | `0x36D72C` (4 B), `0x36AE48` (4 B), `0x19CA48` (4 B), `0x80514` (4 B), `0x68ECDC` (4 B), `0x19F268` (4 B), `0x19F2F8` (4 B), `0x36E1D8` (4 B), `0x36E1F0` (4 B) |
-| fartrees | `0x344D40` (4 B), `0x36CEE4` (4 B), `0x36D200` (4 B), `0x6112EC` (4 B), `0x611160` (4 B), `0x3CE810` (4 B), `0x37EBFC` (4 B), `0x7C9008` (8 B), `0x610A54` (4 B), `0x610A74` (4 B), `0x610A90` (4 B) |
+| fartrees | `0x344D40` (4 B), `0x36CEE4` (4 B), `0x36D200` (4 B), `0x6112EC` (4 B), `0x611160` (4 B), `0x3CE810` (4 B), `0x37EBFC` (4 B), `0x7C9008` (8 B), `0x610A54` (4 B), `0x610A74` (4 B), `0x610A90` (4 B), `0x3339F0` (4 B), `0x332580` (4 B), `0x36AF98` (4 B) |
 | boxaim | `0x3A29C8` (4 B), `0x3A21CC` (4 B) |
+| ps2clouds | `0x5C6F08` (4 B), `0x5C6F74` (4 B), `0x5C6F88` (4 B), `0x5C714C` (8 B), `0x5C77E4` (4 B) |
+| depthfog | `0x5BEF80` (452 B) |

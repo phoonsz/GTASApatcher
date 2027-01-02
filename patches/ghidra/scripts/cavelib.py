@@ -17,7 +17,7 @@ NEW = os.environ.get("PATCH_NEWSEG") == "1"
 SYMS = os.environ.get("PATCH_SYMS")
 NEWBASE = 0xC30000
 SLOTS = os.environ.get("PATCH_SLOTS") if NEW else None
-RESERVE = 0x90000 if SLOTS else 0x20000  # 2027-01-01: slots to 0xCC0000 (far trees); 2026-12-30: slots to 0xCA0000 (far lights); 2026-12-29: slots to 0xC90000 (Vice City effects); 2026-12-12: 0x10000 -> 0x20000 (grass SPU program); 2026-12-24: slots to 0xC80000
+RESERVE = 0x98000 if SLOTS else 0x20000  # 2027-01-02: slots to 0xCC8000 (streets and buildings); 2027-01-01: to 0xCC0000 (far trees); 2026-12-30: slots to 0xCA0000 (far lights); 2026-12-29: slots to 0xC90000 (Vice City effects); 2026-12-12: 0x10000 -> 0x20000 (grass SPU program); 2026-12-24: slots to 0xC80000
 _slot = None
 
 

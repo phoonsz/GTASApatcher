@@ -1,0 +1,65 @@
+{
+  "id": "ps2clouds",
+  "name": "PS2 clouds from above",
+  "group": "Sky, weather and water",
+  "order": 115,
+  "default": true,
+  "status": "tested",
+  "scripts": [
+    "patch_ps2clouds.py"
+  ],
+  "needs": [],
+  "summary": "The clouds seen from a plane as many, as thick and as bright as on the PS2.",
+  "details": "160 to 190 m high the game draws flat clouds round the camera, in the cloud colour and strength of timecyc.dat. The phone version, and so the PS3, draws 16 instead of 28, at two thirds of the strength and three quarters of the colour; the soft clouds around them lose the same colour and strength. All three are the PS2's again. Checked by running the code of both games side by side: every corner has the same place, colour and strength.\n1.0.0 (2027-01-01): first version.\nMade by diechrist.",
+  "rank": 1225,
+  "version": "1.0.0",
+  "required": false,
+  "good": [
+    "From a plane or a high mountain the clouds look as full as on the PS2."
+  ],
+  "bad": [
+    "More to draw when you fly through the clouds.",
+    "Tested in RPCS3 only, not on a console."
+  ],
+  "contribute": [
+    "Test on a console: the frame rate at 160 to 190 m in cloudy weather."
+  ],
+  "pt": {
+    "name": "Nuvens do PS2 vistas de cima",
+    "summary": "As nuvens vistas do avião com a quantidade, a força e a cor do PS2.",
+    "good": [
+      "De avião ou de uma montanha alta, as nuvens ficam cheias como no PS2."
+    ],
+    "bad": [
+      "Há mais para desenhar quando você voa no meio das nuvens.",
+      "Testado só no RPCS3, não em um console."
+    ],
+    "contribute": [
+      "Testar num console: a fluidez entre 160 e 190 m com tempo nublado."
+    ]
+  },
+  "tab": "image",
+  "addresses": [
+    [
+      "0x5C6F08",
+      4
+    ],
+    [
+      "0x5C6F74",
+      4
+    ],
+    [
+      "0x5C6F88",
+      4
+    ],
+    [
+      "0x5C714C",
+      8
+    ],
+    [
+      "0x5C77E4",
+      4
+    ]
+  ],
+  "release": true
+}

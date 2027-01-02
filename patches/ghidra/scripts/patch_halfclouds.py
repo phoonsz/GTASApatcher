@@ -31,6 +31,8 @@ Outlines (2027-01-01): people in the grass had a bare outline, two points wide: 
  there is no grass, into the points beside them. The grass is laid over by a program of ours (halfclouds/edges.py), that lets each of the four small points count by how near its
  depth is to the point's own. Its code goes into video memory once (928 bytes, the game's way, 0x53230); the scene's depth is read as a texture (unit 7).
  0x4f170: the fragment program is chosen; ours takes the place of the quad's between our commands 0x113 and 0x114. The clouds are laid over as before.
+Mist that went away at once (2027-01-02): the eye flies through a sheet, and the yellow or white over the whole picture was gone from one picture to the next (the PS2's code does
+ the same). 0x5c8c50: a sheet fades over its last 40 m. Not the PS2's, asked for by diechrist.
 Without that picture, or when the scene is not in its own 1280x720 target, the clouds are drawn as before."""
 import os, shutil, struct, subprocess, sys, tempfile
 import cavelib
@@ -52,6 +54,18 @@ STUBS = [w for n, a in GAME.items() for w in stub(n, a, toc=n == "offset")] + [
     "draw:", stdu(1, -0x90, 1), MFLR, std(0, 0x80, 1), std(2, 0x28, 1), lwz(9, 4, 3), 0xC0230008, lwz(0, 0, 9), 0x7C0903A6, lwz(2, 4, 9), lwz(3, 0, 3),   # as 0x6116dc
     0x4E800421, ld(2, 0x28, 1), ld(0, 0x80, 1), MTLR, addi(1, 1, 0x90), BLR]
 WALK = 0x36BF90, 0x6116B4                                               # CRenderer::RenderFadingInEntities 0x36bf44: the only call of the walk (0x36bfa8 is the one for things under water)
+
+
+MIST = 0x5C8C50                                                         # fmuls f1,f1,f18: how dense one of a cloud's three sheets is
+
+
+def mist(at):
+    """That times min(1, metres from the eye to the sheet / 40). x, y, z from the eye to the cloud: f22, f21, f20; the sheet's normal: r19 - 12 + 0x151c. The loop's end is decided in cr0: no compare here.
+    at: 1 / 40 and 1. Free here: r5, f2 to f5, loaded again before they are used."""
+    D = lambda o, t, a, d: o << 26 | t << 21 | a << 16 | d & 0xFFFF
+    F = lambda t, a, b, c, x, o=59: o << 26 | t << 21 | a << 16 | b << 11 | c << 6 | x << 1
+    return [D(48, 4, 19, 0x1510), D(48, 5, 19, 0x1514), F(2, 22, 0, 4, 25), D(48, 4, 19, 0x1518), F(2, 21, 2, 5, 29), F(2, 20, 2, 4, 29), 0xFC401210,     # fabs f2,f2
+            D(15, 5, 0, at + 0x8000 >> 16), D(48, 3, 5, at), F(2, 2, 0, 3, 25), D(48, 3, 5, at + 4), F(4, 2, 3, 0, 20), F(2, 4, 2, 3, 23, 63), F(1, 1, 0, 18, 25), F(1, 1, 0, 2, 25)]
 
 
 def compiled():
@@ -83,6 +97,7 @@ def main(src, dst):
     prog = edges.blob(); stubs += bytes(-(base + len(stubs)) % 16)
     at |= {"EDGES": base + len(stubs), "EDGES_SIZE": base + len(stubs) + 24}      # +24: the size of the code
     stubs += prog
+    stubs += bytes(-(base + len(stubs)) % 4); near = base + len(stubs); stubs += struct.pack(">2f", 1 / 40, 1.)
     blob, c = link32(compiled(), base + len(stubs), at)
     blob += bytes(-len(blob) % 4)
     code, lab = asm(base + len(stubs) + len(blob), [
@@ -96,11 +111,14 @@ def main(src, dst):
         "chosen:", *ENTER, ("bl", c["chosen"]), *LEAVE, BLR,
         "fading:", *ENTER, ("bl", c["fading"]), *LEAVE, BLR,
         "blending:", *ENTER, ("bl", c["blending"]), *LEAVE, BLR,
+        "mist:", *mist(near), ("b", 0x5C8C54),
         "lawn:", *ENTER, ("bl", c["ferns_begin"]), ("bl", to(lawn[0]) if lawn else 0x12F27C), NOP, ("bl", c["ferns_end"]), *LEAVE, BLR])
     blob = stubs + blob + code
     cavelib.commit(d, base, blob)
     for va, to in ((0x5C8710, "begin"), (0x5C8E24, "end")): struct.pack_into(">I", d, cavelib.fileoff(d, va), call(va, lab[to]))
     struct.pack_into(">I", d, cavelib.fileoff(d, ALPHA_OPD), lab["alpha"])
+    assert word(MIST) == 0xEC2104B2 and [word(MIST - 0x2C + 4 * i) for i in (0, 1, 3)] == [0xC0830004, 0xC0A30000, 0xC0830008], "the clouds' sheets"
+    struct.pack_into(">I", d, cavelib.fileoff(d, MIST), call(MIST, lab["mist"]) & ~1)
     assert word(0x4F170) == call(0x4F170, 0x630A14), "fragment program chosen"
     struct.pack_into(">I", d, cavelib.fileoff(d, 0x4F170), call(0x4F170, lab["chosen"]))
     if grass:

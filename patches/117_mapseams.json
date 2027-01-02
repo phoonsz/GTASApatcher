@@ -1,0 +1,65 @@
+{
+  "id": "mapseams",
+  "name": "Closed joints of the map",
+  "group": "Map",
+  "order": 117,
+  "default": true,
+  "status": "tested",
+  "scripts": [],
+  "steps": [
+    "mapseams"
+  ],
+  "needs": [
+    "modsmem"
+  ],
+  "deps": [
+    "mapseams.py",
+    "mapseams/flaps.txt"
+  ],
+  "summary": "No more bright dots and thin strips of sky where two hills, streets or pavements meet.",
+  "details": "The pieces of the map were made one by one. Where two meet, their edges do not have the same corners, or end up to a few centimetres apart, and the sky shows through: rows of bright dots along the hills from the air, pale strips beside a pavement. Every open edge of the 45,161 pieces of the PS3's map was measured against its neighbours: 331,000 joints. 240,000 edges in 7,400 models get a narrow flap that goes on under the neighbour (25 cm, far copies 1 m), with the picture and light of the edge itself. A flap is only added where the neighbour hides it. In simulated views through 40,000 joints 98 % of the open ones in the models near the player are now closed.\n1.0.0 (2027-01-02): first version.\nMade by diechrist.",
+  "rank": 1425,
+  "version": "1.0.0",
+  "required": false,
+  "tab": "world",
+  "good": [
+    "Hills, streets and pavements without dots or strips of sky between them.",
+    "Nothing of the map moves, collisions stay as they are.",
+    "Made on your PC from your own PS3 game; no other game is needed."
+  ],
+  "bad": [
+    "Not as on the PS2, which has the same gaps.",
+    "About 2 % of the joints stay open: there a flap would be seen.",
+    "The map's models get 5 % larger (gta3.img grows by 14 MB); the frame rate on a real PS3 is not measured.",
+    "Models of the PS2 map stay as they are.",
+    "Puts a copy of gta3.img (300 MB) in mods.",
+    "Tested in RPCS3 only, not on a console."
+  ],
+  "contribute": [
+    "Send a picture and the place of a gap that is still there."
+  ],
+  "pt": {
+    "name": "Emendas do mapa fechadas",
+    "summary": "Acabam os pontinhos claros e as tiras de céu onde dois morros, ruas ou calçadas se encontram.",
+    "good": [
+      "Morros, ruas e calçadas sem pontinhos nem tiras de céu entre eles.",
+      "Nada do mapa sai do lugar, e as colisões ficam iguais.",
+      "Feito no seu PC a partir do seu próprio jogo de PS3; não precisa de outro jogo."
+    ],
+    "bad": [
+      "Diferente do PS2, que tem as mesmas frestas.",
+      "Cerca de 2 % das emendas continuam abertas: nelas a aba apareceria.",
+      "Os modelos do mapa ficam 5 % maiores (o gta3.img cresce 14 MB); os quadros por segundo num PS3 de verdade não foram medidos.",
+      "Os modelos do mapa do PS2 ficam como estão.",
+      "Põe uma cópia do gta3.img (300 MB) em mods.",
+      "Testado só no RPCS3, não em um console."
+    ],
+    "contribute": [
+      "Mandar uma foto e o lugar de uma fresta que ainda exista."
+    ]
+  },
+  "data": [
+    "USRDIR/mods/texdb/gta3.img (made from your PS3 game)"
+  ],
+  "release": true
+}

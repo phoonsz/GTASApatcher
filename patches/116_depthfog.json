@@ -1,0 +1,60 @@
+{
+  "id": "depthfog",
+  "name": "PS2 distance fog",
+  "group": "Sky, weather and water",
+  "order": 116,
+  "default": true,
+  "status": "tested",
+  "scripts": [
+    "patch_depthfog.py"
+  ],
+  "steps": [
+    "depthcache"
+  ],
+  "needs": [
+    "modsmem"
+  ],
+  "deps": [
+    "patch_fogdepthcache.py",
+    "patch_fogcache.py"
+  ],
+  "summary": "Haze gets thicker with the distance ahead, as on the PS2; the sides of the picture are no longer mistier than the middle.",
+  "details": "On the PS2 the fog goes by the depth, the metres straight ahead of the camera. The phone version, and so the PS3, takes the straight distance to each point, which at the sides of a wide picture is a third to a half more: the sides were mistier than the middle, and the haze on a building changed when the camera only turned. The 91 programs of the graphics chip that draw with fog, and the copies our other patches add (281 in all), now use the depth; no instruction is added. The cars' reflection picture keeps the straight distance, as it has no depth. Every program was run in a simulator before and after: only the fog changes.\n1.0.0 (2027-01-01): first version.\nMade by diechrist.",
+  "rank": 1226,
+  "version": "1.0.0",
+  "required": false,
+  "good": [
+    "Haze, mist and sandstorms look as on the PS2, in every weather and at every hour.",
+    "A building keeps its haze when you only turn the camera."
+  ],
+  "bad": [
+    "At the sides of the picture you see a little further into the haze than before.",
+    "Tested in RPCS3 only, not on a console."
+  ],
+  "contribute": [
+    "Test on a console."
+  ],
+  "pt": {
+    "name": "Neblina do PS2 por distância",
+    "summary": "A névoa aumenta com a distância à frente, como no PS2; os lados da tela não ficam mais embaçados que o meio.",
+    "good": [
+      "Névoa, neblina e tempestade de areia como no PS2, em todos os climas e horas.",
+      "Um prédio mantém a mesma névoa quando você só gira a câmera."
+    ],
+    "bad": [
+      "Nos lados da tela dá para ver um pouco mais longe dentro da névoa do que antes.",
+      "Testado só no RPCS3, não em um console."
+    ],
+    "contribute": [
+      "Testar num console."
+    ]
+  },
+  "tab": "image",
+  "addresses": [
+    [
+      "0x5BEF80",
+      452
+    ]
+  ],
+  "release": true
+}

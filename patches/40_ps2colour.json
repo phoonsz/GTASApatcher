@@ -4,19 +4,20 @@
   "group": "Colour",
   "order": 40,
   "default": true,
-  "status": "approved",
+  "status": "tested",
   "scripts": [
     "patch_ps2colour.py"
   ],
   "summary": "The screen colour filter of the PS2, from timecyc.dat.",
-  "details": "PS2: out = src*rgb1/128 + src*rgb2/128*a2/128.\nPS3 used colorcycle.dat and only the hue of the filter colours. After this patch colorcycle.dat has no effect and the picture gets the PS2 tint.",
+  "details": "PS2: out = src*rgb1/128 + src*rgb2/128*a2/128.\nPS3 used colorcycle.dat and only the hue of the filter colours. After this patch colorcycle.dat has no effect and the picture gets the PS2 tint.\n1.1.0 (2027-01-01): in sunny Los Santos the filter was too weak from 22 to 6 h. The PS3 doubles the strength read from timecyc.dat and keeps it in one byte, so 212 became 168 and 162 became 68. It now keeps the PS2's number: at midnight green is 2.0 and blue 3.0 times as strong as in the unfiltered picture, as on the PS2 (before 1.4 and 2.2).",
   "rank": 900,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "good": [
     "Brings back the PS2 colours: the warm, tinted picture the game was designed with."
   ],
   "bad": [
-    "colorcycle.dat stops having any effect, so mods that edit it do nothing."
+    "colorcycle.dat stops having any effect, so mods that edit it do nothing.",
+    "1.1.0 is tested in RPCS3 only."
   ],
   "contribute": [],
   "pt": {
@@ -26,7 +27,8 @@
       "Traz de volta as cores do PS2: a imagem quente e tingida com que o jogo foi desenhado."
     ],
     "bad": [
-      "O colorcycle.dat deixa de ter efeito; mods que o editam não fazem mais nada."
+      "O colorcycle.dat deixa de ter efeito; mods que o editam não fazem mais nada.",
+      "A 1.1.0 foi testada só no RPCS3."
     ],
     "contribute": []
   },
@@ -34,8 +36,12 @@
   "required": false,
   "addresses": [
     [
-      "0x5E7470",
+      "0x3F4F54",
       4
+    ],
+    [
+      "0x5E7470",
+      8
     ],
     [
       "0x5E7580",

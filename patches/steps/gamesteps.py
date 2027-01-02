@@ -11,7 +11,7 @@ in TEXTS, and "steps": ["name"] in the patch JSON. When fetching, GTASAtool and 
 prelit uses the PS2 models (no PC game needed). ps2songs runs right after ps2sounds, ps2radio after it.
 Order (each one reads what the steps before it wrote): ps2map -> prelit -> ps2cars -> texclash -> parachute -> gym -> dance -> ps2script -> helptime -> ps2lines -> loadscreens
 -> menutabs -> grass -> ps2data -> timecyc -> drawdist -> daynight -> enhmap -> stream -> carfxcache -> bldcache -> uvcache -> pedcache -> lightcache
--> ps2sounds -> recipe -> skin -> lcssprint -> vceffects -> trainer (an empty script of its own) -> ps2scenes, cutlines, ps2coop (one script, always the last to write the mission script) -> minfo."""
+-> ps2sounds -> recipe -> skin -> mapseams -> lcssprint -> vceffects -> trainer (an empty script of its own) -> ps2scenes, cutlines, ps2coop (one script, always the last to write the mission script) -> minfo."""
 import filecmp, hashlib, json, math, os, re, shutil, struct, subprocess, zipfile, zlib
 
 import grassmods
@@ -34,7 +34,7 @@ TEXTS = {                # screen texts of new steps: "step_need_x": ("%s: skipp
                       "%s: não feito, este Windows não tem o codificador de MP3 (instale o Media Feature Pack dele)."),
 }
 NOWIN = grassmods.NOWIN
-ORDER = ["ps2map", "prelit", "ps2cars", "ps2cutscene", "ps2player", "texclash", "parachute", "gym", "dance", "ps2script", "helptime", "ps2lines", "loadscreens", "menutabs", "ps2sprites", "ps2radar", "grass", "ps2data", "timecyc", "drawdist", "daynight", "enhmap", "nodark", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "ps2sounds", "ps2songs", "ps2radio", "recipe", "skin", "lcssprint", "vceffects", "fartrees", "trainer", "ps2scenes", "cutlines", "ps2coop", "minfo"]
+ORDER = ["ps2map", "prelit", "ps2cars", "ps2cutscene", "ps2player", "texclash", "parachute", "gym", "dance", "ps2script", "helptime", "ps2lines", "loadscreens", "menutabs", "ps2sprites", "ps2radar", "grass", "ps2data", "timecyc", "drawdist", "daynight", "enhmap", "nodark", "stream", "carfxcache", "bldcache", "uvcache", "pedcache", "lightcache", "depthcache", "ps2sounds", "ps2songs", "ps2radio", "recipe", "skin", "mapseams", "lcssprint", "vceffects", "fartrees", "trainer", "ps2scenes", "cutlines", "ps2coop", "minfo"]
 
 # The folders / files each step needs (the _need calls below and run()): "ps2" = PS2 game folder, "pc" = PC game folder,
 # "gtatool" = GTASAtool.exe, or a folder of patches/layout.json. A patch needs the union of the needs of its steps and of its
@@ -43,7 +43,7 @@ STEP_NEEDS = {
     "ps2map": {"ps2", "gtatool"}, "prelit": {"ps2", "gtatool"}, "ps2cars": {"ps2", "gtatool"}, "ps2cutscene": {"ps2", "gtatool"}, "ps2player": {"ps2", "gtatool"}, "ps2sprites": {"ps2", "gtatool"}, "ps2radar": {"ps2", "gtatool"},
     "texclash": {"ps2", "gtatool"}, "parachute": {"ps2"}, "gym": {"ps2"}, "dance": {"ps2", "gtatool"}, "ps2script": {"ps2"}, "helptime": set(), "ps2lines": set(), "ps2radio": {"ps2", "gtatool"}, "loadscreens": {"ps2", "gtatool"},
     "menutabs": {"ps2", "gtatool"}, "grass": {"ps2", "gtatool"}, "ps2data": {"ps2", "gtatool"},
-    "timecyc": {"ps2"}, "drawdist": {"ps2"}, "daynight": set(), "enhmap": {"ps2", "gtatool"}, "nodark": set(), "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "uvcache": set(), "pedcache": set(), "lightcache": set(), "ps2sounds": {"ps2"}, "ps2songs": {"ps2"}, "recipe": set(), "skin": set(), "lcssprint": {"lcs"}, "vceffects": {"vc", "gtatool"}, "fartrees": {"gtatool"}, "trainer": {"gtatool"}, "ps2scenes": set(), "cutlines": set(), "ps2coop": set(), "minfo": {"gtatool"},
+    "timecyc": {"ps2"}, "drawdist": {"ps2"}, "daynight": set(), "mapseams": set(), "enhmap": {"ps2", "gtatool"}, "nodark": set(), "stream": {"ps2"}, "carfxcache": set(), "bldcache": set(), "uvcache": set(), "pedcache": set(), "lightcache": set(), "depthcache": set(), "ps2sounds": {"ps2"}, "ps2songs": {"ps2"}, "recipe": set(), "skin": set(), "lcssprint": {"lcs"}, "vceffects": {"vc", "gtatool"}, "fartrees": {"gtatool"}, "trainer": {"gtatool"}, "ps2scenes": set(), "cutlines": set(), "ps2coop": set(), "minfo": {"gtatool"},
 }
 
 # What the steps read from those folders, for the info buttons of the window: step -> folder -> files. A folder that is here but not
@@ -1139,6 +1139,21 @@ def lightcache(s):
     s.put("PS3Cache.dat", _objects(s, out) if "pedcache" in s.steps else out, move=True)
 
 
+def depthcache(s):
+    """PS3Cache.dat: the distance fog by depth, as on the PS2 (patch_fogdepthcache.py), in the copy the steps before wrote, else in the
+    game's own copy. After every other step that changes the shaders. Needs patch_depthfog.py in the EBOOT."""
+    if {"carfxcache", "bldcache", "uvcache", "pedcache", "lightcache"} & set(s.steps):
+        src = s.game.modded("PS3Cache.dat")
+        if not os.path.isfile(src):
+            raise RuntimeError("no mods/PS3Cache.dat from the cache step before depthcache")
+    else:
+        src = os.path.join(s.work, "stock_fog.dat")
+        s.log("  " + s.script("patch_fogcache.py", _stock_cache(s), src).strip().splitlines()[-1])
+    out = os.path.join(s.work, "depth.dat")
+    s.log("  " + s.script("patch_fogdepthcache.py", src, out).strip().splitlines()[-1])
+    s.put("PS3Cache.dat", out, move=True)
+
+
 # ---- recipes: a patch's files without new code ------------------------------------------------------------------------
 # "steps": ["recipe"], "folders": ["ps2", "gtatool"] and "recipe": [...] in the patch JSON. Each entry is one of
 #   {"fetch": "texdb/menu/menu.txt"}                      copy a game file (mods first, then the archives) to @in/<same path>
@@ -1297,6 +1312,14 @@ def recipe(s):
 def skin(s, name):
     _need(name, "need_skin")
     s.put("skin.txt", data=name.strip().encode("latin1"))
+
+
+def mapseams(s):
+    """The joints between the pieces of the map closed (mapseams.py): narrow flaps under the neighbour, in the models of gta3.img. After every step that changes those
+    models: each corner it adds takes the light of the edge it begins at. A model that has its flaps already stays as it is."""
+    out = os.path.join(s.work, "seams_gta3.img")
+    s.log("  " + s.script("mapseams.py", s.fetch("texdb/gta3.img"), out).strip().splitlines()[-1])
+    s.put("texdb/gta3.img", out, move=True)
 
 
 def lcssprint(s):

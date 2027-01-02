@@ -106,7 +106,8 @@ void far_lights(void) {
     end = far * 5.f < FAR ? far * 5.f : FAR;            /* in fog and sandstorm the map ends early, and so do the lights */
     a = far * 2.f; if (a > end) a = end;                /* in the street: nothing hides the lights behind the end of the map */
     end = a + (end - a) * clamp((cam[2] - 30.f) * (1.f / 60.f));
-    for (cx = 0; cx < 3; cx++) even[cx] = FILTER[cx] * 256.f + FILTER[4 + cx] * FILTER[7];
+    if (U32(0x5e7470) == 0x38e00080) { a = 128.f; b = FILTER[7] < 250.f ? FILTER[7] : 127.f; } else { a = 256.f; b = FILTER[7]; }      /* patch_ps2colour.py 1.1.0: the alpha is not doubled */
+    for (cx = 0; cx < 3; cx++) even[cx] = FILTER[cx] * a + FILTER[4 + cx] * b;
     least = even[0] < even[1] ? even[0] : even[1];
     if (even[2] < least) least = even[2];
     for (cx = 0; cx < 3; cx++) even[cx] = least > 1.f ? least / even[cx] - 1.f : 0.f;   /* the night's filter takes the red out of the lamps */
