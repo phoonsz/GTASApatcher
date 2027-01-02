@@ -2,7 +2,7 @@
  "format": 1,
  "min_app": "3.12.0",
  "step_api": 1,
- "updated": "2027-01-02 00:48",
+ "updated": "2027-01-02 00:51",
  "patches": {
   "controls": "3.6.0",
   "vehcam": "1.9.0",
@@ -122,7 +122,7 @@
   "113_fartrees.json": "3ae0e78a710bd58bbd3a43dbebd6613cddef865d",
   "114_boxaim.json": "408c981daa2ff31b73d1ef7a2ca0b280439eae2f",
   "115_ps2clouds.json": "68075db439deb313fc69ea2c6c3a12d5de0dfbdc",
-  "116_depthfog.json": "688734eeaac5237f80ee606cc8ebe47effac0edc",
+  "116_depthfog.json": "e867550accbbcc10b1f71f3899268d03b2616715",
   "117_mapseams.json": "11dce52210b90427b2a12da315b8bf618e21f543",
   "30_plants.json": "89f75ad10b4430266e1ab34d30b9557c58d51efd",
   "31_grassdraw.json": "0752b1270a7bf07737b1ca530228fceeacc45c8c",

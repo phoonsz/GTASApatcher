@@ -56,5 +56,8 @@
       452
     ]
   ],
-  "release": true
+  "release": true,
+  "overlaps_ok": [
+    "ps2water"
+  ]
 }
